@@ -1,0 +1,73 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: [
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
+  theme: {
+    extend: {
+      colors: {
+        navy: {
+          DEFAULT: '#0A1628',
+          mid: '#0D1E35',
+          light: '#122040',
+          lighter: '#1A3055',
+        },
+        gold: {
+          DEFAULT: '#C9A96E',
+          light: '#D4B483',
+          dark: '#A8864A',
+          pale: '#E8D9B8',
+        },
+        offwhite: {
+          DEFAULT: '#F8F6F1',
+          dark: '#EDE9E0',
+          deeper: '#D5D0C5',
+        },
+        charcoal: {
+          DEFAULT: '#2A2A2A',
+          light: '#4A4A4A',
+          muted: '#8A8070',
+        },
+      },
+      fontFamily: {
+        display: ['Cormorant Garamond', 'serif'],
+        sans: ['DM Sans', 'sans-serif'],
+      },
+      fontSize: {
+        '2xs': ['0.625rem', { lineHeight: '1rem', letterSpacing: '0.15em' }],
+        'display-sm': ['3rem', { lineHeight: '1.1', letterSpacing: '-0.01em' }],
+        'display-md': ['4.5rem', { lineHeight: '1.05', letterSpacing: '-0.02em' }],
+        'display-lg': ['6rem', { lineHeight: '1', letterSpacing: '-0.03em' }],
+        'display-xl': ['8rem', { lineHeight: '0.95', letterSpacing: '-0.03em' }],
+      },
+      letterSpacing: {
+        'ultra': '0.4em',
+        'wide-xl': '0.25em',
+        'wide-lg': '0.15em',
+        'wide-md': '0.1em',
+      },
+      borderRadius: {
+        'organic': '60px 60px 60px 120px',
+        '4xl': '2rem',
+        '5xl': '2.5rem',
+      },
+      boxShadow: {
+        'luxury': '0 20px 60px rgba(10, 22, 40, 0.12), 0 4px 20px rgba(201, 169, 110, 0.08)',
+        'luxury-lg': '0 40px 80px rgba(10, 22, 40, 0.18), 0 8px 30px rgba(201, 169, 110, 0.1)',
+        'gold': '0 4px 20px rgba(201, 169, 110, 0.3)',
+        'navy': '0 4px 20px rgba(10, 22, 40, 0.4)',
+      },
+      transitionTimingFunction: {
+        'luxury': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+      animation: {
+        'shimmer': 'shimmer 1.5s infinite',
+        'revealUp': 'revealUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'pageIn': 'pageIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+      },
+    },
+  },
+  plugins: [],
+};

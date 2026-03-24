@@ -1,0 +1,97 @@
+'use client';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import AppLogo from '@/components/ui/AppLogo';
+import { useLanguage } from '@/context/LanguageContext';
+
+export default function Footer() {
+  const { t } = useLanguage();
+  const [year, setYear] = useState('2026');
+
+  useEffect(() => {
+    setYear(new Date()?.getFullYear()?.toString());
+  }, []);
+
+  return (
+    <footer className="bg-navy border-t border-gold/10 py-16 px-6">
+      <div className="max-w-7xl mx-auto">
+        {/* Main row: logo+tagline left, links right */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 mb-10">
+          {/* Left: Logo + tagline */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <AppLogo size={28} className="opacity-80" />
+              <span
+                className="font-display text-offwhite tracking-[0.2em] uppercase text-base font-light"
+                style={{ fontFamily: 'Cormorant Garamond, serif' }}
+              >
+                Panama Treasures
+              </span>
+            </div>
+            <p className="text-offwhite/40 text-xs tracking-widest uppercase font-light">
+              {t('Relojes de lujo autenticados', 'Authenticated luxury watches')}
+            </p>
+          </div>
+
+          {/* Right: links */}
+          <nav className="flex flex-wrap items-center gap-8">
+            <Link href="/collection" className="nav-link text-xs">
+              {t('Colección', 'Collection')}
+            </Link>
+            <Link href="/services" className="nav-link text-xs">
+              {t('Servicios', 'Services')}
+            </Link>
+            <Link href="/about" className="nav-link text-xs">
+              {t('Nosotros', 'About')}
+            </Link>
+            <Link href="/privacy-policy" className="nav-link text-xs">
+              {t('Privacidad', 'Privacy')}
+            </Link>
+            <Link href="/arco-rights" className="nav-link text-xs">
+              {t('Derechos ARCO', 'ARCO Rights')}
+            </Link>
+            {/* Social icons */}
+            <a
+              href="https://instagram.com/panamatreasure"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-offwhite/50 hover:text-gold transition-colors"
+              aria-label="Instagram"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <rect x="2" y="2" width="20" height="20" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
+            <a
+              href="https://wa.me/50768000000"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-offwhite/50 hover:text-gold transition-colors"
+              aria-label="WhatsApp"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+                <path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L.057 23.985l6.304-1.65A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.032-1.385l-.36-.214-3.742.98 1-3.644-.235-.374A9.818 9.818 0 1112 21.818z" />
+              </svg>
+            </a>
+          </nav>
+        </div>
+
+        {/* Divider */}
+        <div className="hr-gold mb-8" />
+
+        {/* Bottom row */}
+        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+          <p className="text-offwhite/30 text-2xs tracking-ultra uppercase">
+            © {year} Panama Treasures. {t('Todos los derechos reservados.', 'All rights reserved.')}
+          </p>
+          <p className="text-offwhite/20 text-2xs tracking-wide uppercase">
+            {t('Protegido bajo Ley 81 de 2019', 'Protected under Ley 81 de 2019')}
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
