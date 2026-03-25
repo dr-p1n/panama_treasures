@@ -29,7 +29,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-offwhite/40 text-xs tracking-widest uppercase font-light">
-              {t('Relojes de lujo autenticados', 'Authenticated luxury watches')}
+              {t('Boutique de coleccionistas', 'Collectors Boutique')}
             </p>
           </div>
 

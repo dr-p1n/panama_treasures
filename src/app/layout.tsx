@@ -9,7 +9,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
-  title: 'Panama Treasures — Authenticated Luxury Watches in Panama City',
+  title: 'Panama Treasures — Collectors Boutique in Panama City',
   description: 'Pre-owned Rolex, Patek Philippe, Omega & more. Authenticated by Panama Treasures, Panama City. International shipping available.',
   icons: {
     icon: [
