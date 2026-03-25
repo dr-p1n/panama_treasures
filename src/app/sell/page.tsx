@@ -15,7 +15,6 @@ interface FormData {
   name: string;
   email: string;
   phone: string;
-  preferredContact: string;
   consent: boolean;
 }
 
@@ -59,7 +58,6 @@ function SellContent() {
     name: '',
     email: '',
     phone: '',
-    preferredContact: 'email',
     consent: false,
   });
   const [errors, setErrors] = useState<FormErrors>({});
@@ -198,7 +196,7 @@ function SellContent() {
                   <button
                     onClick={() => {
                       setSubmitted(false);
-                      setFormData({ itemType: '', condition: '', description: '', images: [], name: '', email: '', phone: '', preferredContact: 'email', consent: false });
+                      setFormData({ itemType: '', condition: '', description: '', images: [], name: '', email: '', phone: '', consent: false });
                       setTouched({});
                       setErrors({});
                     }}
@@ -415,32 +413,6 @@ function SellContent() {
                         className={inputClass('email')}
                       />
                       {touched.email && errors.email && <p className="text-red-400/70 text-xs mt-2">{errors.email}</p>}
-                    </div>
-
-                    {/* Preferred contact method */}
-                    <div>
-                      <label className="text-2xs text-white font-semibold tracking-wide uppercase block mb-3">
-                        {t('Método de contacto preferido', 'Preferred contact method')}
-                      </label>
-                      <div className="flex gap-6">
-                        {[
-                          { value: 'email', labelEs: 'Correo', labelEn: 'Email' },
-                          { value: 'whatsapp', labelEs: 'WhatsApp', labelEn: 'WhatsApp' },
-                          { value: 'phone', labelEs: 'Llamada', labelEn: 'Phone call' },
-                        ].map((opt) => (
-                          <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
-                            <input
-                              type="radio"
-                              name="preferredContact"
-                              value={opt.value}
-                              checked={formData.preferredContact === opt.value}
-                              onChange={(e) => handleChange('preferredContact', e.target.value)}
-                              className="accent-gold"
-                            />
-                            <span className="text-xs text-white font-medium">{t(opt.labelEs, opt.labelEn)}</span>
-                          </label>
-                        ))}
-                      </div>
                     </div>
 
                     {/* Consent */}

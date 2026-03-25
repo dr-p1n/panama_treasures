@@ -148,7 +148,7 @@ function AboutContent() {
               {t('Por qué elegirnos', 'Why choose us')}
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
             {
               num: '01',
@@ -175,8 +175,7 @@ function AboutContent() {
               )
             }].
             map((item, i) =>
-            <div key={i} className="bg-black p-10 hover:bg-white/[0.03] transition-all duration-500 group">
-                <p className="text-gold/30 font-display text-3xl mb-8 font-light">{item.num}</p>
+            <div key={i} className="bg-white/5 backdrop-blur-sm border border-white/10 p-10 hover:bg-white/[0.08] transition-all duration-500 group">
                 <h3 className="font-display text-xl text-white mb-4 font-light group-hover:text-gold transition-colors duration-300">{item.title}</h3>
                 <p className="text-white/40 text-sm leading-relaxed font-light">{item.desc}</p>
               </div>
