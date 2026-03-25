@@ -91,8 +91,8 @@ function AboutContent() {
             <div className="space-y-4 text-charcoal-light text-sm leading-relaxed">
               <p>
                 {t(
-                  'Panama Treasure nació en 2008 de la pasión de su fundador por los relojes de precisión suizos. Lo que comenzó como una colección personal se convirtió en la tienda de referencia para coleccionistas y entusiastas en Ciudad de Panamá.',
-                  'Panama Treasure was founded in 2008 from its founder\'s passion for Swiss precision timepieces. What began as a personal collection became the reference store for collectors and enthusiasts in Panama City.'
+                  'Panama Treasure nació en 2026 de la pasión de su fundador por los relojes de precisión suizos. Lo que comenzó como una colección personal se convirtió en la tienda de referencia para coleccionistas y entusiastas en Ciudad de Panamá.',
+                  'Panama Treasure was founded in 2026 from its founder\'s passion for Swiss precision timepieces. What began as a personal collection became the reference store for collectors and enthusiasts in Panama City.'
                 )}
               </p>
               <p>
