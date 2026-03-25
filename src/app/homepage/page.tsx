@@ -104,23 +104,9 @@ function HomepageContent() {
            ═══════════════════════════════════════ */}
         <section
           ref={heroRef}
-          className="relative min-h-screen overflow-hidden bg-navy flex items-end">
+          className="relative min-h-screen overflow-hidden bg-black flex items-end">
           
-          {/* Background image */}
-          <div className="absolute inset-0">
-            <AppImage
-              src="https://images.unsplash.com/photo-1690220108593-3e1f8afb4d6b"
-              alt="Luxury watch collection — Panama Treasure"
-              fill
-              priority
-              className="object-cover opacity-30"
-              sizes="100vw" />
-            
-            {/* Gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/60 to-navy/20" />
-            <div className="absolute inset-0 bg-gradient-to-r from-navy/80 via-transparent to-transparent" />
-          </div>
-
+          {/* No background image — clean flat black surface */}
           {/* Subtle grid overlay */}
           <div className="grid-overlay-subtle" />
 
@@ -227,7 +213,7 @@ function HomepageContent() {
         {/* ═══════════════════════════════════════
               TRUST BAR
            ═══════════════════════════════════════ */}
-        <section className="bg-navy-mid border-y border-gold/10 py-6">
+        <section className="bg-black border-y border-gold/10 py-6">
           <div className="max-w-7xl mx-auto px-6">
             <div className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-16">
               {[
@@ -277,7 +263,7 @@ function HomepageContent() {
         {/* ═══════════════════════════════════════
               SERVICES TABLE + CONSULTATION CTA
            ═══════════════════════════════════════ */}
-        <section className="py-24 bg-offwhite px-6">
+        <section className="py-24 bg-black px-6">
           <div className="max-w-6xl mx-auto">
             {/* Section header */}
             <div className="text-center mb-14">
@@ -288,7 +274,7 @@ function HomepageContent() {
                 </p>
                 <div className="gold-line" />
               </div>
-              <h2 className="font-display text-4xl md:text-5xl text-navy leading-tight">
+              <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight">
                 {t('Nuestros', 'Our')}
                 <span className="italic text-gold-gradient"> {t('Servicios', 'Services')}</span>
               </h2>
@@ -298,9 +284,9 @@ function HomepageContent() {
             <div className="flex flex-col lg:flex-row gap-6 items-stretch mb-14">
 
               {/* Services Table Box */}
-              <div className="flex-1 bg-white/60 backdrop-blur-sm border border-gold/15 overflow-hidden">
+              <div className="flex-1 bg-white/5 backdrop-blur-sm border border-gold/15 overflow-hidden">
                 {/* Table header */}
-                <div className="bg-navy/90 backdrop-blur-sm grid grid-cols-3">
+                <div className="bg-white/10 backdrop-blur-sm grid grid-cols-3">
                   <div className="px-6 py-4 text-2xs text-gold tracking-ultra uppercase font-medium">
                     {t('Categoría', 'Category')}
                   </div>
@@ -363,10 +349,10 @@ function HomepageContent() {
                 ]?.map((row, i) => (
                   <div
                     key={i}
-                    className={`grid grid-cols-3 border-b border-gold/10 last:border-b-0 ${i % 2 === 0 ? 'bg-white/40' : 'bg-offwhite/40'} hover:bg-gold/5 transition-colors`}>
+                    className={`grid grid-cols-3 border-b border-gold/10 last:border-b-0 ${i % 2 === 0 ? 'bg-white/5' : 'bg-white/[0.02]'} hover:bg-gold/5 transition-colors`}>
                     <div className="px-6 py-4 flex items-center gap-3">
                       <span className="text-gold flex-shrink-0">{row?.icon}</span>
-                      <span className="text-navy font-medium text-sm">{row?.category}</span>
+                      <span className="text-offwhite font-medium text-sm">{row?.category}</span>
                     </div>
                     <div className="px-4 py-4 flex items-center justify-center">
                       {row?.buy ? (
@@ -375,7 +361,7 @@ function HomepageContent() {
                             <polyline points="20 6 9 17 4 12" />
                           </svg>
                         </span>
-                      ) : <span className="text-charcoal-muted/30">—</span>}
+                      ) : <span className="text-offwhite/30">—</span>}
                     </div>
                     <div className="px-4 py-4 flex items-center justify-center">
                       {row?.sell ? (
@@ -384,14 +370,14 @@ function HomepageContent() {
                             <polyline points="20 6 9 17 4 12" />
                           </svg>
                         </span>
-                      ) : <span className="text-charcoal-muted/30">—</span>}
+                      ) : <span className="text-offwhite/30">—</span>}
                     </div>
                   </div>
                 ))}
               </div>
 
               {/* Book a Consultation Box */}
-              <div className="lg:w-80 xl:w-96 bg-navy/85 backdrop-blur-sm border border-gold/20 flex flex-col justify-center p-8 relative overflow-hidden">
+              <div className="lg:w-80 xl:w-96 bg-white/5 backdrop-blur-sm border border-gold/20 flex flex-col justify-center p-8 relative overflow-hidden">
                 <div className="absolute inset-0 opacity-5 pointer-events-none">
                   <div className="absolute top-0 left-0 w-48 h-48 rounded-full bg-gold -translate-x-1/2 -translate-y-1/2" />
                   <div className="absolute bottom-0 right-0 w-48 h-48 rounded-full bg-gold translate-x-1/2 translate-y-1/2" />
@@ -429,7 +415,7 @@ function HomepageContent() {
             </div>
 
             {/* Free Download CTA — Collectors' Watches Market Report */}
-            <div className="bg-white/60 backdrop-blur-sm border border-gold/15 p-7 flex flex-col sm:flex-row items-center gap-6">
+            <div className="bg-white/5 backdrop-blur-sm border border-gold/15 p-7 flex flex-col sm:flex-row items-center gap-6">
               <div className="flex-shrink-0 w-12 h-12 bg-gold/10 border border-gold/20 flex items-center justify-center text-gold">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
@@ -442,13 +428,13 @@ function HomepageContent() {
                 <p className="text-2xs text-gold tracking-ultra uppercase mb-1">
                   {t('Descarga gratuita', 'Free Download')}
                 </p>
-                <p className="text-navy font-medium text-sm">
+                <p className="text-offwhite font-medium text-sm">
                   {t(
                     'Informe de Mercado de Relojes de Colección 2026',
                     "Collectors' Watches Market Report 2026"
                   )}
                 </p>
-                <p className="text-charcoal-muted text-xs mt-0.5">
+                <p className="text-offwhite/50 text-xs mt-0.5">
                   {t(
                     'Tendencias, valoraciones y oportunidades de inversión en relojes de lujo.',
                     'Trends, valuations, and investment opportunities in luxury watches.'
@@ -458,7 +444,7 @@ function HomepageContent() {
               <a
                 href="/assets/collectors-watches-market-report-2026.pdf"
                 download
-                className="flex-shrink-0 inline-flex items-center gap-2 bg-navy text-offwhite border border-navy px-6 py-3 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-navy/80 transition-colors whitespace-nowrap">
+                className="flex-shrink-0 inline-flex items-center gap-2 bg-gold text-navy border border-gold px-6 py-3 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-gold-light transition-colors whitespace-nowrap">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
                   <polyline points="7 10 12 15 17 10" />
@@ -473,7 +459,7 @@ function HomepageContent() {
         {/* ═══════════════════════════════════════
               FEATURED WATCHES — Bento asymmetric grid
            ═══════════════════════════════════════ */}
-        <section className="py-24 bg-white px-6">
+        <section className="py-24 bg-black px-6">
           <div className="max-w-7xl mx-auto">
             {/* Section header */}
             <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
@@ -484,14 +470,14 @@ function HomepageContent() {
                     {t('Selección actual', 'Current selection')}
                   </p>
                 </div>
-                <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-navy leading-tight">
+                <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-offwhite leading-tight">
                   {t('Piezas', 'Featured')}
                   <span className="italic text-gold-gradient"> {t('destacadas', 'pieces')}</span>
                 </h2>
               </div>
               <Link
                 href="/collection"
-                className="text-2xs text-navy tracking-wide-lg uppercase border-b border-navy/30 pb-1 hover:border-gold hover:text-gold transition-all flex items-center gap-2">
+                className="text-2xs text-offwhite/60 tracking-wide-lg uppercase border-b border-offwhite/20 pb-1 hover:border-gold hover:text-gold transition-all flex items-center gap-2">
                 
                 {t('Ver toda la colección', 'View all watches')}
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -628,7 +614,7 @@ function HomepageContent() {
         {/* ═══════════════════════════════════════
               ABOUT PREVIEW — Split layout
            ═══════════════════════════════════════ */}
-        <section className="py-24 bg-white px-6">
+        <section className="py-24 bg-black px-6">
           <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
               {/* Image block */}
@@ -640,10 +626,10 @@ function HomepageContent() {
                     fill
                     sizes="(max-width: 1024px) 100vw, 50vw"
                     className="object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy/30 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
                 </div>
                 {/* Floating stat */}
-                <div className="absolute -bottom-6 -right-4 md:right-8 bg-navy border border-gold/20 p-6 w-48">
+                <div className="absolute -bottom-6 -right-4 md:right-8 bg-black border border-gold/20 p-6 w-48">
                   <p className="font-display text-4xl text-gold mb-1">15+</p>
                   <p className="text-2xs text-offwhite/60 tracking-wide uppercase">
                     {t('Años de experiencia', 'Years of experience')}
@@ -659,12 +645,12 @@ function HomepageContent() {
                     {t('Nuestra historia', 'Our story')}
                   </p>
                 </div>
-                <h2 className="font-display text-4xl md:text-5xl text-navy leading-tight mb-6">
+                <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight mb-6">
                   {t('Expertos en', 'Experts in')}
                   <br />
                   <span className="italic text-gold-gradient">{t('metales & coleccionables', 'metals & collectibles')}</span>
                 </h2>
-                <p className="text-charcoal-light leading-relaxed mb-6 text-sm">
+                <p className="text-offwhite/60 leading-relaxed mb-6 text-sm">
                   {t(
                     'Panama Treasures nació de la pasión por las piezas de valor. Desde nuestra tienda física en Ciudad de Panamá, compramos y vendemos metales preciosos, joyería fina, relojes de lujo y artículos de colección — cada uno autenticado por expertos certificados.',
                     'Panama Treasures was born from a passion for valuable pieces. From our physical store in Panama City, we buy and sell precious metals, fine jewelry, luxury watches, and collectors\' items — each authenticated by certified experts.'
@@ -677,7 +663,7 @@ function HomepageContent() {
                   t('Artículos de colección y antigüedades', 'Collectors\' items & antiques')]?.map((item, i) =>
                   <li key={i} className="flex items-center gap-4 group">
                       <span className="w-8 h-px bg-gold flex-shrink-0 group-hover:w-12 transition-all duration-300" />
-                      <span className="text-2xs text-charcoal-muted tracking-wide uppercase">{item}</span>
+                      <span className="text-2xs text-offwhite/50 tracking-wide uppercase">{item}</span>
                     </li>
                   )}
                 </ul>
@@ -692,9 +678,9 @@ function HomepageContent() {
         {/* ═══════════════════════════════════════
               DARK CTA BANNER
            ═══════════════════════════════════════ */}
-        <section className="px-6 py-12 bg-offwhite">
+        <section className="px-6 py-12 bg-black">
           <div className="max-w-7xl mx-auto">
-            <div className="bg-navy rounded-none md:rounded-[40px] overflow-hidden relative min-h-[400px] flex items-center">
+            <div className="bg-white/5 border border-gold/15 rounded-none md:rounded-[40px] overflow-hidden relative min-h-[400px] flex items-center">
               {/* Content left */}
               <div className="relative z-10 p-10 md:p-16 max-w-xl">
                 <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
@@ -718,8 +704,8 @@ function HomepageContent() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-3 bg-gold text-navy px-8 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-gold-light transition-colors">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
-                      <path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L.057 23.985l6.304-1.65A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.032-1.385l-.36-.214-3.742.98 1-3.644-.235-.374A9.818 9.818 0 1112 21.818z" />
+                      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.006-1.413-.248-.694-.248-1.289.173-1.413.074-.124.272-.198.57-.347.297-.174 1.758-.867 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+                      <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 11s4.477 10 10 10z" />
                     </svg>
                     WhatsApp
                   </a>
@@ -727,17 +713,6 @@ function HomepageContent() {
                     {t('Ver colección', 'View collection')}
                   </Link>
                 </div>
-              </div>
-
-              {/* Image right fading */}
-              <div className="absolute top-0 right-0 w-full md:w-1/2 h-full">
-                <AppImage
-                  src="https://img.rocket.new/generatedImages/rocket_gen_img_16a8190cf-1774313515321.png"
-                  alt="Luxury jewelry and watches at Panama Treasures showroom"
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover opacity-40 md:opacity-60" />
-                <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/50 to-transparent" />
               </div>
             </div>
           </div>
