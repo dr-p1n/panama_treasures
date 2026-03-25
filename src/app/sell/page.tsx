@@ -147,7 +147,7 @@ function SellContent() {
       </div>
 
       {/* How it works — compact horizontal strip */}
-      <section className="border-t border-white/5 border-b border-white/5">
+      <section className="border-t border-gold/20 border-b border-gold/20 bg-[#0d0b07]">
         <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
           {[
             { step: '01', titleEs: 'Envíe su artículo', titleEn: 'Submit your item', descEs: 'Complete el formulario con fotos y detalles.', descEn: 'Fill out the form with photos and details.' },
@@ -156,12 +156,12 @@ function SellContent() {
             { step: '04', titleEs: 'Pago inmediato', titleEn: 'Immediate payment', descEs: 'Acepta y recibe su pago al instante.', descEn: 'Accept and receive your payment instantly.' },
           ].map((item) => (
             <div key={item.step} className="flex gap-4 items-start">
-              <span className="font-display text-3xl text-gold/20 leading-none select-none font-light">{item.step}</span>
+              <span className="font-display text-3xl text-gold/60 leading-none select-none font-light">{item.step}</span>
               <div>
-                <p className="text-2xs text-white/50 tracking-wide uppercase font-light mb-1">
+                <p className="text-2xs text-white tracking-wide uppercase font-light mb-1">
                   {t(item.titleEs, item.titleEn)}
                 </p>
-                <p className="text-xs text-white/25 leading-relaxed font-light">
+                <p className="text-xs text-white/70 leading-relaxed font-light">
                   {t(item.descEs, item.descEn)}
                 </p>
               </div>

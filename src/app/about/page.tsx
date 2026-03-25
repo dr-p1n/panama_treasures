@@ -64,7 +64,7 @@ function AboutContent() {
           </p>
           <h1 className="font-display text-6xl md:text-8xl text-white font-light leading-none">
             {t('Sobre', 'About')}{' '}
-            <span className="italic" style={{ color: '#C9A84C' }}>Panama Treasure</span>
+            <span className="italic" style={{ color: '#C9A84C' }}>Panama Treasures</span>
           </h1>
           <div className="w-16 h-px bg-gold mt-8" />
         </div>
@@ -78,27 +78,27 @@ function AboutContent() {
               {t('Desde 2026', 'Since 2026')}
             </p>
             <h2 className="font-display text-4xl md:text-5xl text-white leading-tight mb-10">
-              {t('La relojería como', 'Watchmaking as')}
+              {t('Una boutique de', 'A collectors\'')}{' '}
               <br />
-              <span className="italic text-white/60">{t('arte y patrimonio', 'art and heritage')}</span>
+              <span className="italic text-white/60">{t('coleccionistas y guardianes del tesoro', 'boutique & treasure keepers')}</span>
             </h2>
             <div className="space-y-6 text-white/40 text-sm leading-relaxed font-light">
               <p>
                 {t(
-                  'Panama Treasure nació en 2026 de la pasión de su fundador por los relojes de precisión suizos. Lo que comenzó como una colección personal se convirtió en la tienda de referencia para coleccionistas y entusiastas en Ciudad de Panamá.',
-                  'Panama Treasure was founded in 2026 from its founder\'s passion for Swiss precision timepieces. What began as a personal collection became the reference store for collectors and enthusiasts in Panama City.'
+                  'Panama Treasures nació en 2026 como una boutique de coleccionistas y guardianes del tesoro en el corazón de Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, artículos de colección y relojes de lujo — no somos fabricantes, somos curadores.',
+                  'Panama Treasures was founded in 2026 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, collectors\' items, and luxury watches — we are not manufacturers, we are curators.'
                 )}
               </p>
               <p>
                 {t(
-                  'Nuestra tienda física en el corazón de la ciudad es el punto de partida de cada transacción. Cada reloj que vendemos pasa por un riguroso proceso de autenticación llevado a cabo por nuestro equipo de expertos certificados.',
-                  'Our physical store in the heart of the city is the starting point of every transaction. Every watch we sell goes through a rigorous authentication process carried out by our team of certified experts.'
+                  'Nuestra tienda física es el punto de encuentro para coleccionistas, inversores y entusiastas que buscan piezas auténticas y de valor patrimonial. Cada artículo que adquirimos o vendemos pasa por un riguroso proceso de autenticación y valoración llevado a cabo por nuestro equipo de expertos.',
+                  'Our physical store is the meeting point for collectors, investors, and enthusiasts seeking authentic pieces of heritage value. Every item we acquire or sell goes through a rigorous authentication and valuation process carried out by our team of experts.'
                 )}
               </p>
               <p>
                 {t(
-                  'Hoy, expandimos nuestra presencia al mercado internacional, llevando la confianza y la experiencia de nuestra tienda panameña a coleccionistas de todo el mundo.',
-                  'Today, we expand our presence to the international market, bringing the trust and expertise of our Panamanian store to collectors around the world.'
+                  'Hoy expandimos nuestra presencia al mercado internacional, llevando la confianza y la experiencia de nuestra boutique panameña a coleccionistas de todo el mundo.',
+                  'Today we expand our presence to the international market, bringing the trust and expertise of our Panamanian boutique to collectors around the world.'
                 )}
               </p>
             </div>

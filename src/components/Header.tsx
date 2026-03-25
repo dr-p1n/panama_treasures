@@ -45,6 +45,9 @@ export default function Header() {
           <Link href="/services" className="nav-link">
             {t('Servicios', 'Services')}
           </Link>
+          <Link href="/resources" className="nav-link">
+            {t('Recursos', 'Resources')}
+          </Link>
           <Link href="/about" className="nav-link">
             {t('Nosotros', 'About')}
           </Link>
@@ -98,6 +101,13 @@ export default function Header() {
             onClick={() => setMenuOpen(false)}
           >
             {t('Servicios', 'Services')}
+          </Link>
+          <Link
+            href="/resources"
+            className="nav-link text-base"
+            onClick={() => setMenuOpen(false)}
+          >
+            {t('Recursos', 'Resources')}
           </Link>
           <Link
             href="/about"
