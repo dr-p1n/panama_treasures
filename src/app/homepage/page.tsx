@@ -66,7 +66,6 @@ function HomepageContent() {
             { '@type': 'Language', name: 'Spanish' }
           ]
         }) }} />
-
       {/* Calendly Modal */}
       {calendlyOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
@@ -96,7 +95,6 @@ function HomepageContent() {
           </div>
         </div>
       )}
-
       <div className="page-enter">
         <Header />
 
@@ -280,7 +278,7 @@ function HomepageContent() {
               SERVICES TABLE + CONSULTATION CTA
            ═══════════════════════════════════════ */}
         <section className="py-24 bg-offwhite px-6">
-          <div className="max-w-5xl mx-auto">
+          <div className="max-w-6xl mx-auto">
             {/* Section header */}
             <div className="text-center mb-14">
               <div className="flex items-center justify-center gap-4 mb-4">
@@ -296,138 +294,178 @@ function HomepageContent() {
               </h2>
             </div>
 
-            {/* Services Table */}
-            <div className="overflow-x-auto mb-14">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-navy">
-                    <th className="text-left px-6 py-4 text-2xs text-gold tracking-ultra uppercase font-medium w-1/3">
-                      {t('Categoría', 'Category')}
-                    </th>
-                    <th className="text-center px-6 py-4 text-2xs text-gold tracking-ultra uppercase font-medium w-1/3">
-                      <div className="flex items-center justify-center gap-2">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <path d="M12 5v14M5 12l7-7 7 7" />
-                        </svg>
-                        {t('Compramos', 'We Buy')}
-                      </div>
-                    </th>
-                    <th className="text-center px-6 py-4 text-2xs text-gold tracking-ultra uppercase font-medium w-1/3">
-                      <div className="flex items-center justify-center gap-2">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <path d="M12 19V5M5 12l7 7 7-7" />
-                        </svg>
-                        {t('Vendemos', 'We Sell')}
-                      </div>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    {
-                      category: t('Plata', 'Silver'),
-                      icon: (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <circle cx="12" cy="12" r="9" /><path d="M12 7v10M9 9.5h4.5a2 2 0 010 4H9" />
-                        </svg>
-                      ),
-                      buy: true,
-                      sell: true,
-                    },
-                    {
-                      category: t('Oro', 'Gold'),
-                      icon: (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                        </svg>
-                      ),
-                      buy: true,
-                      sell: true,
-                    },
-                    {
-                      category: t('Artículos de Colección', 'Collectors\' Items'),
-                      icon: (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                          <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
-                        </svg>
-                      ),
-                      buy: true,
-                      sell: true,
-                    },
-                  ].map((row, i) => (
-                    <tr
-                      key={i}
-                      className={`border-b border-offwhite-dark ${i % 2 === 0 ? 'bg-white' : 'bg-offwhite'} hover:bg-gold/5 transition-colors`}>
-                      <td className="px-6 py-5">
-                        <div className="flex items-center gap-3">
-                          <span className="text-gold">{row.icon}</span>
-                          <span className="text-navy font-medium text-sm">{row.category}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-5 text-center">
-                        {row.buy ? (
-                          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gold/10 text-gold">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                          </span>
-                        ) : (
-                          <span className="text-charcoal-muted/30">—</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-5 text-center">
-                        {row.sell ? (
-                          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gold/10 text-gold">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                          </span>
-                        ) : (
-                          <span className="text-charcoal-muted/30">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {/* Two horizontal translucent boxes side by side */}
+            <div className="flex flex-col lg:flex-row gap-6 items-stretch mb-14">
+
+              {/* Services Table Box */}
+              <div className="flex-1 bg-white/60 backdrop-blur-sm border border-gold/15 overflow-hidden">
+                {/* Table header */}
+                <div className="bg-navy/90 backdrop-blur-sm grid grid-cols-3">
+                  <div className="px-6 py-4 text-2xs text-gold tracking-ultra uppercase font-medium">
+                    {t('Categoría', 'Category')}
+                  </div>
+                  <div className="px-4 py-4 text-2xs text-gold tracking-ultra uppercase font-medium text-center">
+                    <div className="flex items-center justify-center gap-1.5">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M12 5v14M5 12l7-7 7 7" />
+                      </svg>
+                      {t('Compramos', 'We Buy')}
+                    </div>
+                  </div>
+                  <div className="px-4 py-4 text-2xs text-gold tracking-ultra uppercase font-medium text-center">
+                    <div className="flex items-center justify-center gap-1.5">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M12 19V5M5 12l7 7 7-7" />
+                      </svg>
+                      {t('Vendemos', 'We Sell')}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Table rows */}
+                {[
+                  {
+                    category: t('Plata', 'Silver'),
+                    icon: (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <circle cx="12" cy="12" r="9" /><path d="M12 7v10M9 9.5h4.5a2 2 0 010 4H9" />
+                      </svg>
+                    ),
+                    buy: true, sell: true,
+                  },
+                  {
+                    category: t('Oro', 'Gold'),
+                    icon: (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                      </svg>
+                    ),
+                    buy: true, sell: true,
+                  },
+                  {
+                    category: t('Relojes de Lujo', 'Luxury Watches'),
+                    icon: (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <circle cx="12" cy="12" r="7" /><path d="M12 9v3l2 2M9 3h6M9 21h6" />
+                      </svg>
+                    ),
+                    buy: true, sell: true,
+                  },
+                  {
+                    category: t('Artículos de Colección', "Collectors' Items"),
+                    icon: (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
+                      </svg>
+                    ),
+                    buy: true, sell: true,
+                  },
+                ]?.map((row, i) => (
+                  <div
+                    key={i}
+                    className={`grid grid-cols-3 border-b border-gold/10 last:border-b-0 ${i % 2 === 0 ? 'bg-white/40' : 'bg-offwhite/40'} hover:bg-gold/5 transition-colors`}>
+                    <div className="px-6 py-4 flex items-center gap-3">
+                      <span className="text-gold flex-shrink-0">{row?.icon}</span>
+                      <span className="text-navy font-medium text-sm">{row?.category}</span>
+                    </div>
+                    <div className="px-4 py-4 flex items-center justify-center">
+                      {row?.buy ? (
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gold/10 text-gold">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </span>
+                      ) : <span className="text-charcoal-muted/30">—</span>}
+                    </div>
+                    <div className="px-4 py-4 flex items-center justify-center">
+                      {row?.sell ? (
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gold/10 text-gold">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </span>
+                      ) : <span className="text-charcoal-muted/30">—</span>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Book a Consultation Box */}
+              <div className="lg:w-80 xl:w-96 bg-navy/85 backdrop-blur-sm border border-gold/20 flex flex-col justify-center p-8 relative overflow-hidden">
+                <div className="absolute inset-0 opacity-5 pointer-events-none">
+                  <div className="absolute top-0 left-0 w-48 h-48 rounded-full bg-gold -translate-x-1/2 -translate-y-1/2" />
+                  <div className="absolute bottom-0 right-0 w-48 h-48 rounded-full bg-gold translate-x-1/2 translate-y-1/2" />
+                </div>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-3 mb-5">
+                    <div className="gold-line" />
+                    <p className="text-2xs text-gold tracking-ultra uppercase">
+                      {t('Asesoría personalizada', 'Personalized advisory')}
+                    </p>
+                  </div>
+                  <h3 className="font-display text-2xl md:text-3xl text-offwhite mb-3 leading-tight">
+                    {t('¿Listo para', 'Ready to')}
+                    <span className="italic text-gold-gradient"> {t('comenzar?', 'get started?')}</span>
+                  </h3>
+                  <p className="text-offwhite/50 text-xs leading-relaxed mb-7">
+                    {t(
+                      'Agenda una consulta gratuita con nuestros expertos. Te asesoramos sobre compra, venta y valoración.',
+                      'Schedule a free consultation with our experts. We advise you on buying, selling, and valuation.'
+                    )}
+                  </p>
+                  <button
+                    onClick={() => setCalendlyOpen(true)}
+                    className="w-full inline-flex items-center justify-center gap-2 bg-gold text-navy px-6 py-3.5 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-gold-light transition-colors">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    {t('Reservar Consulta', 'Book a Consultation')}
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* Book a Consultation CTA */}
-            <div className="bg-navy rounded-none p-10 md:p-14 text-center relative overflow-hidden">
-              <div className="absolute inset-0 opacity-5">
-                <div className="absolute top-0 left-0 w-64 h-64 rounded-full bg-gold -translate-x-1/2 -translate-y-1/2" />
-                <div className="absolute bottom-0 right-0 w-64 h-64 rounded-full bg-gold translate-x-1/2 translate-y-1/2" />
+            {/* Free Download CTA — Collectors' Watches Market Report */}
+            <div className="bg-white/60 backdrop-blur-sm border border-gold/15 p-7 flex flex-col sm:flex-row items-center gap-6">
+              <div className="flex-shrink-0 w-12 h-12 bg-gold/10 border border-gold/20 flex items-center justify-center text-gold">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="12" y1="18" x2="12" y2="12" />
+                  <polyline points="9 15 12 18 15 15" />
+                </svg>
               </div>
-              <div className="relative z-10">
-                <div className="flex items-center justify-center gap-4 mb-4">
-                  <div className="gold-line" />
-                  <p className="text-2xs text-gold tracking-ultra uppercase">
-                    {t('Asesoría personalizada', 'Personalized advisory')}
-                  </p>
-                  <div className="gold-line" />
-                </div>
-                <h3 className="font-display text-3xl md:text-4xl text-offwhite mb-4">
-                  {t('¿Listo para', 'Ready to')}
-                  <span className="italic text-gold-gradient"> {t('comenzar?', 'get started?')}</span>
-                </h3>
-                <p className="text-offwhite/50 text-sm max-w-md mx-auto mb-8 leading-relaxed">
+              <div className="flex-1 text-center sm:text-left">
+                <p className="text-2xs text-gold tracking-ultra uppercase mb-1">
+                  {t('Descarga gratuita', 'Free Download')}
+                </p>
+                <p className="text-navy font-medium text-sm">
                   {t(
-                    'Agenda una consulta gratuita con nuestros expertos. Te asesoramos sobre compra, venta y valoración de metales preciosos y artículos de colección.',
-                    'Schedule a free consultation with our experts. We advise you on buying, selling, and valuation of precious metals and collectors\' items.'
+                    'Informe de Mercado de Relojes de Colección 2026',
+                    "Collectors' Watches Market Report 2026"
                   )}
                 </p>
-                <button
-                  onClick={() => setCalendlyOpen(true)}
-                  className="inline-flex items-center gap-3 bg-gold text-navy px-10 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-gold-light transition-colors">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                    <line x1="16" y1="2" x2="16" y2="6" />
-                    <line x1="8" y1="2" x2="8" y2="6" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                  </svg>
-                  {t('Reservar Consulta', 'Book a Consultation')}
-                </button>
+                <p className="text-charcoal-muted text-xs mt-0.5">
+                  {t(
+                    'Tendencias, valoraciones y oportunidades de inversión en relojes de lujo.',
+                    'Trends, valuations, and investment opportunities in luxury watches.'
+                  )}
+                </p>
               </div>
+              <a
+                href="/assets/collectors-watches-market-report-2026.pdf"
+                download
+                className="flex-shrink-0 inline-flex items-center gap-2 bg-navy text-offwhite border border-navy px-6 py-3 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-navy/80 transition-colors whitespace-nowrap">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                {t('Descargar PDF', 'Download PDF')}
+              </a>
             </div>
           </div>
         </section>
@@ -709,7 +747,8 @@ function HomepageContent() {
         <WhatsAppFloat />
         <CookieBanner />
       </div>
-    </>);
+    </>
+  );
 
 }
 

@@ -19,18 +19,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>('en');
 
   useEffect(() => {
-    const saved = localStorage.getItem('pt_lang') as Lang | null;
-    if (saved === 'es' || saved === 'en') {
-      setLangState(saved);
-    } else {
-      const browserLang = navigator.language || '';
-      setLangState(browserLang.startsWith('es') ? 'es' : 'en');
-    }
+    // Always determine language from browser — no manual toggle or localStorage
+    const browserLang = navigator.language || navigator.languages?.[0] || '';
+    setLangState(browserLang.startsWith('es') ? 'es' : 'en');
   }, []);
 
   const setLang = (l: Lang) => {
     setLangState(l);
-    localStorage.setItem('pt_lang', l);
   };
 
   const t = (es: string, en: string) => lang === 'es' ? es : en;
