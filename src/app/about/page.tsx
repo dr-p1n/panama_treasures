@@ -229,8 +229,8 @@ function AboutContent() {
                 <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
                   {t('Contacto', 'Contact')}
                 </p>
-                <a href="https://wa.me/50768000000" className="text-white/50 text-sm hover:text-gold transition-colors font-light block">
-                  +507 6800-0000
+                <a href="https://wa.me/50767313004" className="text-white/50 text-sm hover:text-gold transition-colors font-light block">
+                  +507 6731-3004
                 </a>
                 <br />
                 <a href="mailto:info@panamatreasure.com" className="text-white/50 text-sm hover:text-gold transition-colors font-light block mt-1">
@@ -274,7 +274,7 @@ function AboutContent() {
               {t('Para respuesta inmediata:', 'For immediate response:')}
             </p>
             <a
-              href="https://wa.me/50768000000"
+              href="https://wa.me/50767313004"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-3 bg-[#25D366] text-white px-10 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-[#1fb55a] transition-colors">

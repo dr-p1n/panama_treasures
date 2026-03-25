@@ -270,7 +270,7 @@ function ProductDetailContent() {
                   {t('Comprar con seguridad', 'Purchase Securely')}
                 </button>
                 <a
-                  href={`https://wa.me/50768000000?text=${waMsg}`}
+                  href={`https://wa.me/50767313004?text=${waMsg}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-outline w-full text-center block"
@@ -294,7 +294,7 @@ function ProductDetailContent() {
             {t('Comprar', 'Purchase')}
           </button>
           <a
-            href={`https://wa.me/50768000000?text=${waMsg}`}
+            href={`https://wa.me/50767313004?text=${waMsg}`}
             target="_blank"
             rel="noopener noreferrer"
             className="btn-outline flex-1 py-3 text-center text-xs"

@@ -514,7 +514,7 @@ function SellContent() {
                 {t('¿Prefiere hablar directamente?', 'Prefer to talk directly?')}
               </p>
               <a
-                href="https://wa.me/50768000000"
+                href="https://wa.me/50767313004"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 bg-[#25D366] text-white px-6 py-3 text-2xs tracking-wide uppercase font-semibold hover:bg-[#1fb55a] transition-colors"

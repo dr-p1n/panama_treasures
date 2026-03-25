@@ -16,7 +16,7 @@ export default function WhatsAppFloat({ message }: WhatsAppFloatProps) {
 
   return (
     <a
-      href={`https://wa.me/50768000000?text=${encodedMsg}`}
+      href={`https://wa.me/50767313004?text=${encodedMsg}`}
       target="_blank"
       rel="noopener noreferrer"
       className="whatsapp-float"
