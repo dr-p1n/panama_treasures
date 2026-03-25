@@ -26,7 +26,7 @@ function HomepageContent() {
     '@context': 'https://schema.org',
     '@type': 'JewelryStore',
     name: 'Panama Treasures',
-    description: 'Authenticated luxury vintage watches in Panama City.',
+    description: 'Panama City\'s premier dealer in precious metals, fine jewelry, luxury watches, and collectors\' items.',
     url: 'https://panamatreasures.com',
     address: {
       '@type': 'PostalAddress',
@@ -51,9 +51,9 @@ function HomepageContent() {
         <Header />
 
         {/* ═══════════════════════════════════════
-             HERO — Cinematic full-bleed dark navy
-             Template 2 structure + Template 1 typography
-          ═══════════════════════════════════════ */}
+              HERO — Cinematic full-bleed dark navy
+              Template 2 structure + Template 1 typography
+           ═══════════════════════════════════════ */}
         <section
           ref={heroRef}
           className="relative min-h-screen overflow-hidden bg-navy flex items-end">
@@ -135,10 +135,10 @@ function HomepageContent() {
               {/* Main headline — Massive typography (Template 1 pattern) */}
               <h1 className="font-display text-offwhite leading-none mb-6" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight">
-                  {t('Relojes de lujo', 'Authenticated')}
+                  {t('Metales, joyas', 'Precious metals,')}
                 </span>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight text-gold-gradient italic">
-                  {t('autenticados', 'luxury watches')}
+                  {t('relojes & coleccionables', 'jewelry & watches')}
                 </span>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight">
                   {t('en Ciudad de Panamá', 'in Panama City')}
@@ -148,8 +148,8 @@ function HomepageContent() {
               {/* Subheadline */}
               <p className="text-offwhite/60 text-sm md:text-base max-w-lg leading-relaxed mb-10 font-light">
                 {t(
-                  'Cada pieza verificada por nuestros expertos. Compra con la confianza de una tienda física respaldada por décadas de experiencia.',
-                  'Every piece verified by our experts. Buy with the confidence of a brick-and-mortar store backed by decades of experience.'
+                  'Compramos y vendemos metales preciosos, joyería fina, relojes de lujo y artículos de colección. Cada pieza verificada por nuestros expertos con décadas de experiencia.',
+                  'We buy and sell precious metals, fine jewelry, luxury watches, and collectors\' items. Every piece verified by our experts with decades of experience.'
                 )}
               </p>
 
@@ -177,8 +177,8 @@ function HomepageContent() {
         </section>
 
         {/* ═══════════════════════════════════════
-             TRUST BAR
-          ═══════════════════════════════════════ */}
+              TRUST BAR
+           ═══════════════════════════════════════ */}
         <section className="bg-navy-mid border-y border-gold/10 py-6">
           <div className="max-w-7xl mx-auto px-6">
             <div className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-16">
@@ -190,6 +190,14 @@ function HomepageContent() {
                     </svg>,
 
                 text: t('Autenticación garantizada', 'Guaranteed authentication')
+              },
+              {
+                icon:
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+                    </svg>,
+
+                text: t('Compramos tu pieza', 'We buy your items')
               },
               {
                 icon:
@@ -220,8 +228,8 @@ function HomepageContent() {
         </section>
 
         {/* ═══════════════════════════════════════
-             FEATURED WATCHES — Bento asymmetric grid
-          ═══════════════════════════════════════ */}
+              FEATURED WATCHES — Bento asymmetric grid
+           ═══════════════════════════════════════ */}
         <section className="py-24 bg-offwhite px-6">
           <div className="max-w-7xl mx-auto">
             {/* Section header */}
@@ -375,8 +383,8 @@ function HomepageContent() {
         </section>
 
         {/* ═══════════════════════════════════════
-             ABOUT PREVIEW — Split layout (Template 1 craftsmanship)
-          ═══════════════════════════════════════ */}
+              ABOUT PREVIEW — Split layout
+           ═══════════════════════════════════════ */}
         <section className="py-24 bg-white px-6">
           <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
@@ -385,11 +393,10 @@ function HomepageContent() {
                 <div className="rounded-organic overflow-hidden aspect-[3/4]">
                   <AppImage
                     src="https://img.rocket.new/generatedImages/rocket_gen_img_18ae0a80e-1772218703686.png"
-                    alt="Panama Treasure luxury watch showroom interior"
+                    alt="Panama Treasures luxury showroom interior with jewelry and watches"
                     fill
                     sizes="(max-width: 1024px) 100vw, 50vw"
                     className="object-cover" />
-                  
                   <div className="absolute inset-0 bg-gradient-to-t from-navy/30 to-transparent" />
                 </div>
                 {/* Floating stat */}
@@ -410,21 +417,21 @@ function HomepageContent() {
                   </p>
                 </div>
                 <h2 className="font-display text-4xl md:text-5xl text-navy leading-tight mb-6">
-                  {t('Un siglo de', 'A century of')}
+                  {t('Expertos en', 'Experts in')}
                   <br />
-                  <span className="italic text-gold-gradient">{t('excelencia relojera', 'watchmaking excellence')}</span>
+                  <span className="italic text-gold-gradient">{t('metales & coleccionables', 'metals & collectibles')}</span>
                 </h2>
                 <p className="text-charcoal-light leading-relaxed mb-6 text-sm">
                   {t(
-                    'Panama Treasure nació del amor por la relojería de precisión. Desde nuestra tienda física en Ciudad de Panamá, ofrecemos piezas autenticadas por expertos certificados, cada una con su historia y documentación completa.',
-                    'Panama Treasure was born from a love of precision watchmaking. From our physical store in Panama City, we offer pieces authenticated by certified experts, each with its complete history and documentation.'
+                    'Panama Treasures nació de la pasión por las piezas de valor. Desde nuestra tienda física en Ciudad de Panamá, compramos y vendemos metales preciosos, joyería fina, relojes de lujo y artículos de colección — cada uno autenticado por expertos certificados.',
+                    'Panama Treasures was born from a passion for valuable pieces. From our physical store in Panama City, we buy and sell precious metals, fine jewelry, luxury watches, and collectors\' items — each authenticated by certified experts.'
                   )}
                 </p>
                 <ul className="space-y-4 mb-10">
                   {[
-                  t('Autenticación por expertos certificados', 'Authentication by certified experts'),
-                  t('Documentación y procedencia verificada', 'Verified documentation and provenance'),
-                  t('Garantía de satisfacción completa', 'Complete satisfaction guarantee')]?.
+                  t('Metales preciosos: oro, plata, platino', 'Precious metals: gold, silver, platinum'),
+                  t('Joyería fina y relojes de lujo', 'Fine jewelry & luxury watches'),
+                  t('Artículos de colección y antigüedades', 'Collectors\' items & antiques')]?.
                   map((item, i) =>
                   <li key={i} className="flex items-center gap-4 group">
                       <span className="w-8 h-px bg-gold flex-shrink-0 group-hover:w-12 transition-all duration-300" />
@@ -441,15 +448,15 @@ function HomepageContent() {
         </section>
 
         {/* ═══════════════════════════════════════
-             DARK CTA BANNER (Template 2 pattern)
-          ═══════════════════════════════════════ */}
+              DARK CTA BANNER
+           ═══════════════════════════════════════ */}
         <section className="px-6 py-12 bg-offwhite">
           <div className="max-w-7xl mx-auto">
             <div className="bg-navy rounded-none md:rounded-[40px] overflow-hidden relative min-h-[400px] flex items-center">
               {/* Content left */}
               <div className="relative z-10 p-10 md:p-16 max-w-xl">
                 <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
-                  {t('¿Buscas algo específico?', 'Looking for something specific?')}
+                  {t('¿Quieres vender o comprar?', 'Looking to buy or sell?')}
                 </p>
                 <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-offwhite leading-tight mb-8">
                   {t('Consulta con', 'Speak with')}
@@ -458,8 +465,8 @@ function HomepageContent() {
                 </h2>
                 <p className="text-offwhite/50 text-sm leading-relaxed mb-8 max-w-sm">
                   {t(
-                    'Visítanos en Ciudad de Panamá o contáctanos por WhatsApp. Respondemos en menos de 2 horas.',
-                    'Visit us in Panama City or contact us via WhatsApp. We respond in under 2 hours.'
+                    'Compramos y vendemos metales preciosos, joyería, relojes y coleccionables. Visítanos en Ciudad de Panamá o contáctanos por WhatsApp — respondemos en menos de 2 horas.',
+                    'We buy and sell precious metals, jewelry, watches, and collectibles. Visit us in Panama City or reach us via WhatsApp — we respond in under 2 hours.'
                   )}
                 </p>
                 <div className="flex flex-wrap gap-4">
@@ -468,7 +475,6 @@ function HomepageContent() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-3 bg-gold text-navy px-8 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-gold-light transition-colors">
-                    
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
                       <path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L.057 23.985l6.304-1.65A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.032-1.385l-.36-.214-3.742.98 1-3.644-.235-.374A9.818 9.818 0 1112 21.818z" />
@@ -484,12 +490,11 @@ function HomepageContent() {
               {/* Image right fading */}
               <div className="absolute top-0 right-0 w-full md:w-1/2 h-full">
                 <AppImage
-                  src="https://img.rocket.new/generatedImages/rocket_gen_img_11fa5f62c-1774313513282.png"
-                  alt="Luxury watch detail — Panama Treasure showroom"
+                  src="https://img.rocket.new/generatedImages/rocket_gen_img_16a8190cf-1774313515321.png"
+                  alt="Luxury jewelry and watches at Panama Treasures showroom"
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
                   className="object-cover opacity-40 md:opacity-60" />
-                
                 <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/50 to-transparent" />
               </div>
             </div>
