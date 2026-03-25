@@ -17,18 +17,45 @@ function ArcoContent() {
     description: '',
   });
   const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<{ name?: string; email?: string; requestType?: string; description?: string }>({});
+  const [touched, setTouched] = useState<{ name?: boolean; email?: boolean; requestType?: boolean; description?: boolean }>({});
+
+  const validate = (data: typeof formData) => {
+    const errs: typeof errors = {};
+    if (!data.name.trim()) errs.name = t('El nombre es obligatorio.', 'Name is required.');
+    if (!data.email.trim()) {
+      errs.email = t('El correo es obligatorio.', 'Email is required.');
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      errs.email = t('Ingrese un correo válido.', 'Enter a valid email address.');
+    }
+    if (!data.requestType) errs.requestType = t('Por favor seleccione un tipo de solicitud.', 'Please select a request type.');
+    if (!data.description.trim()) errs.description = t('La descripción es obligatoria.', 'Description is required.');
+    else if (data.description.trim().length < 20) errs.description = t('La descripción debe tener al menos 20 caracteres.', 'Description must be at least 20 characters.');
+    return errs;
+  };
+
+  const handleBlur = (field: keyof typeof touched) => {
+    setTouched(prev => ({ ...prev, [field]: true }));
+    setErrors(validate(formData));
+  };
+
+  const handleChange = (field: keyof typeof formData, value: string) => {
+    const updated = { ...formData, [field]: value };
+    setFormData(updated);
+    if (touched[field as keyof typeof touched]) {
+      setErrors(validate(updated));
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.requestType) {
-      setError(t('Por favor seleccione un tipo de solicitud.', 'Please select a request type.'));
-      return;
-    }
-    // Backend integration point — log to console for now
+    const allTouched = { name: true, email: true, requestType: true, description: true };
+    setTouched(allTouched);
+    const errs = validate(formData);
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) return;
     console.log('ARCO rights request:', formData);
     setSubmitted(true);
-    setError('');
   };
 
   const rights = [
@@ -154,11 +181,13 @@ function ArcoContent() {
 
           {submitted ? (
             <div className="bg-white border border-offwhite-dark p-12 text-center">
-              <div className="text-gold mb-5">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="mx-auto">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="9 12 11 14 15 10" />
-                </svg>
+              <div className="mb-5 flex items-center justify-center">
+                <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gold">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="9 12 11 14 15 10" />
+                  </svg>
+                </div>
               </div>
               <p className="font-display text-3xl text-navy mb-3">
                 {t('Solicitud recibida', 'Request received')}
@@ -169,6 +198,11 @@ function ArcoContent() {
                   'We have received your request. We will respond within a maximum of 15 business days to the email address provided.'
                 )}
               </p>
+              <div className="mt-6 p-4 bg-offwhite border border-offwhite-dark text-left max-w-xs mx-auto">
+                <p className="text-2xs text-gold tracking-ultra uppercase mb-2">{t('Resumen', 'Summary')}</p>
+                <p className="text-xs text-charcoal-muted">{t('Tipo:', 'Type:')} <span className="text-charcoal font-medium capitalize">{formData.requestType}</span></p>
+                <p className="text-xs text-charcoal-muted">{t('Correo:', 'Email:')} <span className="text-charcoal font-medium">{formData.email}</span></p>
+              </div>
               <div className="mt-8 pt-8 border-t border-offwhite-dark">
                 <Link href="/homepage" className="text-2xs text-gold tracking-wide uppercase hover:opacity-80 transition-opacity">
                   {t('Volver al inicio', 'Return to home')}
@@ -176,7 +210,7 @@ function ArcoContent() {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="bg-white border border-offwhite-dark p-8 space-y-8">
+            <form onSubmit={handleSubmit} noValidate className="bg-white border border-offwhite-dark p-8 space-y-8">
               {/* Name */}
               <div>
                 <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
@@ -185,11 +219,14 @@ function ArcoContent() {
                 <input
                   type="text"
                   value={formData.name}
-                  onChange={e => setFormData({ ...formData, name: e.target.value })}
-                  required
+                  onChange={e => handleChange('name', e.target.value)}
+                  onBlur={() => handleBlur('name')}
                   placeholder={t('Su nombre completo', 'Your full name')}
-                  className="form-input"
+                  className={`form-input ${touched.name && errors.name ? 'form-input-error' : touched.name && !errors.name ? 'form-input-valid' : ''}`}
                 />
+                {touched.name && errors.name && (
+                  <p className="form-error-msg">{errors.name}</p>
+                )}
               </div>
 
               {/* Email */}
@@ -200,11 +237,14 @@ function ArcoContent() {
                 <input
                   type="email"
                   value={formData.email}
-                  onChange={e => setFormData({ ...formData, email: e.target.value })}
-                  required
+                  onChange={e => handleChange('email', e.target.value)}
+                  onBlur={() => handleBlur('email')}
                   placeholder={t('su@correo.com', 'your@email.com')}
-                  className="form-input"
+                  className={`form-input ${touched.email && errors.email ? 'form-input-error' : touched.email && !errors.email ? 'form-input-valid' : ''}`}
                 />
+                {touched.email && errors.email && (
+                  <p className="form-error-msg">{errors.email}</p>
+                )}
               </div>
 
               {/* Request type */}
@@ -214,9 +254,9 @@ function ArcoContent() {
                 </label>
                 <select
                   value={formData.requestType}
-                  onChange={e => setFormData({ ...formData, requestType: e.target.value as RequestType })}
-                  required
-                  className="form-input appearance-none cursor-pointer"
+                  onChange={e => handleChange('requestType', e.target.value)}
+                  onBlur={() => handleBlur('requestType')}
+                  className={`form-input appearance-none cursor-pointer ${touched.requestType && errors.requestType ? 'form-input-error' : touched.requestType && !errors.requestType ? 'form-input-valid' : ''}`}
                   style={{ backgroundImage: 'none' }}
                 >
                   <option value="">
@@ -228,8 +268,8 @@ function ArcoContent() {
                     </option>
                   ))}
                 </select>
-                {error && (
-                  <p className="text-red-500 text-xs mt-2">{error}</p>
+                {touched.requestType && errors.requestType && (
+                  <p className="form-error-msg">{errors.requestType}</p>
                 )}
               </div>
 
@@ -240,15 +280,18 @@ function ArcoContent() {
                 </label>
                 <textarea
                   value={formData.description}
-                  onChange={e => setFormData({ ...formData, description: e.target.value })}
-                  required
+                  onChange={e => handleChange('description', e.target.value)}
+                  onBlur={() => handleBlur('description')}
                   rows={5}
                   placeholder={t(
                     'Describa con detalle su solicitud, incluyendo qué datos específicos desea acceder, corregir, eliminar u oponerse a su tratamiento.',
                     'Describe your request in detail, including which specific data you wish to access, correct, delete, or object to their processing.'
                   )}
-                  className="form-input resize-none"
+                  className={`form-input resize-none ${touched.description && errors.description ? 'form-input-error' : touched.description && !errors.description ? 'form-input-valid' : ''}`}
                 />
+                {touched.description && errors.description && (
+                  <p className="form-error-msg">{errors.description}</p>
+                )}
               </div>
 
               {/* Privacy note */}

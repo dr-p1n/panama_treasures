@@ -11,10 +11,43 @@ function AboutContent() {
   const { t } = useLanguage();
   const [formData, setFormData] = useState({ name: '', email: '', message: '', consent: false });
   const [submitted, setSubmitted] = useState(false);
+  const [errors, setErrors] = useState<{ name?: string; email?: string; message?: string; consent?: string }>({});
+  const [touched, setTouched] = useState<{ name?: boolean; email?: boolean; message?: boolean; consent?: boolean }>({});
+
+  const validate = (data: typeof formData) => {
+    const errs: typeof errors = {};
+    if (!data.name.trim()) errs.name = t('El nombre es obligatorio.', 'Name is required.');
+    if (!data.email.trim()) {
+      errs.email = t('El correo es obligatorio.', 'Email is required.');
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      errs.email = t('Ingrese un correo válido.', 'Enter a valid email address.');
+    }
+    if (!data.message.trim()) errs.message = t('El mensaje es obligatorio.', 'Message is required.');
+    else if (data.message.trim().length < 10) errs.message = t('El mensaje debe tener al menos 10 caracteres.', 'Message must be at least 10 characters.');
+    if (!data.consent) errs.consent = t('Debe aceptar la política de privacidad.', 'You must accept the privacy policy.');
+    return errs;
+  };
+
+  const handleBlur = (field: keyof typeof touched) => {
+    setTouched(prev => ({ ...prev, [field]: true }));
+    setErrors(validate(formData));
+  };
+
+  const handleChange = (field: keyof typeof formData, value: string | boolean) => {
+    const updated = { ...formData, [field]: value };
+    setFormData(updated);
+    if (touched[field as keyof typeof touched]) {
+      setErrors(validate(updated));
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Backend integration point
+    const allTouched = { name: true, email: true, message: true, consent: true };
+    setTouched(allTouched);
+    const errs = validate(formData);
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) return;
     console.log('Contact form submission:', formData);
     setSubmitted(true);
   };
@@ -286,72 +319,101 @@ function AboutContent() {
           {/* Contact form */}
           {submitted ?
           <div className="bg-white border border-offwhite-dark p-10 text-center">
-              <div className="text-gold mb-4">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="mx-auto">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="9 12 11 14 15 10" />
-                </svg>
+              <div className="mb-5 flex items-center justify-center">
+                <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gold">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="9 12 11 14 15 10" />
+                  </svg>
+                </div>
               </div>
-              <p className="font-display text-2xl text-navy mb-2">
+              <p className="font-display text-3xl text-navy mb-3">
                 {t('Mensaje enviado', 'Message sent')}
               </p>
-              <p className="text-charcoal-muted text-sm">
+              <p className="text-charcoal-muted text-sm leading-relaxed max-w-xs mx-auto">
                 {t(
-                'Nos pondremos en contacto con usted a la brevedad.',
-                'We will be in touch with you shortly.'
+                'Nos pondremos en contacto con usted a la brevedad a la dirección de correo proporcionada.',
+                'We will be in touch with you shortly at the email address provided.'
               )}
               </p>
+              <div className="mt-8 pt-8 border-t border-offwhite-dark">
+                <button
+                  onClick={() => { setSubmitted(false); setFormData({ name: '', email: '', message: '', consent: false }); setTouched({}); setErrors({}); }}
+                  className="text-2xs text-gold tracking-wide uppercase hover:opacity-80 transition-opacity">
+                  {t('Enviar otro mensaje', 'Send another message')}
+                </button>
+              </div>
             </div> :
 
-          <form onSubmit={handleSubmit} className="bg-white border border-offwhite-dark p-8 space-y-8">
+          <form onSubmit={handleSubmit} noValidate className="bg-white border border-offwhite-dark p-8 space-y-8">
               <div>
+                <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                  {t('Nombre completo', 'Full name')} *
+                </label>
                 <input
                 type="text"
-                placeholder={t('Nombre completo', 'Full name')}
+                placeholder={t('Su nombre completo', 'Your full name')}
                 value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                required
-                className="form-input" />
-              
+                onChange={(e) => handleChange('name', e.target.value)}
+                onBlur={() => handleBlur('name')}
+                className={`form-input ${touched.name && errors.name ? 'form-input-error' : touched.name && !errors.name ? 'form-input-valid' : ''}`} />
+                {touched.name && errors.name && (
+                  <p className="form-error-msg">{errors.name}</p>
+                )}
               </div>
               <div>
+                <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                  {t('Correo electrónico', 'Email address')} *
+                </label>
                 <input
                 type="email"
-                placeholder={t('Correo electrónico', 'Email address')}
+                placeholder={t('su@correo.com', 'your@email.com')}
                 value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                required
-                className="form-input" />
-              
+                onChange={(e) => handleChange('email', e.target.value)}
+                onBlur={() => handleBlur('email')}
+                className={`form-input ${touched.email && errors.email ? 'form-input-error' : touched.email && !errors.email ? 'form-input-valid' : ''}`} />
+                {touched.email && errors.email && (
+                  <p className="form-error-msg">{errors.email}</p>
+                )}
               </div>
               <div>
+                <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                  {t('Mensaje', 'Message')} *
+                </label>
                 <textarea
-                placeholder={t('Mensaje', 'Message')}
+                placeholder={t('Escriba su mensaje aquí...', 'Write your message here...')}
                 rows={4}
                 value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                required
-                className="form-input resize-none" />
-              
-              </div>
-              <div className="flex items-start gap-3">
-                <input
-                type="checkbox"
-                id="consent"
-                checked={formData.consent}
-                onChange={(e) => setFormData({ ...formData, consent: e.target.checked })}
-                required
-                className="mt-1 accent-gold" />
-              
-                <label htmlFor="consent" className="text-xs text-charcoal-muted leading-relaxed">
-                  {t(
-                  'Acepto la ',
-                  'I accept the '
+                onChange={(e) => handleChange('message', e.target.value)}
+                onBlur={() => handleBlur('message')}
+                className={`form-input resize-none ${touched.message && errors.message ? 'form-input-error' : touched.message && !errors.message ? 'form-input-valid' : ''}`} />
+                {touched.message && errors.message && (
+                  <p className="form-error-msg">{errors.message}</p>
                 )}
-                  <a href="/privacy-policy" className="text-gold underline underline-offset-2 hover:opacity-80">
-                    {t('Política de Privacidad', 'Privacy Policy')}
-                  </a>
-                </label>
+              </div>
+              <div>
+                <div className="flex items-start gap-3">
+                  <input
+                  type="checkbox"
+                  id="consent"
+                  checked={formData.consent}
+                  onChange={(e) => handleChange('consent', e.target.checked)}
+                  onBlur={() => handleBlur('consent')}
+                  className="mt-1 accent-gold" />
+                
+                  <label htmlFor="consent" className="text-xs text-charcoal-muted leading-relaxed">
+                    {t(
+                    'Acepto la ',
+                    'I accept the '
+                  )}
+                    <a href="/privacy-policy" className="text-gold underline underline-offset-2 hover:opacity-80">
+                      {t('Política de Privacidad', 'Privacy Policy')}
+                    </a>
+                  </label>
+                </div>
+                {touched.consent && errors.consent && (
+                  <p className="form-error-msg mt-1">{errors.consent}</p>
+                )}
               </div>
               <button type="submit" className="btn-primary w-full">
                 {t('Enviar mensaje', 'Send message')}

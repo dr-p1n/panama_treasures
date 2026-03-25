@@ -5,17 +5,17 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600&family=DM+Sans:wght@300;400;500;600;700&display=swap');
 
 :root {
-  --navy: #0A1628;
-  --navy-mid: #0D1E35;
-  --navy-light: #122040;
+  --navy: #0D0D0D;
+  --navy-mid: #111111;
+  --navy-light: #1A1A1A;
   --gold: #C9A96E;
   --gold-light: #D4B483;
   --gold-dark: #A8864A;
-  --offwhite: #F8F6F1;
-  --offwhite-dark: #EDE9E0;
-  --charcoal: #2A2A2A;
-  --charcoal-light: #4A4A4A;
-  --muted: #8A8070;
+  --offwhite: #F9F9F9;
+  --offwhite-dark: #EBEBEB;
+  --charcoal: #1A1A1A;
+  --charcoal-light: #3A3A3A;
+  --muted: #7A7A7A;
   --border: rgba(201, 169, 110, 0.2);
   --border-light: rgba(201, 169, 110, 0.1);
 }
@@ -64,7 +64,7 @@ body {
 }
 
 .watch-card:hover {
-  box-shadow: 0 20px 60px rgba(10, 22, 40, 0.12), 0 4px 20px rgba(201, 169, 110, 0.08);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12), 0 4px 20px rgba(201, 169, 110, 0.08);
   transform: translateY(-4px);
 }
 
@@ -194,7 +194,7 @@ body {
 
 /* Image placeholder */
 .img-placeholder {
-  background: linear-gradient(135deg, #E8E4DC 0%, #D5D0C5 50%, #E8E4DC 100%);
+  background: linear-gradient(135deg, #EBEBEB 0%, #D4D4D4 50%, #EBEBEB 100%);
   background-size: 200% 200%;
 }
 
@@ -209,7 +209,7 @@ body {
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #E8E4DC 25%, #F0EDE6 50%, #E8E4DC 75%);
+  background: linear-gradient(90deg, #EBEBEB 25%, #F5F5F5 50%, #EBEBEB 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -255,8 +255,8 @@ body {
   position: absolute;
   inset: 0;
   background-image: 
-    linear-gradient(rgba(201, 169, 110, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(201, 169, 110, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(201, 169, 110, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201, 169, 110, 0.04) 1px, transparent 1px);
   background-size: 60px 60px;
   pointer-events: none;
 }
@@ -372,6 +372,31 @@ body {
 .form-input::placeholder {
   color: var(--muted);
   font-size: 0.8rem;
+}
+
+.form-input-error {
+  border-bottom-color: #B91C1C !important;
+}
+
+.form-input-valid {
+  border-bottom-color: var(--gold) !important;
+}
+
+.form-error-msg {
+  margin-top: 0.375rem;
+  font-size: 0.7rem;
+  color: #B91C1C;
+  font-family: 'DM Sans', sans-serif;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.form-error-msg::before {
+  content: '✕';
+  font-size: 0.6rem;
+  flex-shrink: 0;
 }
 
 /* Horizontal rule gold */

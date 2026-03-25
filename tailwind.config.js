@@ -9,10 +9,10 @@ module.exports = {
     extend: {
       colors: {
         navy: {
-          DEFAULT: '#0A1628',
-          mid: '#0D1E35',
-          light: '#122040',
-          lighter: '#1A3055',
+          DEFAULT: '#0D0D0D',
+          mid: '#111111',
+          light: '#1A1A1A',
+          lighter: '#2A2A2A',
         },
         gold: {
           DEFAULT: '#C9A96E',
@@ -21,14 +21,14 @@ module.exports = {
           pale: '#E8D9B8',
         },
         offwhite: {
-          DEFAULT: '#F8F6F1',
-          dark: '#EDE9E0',
-          deeper: '#D5D0C5',
+          DEFAULT: '#F9F9F9',
+          dark: '#EBEBEB',
+          deeper: '#D4D4D4',
         },
         charcoal: {
-          DEFAULT: '#2A2A2A',
-          light: '#4A4A4A',
-          muted: '#8A8070',
+          DEFAULT: '#1A1A1A',
+          light: '#3A3A3A',
+          muted: '#7A7A7A',
         },
       },
       fontFamily: {
@@ -54,10 +54,10 @@ module.exports = {
         '5xl': '2.5rem',
       },
       boxShadow: {
-        'luxury': '0 20px 60px rgba(10, 22, 40, 0.12), 0 4px 20px rgba(201, 169, 110, 0.08)',
-        'luxury-lg': '0 40px 80px rgba(10, 22, 40, 0.18), 0 8px 30px rgba(201, 169, 110, 0.1)',
+        'luxury': '0 20px 60px rgba(0, 0, 0, 0.12), 0 4px 20px rgba(201, 169, 110, 0.08)',
+        'luxury-lg': '0 40px 80px rgba(0, 0, 0, 0.18), 0 8px 30px rgba(201, 169, 110, 0.1)',
         'gold': '0 4px 20px rgba(201, 169, 110, 0.3)',
-        'navy': '0 4px 20px rgba(10, 22, 40, 0.4)',
+        'navy': '0 4px 20px rgba(0, 0, 0, 0.4)',
       },
       transitionTimingFunction: {
         'luxury': 'cubic-bezier(0.16, 1, 0.3, 1)',
