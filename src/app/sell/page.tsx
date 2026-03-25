@@ -117,28 +117,27 @@ function SellContent() {
     setSubmitted(true);
   };
 
-  const fieldClass = (field: keyof FormErrors) =>
-    `form-input ${touched[field] && errors[field] ? 'form-input-error' : touched[field] && !errors[field] ? 'form-input-valid' : ''}`;
+  const inputClass = (field: keyof FormErrors) =>
+    `w-full bg-transparent border px-4 py-3 text-sm text-white placeholder-white/20 outline-none transition-colors duration-200 ${
+      touched[field] && errors[field] ? 'border-red-500/50' : touched[field] && !errors[field] ? 'border-gold/50' : 'border-white/10 focus:border-white/30'
+    }`;
 
   return (
-    <div className="page-enter min-h-screen bg-offwhite">
+    <div className="page-enter min-h-screen bg-black">
       <Header />
 
       {/* Page header */}
-      <div className="bg-navy pt-36 pb-20 px-6 relative overflow-hidden">
-        <div className="grid-overlay-subtle" />
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="gold-line" />
-            <p className="text-2xs text-gold tracking-ultra uppercase">
-              {t('Venda con nosotros', 'Sell with us')}
-            </p>
-          </div>
-          <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight">
+      <div className="pt-40 pb-28 px-6">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
+            {t('Venda con nosotros', 'Sell with us')}
+          </p>
+          <h1 className="font-display text-6xl md:text-8xl text-white font-light leading-none">
             {t('Venda sus', 'Sell your')}{' '}
-            <span className="italic text-gold-gradient">{t('artículos', 'items')}</span>
+            <span className="italic" style={{ color: '#C9A84C' }}>{t('artículos', 'items')}</span>
           </h1>
-          <p className="mt-6 text-offwhite/60 text-sm max-w-xl leading-relaxed">
+          <div className="w-16 h-px bg-gold mt-8 mb-8" />
+          <p className="text-white/40 text-sm max-w-xl leading-relaxed font-light">
             {t(
               'Compramos metales preciosos, joyería, relojes de lujo y artículos de colección. Complete el formulario y le responderemos en 24–48 horas.',
               'We buy precious metals, fine jewelry, luxury watches, and collectors\' items. Fill out the form and we\'ll respond within 24–48 hours.'
@@ -148,45 +147,21 @@ function SellContent() {
       </div>
 
       {/* How it works — compact horizontal strip */}
-      <section className="bg-white border-b border-offwhite-dark">
-        <div className="max-w-7xl mx-auto px-6 py-10 grid grid-cols-2 md:grid-cols-4 gap-6">
+      <section className="border-t border-white/5 border-b border-white/5">
+        <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
           {[
-            {
-              step: '01',
-              titleEs: 'Envíe su artículo',
-              titleEn: 'Submit your item',
-              descEs: 'Complete el formulario con fotos y detalles.',
-              descEn: 'Fill out the form with photos and details.',
-            },
-            {
-              step: '02',
-              titleEs: 'Tasación gratuita',
-              titleEn: 'Free appraisal',
-              descEs: 'Nuestros expertos evalúan su pieza.',
-              descEn: 'Our experts evaluate your piece.',
-            },
-            {
-              step: '03',
-              titleEs: 'Reciba una oferta',
-              titleEn: 'Receive an offer',
-              descEs: 'Le enviamos una cotización en 24–48 h.',
-              descEn: 'We send you a quote within 24–48 h.',
-            },
-            {
-              step: '04',
-              titleEs: 'Pago inmediato',
-              titleEn: 'Immediate payment',
-              descEs: 'Acepta y recibe su pago al instante.',
-              descEn: 'Accept and receive your payment instantly.',
-            },
+            { step: '01', titleEs: 'Envíe su artículo', titleEn: 'Submit your item', descEs: 'Complete el formulario con fotos y detalles.', descEn: 'Fill out the form with photos and details.' },
+            { step: '02', titleEs: 'Tasación gratuita', titleEn: 'Free appraisal', descEs: 'Nuestros expertos evalúan su pieza.', descEn: 'Our experts evaluate your piece.' },
+            { step: '03', titleEs: 'Reciba una oferta', titleEn: 'Receive an offer', descEs: 'Le enviamos una cotización en 24–48 h.', descEn: 'We send you a quote within 24–48 h.' },
+            { step: '04', titleEs: 'Pago inmediato', titleEn: 'Immediate payment', descEs: 'Acepta y recibe su pago al instante.', descEn: 'Accept and receive your payment instantly.' },
           ].map((item) => (
             <div key={item.step} className="flex gap-4 items-start">
-              <span className="font-display text-3xl text-gold/30 leading-none select-none">{item.step}</span>
+              <span className="font-display text-3xl text-gold/20 leading-none select-none font-light">{item.step}</span>
               <div>
-                <p className="text-2xs text-charcoal tracking-wide uppercase font-semibold mb-1">
+                <p className="text-2xs text-white/50 tracking-wide uppercase font-light mb-1">
                   {t(item.titleEs, item.titleEn)}
                 </p>
-                <p className="text-xs text-charcoal-muted leading-relaxed">
+                <p className="text-xs text-white/25 leading-relaxed font-light">
                   {t(item.descEs, item.descEn)}
                 </p>
               </div>
@@ -196,31 +171,30 @@ function SellContent() {
       </section>
 
       {/* Main form + sidebar */}
-      <section className="py-20 px-6">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-12 items-start">
+      <section className="py-24 px-6">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-14 items-start">
 
           {/* Form */}
           <div className="lg:col-span-2">
             {submitted ? (
-              <div className="bg-white border border-offwhite-dark p-12 text-center">
-                <div className="mb-6 flex items-center justify-center">
-                  <div className="w-20 h-20 rounded-full bg-gold/10 flex items-center justify-center">
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gold">
-                      <circle cx="12" cy="12" r="10" />
-                      <polyline points="9 12 11 14 15 10" />
+              <div className="border border-white/10 p-14 text-center">
+                <div className="mb-8 flex items-center justify-center">
+                  <div className="w-20 h-20 border border-gold/30 flex items-center justify-center">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gold">
+                      <polyline points="20 6 9 17 4 12" />
                     </svg>
                   </div>
                 </div>
-                <p className="font-display text-4xl text-navy mb-3">
+                <p className="font-display text-4xl text-white mb-4 font-light">
                   {t('Solicitud enviada', 'Request submitted')}
                 </p>
-                <p className="text-charcoal-muted text-sm leading-relaxed max-w-sm mx-auto">
+                <p className="text-white/40 text-sm leading-relaxed max-w-sm mx-auto font-light">
                   {t(
                     'Hemos recibido su solicitud de tasación. Nuestro equipo la revisará y le contactará en un plazo de 24 a 48 horas hábiles.',
                     'We have received your appraisal request. Our team will review it and contact you within 24 to 48 business hours.'
                   )}
                 </p>
-                <div className="mt-8 pt-8 border-t border-offwhite-dark flex flex-col sm:flex-row gap-4 justify-center">
+                <div className="mt-10 pt-8 border-t border-white/10 flex flex-col sm:flex-row gap-4 justify-center">
                   <button
                     onClick={() => {
                       setSubmitted(false);
@@ -228,55 +202,52 @@ function SellContent() {
                       setTouched({});
                       setErrors({});
                     }}
-                    className="text-2xs text-gold tracking-wide uppercase hover:opacity-80 transition-opacity"
+                    className="text-2xs text-gold tracking-wide uppercase hover:opacity-70 transition-opacity"
                   >
                     {t('Enviar otro artículo', 'Submit another item')}
                   </button>
-                  <span className="hidden sm:block text-charcoal-muted/40">|</span>
-                  <Link href="/homepage" className="text-2xs text-charcoal-muted tracking-wide uppercase hover:text-gold transition-colors">
+                  <span className="hidden sm:block text-white/20">|</span>
+                  <Link href="/homepage" className="text-2xs text-white/30 tracking-wide uppercase hover:text-gold transition-colors">
                     {t('Volver al inicio', 'Back to home')}
                   </Link>
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="space-y-10">
+              <form onSubmit={handleSubmit} noValidate className="space-y-8">
 
                 {/* Section 1: Item details */}
-                <div className="bg-white border border-offwhite-dark p-8">
-                  <div className="flex items-center gap-4 mb-8">
-                    <div className="gold-line" />
-                    <h2 className="font-display text-2xl text-navy">
-                      {t('Detalles del artículo', 'Item details')}
-                    </h2>
-                  </div>
+                <div className="border border-white/10 p-10">
+                  <p className="text-2xs text-gold tracking-ultra uppercase mb-8">
+                    {t('Detalles del artículo', 'Item details')}
+                  </p>
 
-                  <div className="space-y-6">
+                  <div className="space-y-8">
                     {/* Item type */}
                     <div>
-                      <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                         {t('Tipo de artículo', 'Item type')} *
                       </label>
                       <select
                         value={formData.itemType}
                         onChange={(e) => handleChange('itemType', e.target.value)}
                         onBlur={() => handleBlur('itemType')}
-                        className={fieldClass('itemType')}
+                        className={`${inputClass('itemType')} bg-black`}
                       >
-                        <option value="">{t('Seleccione una categoría…', 'Select a category…')}</option>
+                        <option value="" className="bg-black">{t('Seleccione una categoría…', 'Select a category…')}</option>
                         {ITEM_TYPES.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
+                          <option key={opt.value} value={opt.value} className="bg-black">
                             {t(opt.labelEs, opt.labelEn)}
                           </option>
                         ))}
                       </select>
                       {touched.itemType && errors.itemType && (
-                        <p className="form-error-msg">{errors.itemType}</p>
+                        <p className="text-red-400/70 text-xs mt-2">{errors.itemType}</p>
                       )}
                     </div>
 
                     {/* Condition */}
                     <div>
-                      <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                         {t('Condición', 'Condition')} *
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -285,7 +256,7 @@ function SellContent() {
                             key={opt.value}
                             className={`flex items-center gap-3 p-4 border cursor-pointer transition-all duration-200 ${
                               formData.condition === opt.value
-                                ? 'border-gold bg-gold/5' :'border-offwhite-dark hover:border-gold/40'
+                                ? 'border-gold/60 bg-gold/5' : 'border-white/10 hover:border-white/25'
                             }`}
                           >
                             <input
@@ -297,18 +268,18 @@ function SellContent() {
                               onBlur={() => handleBlur('condition')}
                               className="accent-gold"
                             />
-                            <span className="text-xs text-charcoal">{t(opt.labelEs, opt.labelEn)}</span>
+                            <span className="text-xs text-white/50 font-light">{t(opt.labelEs, opt.labelEn)}</span>
                           </label>
                         ))}
                       </div>
                       {touched.condition && errors.condition && (
-                        <p className="form-error-msg mt-1">{errors.condition}</p>
+                        <p className="text-red-400/70 text-xs mt-2">{errors.condition}</p>
                       )}
                     </div>
 
                     {/* Description */}
                     <div>
-                      <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                         {t('Descripción del artículo', 'Item description')} *
                       </label>
                       <textarea
@@ -320,44 +291,43 @@ function SellContent() {
                         value={formData.description}
                         onChange={(e) => handleChange('description', e.target.value)}
                         onBlur={() => handleBlur('description')}
-                        className={`form-input resize-none ${touched.description && errors.description ? 'form-input-error' : touched.description && !errors.description ? 'form-input-valid' : ''}`}
+                        className={`${inputClass('description')} resize-none`}
                       />
                       {touched.description && errors.description && (
-                        <p className="form-error-msg">{errors.description}</p>
+                        <p className="text-red-400/70 text-xs mt-2">{errors.description}</p>
                       )}
                     </div>
 
                     {/* Image upload */}
                     <div>
-                      <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                         {t('Fotos del artículo', 'Item photos')}{' '}
-                        <span className="normal-case text-charcoal-muted/60">
+                        <span className="normal-case text-white/20 font-light">
                           {t('(hasta 5 imágenes)', '(up to 5 images)')}
                         </span>
                       </label>
 
-                      {/* Drop zone */}
                       <div
                         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                         onDragLeave={() => setDragOver(false)}
                         onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
                         onClick={() => fileInputRef.current?.click()}
-                        className={`border-2 border-dashed p-8 text-center cursor-pointer transition-all duration-200 ${
-                          dragOver ? 'border-gold bg-gold/5' : 'border-offwhite-dark hover:border-gold/40'
+                        className={`border-2 border-dashed p-10 text-center cursor-pointer transition-all duration-200 ${
+                          dragOver ? 'border-gold/60 bg-gold/5' : 'border-white/10 hover:border-white/25'
                         }`}
                       >
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="text-gold/50 mx-auto mb-3">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="text-gold/30 mx-auto mb-4">
                           <rect x="3" y="3" width="18" height="18" rx="2" />
                           <circle cx="8.5" cy="8.5" r="1.5" />
                           <polyline points="21 15 16 10 5 21" />
                         </svg>
-                        <p className="text-xs text-charcoal-muted">
+                        <p className="text-xs text-white/30 font-light">
                           {t('Arrastre imágenes aquí o ', 'Drag images here or ')}
-                          <span className="text-gold underline underline-offset-2">
+                          <span className="text-gold">
                             {t('seleccione archivos', 'select files')}
                           </span>
                         </p>
-                        <p className="text-2xs text-charcoal-muted/50 mt-1">JPG, PNG, WEBP</p>
+                        <p className="text-2xs text-white/15 mt-1">JPG, PNG, WEBP</p>
                         <input
                           ref={fileInputRef}
                           type="file"
@@ -368,23 +338,22 @@ function SellContent() {
                         />
                       </div>
 
-                      {/* Preview thumbnails */}
                       {formData.images.length > 0 && (
                         <div className="mt-4 flex flex-wrap gap-3">
                           {formData.images.map((file, i) => (
-                            <div key={i} className="relative w-20 h-20 border border-offwhite-dark overflow-hidden group">
+                            <div key={i} className="relative w-20 h-20 border border-white/10 overflow-hidden group">
                               <img
                                 src={URL.createObjectURL(file)}
                                 alt={`Preview of uploaded image ${i + 1}`}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-cover opacity-70"
                               />
                               <button
                                 type="button"
                                 onClick={() => removeImage(i)}
-                                className="absolute inset-0 bg-navy/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                                className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
                                 aria-label={t('Eliminar imagen', 'Remove image')}
                               >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5">
                                   <line x1="18" y1="6" x2="6" y2="18" />
                                   <line x1="6" y1="6" x2="18" y2="18" />
                                 </svg>
@@ -398,18 +367,15 @@ function SellContent() {
                 </div>
 
                 {/* Section 2: Contact info */}
-                <div className="bg-white border border-offwhite-dark p-8">
-                  <div className="flex items-center gap-4 mb-8">
-                    <div className="gold-line" />
-                    <h2 className="font-display text-2xl text-navy">
-                      {t('Sus datos de contacto', 'Your contact details')}
-                    </h2>
-                  </div>
+                <div className="border border-white/10 p-10">
+                  <p className="text-2xs text-gold tracking-ultra uppercase mb-8">
+                    {t('Sus datos de contacto', 'Your contact details')}
+                  </p>
 
                   <div className="space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <div>
-                        <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                        <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                           {t('Nombre completo', 'Full name')} *
                         </label>
                         <input
@@ -418,12 +384,12 @@ function SellContent() {
                           value={formData.name}
                           onChange={(e) => handleChange('name', e.target.value)}
                           onBlur={() => handleBlur('name')}
-                          className={fieldClass('name')}
+                          className={inputClass('name')}
                         />
-                        {touched.name && errors.name && <p className="form-error-msg">{errors.name}</p>}
+                        {touched.name && errors.name && <p className="text-red-400/70 text-xs mt-2">{errors.name}</p>}
                       </div>
                       <div>
-                        <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                        <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                           {t('Teléfono / WhatsApp', 'Phone / WhatsApp')}
                         </label>
                         <input
@@ -431,13 +397,13 @@ function SellContent() {
                           placeholder="+507 6000-0000"
                           value={formData.phone}
                           onChange={(e) => handleChange('phone', e.target.value)}
-                          className="form-input"
+                          className="w-full bg-transparent border border-white/10 px-4 py-3 text-sm text-white placeholder-white/20 outline-none focus:border-white/30 transition-colors duration-200"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                         {t('Correo electrónico', 'Email address')} *
                       </label>
                       <input
@@ -446,17 +412,17 @@ function SellContent() {
                         value={formData.email}
                         onChange={(e) => handleChange('email', e.target.value)}
                         onBlur={() => handleBlur('email')}
-                        className={fieldClass('email')}
+                        className={inputClass('email')}
                       />
-                      {touched.email && errors.email && <p className="form-error-msg">{errors.email}</p>}
+                      {touched.email && errors.email && <p className="text-red-400/70 text-xs mt-2">{errors.email}</p>}
                     </div>
 
                     {/* Preferred contact method */}
                     <div>
-                      <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                         {t('Método de contacto preferido', 'Preferred contact method')}
                       </label>
-                      <div className="flex gap-4">
+                      <div className="flex gap-6">
                         {[
                           { value: 'email', labelEs: 'Correo', labelEn: 'Email' },
                           { value: 'whatsapp', labelEs: 'WhatsApp', labelEn: 'WhatsApp' },
@@ -471,7 +437,7 @@ function SellContent() {
                               onChange={(e) => handleChange('preferredContact', e.target.value)}
                               className="accent-gold"
                             />
-                            <span className="text-xs text-charcoal">{t(opt.labelEs, opt.labelEn)}</span>
+                            <span className="text-xs text-white/40 font-light">{t(opt.labelEs, opt.labelEn)}</span>
                           </label>
                         ))}
                       </div>
@@ -488,7 +454,7 @@ function SellContent() {
                           onBlur={() => handleBlur('consent')}
                           className="mt-1 accent-gold"
                         />
-                        <label htmlFor="sell-consent" className="text-xs text-charcoal-muted leading-relaxed">
+                        <label htmlFor="sell-consent" className="text-xs text-white/30 leading-relaxed font-light">
                           {t('Acepto la ', 'I accept the ')}
                           <a href="/privacy-policy" className="text-gold underline underline-offset-2 hover:opacity-80">
                             {t('Política de Privacidad', 'Privacy Policy')}
@@ -497,13 +463,13 @@ function SellContent() {
                         </label>
                       </div>
                       {touched.consent && errors.consent && (
-                        <p className="form-error-msg mt-1">{errors.consent}</p>
+                        <p className="text-red-400/70 text-xs mt-2">{errors.consent}</p>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <button type="submit" className="btn-primary w-full">
+                <button type="submit" className="w-full bg-gold text-black py-4 text-2xs tracking-ultra uppercase font-semibold hover:bg-gold/90 transition-colors">
                   {t('Enviar solicitud de tasación', 'Submit appraisal request')}
                 </button>
               </form>
@@ -514,59 +480,33 @@ function SellContent() {
           <div className="space-y-6 lg:sticky lg:top-28">
 
             {/* Turnaround */}
-            <div className="bg-navy p-8">
-              <div className="flex items-center gap-4 mb-6">
-                <div className="gold-line" />
-                <p className="text-2xs text-gold tracking-ultra uppercase">
-                  {t('Tiempo de respuesta', 'Turnaround time')}
-                </p>
-              </div>
-              <div className="space-y-5">
+            <div className="border border-white/10 p-8">
+              <p className="text-2xs text-gold tracking-ultra uppercase mb-8">
+                {t('Tiempo de respuesta', 'Turnaround time')}
+              </p>
+              <div className="space-y-6">
                 {[
                   {
-                    icon: (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                        <circle cx="12" cy="12" r="10" />
-                        <polyline points="12 6 12 12 16 14" />
-                      </svg>
-                    ),
-                    labelEs: 'Confirmación inicial',
-                    labelEn: 'Initial confirmation',
-                    timeEs: 'Dentro de 2 horas',
-                    timeEn: 'Within 2 hours',
+                    icon: (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>),
+                    labelEs: 'Confirmación inicial', labelEn: 'Initial confirmation',
+                    timeEs: 'Dentro de 2 horas', timeEn: 'Within 2 hours',
                   },
                   {
-                    icon: (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                        <polyline points="14 2 14 8 20 8" />
-                        <line x1="16" y1="13" x2="8" y2="13" />
-                        <line x1="16" y1="17" x2="8" y2="17" />
-                      </svg>
-                    ),
-                    labelEs: 'Tasación completa',
-                    labelEn: 'Full appraisal',
-                    timeEs: '24 – 48 horas hábiles',
-                    timeEn: '24 – 48 business hours',
+                    icon: (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>),
+                    labelEs: 'Tasación completa', labelEn: 'Full appraisal',
+                    timeEs: '24 – 48 horas hábiles', timeEn: '24 – 48 business hours',
                   },
                   {
-                    icon: (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                        <line x1="12" y1="1" x2="12" y2="23" />
-                        <path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
-                      </svg>
-                    ),
-                    labelEs: 'Pago tras aceptación',
-                    labelEn: 'Payment on acceptance',
-                    timeEs: 'Mismo día',
-                    timeEn: 'Same day',
+                    icon: (<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" /></svg>),
+                    labelEs: 'Pago tras aceptación', labelEn: 'Payment on acceptance',
+                    timeEs: 'Mismo día', timeEn: 'Same day',
                   },
                 ].map((item, i) => (
                   <div key={i} className="flex items-start gap-4">
-                    <span className="text-gold mt-0.5 shrink-0">{item.icon}</span>
+                    <span className="text-gold/50 mt-0.5 shrink-0">{item.icon}</span>
                     <div>
-                      <p className="text-2xs text-offwhite/50 tracking-wide uppercase">{t(item.labelEs, item.labelEn)}</p>
-                      <p className="text-sm text-offwhite font-light">{t(item.timeEs, item.timeEn)}</p>
+                      <p className="text-2xs text-white/25 tracking-wide uppercase font-light">{t(item.labelEs, item.labelEn)}</p>
+                      <p className="text-sm text-white/60 font-light mt-0.5">{t(item.timeEs, item.timeEn)}</p>
                     </div>
                   </div>
                 ))}
@@ -574,11 +514,11 @@ function SellContent() {
             </div>
 
             {/* What we buy */}
-            <div className="bg-white border border-offwhite-dark p-8">
-              <p className="text-2xs text-gold tracking-ultra uppercase mb-5">
+            <div className="border border-white/10 p-8">
+              <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
                 {t('Compramos', 'We buy')}
               </p>
-              <ul className="space-y-3">
+              <ul className="space-y-4">
                 {[
                   { es: 'Oro, plata y platino en cualquier forma', en: 'Gold, silver & platinum in any form' },
                   { es: 'Joyería fina con o sin certificado', en: 'Fine jewelry with or without certificate' },
@@ -586,8 +526,8 @@ function SellContent() {
                   { es: 'Monedas antiguas y numismática', en: 'Antique coins & numismatics' },
                   { es: 'Artículos de colección y antigüedades', en: "Collectors' items & antiques" },
                 ].map((item, i) => (
-                  <li key={i} className="flex items-start gap-3 text-xs text-charcoal leading-relaxed">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gold mt-0.5 shrink-0">
+                  <li key={i} className="flex items-start gap-3 text-xs text-white/40 leading-relaxed font-light">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gold/50 mt-0.5 shrink-0">
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
                     {t(item.es, item.en)}
@@ -597,8 +537,8 @@ function SellContent() {
             </div>
 
             {/* WhatsApp CTA */}
-            <div className="bg-offwhite border border-offwhite-dark p-6 text-center">
-              <p className="text-xs text-charcoal-muted mb-4">
+            <div className="border border-white/10 p-8 text-center">
+              <p className="text-xs text-white/30 mb-6 font-light">
                 {t('¿Prefiere hablar directamente?', 'Prefer to talk directly?')}
               </p>
               <a

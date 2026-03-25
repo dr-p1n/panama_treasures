@@ -6,7 +6,6 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
-import AppImage from '@/components/ui/AppImage';
 
 interface Service {
   icon: string;
@@ -18,42 +17,42 @@ interface Service {
 
 const services: Service[] = [
 {
-  icon: '🛡️',
+  icon: '◈',
   titleEs: 'Autenticación de Relojes',
   titleEn: 'Watch Authentication',
   descEs: 'Cada pieza pasa por un riguroso proceso de autenticación realizado por nuestros expertos certificados en Ciudad de Panamá. Verificamos movimiento, esfera, caja y documentación para garantizar la autenticidad absoluta.',
   descEn: 'Every piece undergoes a rigorous authentication process carried out by our certified experts in Panama City. We verify movement, dial, case, and documentation to guarantee absolute authenticity.'
 },
 {
-  icon: '🤝',
+  icon: '◇',
   titleEs: 'Consignación',
   titleEn: 'Consignment',
   descEs: '¿Desea vender su reloj de lujo? Le ofrecemos el servicio de consignación más transparente del mercado. Tasamos su pieza gratuitamente y la exhibimos en nuestra tienda física y digital hasta encontrar el comprador ideal.',
   descEn: 'Looking to sell your luxury watch? We offer the most transparent consignment service in the market. We appraise your piece for free and showcase it in our physical and digital store until we find the ideal buyer.'
 },
 {
-  icon: '🔍',
+  icon: '◉',
   titleEs: 'Búsqueda de Piezas',
   titleEn: 'Watch Sourcing',
   descEs: '¿Busca una referencia específica que no encuentra en el mercado? Nuestro equipo activa su red internacional de contactos para localizar la pieza exacta que desea, con total garantía de autenticidad.',
   descEn: 'Looking for a specific reference you cannot find on the market? Our team activates its international network of contacts to locate the exact piece you want, with full authenticity guarantee.'
 },
 {
-  icon: '📦',
+  icon: '◻',
   titleEs: 'Envío Internacional',
   titleEn: 'International Shipping',
   descEs: 'Enviamos a todo el mundo con seguro completo y embalaje de lujo. Trabajamos con los mejores servicios de mensajería especializada para garantizar que su reloj llegue en perfectas condiciones.',
   descEn: 'We ship worldwide with full insurance and luxury packaging. We work with the best specialized courier services to ensure your watch arrives in perfect condition.'
 },
 {
-  icon: '💳',
+  icon: '◈',
   titleEs: 'Pago Seguro con Stripe',
   titleEn: 'Secure Payment via Stripe',
   descEs: 'Todas las transacciones se procesan a través de Stripe, la plataforma de pagos más segura del mundo. Aceptamos tarjetas de crédito y débito internacionales. Panama Treasures nunca almacena datos de tarjeta.',
   descEn: 'All transactions are processed through Stripe, the world\'s most secure payment platform. We accept international credit and debit cards. Panama Treasures never stores card data.'
 },
 {
-  icon: '📋',
+  icon: '◇',
   titleEs: 'Asesoría de Inversión',
   titleEn: 'Investment Advisory',
   descEs: 'Los relojes de lujo son activos que aprecian con el tiempo. Nuestros expertos le asesoran sobre qué referencias tienen mayor potencial de revalorización y cómo construir una colección con valor patrimonial.',
@@ -65,56 +64,43 @@ function ServicesContent() {
   const { t } = useLanguage();
 
   return (
-    <div className="page-enter min-h-screen bg-offwhite">
+    <div className="page-enter min-h-screen bg-black">
       <Header />
 
       {/* Hero */}
-      <section className="relative bg-navy pt-32 pb-20 px-6 overflow-hidden">
-        <div className="absolute inset-0">
-          <AppImage
-            src="https://img.rocket.new/generatedImages/rocket_gen_img_11cd6fa99-1774338818526.png"
-            alt="Panama Treasures luxury watch services — expert authentication and consignment"
-            fill
-            priority
-            className="object-cover opacity-15"
-            sizes="100vw" />
-          
-          <div className="absolute inset-0 bg-gradient-to-b from-navy/80 via-navy/60 to-navy" />
-        </div>
-        <div className="relative max-w-7xl mx-auto">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="gold-line" />
-            <p className="text-2xs text-gold tracking-ultra uppercase">
-              {t('Panama Treasures', 'Panama Treasures')}
-            </p>
-          </div>
-          <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">
+      <section className="pt-40 pb-28 px-6">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
+            {t('Panama Treasures', 'Panama Treasures')}
+          </p>
+          <h1 className="font-display text-6xl md:text-8xl text-white font-light leading-none mb-8">
             {t('Nuestros', 'Our')}{' '}
-            <span className="italic text-gold-gradient">{t('Servicios', 'Services')}</span>
+            <span className="italic" style={{ color: '#C9A84C' }}>{t('Servicios', 'Services')}</span>
           </h1>
-          <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
+          <div className="w-16 h-px bg-gold mb-8" />
+          <p className="text-white/40 text-base md:text-lg max-w-xl leading-relaxed font-light">
             {t(
-              'Más de 15 años de experiencia en el mercado de relojes de lujo en Panamá. Ofrecemos un servicio integral para coleccionistas, inversores y entusiastas.',
-              'Over 15 years of experience in the luxury watch market in Panama. We offer a comprehensive service for collectors, investors, and enthusiasts.'
+              'Experiencia de primer nivel en el mercado de relojes de lujo. Un servicio integral para coleccionistas, inversores y entusiastas.',
+              'First-class expertise in the luxury watch market. A comprehensive service for collectors, investors, and enthusiasts.'
             )}
           </p>
         </div>
       </section>
 
       {/* Services Grid */}
-      <section className="py-20 px-6">
+      <section className="pb-32 px-6">
         <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-white/5">
             {services.map((service, i) =>
             <div
               key={i}
-              className="bg-white border border-offwhite-dark p-8 hover:border-gold/30 transition-all duration-300 group">
-              
-                <div className="text-3xl mb-5">{service.icon}</div>
-                <h2 className="font-display text-2xl text-navy mb-4 group-hover:text-gold transition-colors duration-300">
+              className="bg-black p-10 hover:bg-white/[0.03] transition-all duration-500 group">
+                <p className="text-gold/40 text-2xl mb-8 font-light">{String(i + 1).padStart(2, '0')}</p>
+                <p className="text-gold text-lg mb-4 font-light tracking-widest">{service.icon}</p>
+                <h2 className="font-display text-xl text-white mb-5 font-light group-hover:text-gold transition-colors duration-300">
                   {t(service.titleEs, service.titleEn)}
                 </h2>
-                <p className="text-charcoal-light text-sm leading-relaxed">
+                <p className="text-white/40 text-sm leading-relaxed font-light">
                   {t(service.descEs, service.descEn)}
                 </p>
               </div>
@@ -124,29 +110,26 @@ function ServicesContent() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 px-6 bg-navy">
+      <section className="py-32 px-6 border-t border-white/5">
         <div className="max-w-3xl mx-auto text-center">
-          <div className="flex items-center justify-center gap-4 mb-6">
-            <div className="gold-line" />
-            <p className="text-2xs text-gold tracking-ultra uppercase">
-              {t('Contáctenos', 'Contact Us')}
-            </p>
-            <div className="gold-line" />
-          </div>
-          <h2 className="font-display text-4xl md:text-5xl text-offwhite font-light mb-6">
+          <p className="text-2xs text-gold tracking-ultra uppercase mb-8">
+            {t('Contáctenos', 'Contact Us')}
+          </p>
+          <h2 className="font-display text-5xl md:text-6xl text-white font-light mb-8 leading-none">
             {t('¿Listo para comenzar?', 'Ready to get started?')}
           </h2>
-          <p className="text-offwhite/60 text-sm leading-relaxed mb-10">
+          <div className="w-12 h-px bg-gold mx-auto mb-10" />
+          <p className="text-white/40 text-sm leading-relaxed mb-14 max-w-md mx-auto font-light">
             {t(
               'Visítenos en nuestra tienda física en Ciudad de Panamá o contáctenos por WhatsApp para una consulta personalizada.',
               'Visit us at our physical store in Panama City or contact us via WhatsApp for a personalized consultation.'
             )}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/collection" className="btn-primary">
+            <Link href="/collection" className="inline-block px-10 py-4 bg-gold text-black text-2xs tracking-ultra uppercase font-semibold hover:bg-gold/90 transition-colors">
               {t('Ver Colección', 'View Collection')}
             </Link>
-            <Link href="/about#contact" className="btn-outline">
+            <Link href="/about#contact" className="inline-block px-10 py-4 border border-white/20 text-white text-2xs tracking-ultra uppercase hover:border-gold/60 hover:text-gold transition-all duration-300">
               {t('Contactar', 'Contact Us')}
             </Link>
           </div>

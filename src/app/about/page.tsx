@@ -53,42 +53,36 @@ function AboutContent() {
   };
 
   return (
-    <div className="page-enter min-h-screen bg-offwhite">
+    <div className="page-enter min-h-screen bg-black">
       <Header />
 
       {/* Page header */}
-      <div className="bg-navy pt-36 pb-20 px-6 relative overflow-hidden">
-        <div className="grid-overlay-subtle" />
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="gold-line" />
-            <p className="text-2xs text-gold tracking-ultra uppercase">
-              {t('Nuestra historia', 'Our story')}
-            </p>
-          </div>
-          <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight">
+      <div className="pt-40 pb-28 px-6">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
+            {t('Nuestra historia', 'Our story')}
+          </p>
+          <h1 className="font-display text-6xl md:text-8xl text-white font-light leading-none">
             {t('Sobre', 'About')}{' '}
-            <span className="italic text-gold-gradient">Panama Treasure</span>
+            <span className="italic" style={{ color: '#C9A84C' }}>Panama Treasure</span>
           </h1>
+          <div className="w-16 h-px bg-gold mt-8" />
         </div>
       </div>
 
       {/* Brand story */}
-      <section className="py-24 px-6 bg-white">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+      <section className="py-24 px-6 border-t border-white/5">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
           <div>
-            <div className="flex items-center gap-4 mb-6">
-              <div className="gold-line" />
-              <p className="text-2xs text-gold tracking-ultra uppercase">
-                {t('Desde 2008', 'Since 2008')}
-              </p>
-            </div>
-            <h2 className="font-display text-4xl md:text-5xl text-navy leading-tight mb-6">
+            <p className="text-2xs text-gold tracking-ultra uppercase mb-8">
+              {t('Desde 2026', 'Since 2026')}
+            </p>
+            <h2 className="font-display text-4xl md:text-5xl text-white leading-tight mb-10">
               {t('La relojería como', 'Watchmaking as')}
               <br />
-              <span className="italic">{t('arte y patrimonio', 'art and heritage')}</span>
+              <span className="italic text-white/60">{t('arte y patrimonio', 'art and heritage')}</span>
             </h2>
-            <div className="space-y-4 text-charcoal-light text-sm leading-relaxed">
+            <div className="space-y-6 text-white/40 text-sm leading-relaxed font-light">
               <p>
                 {t(
                   'Panama Treasure nació en 2026 de la pasión de su fundador por los relojes de precisión suizos. Lo que comenzó como una colección personal se convirtió en la tienda de referencia para coleccionistas y entusiastas en Ciudad de Panamá.',
@@ -112,32 +106,32 @@ function AboutContent() {
 
           {/* Images */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-organic overflow-hidden aspect-[3/4]">
+            <div className="overflow-hidden aspect-[3/4]">
               <AppImage
                 src="https://img.rocket.new/generatedImages/rocket_gen_img_16a8190cf-1774313515321.png"
                 alt="Panama Treasure luxury watch showroom storefront"
                 fill
                 sizes="(max-width: 1024px) 50vw, 25vw"
-                className="object-cover" />
+                className="object-cover opacity-80" />
               
             </div>
             <div className="flex flex-col gap-4 pt-8">
-              <div className="overflow-hidden rounded-[30px] aspect-square">
+              <div className="overflow-hidden aspect-square">
                 <AppImage
                   src="https://img.rocket.new/generatedImages/rocket_gen_img_117bec204-1767542679993.png"
                   alt="Panama Treasure watch authentication process"
                   fill
                   sizes="(max-width: 1024px) 25vw, 15vw"
-                  className="object-cover" />
+                  className="object-cover opacity-80" />
                 
               </div>
-              <div className="overflow-hidden rounded-[30px] aspect-square">
+              <div className="overflow-hidden aspect-square">
                 <AppImage
                   src="https://img.rocket.new/generatedImages/rocket_gen_img_1217e6d9f-1774313514594.png"
                   alt="Panama Treasure expert team"
                   fill
                   sizes="(max-width: 1024px) 25vw, 15vw"
-                  className="object-cover" />
+                  className="object-cover opacity-80" />
                 
               </div>
             </div>
@@ -146,22 +140,18 @@ function AboutContent() {
       </section>
 
       {/* Trust signals */}
-      <section className="py-20 px-6 bg-offwhite">
+      <section className="py-28 px-6 border-t border-white/5">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="font-display text-4xl md:text-5xl text-navy">
-              {t('Nuestro compromiso', 'Our commitment')}
+          <div className="mb-20">
+            <p className="text-2xs text-gold tracking-ultra uppercase mb-6">{t('Nuestro compromiso', 'Our commitment')}</p>
+            <h2 className="font-display text-5xl md:text-6xl text-white font-light leading-none">
+              {t('Por qué elegirnos', 'Why choose us')}
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/5">
             {[
             {
-              icon:
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                    <polyline points="9 12 11 14 15 10" />
-                  </svg>,
-
+              num: '01',
               title: t('Autenticación profesional', 'Professional authentication'),
               desc: t(
                 'Cada reloj es examinado por nuestros expertos certificados antes de ser listado. Garantizamos la autenticidad de cada pieza.',
@@ -169,12 +159,7 @@ function AboutContent() {
               )
             },
             {
-              icon:
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-                    <polyline points="9 22 9 12 15 12 15 22" />
-                  </svg>,
-
+              num: '02',
               title: t('Tienda física', 'Physical store'),
               desc: t(
                 'Nuestra tienda en Ciudad de Panamá está abierta al público. Puede visitar y ver las piezas en persona antes de comprar.',
@@ -182,12 +167,7 @@ function AboutContent() {
               )
             },
             {
-              icon:
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>,
-
+              num: '03',
               title: t('Garantía de satisfacción', 'Satisfaction guarantee'),
               desc: t(
                 'Si no está completamente satisfecho con su compra, trabajamos con usted para encontrar una solución. Su confianza es nuestra prioridad.',
@@ -195,10 +175,10 @@ function AboutContent() {
               )
             }].
             map((item, i) =>
-            <div key={i} className="bg-white p-8 border border-offwhite-dark hover:shadow-luxury transition-shadow duration-500">
-                <span className="text-gold mb-5 block">{item.icon}</span>
-                <h3 className="font-display text-2xl text-navy mb-3">{item.title}</h3>
-                <p className="text-charcoal-muted text-sm leading-relaxed">{item.desc}</p>
+            <div key={i} className="bg-black p-10 hover:bg-white/[0.03] transition-all duration-500 group">
+                <p className="text-gold/30 font-display text-3xl mb-8 font-light">{item.num}</p>
+                <h3 className="font-display text-xl text-white mb-4 font-light group-hover:text-gold transition-colors duration-300">{item.title}</h3>
+                <p className="text-white/40 text-sm leading-relaxed font-light">{item.desc}</p>
               </div>
             )}
           </div>
@@ -206,17 +186,17 @@ function AboutContent() {
       </section>
 
       {/* Map */}
-      <section className="py-20 px-6 bg-white">
+      <section className="py-24 px-6 border-t border-white/5">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center gap-4 mb-10">
-            <div className="gold-line" />
-            <h2 className="font-display text-3xl text-navy">
-              {t('Encuéntranos', 'Find us')}
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 items-start">
+          <p className="text-2xs text-gold tracking-ultra uppercase mb-8">
+            {t('Encuéntranos', 'Find us')}
+          </p>
+          <h2 className="font-display text-4xl text-white font-light mb-14">
+            {t('Visítenos', 'Visit us')}
+          </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 items-start">
             <div className="lg:col-span-2">
-              <div className="map-container rounded-none overflow-hidden border border-offwhite-dark" style={{ paddingBottom: '50%' }}>
+              <div className="map-container overflow-hidden border border-white/10" style={{ paddingBottom: '50%' }}>
                 <iframe
                   src="https://maps.google.com/maps?q=Al+lado+de+Repostería+Aida,+Casa.97,+Vía+Belisario+Porras,+Frente+a,+C.+Belén,+Panamá&z=16&output=embed"
                   title="Panama Treasures location — Vía Belisario Porras, Panama City"
@@ -226,41 +206,35 @@ function AboutContent() {
                 
               </div>
             </div>
-            <div className="space-y-6">
+            <div className="space-y-8">
               <div>
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
+                <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
                   {t('Dirección', 'Address')}
                 </p>
-                <p className="text-charcoal text-sm leading-relaxed">
+                <p className="text-white/50 text-sm leading-relaxed font-light">
                   Al lado de Repostería Aida, Casa 97<br />
                   Vía Belisario Porras, C. Belén<br />
                   Ciudad de Panamá, Panamá
                 </p>
               </div>
               <div>
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
+                <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
                   {t('Horario', 'Hours')}
                 </p>
-                <p className="text-charcoal text-sm leading-relaxed">
+                <p className="text-white/50 text-sm leading-relaxed font-light">
                   {t('Lunes–Sábado', 'Monday–Saturday')}<br />
                   10:00 – 18:00
                 </p>
               </div>
               <div>
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
+                <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
                   {t('Contacto', 'Contact')}
                 </p>
-                <a
-                  href="https://wa.me/50768000000"
-                  className="text-charcoal text-sm hover:text-gold transition-colors">
-                  
+                <a href="https://wa.me/50768000000" className="text-white/50 text-sm hover:text-gold transition-colors font-light block">
                   +507 6800-0000
                 </a>
                 <br />
-                <a
-                  href="mailto:info@panamatreasure.com"
-                  className="text-charcoal text-sm hover:text-gold transition-colors">
-                  
+                <a href="mailto:info@panamatreasure.com" className="text-white/50 text-sm hover:text-gold transition-colors font-light block mt-1">
                   info@panamatreasure.com
                 </a>
               </div>
@@ -268,7 +242,7 @@ function AboutContent() {
                 href="https://instagram.com/panamatreasure"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-2xs text-charcoal-muted tracking-wide uppercase hover:text-gold transition-colors">
+                className="inline-flex items-center gap-2 text-2xs text-white/30 tracking-wide uppercase hover:text-gold transition-colors">
                 
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <rect x="2" y="2" width="20" height="20" rx="5" />
@@ -283,24 +257,21 @@ function AboutContent() {
       </section>
 
       {/* Contact form */}
-      <section className="py-20 px-6 bg-offwhite" id="contact">
+      <section className="py-28 px-6 border-t border-white/5" id="contact">
         <div className="max-w-2xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="flex items-center justify-center gap-4 mb-4">
-              <div className="gold-line" />
-              <p className="text-2xs text-gold tracking-ultra uppercase">
-                {t('Escríbenos', 'Write to us')}
-              </p>
-              <div className="gold-line" style={{ background: 'linear-gradient(to left, var(--gold), transparent)' }} />
-            </div>
-            <h2 className="font-display text-4xl text-navy">
+          <div className="text-center mb-16">
+            <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
+              {t('Escríbenos', 'Write to us')}
+            </p>
+            <h2 className="font-display text-5xl text-white font-light leading-none">
               {t('Consultas e inquietudes', 'Inquiries')}
             </h2>
+            <div className="w-12 h-px bg-gold mx-auto mt-8" />
           </div>
 
           {/* WhatsApp primary CTA */}
-          <div className="bg-navy p-8 mb-8 text-center">
-            <p className="text-offwhite/60 text-sm mb-4">
+          <div className="border border-white/10 p-10 mb-10 text-center">
+            <p className="text-white/30 text-sm mb-6 font-light">
               {t('Para respuesta inmediata:', 'For immediate response:')}
             </p>
             <a
@@ -319,36 +290,35 @@ function AboutContent() {
 
           {/* Contact form */}
           {submitted ?
-          <div className="bg-white border border-offwhite-dark p-10 text-center">
-              <div className="mb-5 flex items-center justify-center">
-                <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gold">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="9 12 11 14 15 10" />
+          <div className="border border-white/10 p-12 text-center">
+              <div className="mb-6 flex items-center justify-center">
+                <div className="w-16 h-16 border border-gold/30 flex items-center justify-center">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gold">
+                    <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </div>
               </div>
-              <p className="font-display text-3xl text-navy mb-3">
+              <p className="font-display text-3xl text-white mb-3 font-light">
                 {t('Mensaje enviado', 'Message sent')}
               </p>
-              <p className="text-charcoal-muted text-sm leading-relaxed max-w-xs mx-auto">
+              <p className="text-white/40 text-sm leading-relaxed max-w-xs mx-auto font-light">
                 {t(
                 'Nos pondremos en contacto con usted a la brevedad a la dirección de correo proporcionada.',
                 'We will be in touch with you shortly at the email address provided.'
               )}
               </p>
-              <div className="mt-8 pt-8 border-t border-offwhite-dark">
+              <div className="mt-10 pt-8 border-t border-white/10">
                 <button
                   onClick={() => { setSubmitted(false); setFormData({ name: '', email: '', message: '', consent: false }); setTouched({}); setErrors({}); }}
-                  className="text-2xs text-gold tracking-wide uppercase hover:opacity-80 transition-opacity">
+                  className="text-2xs text-gold tracking-wide uppercase hover:opacity-70 transition-opacity">
                   {t('Enviar otro mensaje', 'Send another message')}
                 </button>
               </div>
             </div> :
 
-          <form onSubmit={handleSubmit} noValidate className="bg-white border border-offwhite-dark p-8 space-y-8">
+          <form onSubmit={handleSubmit} noValidate className="border border-white/10 p-10 space-y-8">
               <div>
-                <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                   {t('Nombre completo', 'Full name')} *
                 </label>
                 <input
@@ -357,13 +327,13 @@ function AboutContent() {
                 value={formData.name}
                 onChange={(e) => handleChange('name', e.target.value)}
                 onBlur={() => handleBlur('name')}
-                className={`form-input ${touched.name && errors.name ? 'form-input-error' : touched.name && !errors.name ? 'form-input-valid' : ''}`} />
+                className={`w-full bg-transparent border px-4 py-3 text-sm text-white placeholder-white/20 outline-none transition-colors duration-200 ${touched.name && errors.name ? 'border-red-500/50' : touched.name && !errors.name ? 'border-gold/50' : 'border-white/10 focus:border-white/30'}`} />
                 {touched.name && errors.name && (
-                  <p className="form-error-msg">{errors.name}</p>
+                  <p className="text-red-400/70 text-xs mt-2">{errors.name}</p>
                 )}
               </div>
               <div>
-                <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                   {t('Correo electrónico', 'Email address')} *
                 </label>
                 <input
@@ -372,24 +342,24 @@ function AboutContent() {
                 value={formData.email}
                 onChange={(e) => handleChange('email', e.target.value)}
                 onBlur={() => handleBlur('email')}
-                className={`form-input ${touched.email && errors.email ? 'form-input-error' : touched.email && !errors.email ? 'form-input-valid' : ''}`} />
+                className={`w-full bg-transparent border px-4 py-3 text-sm text-white placeholder-white/20 outline-none transition-colors duration-200 ${touched.email && errors.email ? 'border-red-500/50' : touched.email && !errors.email ? 'border-gold/50' : 'border-white/10 focus:border-white/30'}`} />
                 {touched.email && errors.email && (
-                  <p className="form-error-msg">{errors.email}</p>
+                  <p className="text-red-400/70 text-xs mt-2">{errors.email}</p>
                 )}
               </div>
               <div>
-                <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
                   {t('Mensaje', 'Message')} *
                 </label>
                 <textarea
                 placeholder={t('Escriba su mensaje aquí...', 'Write your message here...')}
-                rows={4}
+                rows={5}
                 value={formData.message}
                 onChange={(e) => handleChange('message', e.target.value)}
                 onBlur={() => handleBlur('message')}
-                className={`form-input resize-none ${touched.message && errors.message ? 'form-input-error' : touched.message && !errors.message ? 'form-input-valid' : ''}`} />
+                className={`w-full bg-transparent border px-4 py-3 text-sm text-white placeholder-white/20 outline-none transition-colors duration-200 resize-none ${touched.message && errors.message ? 'border-red-500/50' : touched.message && !errors.message ? 'border-gold/50' : 'border-white/10 focus:border-white/30'}`} />
                 {touched.message && errors.message && (
-                  <p className="form-error-msg">{errors.message}</p>
+                  <p className="text-red-400/70 text-xs mt-2">{errors.message}</p>
                 )}
               </div>
               <div>
@@ -402,7 +372,7 @@ function AboutContent() {
                   onBlur={() => handleBlur('consent')}
                   className="mt-1 accent-gold" />
                 
-                  <label htmlFor="consent" className="text-xs text-charcoal-muted leading-relaxed">
+                  <label htmlFor="consent" className="text-xs text-white/30 leading-relaxed font-light">
                     {t(
                     'Acepto la ',
                     'I accept the '
@@ -413,10 +383,10 @@ function AboutContent() {
                   </label>
                 </div>
                 {touched.consent && errors.consent && (
-                  <p className="form-error-msg mt-1">{errors.consent}</p>
+                  <p className="text-red-400/70 text-xs mt-2">{errors.consent}</p>
                 )}
               </div>
-              <button type="submit" className="btn-primary w-full">
+              <button type="submit" className="w-full bg-gold text-black py-4 text-2xs tracking-ultra uppercase font-semibold hover:bg-gold/90 transition-colors">
                 {t('Enviar mensaje', 'Send message')}
               </button>
             </form>
