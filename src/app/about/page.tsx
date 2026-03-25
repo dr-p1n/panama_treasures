@@ -218,8 +218,8 @@ function AboutContent() {
             <div className="lg:col-span-2">
               <div className="map-container rounded-none overflow-hidden border border-offwhite-dark" style={{ paddingBottom: '50%' }}>
                 <iframe
-                  src="https://maps.google.com/maps?q=9.0,-79.5&z=13&output=embed"
-                  title="Panama Treasure location — Panama City"
+                  src="https://maps.google.com/maps?q=Al+lado+de+Repostería+Aida,+Casa.97,+Vía+Belisario+Porras,+Frente+a,+C.+Belén,+Panamá&z=16&output=embed"
+                  title="Panama Treasures location — Vía Belisario Porras, Panama City"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                   className="absolute inset-0 w-full h-full border-0" />
@@ -232,7 +232,8 @@ function AboutContent() {
                   {t('Dirección', 'Address')}
                 </p>
                 <p className="text-charcoal text-sm leading-relaxed">
-                  Av. Balboa, Piso 3<br />
+                  Al lado de Repostería Aida, Casa 97<br />
+                  Vía Belisario Porras, C. Belén<br />
                   Ciudad de Panamá, Panamá
                 </p>
               </div>
