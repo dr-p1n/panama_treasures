@@ -118,7 +118,7 @@ function SellContent() {
   };
 
   const inputClass = (field: keyof FormErrors) =>
-    `w-full bg-transparent border px-4 py-3 text-sm text-white placeholder-white/20 outline-none transition-colors duration-200 ${
+    `w-full bg-transparent border px-4 py-3 text-sm text-white placeholder-white/40 outline-none transition-colors duration-200 font-medium ${
       touched[field] && errors[field] ? 'border-red-500/50' : touched[field] && !errors[field] ? 'border-gold/50' : 'border-white/10 focus:border-white/30'
     }`;
 
@@ -158,10 +158,10 @@ function SellContent() {
             <div key={item.step} className="flex gap-4 items-start">
               <span className="font-display text-3xl text-gold/60 leading-none select-none font-light">{item.step}</span>
               <div>
-                <p className="text-2xs text-white tracking-wide uppercase font-light mb-1">
+                <p className="text-2xs text-white tracking-wide uppercase font-semibold mb-1">
                   {t(item.titleEs, item.titleEn)}
                 </p>
-                <p className="text-xs text-white/70 leading-relaxed font-light">
+                <p className="text-xs text-white font-medium leading-relaxed">
                   {t(item.descEs, item.descEn)}
                 </p>
               </div>
@@ -224,7 +224,7 @@ function SellContent() {
                   <div className="space-y-8">
                     {/* Item type */}
                     <div>
-                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
+                      <label className="text-2xs text-white font-semibold tracking-wide uppercase block mb-3">
                         {t('Tipo de artículo', 'Item type')} *
                       </label>
                       <select
@@ -247,7 +247,7 @@ function SellContent() {
 
                     {/* Condition */}
                     <div>
-                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
+                      <label className="text-2xs text-white font-semibold tracking-wide uppercase block mb-3">
                         {t('Condición', 'Condition')} *
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -268,7 +268,7 @@ function SellContent() {
                               onBlur={() => handleBlur('condition')}
                               className="accent-gold"
                             />
-                            <span className="text-xs text-white/50 font-light">{t(opt.labelEs, opt.labelEn)}</span>
+                            <span className="text-xs text-white font-medium">{t(opt.labelEs, opt.labelEn)}</span>
                           </label>
                         ))}
                       </div>
@@ -279,7 +279,7 @@ function SellContent() {
 
                     {/* Description */}
                     <div>
-                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
+                      <label className="text-2xs text-white font-semibold tracking-wide uppercase block mb-3">
                         {t('Descripción del artículo', 'Item description')} *
                       </label>
                       <textarea
@@ -300,9 +300,9 @@ function SellContent() {
 
                     {/* Image upload */}
                     <div>
-                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
+                      <label className="text-2xs text-white font-semibold tracking-wide uppercase block mb-3">
                         {t('Fotos del artículo', 'Item photos')}{' '}
-                        <span className="normal-case text-white/20 font-light">
+                        <span className="normal-case text-white/60 font-medium">
                           {t('(hasta 5 imágenes)', '(up to 5 images)')}
                         </span>
                       </label>
@@ -321,13 +321,13 @@ function SellContent() {
                           <circle cx="8.5" cy="8.5" r="1.5" />
                           <polyline points="21 15 16 10 5 21" />
                         </svg>
-                        <p className="text-xs text-white/30 font-light">
+                        <p className="text-xs text-white font-medium">
                           {t('Arrastre imágenes aquí o ', 'Drag images here or ')}
                           <span className="text-gold">
                             {t('seleccione archivos', 'select files')}
                           </span>
                         </p>
-                        <p className="text-2xs text-white/15 mt-1">JPG, PNG, WEBP</p>
+                        <p className="text-2xs text-white/50 mt-1">JPG, PNG, WEBP</p>
                         <input
                           ref={fileInputRef}
                           type="file"
@@ -375,7 +375,7 @@ function SellContent() {
                   <div className="space-y-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <div>
-                        <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
+                        <label className="text-2xs text-white font-semibold tracking-wide uppercase block mb-3">
                           {t('Nombre completo', 'Full name')} *
                         </label>
                         <input
@@ -389,7 +389,7 @@ function SellContent() {
                         {touched.name && errors.name && <p className="text-red-400/70 text-xs mt-2">{errors.name}</p>}
                       </div>
                       <div>
-                        <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
+                        <label className="text-2xs text-white font-semibold tracking-wide uppercase block mb-3">
                           {t('Teléfono / WhatsApp', 'Phone / WhatsApp')}
                         </label>
                         <input
@@ -397,13 +397,13 @@ function SellContent() {
                           placeholder="+507 6000-0000"
                           value={formData.phone}
                           onChange={(e) => handleChange('phone', e.target.value)}
-                          className="w-full bg-transparent border border-white/10 px-4 py-3 text-sm text-white placeholder-white/20 outline-none focus:border-white/30 transition-colors duration-200"
+                          className="w-full bg-transparent border border-white/10 px-4 py-3 text-sm text-white placeholder-white/40 outline-none focus:border-white/30 transition-colors duration-200 font-medium"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
+                      <label className="text-2xs text-white font-semibold tracking-wide uppercase block mb-3">
                         {t('Correo electrónico', 'Email address')} *
                       </label>
                       <input
@@ -419,7 +419,7 @@ function SellContent() {
 
                     {/* Preferred contact method */}
                     <div>
-                      <label className="text-2xs text-white/30 tracking-wide uppercase block mb-3">
+                      <label className="text-2xs text-white font-semibold tracking-wide uppercase block mb-3">
                         {t('Método de contacto preferido', 'Preferred contact method')}
                       </label>
                       <div className="flex gap-6">
@@ -437,7 +437,7 @@ function SellContent() {
                               onChange={(e) => handleChange('preferredContact', e.target.value)}
                               className="accent-gold"
                             />
-                            <span className="text-xs text-white/40 font-light">{t(opt.labelEs, opt.labelEn)}</span>
+                            <span className="text-xs text-white font-medium">{t(opt.labelEs, opt.labelEn)}</span>
                           </label>
                         ))}
                       </div>
@@ -454,7 +454,7 @@ function SellContent() {
                           onBlur={() => handleBlur('consent')}
                           className="mt-1 accent-gold"
                         />
-                        <label htmlFor="sell-consent" className="text-xs text-white/30 leading-relaxed font-light">
+                        <label htmlFor="sell-consent" className="text-xs text-white font-medium leading-relaxed">
                           {t('Acepto la ', 'I accept the ')}
                           <a href="/privacy-policy" className="text-gold underline underline-offset-2 hover:opacity-80">
                             {t('Política de Privacidad', 'Privacy Policy')}
@@ -505,8 +505,8 @@ function SellContent() {
                   <div key={i} className="flex items-start gap-4">
                     <span className="text-gold/50 mt-0.5 shrink-0">{item.icon}</span>
                     <div>
-                      <p className="text-2xs text-white/25 tracking-wide uppercase font-light">{t(item.labelEs, item.labelEn)}</p>
-                      <p className="text-sm text-white/60 font-light mt-0.5">{t(item.timeEs, item.timeEn)}</p>
+                      <p className="text-2xs text-white font-semibold tracking-wide uppercase font-light">{t(item.labelEs, item.labelEn)}</p>
+                      <p className="text-sm text-white font-medium mt-0.5">{t(item.timeEs, item.timeEn)}</p>
                     </div>
                   </div>
                 ))}
@@ -526,7 +526,7 @@ function SellContent() {
                   { es: 'Monedas antiguas y numismática', en: 'Antique coins & numismatics' },
                   { es: 'Artículos de colección y antigüedades', en: "Collectors' items & antiques" },
                 ].map((item, i) => (
-                  <li key={i} className="flex items-start gap-3 text-xs text-white/40 leading-relaxed font-light">
+                  <li key={i} className="flex items-start gap-3 text-xs text-white font-medium leading-relaxed">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gold/50 mt-0.5 shrink-0">
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
