@@ -5,17 +5,18 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600&family=DM+Sans:wght@300;400;500;600;700&display=swap');
 
 :root {
-  --navy: #0A1628;
-  --navy-mid: #0D1E35;
-  --navy-light: #122040;
+  --navy: #0A0A0A;
+  --navy-mid: #111111;
+  --navy-light: #1A1A1A;
   --gold: #C9A96E;
   --gold-light: #D4B483;
   --gold-dark: #A8864A;
   --offwhite: #F8F6F1;
-  --offwhite-dark: #EDE9E0;
-  --charcoal: #2A2A2A;
-  --charcoal-light: #4A4A4A;
-  --muted: #8A8070;
+  --offwhite-dark: #222222;
+  --charcoal: #E8E8E8;
+  --charcoal-light: #CCCCCC;
+  --charcoal-muted: #999999;
+  --muted: #888888;
   --border: rgba(201, 169, 110, 0.2);
   --border-light: rgba(201, 169, 110, 0.1);
 }
@@ -30,7 +31,7 @@ html {
 
 body {
   font-family: 'DM Sans', sans-serif;
-  background-color: var(--offwhite);
+  background-color: var(--navy);
   color: var(--charcoal);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -58,13 +59,13 @@ body {
 
 /* Luxury card */
 .watch-card {
-  background: white;
+  background: var(--navy-mid);
   border: 1px solid var(--offwhite-dark);
   transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .watch-card:hover {
-  box-shadow: 0 20px 60px rgba(10, 22, 40, 0.12), 0 4px 20px rgba(201, 169, 110, 0.08);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 4px 20px rgba(201, 169, 110, 0.08);
   transform: translateY(-4px);
 }
 
@@ -104,20 +105,20 @@ body {
 
 /* Custom scrollbar */
 ::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: var(--offwhite); }
+::-webkit-scrollbar-track { background: var(--navy); }
 ::-webkit-scrollbar-thumb { background: var(--offwhite-dark); border-radius: 2px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
 
 /* Condition badge */
-.badge-mint { background: #e8f5e9; color: #2e7d32; }
-.badge-excellent { background: #e3f2fd; color: #1565c0; }
-.badge-good { background: #fff8e1; color: #e65100; }
+.badge-mint { background: rgba(46, 125, 50, 0.2); color: #66bb6a; }
+.badge-excellent { background: rgba(21, 101, 192, 0.2); color: #64b5f6; }
+.badge-good { background: rgba(230, 81, 0, 0.2); color: #ffb74d; }
 
 /* Filter chip */
 .filter-chip {
   border: 1px solid var(--offwhite-dark);
   color: var(--charcoal-light);
-  background: white;
+  background: var(--navy-mid);
   transition: all 0.2s ease;
   cursor: pointer;
   font-family: 'DM Sans', sans-serif;
@@ -135,9 +136,9 @@ body {
 
 /* Stripe button */
 .btn-primary {
-  background: var(--navy);
-  color: var(--gold);
-  border: 1px solid var(--border);
+  background: var(--gold);
+  color: var(--navy);
+  border: 1px solid var(--gold);
   font-family: 'DM Sans', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.15em;
@@ -147,15 +148,15 @@ body {
 }
 
 .btn-primary:hover {
-  background: var(--gold);
+  background: var(--gold-light);
   color: var(--navy);
-  border-color: var(--gold);
+  border-color: var(--gold-light);
 }
 
 .btn-outline {
   background: transparent;
-  color: var(--navy);
-  border: 1px solid var(--navy);
+  color: var(--offwhite);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   font-family: 'DM Sans', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.15em;
@@ -209,7 +210,7 @@ body {
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #E8E4DC 25%, #F0EDE6 50%, #E8E4DC 75%);
+  background: linear-gradient(90deg, #1A1A1A 25%, #222222 50%, #1A1A1A 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -287,7 +288,7 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 0;
-  border-bottom: 1px solid var(--offwhite-dark);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 0.8rem;
 }
 
@@ -302,7 +303,7 @@ body {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(10, 22, 40, 0.85);
+  background: rgba(0, 0, 0, 0.85);
   z-index: 9999;
   display: flex;
   align-items: center;
@@ -318,7 +319,7 @@ body {
     left: 0;
     right: 0;
     z-index: 100;
-    background: var(--offwhite);
+    background: var(--navy-mid);
     border-top: 1px solid var(--offwhite-dark);
     padding: 1rem;
   }
@@ -356,11 +357,11 @@ body {
   width: 100%;
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--offwhite-dark);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   padding: 0.75rem 0;
   font-family: 'DM Sans', sans-serif;
   font-size: 0.875rem;
-  color: var(--charcoal);
+  color: var(--offwhite);
   outline: none;
   transition: border-color 0.2s ease;
 }

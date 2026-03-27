@@ -24,14 +24,8 @@ export default function Header() {
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         {/* Logo */}
-        <Link href="/homepage" className="flex items-center gap-3">
-          <AppLogo size={32} className="opacity-90" />
-          <span
-            className="font-display text-offwhite tracking-[0.2em] uppercase text-lg font-light"
-            style={{ fontFamily: 'Cormorant Garamond, serif' }}
-          >
-            Panama Treasures
-          </span>
+        <Link href="/homepage" className="flex items-center">
+          <AppLogo size={64} className="opacity-90" />
         </Link>
 
         {/* Desktop Nav */}
@@ -39,16 +33,22 @@ export default function Header() {
           <Link href="/collection" className="nav-link">
             {t('Colección', 'Collection')}
           </Link>
+          <Link href="/sell-to-us" className="nav-link">
+            {t('Véndenos', 'Sell To Us')}
+          </Link>
           <Link href="/services" className="nav-link">
             {t('Servicios', 'Services')}
+          </Link>
+          <Link href="/resources" className="nav-link">
+            {t('Recursos', 'Resources')}
           </Link>
           <Link href="/about" className="nav-link">
             {t('Nosotros', 'About')}
           </Link>
         </nav>
 
-        {/* Right: Mobile hamburger only */}
-        <div className="flex items-center">
+        {/* Right: Mobile hamburger */}
+        <div className="flex items-center gap-4">
           {/* Mobile Hamburger */}
           <button
             className="md:hidden text-offwhite p-1"
@@ -83,11 +83,25 @@ export default function Header() {
             {t('Colección', 'Collection')}
           </Link>
           <Link
+            href="/sell-to-us"
+            className="nav-link text-base"
+            onClick={() => setMenuOpen(false)}
+          >
+            {t('Véndenos', 'Sell To Us')}
+          </Link>
+          <Link
             href="/services"
             className="nav-link text-base"
             onClick={() => setMenuOpen(false)}
           >
             {t('Servicios', 'Services')}
+          </Link>
+          <Link
+            href="/resources"
+            className="nav-link text-base"
+            onClick={() => setMenuOpen(false)}
+          >
+            {t('Recursos', 'Resources')}
           </Link>
           <Link
             href="/about"

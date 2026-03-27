@@ -20,7 +20,7 @@ function AboutContent() {
   };
 
   return (
-    <div className="page-enter min-h-screen bg-offwhite">
+    <div className="page-enter min-h-screen bg-navy">
       <Header />
 
       {/* Page header */}
@@ -35,37 +35,37 @@ function AboutContent() {
           </div>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight">
             {t('Sobre', 'About')}{' '}
-            <span className="italic text-gold-gradient">Panama Treasure</span>
+            <span className="italic text-gold-gradient">Panama Treasures</span>
           </h1>
         </div>
       </div>
 
       {/* Brand story */}
-      <section className="py-24 px-6 bg-white">
+      <section className="py-24 px-6 bg-navy-mid">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <div>
             <div className="flex items-center gap-4 mb-6">
               <div className="gold-line" />
               <p className="text-2xs text-gold tracking-ultra uppercase">
-                {t('Desde 2008', 'Since 2008')}
+                {t('Desde 2026', 'Since 2026')}
               </p>
             </div>
-            <h2 className="font-display text-4xl md:text-5xl text-navy leading-tight mb-6">
-              {t('La relojería como', 'Watchmaking as')}
+            <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight mb-6">
+              {t('El coleccionismo como', 'Collecting as')}
               <br />
               <span className="italic">{t('arte y patrimonio', 'art and heritage')}</span>
             </h2>
-            <div className="space-y-4 text-charcoal-light text-sm leading-relaxed">
+            <div className="space-y-4 text-offwhite/60 text-sm leading-relaxed">
               <p>
                 {t(
-                  'Panama Treasure nació en 2008 de la pasión de su fundador por los relojes de precisión suizos. Lo que comenzó como una colección personal se convirtió en la tienda de referencia para coleccionistas y entusiastas en Ciudad de Panamá.',
-                  'Panama Treasure was founded in 2008 from its founder\'s passion for Swiss precision timepieces. What began as a personal collection became the reference store for collectors and enthusiasts in Panama City.'
+                  'Panama Treasures fue fundada en 2026 como un boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, objetos de colección y relojes de lujo — no somos fabricantes, somos curadores.',
+                  'Panama Treasures was founded in 2026 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, collectors\' items, and luxury watches — we are not manufacturers, we are curators.'
                 )}
               </p>
               <p>
                 {t(
-                  'Nuestra tienda física en el corazón de la ciudad es el punto de partida de cada transacción. Cada reloj que vendemos pasa por un riguroso proceso de autenticación llevado a cabo por nuestro equipo de expertos certificados.',
-                  'Our physical store in the heart of the city is the starting point of every transaction. Every watch we sell goes through a rigorous authentication process carried out by our team of certified experts.'
+                  'Nuestra tienda física en el corazón de la ciudad es el punto de partida de cada transacción. Cada pieza que ofrecemos pasa por un riguroso proceso de autenticación llevado a cabo por nuestro equipo de expertos certificados.',
+                  'Our physical store in the heart of the city is the starting point of every transaction. Every piece we offer goes through a rigorous authentication process carried out by our team of certified experts.'
                 )}
               </p>
               <p>
@@ -82,7 +82,7 @@ function AboutContent() {
             <div className="rounded-organic overflow-hidden aspect-[3/4]">
               <AppImage
                 src="https://img.rocket.new/generatedImages/rocket_gen_img_16a8190cf-1774313515321.png"
-                alt="Panama Treasure luxury watch showroom storefront"
+                alt="Panama Treasures luxury showroom storefront"
                 fill
                 sizes="(max-width: 1024px) 50vw, 25vw"
                 className="object-cover" />
@@ -92,7 +92,7 @@ function AboutContent() {
               <div className="overflow-hidden rounded-[30px] aspect-square">
                 <AppImage
                   src="https://img.rocket.new/generatedImages/rocket_gen_img_117bec204-1767542679993.png"
-                  alt="Panama Treasure watch authentication process"
+                  alt="Panama Treasures authentication process"
                   fill
                   sizes="(max-width: 1024px) 25vw, 15vw"
                   className="object-cover" />
@@ -101,7 +101,7 @@ function AboutContent() {
               <div className="overflow-hidden rounded-[30px] aspect-square">
                 <AppImage
                   src="https://img.rocket.new/generatedImages/rocket_gen_img_1217e6d9f-1774313514594.png"
-                  alt="Panama Treasure expert team"
+                  alt="Panama Treasures expert team"
                   fill
                   sizes="(max-width: 1024px) 25vw, 15vw"
                   className="object-cover" />
@@ -113,10 +113,10 @@ function AboutContent() {
       </section>
 
       {/* Trust signals */}
-      <section className="py-20 px-6 bg-offwhite">
+      <section className="py-20 px-6 bg-navy">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="font-display text-4xl md:text-5xl text-navy">
+            <h2 className="font-display text-4xl md:text-5xl text-offwhite">
               {t('Nuestro compromiso', 'Our commitment')}
             </h2>
           </div>
@@ -131,8 +131,8 @@ function AboutContent() {
 
               title: t('Autenticación profesional', 'Professional authentication'),
               desc: t(
-                'Cada reloj es examinado por nuestros expertos certificados antes de ser listado. Garantizamos la autenticidad de cada pieza.',
-                'Every watch is examined by our certified experts before being listed. We guarantee the authenticity of each piece.'
+                'Cada pieza es examinada por nuestros expertos certificados antes de ser listada. Garantizamos la autenticidad de cada artículo.',
+                'Every piece is examined by our certified experts before being listed. We guarantee the authenticity of each item.'
               )
             },
             {
@@ -162,10 +162,10 @@ function AboutContent() {
               )
             }].
             map((item, i) =>
-            <div key={i} className="bg-white p-8 border border-offwhite-dark hover:shadow-luxury transition-shadow duration-500">
+            <div key={i} className="bg-navy-mid p-8 border border-gold/10 hover:shadow-luxury transition-shadow duration-500">
                 <span className="text-gold mb-5 block">{item.icon}</span>
-                <h3 className="font-display text-2xl text-navy mb-3">{item.title}</h3>
-                <p className="text-charcoal-muted text-sm leading-relaxed">{item.desc}</p>
+                <h3 className="font-display text-2xl text-offwhite mb-3">{item.title}</h3>
+                <p className="text-offwhite/50 text-sm leading-relaxed">{item.desc}</p>
               </div>
             )}
           </div>
@@ -173,20 +173,20 @@ function AboutContent() {
       </section>
 
       {/* Map */}
-      <section className="py-20 px-6 bg-white">
+      <section className="py-20 px-6 bg-navy-mid">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-10">
             <div className="gold-line" />
-            <h2 className="font-display text-3xl text-navy">
+            <h2 className="font-display text-3xl text-offwhite">
               {t('Encuéntranos', 'Find us')}
             </h2>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 items-start">
             <div className="lg:col-span-2">
-              <div className="map-container rounded-none overflow-hidden border border-offwhite-dark" style={{ paddingBottom: '50%' }}>
+              <div className="map-container rounded-none overflow-hidden border border-gold/10" style={{ paddingBottom: '50%' }}>
                 <iframe
                   src="https://maps.google.com/maps?q=9.0,-79.5&z=13&output=embed"
-                  title="Panama Treasure location — Panama City"
+                  title="Panama Treasures location — Panama City"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                   className="absolute inset-0 w-full h-full border-0" />
@@ -198,18 +198,20 @@ function AboutContent() {
                 <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
                   {t('Dirección', 'Address')}
                 </p>
-                <p className="text-charcoal text-sm leading-relaxed">
-                  Av. Balboa, Piso 3<br />
-                  Ciudad de Panamá, Panamá
+                <p className="text-offwhite/90 text-sm leading-relaxed">
+                  Al lado de Repostería Aida, Casa.97<br />
+                  Vía Belisario Porras, Frente a, C. Belén<br />
+                  Panamá, Provincia de Panamá
                 </p>
               </div>
               <div>
                 <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
                   {t('Horario', 'Hours')}
                 </p>
-                <p className="text-charcoal text-sm leading-relaxed">
-                  {t('Lunes–Sábado', 'Monday–Saturday')}<br />
-                  10:00 – 18:00
+                <p className="text-offwhite/90 text-sm leading-relaxed">
+                  {t('Lun–Vie', 'Mon–Fri')}: 10:00 AM – 5:00 PM<br />
+                  {t('Sábado', 'Saturday')}: 10:00 AM – 3:00 PM<br />
+                  {t('Domingo', 'Sunday')}: {t('Cerrado', 'Closed')}
                 </p>
               </div>
               <div>
@@ -217,31 +219,31 @@ function AboutContent() {
                   {t('Contacto', 'Contact')}
                 </p>
                 <a
-                  href="https://wa.me/50768000000"
-                  className="text-charcoal text-sm hover:text-gold transition-colors">
+                  href="https://wa.me/5076731004"
+                  className="text-offwhite/90 text-sm hover:text-gold transition-colors">
                   
-                  +507 6800-0000
+                  +507 6731-3004
                 </a>
                 <br />
                 <a
-                  href="mailto:info@panamatreasure.com"
-                  className="text-charcoal text-sm hover:text-gold transition-colors">
+                  href="mailto:info@panamatreasures.com"
+                  className="text-offwhite/90 text-sm hover:text-gold transition-colors">
                   
-                  info@panamatreasure.com
+                  info@panamatreasures.com
                 </a>
               </div>
               <a
-                href="https://instagram.com/panamatreasure"
+                href="https://instagram.com/panama.treasures"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-2xs text-charcoal-muted tracking-wide uppercase hover:text-gold transition-colors">
+                className="inline-flex items-center gap-2 text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors">
                 
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <rect x="2" y="2" width="20" height="20" rx="5" />
                   <circle cx="12" cy="12" r="4" />
                   <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
                 </svg>
-                @panamatreasure
+                @panama.treasures
               </a>
             </div>
           </div>
@@ -249,7 +251,7 @@ function AboutContent() {
       </section>
 
       {/* Contact form */}
-      <section className="py-20 px-6 bg-offwhite" id="contact">
+      <section className="py-20 px-6 bg-navy" id="contact">
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-12">
             <div className="flex items-center justify-center gap-4 mb-4">
@@ -259,7 +261,7 @@ function AboutContent() {
               </p>
               <div className="gold-line" style={{ background: 'linear-gradient(to left, var(--gold), transparent)' }} />
             </div>
-            <h2 className="font-display text-4xl text-navy">
+            <h2 className="font-display text-4xl text-offwhite">
               {t('Consultas e inquietudes', 'Inquiries')}
             </h2>
           </div>
@@ -270,7 +272,7 @@ function AboutContent() {
               {t('Para respuesta inmediata:', 'For immediate response:')}
             </p>
             <a
-              href="https://wa.me/50768000000"
+              href="https://wa.me/5076731004"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-3 bg-[#25D366] text-white px-10 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-[#1fb55a] transition-colors">
@@ -285,17 +287,17 @@ function AboutContent() {
 
           {/* Contact form */}
           {submitted ?
-          <div className="bg-white border border-offwhite-dark p-10 text-center">
+          <div className="bg-navy-mid border border-gold/10 p-10 text-center">
               <div className="text-gold mb-4">
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="mx-auto">
                   <circle cx="12" cy="12" r="10" />
                   <polyline points="9 12 11 14 15 10" />
                 </svg>
               </div>
-              <p className="font-display text-2xl text-navy mb-2">
+              <p className="font-display text-2xl text-offwhite mb-2">
                 {t('Mensaje enviado', 'Message sent')}
               </p>
-              <p className="text-charcoal-muted text-sm">
+              <p className="text-offwhite/50 text-sm">
                 {t(
                 'Nos pondremos en contacto con usted a la brevedad.',
                 'We will be in touch with you shortly.'
@@ -303,7 +305,7 @@ function AboutContent() {
               </p>
             </div> :
 
-          <form onSubmit={handleSubmit} className="bg-white border border-offwhite-dark p-8 space-y-8">
+          <form onSubmit={handleSubmit} className="bg-navy-mid border border-gold/10 p-8 space-y-8">
               <div>
                 <input
                 type="text"
@@ -343,7 +345,7 @@ function AboutContent() {
                 required
                 className="mt-1 accent-gold" />
               
-                <label htmlFor="consent" className="text-xs text-charcoal-muted leading-relaxed">
+                <label htmlFor="consent" className="text-xs text-offwhite/50 leading-relaxed">
                   {t(
                   'Acepto la ',
                   'I accept the '

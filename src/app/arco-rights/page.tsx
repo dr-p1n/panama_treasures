@@ -74,7 +74,7 @@ function ArcoContent() {
   ];
 
   return (
-    <div className="page-enter min-h-screen bg-offwhite">
+    <div className="page-enter min-h-screen bg-navy">
       <Header />
 
       {/* Page header */}
@@ -105,36 +105,36 @@ function ArcoContent() {
         <div className="mb-16">
           <div className="flex items-center gap-4 mb-8">
             <div className="gold-line" />
-            <h2 className="font-display text-3xl text-navy">
+            <h2 className="font-display text-3xl text-offwhite">
               {t('Sus derechos', 'Your rights')}
             </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {rights.map((right) => (
-              <div key={right.letter} className="bg-white border border-offwhite-dark p-6 hover:shadow-luxury transition-shadow duration-500">
+              <div key={right.letter} className="bg-navy-mid border border-gold/10 p-6 hover:shadow-luxury transition-shadow duration-500">
                 <div className="flex items-start gap-4 mb-3">
                   <div className="w-10 h-10 bg-navy flex items-center justify-center flex-shrink-0">
                     <span className="font-display text-xl text-gold">{right.letter}</span>
                   </div>
-                  <h3 className="font-display text-xl text-navy pt-1">{right.title}</h3>
+                  <h3 className="font-display text-xl text-offwhite pt-1">{right.title}</h3>
                 </div>
-                <p className="text-charcoal-muted text-sm leading-relaxed">{right.desc}</p>
+                <p className="text-offwhite/50 text-sm leading-relaxed">{right.desc}</p>
               </div>
             ))}
           </div>
         </div>
 
         {/* Timeline note */}
-        <div className="bg-navy/5 border border-navy/10 p-6 mb-12 flex items-start gap-4">
+        <div className="bg-white/5 border border-gold/10 p-6 mb-12 flex items-start gap-4">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gold flex-shrink-0 mt-0.5">
             <circle cx="12" cy="12" r="10" />
             <polyline points="12 6 12 12 16 14" />
           </svg>
           <div>
-            <p className="text-charcoal text-sm font-medium mb-1">
+            <p className="text-offwhite/90 text-sm font-medium mb-1">
               {t('Plazo de respuesta', 'Response time')}
             </p>
-            <p className="text-charcoal-muted text-sm leading-relaxed">
+            <p className="text-offwhite/50 text-sm leading-relaxed">
               {t(
                 'Atendemos todas las solicitudes en un máximo de 15 días hábiles a partir de la recepción, conforme al Artículo 34 de la Ley 81 de 2019.',
                 'We handle all requests within a maximum of 15 business days from receipt, in accordance with Article 34 of Law 81 of 2019.'
@@ -147,39 +147,39 @@ function ArcoContent() {
         <div>
           <div className="flex items-center gap-4 mb-8">
             <div className="gold-line" />
-            <h2 className="font-display text-3xl text-navy">
+            <h2 className="font-display text-3xl text-offwhite">
               {t('Enviar solicitud', 'Submit request')}
             </h2>
           </div>
 
           {submitted ? (
-            <div className="bg-white border border-offwhite-dark p-12 text-center">
+            <div className="bg-navy-mid border border-gold/10 p-12 text-center">
               <div className="text-gold mb-5">
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="mx-auto">
                   <circle cx="12" cy="12" r="10" />
                   <polyline points="9 12 11 14 15 10" />
                 </svg>
               </div>
-              <p className="font-display text-3xl text-navy mb-3">
+              <p className="font-display text-3xl text-offwhite mb-3">
                 {t('Solicitud recibida', 'Request received')}
               </p>
-              <p className="text-charcoal-muted text-sm leading-relaxed max-w-sm mx-auto">
+              <p className="text-offwhite/50 text-sm leading-relaxed max-w-sm mx-auto">
                 {t(
                   'Hemos recibido su solicitud. Responderemos en un máximo de 15 días hábiles a la dirección de correo proporcionada.',
                   'We have received your request. We will respond within a maximum of 15 business days to the email address provided.'
                 )}
               </p>
-              <div className="mt-8 pt-8 border-t border-offwhite-dark">
+              <div className="mt-8 pt-8 border-t border-gold/10">
                 <Link href="/homepage" className="text-2xs text-gold tracking-wide uppercase hover:opacity-80 transition-opacity">
                   {t('Volver al inicio', 'Return to home')}
                 </Link>
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="bg-white border border-offwhite-dark p-8 space-y-8">
+            <form onSubmit={handleSubmit} className="bg-navy-mid border border-gold/10 p-8 space-y-8">
               {/* Name */}
               <div>
-                <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                <label className="text-2xs text-offwhite/50 tracking-wide uppercase block mb-2">
                   {t('Nombre completo', 'Full name')} *
                 </label>
                 <input
@@ -194,7 +194,7 @@ function ArcoContent() {
 
               {/* Email */}
               <div>
-                <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                <label className="text-2xs text-offwhite/50 tracking-wide uppercase block mb-2">
                   {t('Correo electrónico', 'Email address')} *
                 </label>
                 <input
@@ -209,7 +209,7 @@ function ArcoContent() {
 
               {/* Request type */}
               <div>
-                <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                <label className="text-2xs text-offwhite/50 tracking-wide uppercase block mb-2">
                   {t('Tipo de solicitud', 'Request type')} *
                 </label>
                 <select
@@ -235,7 +235,7 @@ function ArcoContent() {
 
               {/* Description */}
               <div>
-                <label className="text-2xs text-charcoal-muted tracking-wide uppercase block mb-2">
+                <label className="text-2xs text-offwhite/50 tracking-wide uppercase block mb-2">
                   {t('Descripción de su solicitud', 'Description of your request')} *
                 </label>
                 <textarea
@@ -252,7 +252,7 @@ function ArcoContent() {
               </div>
 
               {/* Privacy note */}
-              <div className="bg-offwhite p-4 text-xs text-charcoal-muted leading-relaxed">
+              <div className="bg-navy p-4 text-xs text-offwhite/50 leading-relaxed">
                 {t(
                   'Los datos que nos proporcione en este formulario serán utilizados exclusivamente para atender su solicitud ARCO. Consulte nuestra ',
                   'The data you provide in this form will be used exclusively to handle your ARCO request. Please consult our '
@@ -271,15 +271,15 @@ function ArcoContent() {
         </div>
 
         {/* Alternative contact */}
-        <div className="mt-12 pt-8 border-t border-offwhite-dark text-center">
-          <p className="text-2xs text-charcoal-muted tracking-wide uppercase mb-3">
+        <div className="mt-12 pt-8 border-t border-gold/10 text-center">
+          <p className="text-2xs text-offwhite/50 tracking-wide uppercase mb-3">
             {t('¿Prefiere contactarnos directamente?', 'Prefer to contact us directly?')}
           </p>
           <a
-            href="mailto:privacidad@panamatreasure.com"
+            href="mailto:privacidad@panamatreasures.com"
             className="text-sm text-gold hover:opacity-80 transition-opacity"
           >
-            privacidad@panamatreasure.com
+            privacidad@panamatreasures.com
           </a>
         </div>
       </div>

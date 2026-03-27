@@ -1,4 +1,10 @@
 import { imageHosts } from './image-hosts.config.mjs';
+import { setupDevPlatform } from '@cloudflare/next-on-pages/next-dev';
+
+// Cloudflare Pages dev platform setup
+if (process.env.NODE_ENV === 'development') {
+  await setupDevPlatform();
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -13,6 +19,8 @@ const nextConfig = {
   images: {
     remotePatterns: imageHosts,
     minimumCacheTTL: 60,
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts',
   },
   async redirects() {
     return [

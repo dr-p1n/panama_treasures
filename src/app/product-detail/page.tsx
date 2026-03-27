@@ -64,6 +64,7 @@ function ProductDetailContent() {
   const related = getRelatedWatches(watch, 3);
 
   const [activeImage, setActiveImage] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
 
   useEffect(() => {
@@ -73,7 +74,8 @@ function ProductDetailContent() {
   const handlePurchase = () => setShowConsent(true);
   const handleConsentAccept = () => {
     setShowConsent(false);
-    window.open(watch.stripePaymentLink, '_blank', 'noopener,noreferrer');
+    console.log('Stripe redirect: ', watch.stripePaymentLink);
+    alert('Stripe checkout will be connected here.');
   };
 
   const waMsg = encodeURIComponent(
@@ -108,7 +110,7 @@ function ProductDetailContent() {
       price: watch.priceUsd.toFixed(2),
       priceCurrency: 'USD',
       availability: watch.status === 'Available' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      url: `https://panamatreasure.com/product/${watch.slug}`,
+      url: `https://panamatreasures.com/product/${watch.slug}`,
       seller: { '@type': 'Organization', name: 'Panama Treasures' },
     },
   };
@@ -128,12 +130,12 @@ function ProductDetailContent() {
         />
       )}
 
-      <div className="page-enter min-h-screen bg-offwhite">
+      <div className="page-enter min-h-screen bg-navy">
         <Header />
 
         {/* Breadcrumb */}
-        <div className="pt-28 pb-4 px-6 bg-white border-b border-offwhite-dark">
-          <div className="max-w-7xl mx-auto flex items-center gap-2 text-2xs text-charcoal-muted tracking-wide uppercase">
+        <div className="pt-28 pb-4 px-6 bg-navy-mid border-b border-gold/10">
+          <div className="max-w-7xl mx-auto flex items-center gap-2 text-2xs text-offwhite/50 tracking-wide uppercase">
             <Link href="/homepage" className="hover:text-gold transition-colors">
               {t('Inicio', 'Home')}
             </Link>
@@ -142,7 +144,7 @@ function ProductDetailContent() {
               {t('Colección', 'Collection')}
             </Link>
             <span>/</span>
-            <span className="text-charcoal">{watch.brand} {watch.model}</span>
+            <span className="text-offwhite/90">{watch.brand} {watch.model}</span>
           </div>
         </div>
 
@@ -151,9 +153,12 @@ function ProductDetailContent() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
 
             {/* Left: Gallery */}
-            <div className="sticky top-24">
-              {/* Main image */}
-              <div className="gallery-zoom relative overflow-hidden bg-offwhite-dark mb-4" style={{ aspectRatio: '1/1' }}>
+            <div className="lg:sticky lg:top-24">
+              {/* Main image — compact on mobile, tap to enlarge */}
+              <div
+                className="gallery-zoom relative overflow-hidden bg-navy-light mb-4 cursor-zoom-in aspect-square lg:aspect-square max-h-[50vh] lg:max-h-none"
+                onClick={() => setLightboxOpen(true)}
+              >
                 <AppImage
                   src={watch.images[activeImage]}
                   alt={`${watch.brand} ${watch.model} ${watch.reference} — view ${activeImage + 1}`}
@@ -165,6 +170,13 @@ function ProductDetailContent() {
                 {/* Condition badge */}
                 <span className={`absolute top-4 left-4 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${conditionClass}`}>
                   {conditionLabel}
+                </span>
+                {/* Tap to enlarge hint — mobile only */}
+                <span className="absolute bottom-3 right-3 lg:hidden bg-navy/70 backdrop-blur-sm text-offwhite/60 text-2xs tracking-wide uppercase px-2 py-1 flex items-center gap-1">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" />
+                  </svg>
+                  {t('Ampliar', 'Enlarge')}
                 </span>
               </div>
 
@@ -188,6 +200,32 @@ function ProductDetailContent() {
                   </button>
                 ))}
               </div>
+
+              {/* Lightbox overlay */}
+              {lightboxOpen && (
+                <div
+                  className="fixed inset-0 z-50 bg-navy/95 flex items-center justify-center p-4"
+                  onClick={() => setLightboxOpen(false)}
+                >
+                  <button
+                    className="absolute top-6 right-6 text-offwhite/60 hover:text-offwhite transition-colors"
+                    onClick={() => setLightboxOpen(false)}
+                  >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                  <div className="relative w-full max-w-3xl aspect-square">
+                    <AppImage
+                      src={watch.images[activeImage]}
+                      alt={`${watch.brand} ${watch.model} ${watch.reference} — fullscreen`}
+                      fill
+                      sizes="100vw"
+                      className="object-contain"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Right: Product info */}
@@ -195,18 +233,18 @@ function ProductDetailContent() {
               {/* Brand + Model H1 */}
               <div className="mb-6">
                 <p className="text-2xs text-gold tracking-ultra uppercase mb-2">{watch.brand}</p>
-                <h1 className="font-display text-4xl md:text-5xl text-navy leading-tight mb-1">
+                <h1 className="font-display text-4xl md:text-5xl text-offwhite leading-tight mb-1">
                   {watch.model}
                 </h1>
-                <p className="text-charcoal-muted text-sm">
+                <p className="text-offwhite/50 text-sm">
                   {t('Referencia', 'Reference')} {watch.reference}
                 </p>
               </div>
 
               {/* Price */}
-              <div className="mb-8 pb-8 border-b border-offwhite-dark">
-                <p className="font-display text-4xl text-navy">{formatPrice(watch.priceUsd)}</p>
-                <p className="text-2xs text-charcoal-muted tracking-wide mt-1">
+              <div className="mb-8 pb-8 border-b border-gold/10">
+                <p className="font-display text-4xl text-offwhite">{formatPrice(watch.priceUsd)}</p>
+                <p className="text-2xs text-offwhite/50 tracking-wide mt-1">
                   {t('Impuestos no incluidos', 'Taxes not included')}
                 </p>
               </div>
@@ -229,7 +267,7 @@ function ProductDetailContent() {
                   ].map((spec, i) => (
                     <div key={i} className="spec-row">
                       <span className="spec-label">{spec.label}</span>
-                      <span className="text-charcoal text-sm font-medium">{spec.value}</span>
+                      <span className="text-offwhite/90 text-sm font-medium">{spec.value}</span>
                     </div>
                   ))}
                 </div>
@@ -242,23 +280,31 @@ function ProductDetailContent() {
                     {t('Descripción', 'Description')}
                   </p>
                 </div>
-                <p className="text-charcoal-light text-sm leading-relaxed">
+                <p className="text-offwhite/60 text-sm leading-relaxed">
                   {lang === 'es' ? watch.descriptionEs : watch.descriptionEn}
                 </p>
               </div>
 
               {/* Trust signals strip */}
-              <div className="bg-navy/5 border border-navy/10 p-5 mb-8 space-y-3">
-                {[
-                  { icon: '🛡️', text: t('Autenticado por Panama Treasures', 'Authenticated by Panama Treasures') },
-                  { icon: '🏪', text: t('Tienda física en Ciudad de Panamá', 'Physical store in Panama City') },
-                  { icon: '🔒', text: t('Compra segura con Stripe', 'Secure purchase with Stripe') },
-                ].map((item, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <span className="text-base">{item.icon}</span>
-                    <span className="text-2xs text-charcoal tracking-wide uppercase">{item.text}</span>
-                  </div>
-                ))}
+              <div className="bg-white/5 border border-gold/10 p-5 mb-8 space-y-3">
+                <div className="flex items-center gap-3">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/80 flex-shrink-0">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" />
+                  </svg>
+                  <span className="text-2xs text-offwhite/90 tracking-wide uppercase">{t('Autenticado por Panama Treasures', 'Authenticated by Panama Treasures')}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/80 flex-shrink-0">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+                  </svg>
+                  <span className="text-2xs text-offwhite/90 tracking-wide uppercase">{t('Tienda física en Ciudad de Panamá', 'Physical store in Panama City')}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/80 flex-shrink-0">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0110 0v4" />
+                  </svg>
+                  <span className="text-2xs text-offwhite/90 tracking-wide uppercase">{t('Compra segura con Stripe', 'Secure purchase with Stripe')}</span>
+                </div>
               </div>
 
               {/* CTA buttons */}
@@ -270,7 +316,7 @@ function ProductDetailContent() {
                   {t('Comprar con seguridad', 'Purchase Securely')}
                 </button>
                 <a
-                  href={`https://wa.me/50768000000?text=${waMsg}`}
+                  href={`https://wa.me/5076731004?text=${waMsg}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-outline w-full text-center block"
@@ -279,7 +325,7 @@ function ProductDetailContent() {
                 </a>
                 <Link
                   href="/about#contact"
-                  className="text-center block text-2xs text-charcoal-muted tracking-wide uppercase hover:text-gold transition-colors py-2"
+                  className="text-center block text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors py-2"
                 >
                   {t('Visitar la tienda', 'Visit the store')}
                 </Link>
@@ -294,7 +340,7 @@ function ProductDetailContent() {
             {t('Comprar', 'Purchase')}
           </button>
           <a
-            href={`https://wa.me/50768000000?text=${waMsg}`}
+            href={`https://wa.me/5076731004?text=${waMsg}`}
             target="_blank"
             rel="noopener noreferrer"
             className="btn-outline flex-1 py-3 text-center text-xs"
@@ -305,17 +351,36 @@ function ProductDetailContent() {
 
         {/* Related watches */}
         {related.length > 0 && (
-          <section className="py-20 px-6 bg-white border-t border-offwhite-dark">
+          <section className="py-20 px-6 bg-navy-mid border-t border-gold/10">
             <div className="max-w-7xl mx-auto">
               <div className="flex items-center gap-4 mb-12">
                 <div className="gold-line" />
-                <h2 className="font-display text-3xl text-navy">
+                <h2 className="font-display text-3xl text-offwhite">
                   {t('También podría interesarle', 'You might also like')}
                 </h2>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {/* Compact horizontal scroll on mobile, grid on desktop */}
+              <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
                 {related.map(w => (
                   <WatchCard key={w.id} watch={w} />
+                ))}
+              </div>
+              <div className="flex sm:hidden gap-4 overflow-x-auto pb-4 -mx-2 px-2 snap-x snap-mandatory">
+                {related.map(w => (
+                  <Link key={w.id} href={`/product-detail?slug=${w.slug}`} className="flex-shrink-0 w-36 snap-start">
+                    <div className="relative overflow-hidden aspect-square bg-navy-light mb-2">
+                      <AppImage
+                        src={w.images[0]}
+                        alt={`${w.brand} ${w.model}`}
+                        fill
+                        sizes="144px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <p className="text-2xs text-offwhite/50 tracking-ultra uppercase">{w.brand}</p>
+                    <p className="text-sm text-offwhite font-display leading-tight">{w.model}</p>
+                    <p className="text-xs text-gold/70 mt-1">${w.priceUsd.toLocaleString()} USD</p>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -333,10 +398,10 @@ function ProductDetailContent() {
 function ProductDetailWithSuspense() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-offwhite flex items-center justify-center">
+      <div className="min-h-screen bg-navy flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border border-gold border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-2xs text-charcoal-muted tracking-wide uppercase">Loading</p>
+          <p className="text-2xs text-offwhite/50 tracking-wide uppercase">Loading</p>
         </div>
       </div>
     }>

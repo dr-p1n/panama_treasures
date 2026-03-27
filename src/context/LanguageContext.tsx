@@ -19,7 +19,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>('en');
 
   useEffect(() => {
-    const saved = localStorage.getItem('pt_lang') as Lang | null;
+    const saved = localStorage.getItem('pt-lang') as Lang | null;
     if (saved === 'es' || saved === 'en') {
       setLangState(saved);
     } else {
@@ -30,7 +30,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setLang = (l: Lang) => {
     setLangState(l);
-    localStorage.setItem('pt_lang', l);
+    localStorage.setItem('pt-lang', l);
   };
 
   const t = (es: string, en: string) => lang === 'es' ? es : en;

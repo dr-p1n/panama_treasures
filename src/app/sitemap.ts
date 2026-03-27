@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { watches } from '@/data/watches';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasure.com';
+  const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com';
 
   const watchEntries = watches.map(watch => ({
     url: `${base}/product-detail?slug=${watch.slug}`,

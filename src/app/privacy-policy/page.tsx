@@ -14,19 +14,19 @@ function PrivacyContent() {
     es: [
       {
         title: '1. Responsable del Tratamiento',
-        content: `Panama Treasure, con domicilio en Av. Balboa, Piso 3, Ciudad de Panamá, República de Panamá. Correo de contacto: privacidad@panamatreasure.com`,
+        content: `Panama Treasures, RUC: [PENDING], Al lado de Repostería Aida, Casa.97, Vía Belisario Porras, Frente a, C. Belén, Panamá, Provincia de Panamá. Correo de contacto: privacidad@panamatreasures.com`,
       },
       {
         title: '2. Datos Recopilados',
-        content: `Recopilamos los siguientes datos personales:\n• Nombre completo\n• Dirección de correo electrónico\n• Número de teléfono\n• Dirección de envío\n• Datos de navegación (cookies, IP, páginas visitadas)\n• Datos de transacción procesados por Stripe (no almacenamos datos de tarjeta)`,
+        content: `Recopilamos los siguientes datos personales:\n• Nombre completo\n• Dirección de correo electrónico\n• Número de teléfono\n• Dirección de envío\n• Datos de navegación (cookies, IP, páginas visitadas)\n• Fotos y descripciones de artículos (formulario Véndenos)\n• Datos de transacción procesados por Stripe (no almacenamos datos de tarjeta)`,
       },
       {
         title: '3. Finalidad del Tratamiento',
-        content: `Sus datos son utilizados para:\n• Procesar y gestionar sus pedidos\n• Comunicarnos con usted sobre su compra\n• Enviarle información sobre nuestros productos (con su consentimiento)\n• Mejorar nuestros servicios mediante análisis estadístico`,
+        content: `Sus datos son utilizados para:\n• Procesar y gestionar sus pedidos\n• Gestionar solicitudes de tasación\n• Comunicarnos con usted sobre su compra\n• Enviarle información sobre nuestros productos (con su consentimiento)\n• Mejorar nuestros servicios mediante análisis estadístico (con consentimiento)`,
       },
       {
         title: '4. Base Legal',
-        content: `El tratamiento de sus datos se realiza bajo las siguientes bases legales establecidas en la Ley 81 de 2019 (Ley de Protección de Datos Personales de Panamá), Artículo 7:\n• Ejecución de un contrato de compraventa\n• Consentimiento expreso del titular\n• Interés legítimo de Panama Treasure`,
+        content: `El tratamiento de sus datos se realiza bajo las siguientes bases legales establecidas en la Ley 81 de 2019 (Ley de Protección de Datos Personales de Panamá), Artículo 7:\n• Ejecución de un contrato de compraventa\n• Consentimiento expreso del titular\n• Interés legítimo de Panama Treasures`,
       },
       {
         title: '5. Terceros y Transferencias',
@@ -38,7 +38,7 @@ function PrivacyContent() {
       },
       {
         title: '7. Derechos ARCO',
-        content: `Usted tiene derecho a Acceder, Rectificar, Cancelar y Oponerse al tratamiento de sus datos personales. Para ejercer estos derechos, visite nuestra página de Derechos ARCO o escríbanos a privacidad@panamatreasure.com. Respondemos en un máximo de 15 días hábiles.`,
+        content: `Usted tiene derecho a Acceder, Rectificar, Cancelar y Oponerse al tratamiento de sus datos personales. Para ejercer estos derechos, visite nuestra página de Derechos ARCO o escríbanos a privacidad@panamatreasures.com. Respondemos en un máximo de 15 días hábiles.`,
       },
       {
         title: '8. Autoridad Supervisora',
@@ -56,19 +56,19 @@ function PrivacyContent() {
     en: [
       {
         title: '1. Data Controller',
-        content: `Panama Treasure, located at Av. Balboa, Floor 3, Panama City, Republic of Panama. Contact email: privacy@panamatreasure.com`,
+        content: `Panama Treasures, RUC: [PENDING], Al lado de Repostería Aida, Casa.97, Vía Belisario Porras, Frente a, C. Belén, Panamá, Provincia de Panamá. Contact email: privacy@panamatreasures.com`,
       },
       {
         title: '2. Data Collected',
-        content: `We collect the following personal data:\n• Full name\n• Email address\n• Phone number\n• Shipping address\n• Browsing data (cookies, IP, pages visited)\n• Transaction data processed by Stripe (we do not store card data)`,
+        content: `We collect the following personal data:\n• Full name\n• Email address\n• Phone number\n• Shipping address\n• Browsing data (cookies, IP, pages visited)\n• Item photos and descriptions (Sell To Us form)\n• Transaction data processed by Stripe (we do not store card data)`,
       },
       {
         title: '3. Purpose of Processing',
-        content: `Your data is used to:\n• Process and manage your orders\n• Communicate with you about your purchase\n• Send you information about our products (with your consent)\n• Improve our services through statistical analysis`,
+        content: `Your data is used to:\n• Process and manage your orders\n• Handle appraisal requests\n• Communicate with you about your purchase\n• Send you information about our products (with your consent)\n• Improve our services through statistical analysis (with consent)`,
       },
       {
         title: '4. Legal Basis',
-        content: `The processing of your data is carried out under the following legal bases established in Law 81 of 2019 (Panama Personal Data Protection Law), Article 7:\n• Execution of a purchase contract\n• Explicit consent of the data subject\n• Legitimate interest of Panama Treasure`,
+        content: `The processing of your data is carried out under the following legal bases established in Law 81 of 2019 (Panama Personal Data Protection Law), Article 7:\n• Execution of a purchase contract\n• Explicit consent of the data subject\n• Legitimate interest of Panama Treasures`,
       },
       {
         title: '5. Third Parties and Transfers',
@@ -80,7 +80,7 @@ function PrivacyContent() {
       },
       {
         title: '7. ARCO Rights',
-        content: `You have the right to Access, Rectify, Cancel and Object to the processing of your personal data. To exercise these rights, visit our ARCO Rights page or write to us at privacy@panamatreasure.com. We respond within a maximum of 15 business days.`,
+        content: `You have the right to Access, Rectify, Cancel and Object to the processing of your personal data. To exercise these rights, visit our ARCO Rights page or write to us at privacy@panamatreasures.com. We respond within a maximum of 15 business days.`,
       },
       {
         title: '8. Supervisory Authority',
@@ -98,7 +98,7 @@ function PrivacyContent() {
   };
 
   return (
-    <div className="page-enter min-h-screen bg-offwhite">
+    <div className="page-enter min-h-screen bg-navy">
       <Header />
       {/* Page header */}
       <div className="bg-navy pt-36 pb-16 px-6 relative overflow-hidden">
@@ -119,16 +119,16 @@ function PrivacyContent() {
         </div>
       </div>
       {/* Language toggle */}
-      <div className="bg-white border-b border-offwhite-dark sticky top-[60px] z-40">
+      <div className="bg-navy-mid border-b border-gold/10 sticky top-[60px] z-40">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center gap-4">
-          <span className="text-2xs text-charcoal-muted tracking-wide uppercase">
+          <span className="text-2xs text-offwhite/50 tracking-wide uppercase">
             {t('Idioma del documento:', 'Document language:')}
           </span>
           <div className="flex gap-1">
             <button
               onClick={() => setDocLang('es')}
               className={`text-xs px-4 py-1.5 border transition-colors ${
-                docLang === 'es' ?'border-navy bg-navy text-gold' :'border-offwhite-dark text-charcoal-muted hover:border-navy'
+                docLang === 'es' ?'border-navy bg-navy text-gold' :'border-gold/10 text-offwhite/50 hover:border-navy'
               }`}
             >
               Español
@@ -136,7 +136,7 @@ function PrivacyContent() {
             <button
               onClick={() => setDocLang('en')}
               className={`text-xs px-4 py-1.5 border transition-colors ${
-                docLang === 'en' ?'border-navy bg-navy text-gold' :'border-offwhite-dark text-charcoal-muted hover:border-navy'
+                docLang === 'en' ?'border-navy bg-navy text-gold' :'border-gold/10 text-offwhite/50 hover:border-navy'
               }`}
             >
               English
@@ -147,18 +147,18 @@ function PrivacyContent() {
       {/* Content */}
       <div className="max-w-3xl mx-auto px-6 py-16">
         {/* Intro */}
-        <div className="mb-12 pb-12 border-b border-offwhite-dark">
-          <p className="text-charcoal-light text-sm leading-relaxed">
-            {docLang === 'es' ?'En Panama Treasure nos comprometemos a proteger su privacidad. Esta Política de Privacidad explica cómo recopilamos, usamos y protegemos sus datos personales de conformidad con la Ley 81 de 2019 de la República de Panamá.' :'At Panama Treasure we are committed to protecting your privacy. This Privacy Policy explains how we collect, use and protect your personal data in accordance with Law 81 of 2019 of the Republic of Panama.'}
+        <div className="mb-12 pb-12 border-b border-gold/10">
+          <p className="text-offwhite/60 text-sm leading-relaxed">
+            {docLang === 'es' ?'En Panama Treasures nos comprometemos a proteger su privacidad. Esta Política de Privacidad explica cómo recopilamos, usamos y protegemos sus datos personales de conformidad con la Ley 81 de 2019 de la República de Panamá.' :'At Panama Treasures we are committed to protecting your privacy. This Privacy Policy explains how we collect, use and protect your personal data in accordance with Law 81 of 2019 of the Republic of Panama.'}
           </p>
         </div>
 
         {/* Sections */}
         <div className="space-y-10">
           {sections?.[docLang]?.map((section, i) => (
-            <div key={i} className="pb-10 border-b border-offwhite-dark last:border-b-0">
-              <h2 className="font-display text-2xl text-navy mb-4">{section?.title}</h2>
-              <div className="text-charcoal-light text-sm leading-relaxed whitespace-pre-line">
+            <div key={i} className="pb-10 border-b border-gold/10 last:border-b-0">
+              <h2 className="font-display text-2xl text-offwhite mb-4">{section?.title}</h2>
+              <div className="text-offwhite/60 text-sm leading-relaxed whitespace-pre-line">
                 {section?.content}
               </div>
               {/* Special link for ARCO section */}
@@ -180,9 +180,9 @@ function PrivacyContent() {
         </div>
 
         {/* Footer note */}
-        <div className="mt-12 pt-8 border-t border-offwhite-dark">
-          <p className="text-2xs text-charcoal-muted tracking-wide">
-            {docLang === 'es' ?'Para cualquier consulta sobre esta política, contáctenos en privacidad@panamatreasure.com' :'For any questions about this policy, contact us at privacy@panamatreasure.com'}
+        <div className="mt-12 pt-8 border-t border-gold/10">
+          <p className="text-2xs text-offwhite/50 tracking-wide">
+            {docLang === 'es' ?'Para cualquier consulta sobre esta política, contáctenos en privacidad@panamatreasures.com' :'For any questions about this policy, contact us at privacy@panamatreasures.com'}
           </p>
         </div>
       </div>

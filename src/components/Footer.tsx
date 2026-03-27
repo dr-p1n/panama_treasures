@@ -19,17 +19,11 @@ export default function Footer() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 mb-10">
           {/* Left: Logo + tagline */}
           <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <AppLogo size={28} className="opacity-80" />
-              <span
-                className="font-display text-offwhite tracking-[0.2em] uppercase text-base font-light"
-                style={{ fontFamily: 'Cormorant Garamond, serif' }}
-              >
-                Panama Treasures
-              </span>
+            <div className="flex items-center">
+              <AppLogo size={56} className="opacity-80" />
             </div>
             <p className="text-offwhite/40 text-xs tracking-widest uppercase font-light">
-              {t('Relojes de lujo autenticados', 'Authenticated luxury watches')}
+              {t('Metales preciosos · Joyería · Relojes · Coleccionismo', 'Precious Metals · Jewelry · Watches · Collectibles')}
             </p>
           </div>
 
@@ -38,8 +32,14 @@ export default function Footer() {
             <Link href="/collection" className="nav-link text-xs">
               {t('Colección', 'Collection')}
             </Link>
+            <Link href="/sell-to-us" className="nav-link text-xs">
+              {t('Véndenos', 'Sell To Us')}
+            </Link>
             <Link href="/services" className="nav-link text-xs">
               {t('Servicios', 'Services')}
+            </Link>
+            <Link href="/resources" className="nav-link text-xs">
+              {t('Recursos', 'Resources')}
             </Link>
             <Link href="/about" className="nav-link text-xs">
               {t('Nosotros', 'About')}
@@ -52,7 +52,7 @@ export default function Footer() {
             </Link>
             {/* Social icons */}
             <a
-              href="https://instagram.com/panamatreasure"
+              href="https://instagram.com/panama.treasures"
               target="_blank"
               rel="noopener noreferrer"
               className="text-offwhite/50 hover:text-gold transition-colors"
@@ -65,7 +65,7 @@ export default function Footer() {
               </svg>
             </a>
             <a
-              href="https://wa.me/50768000000"
+              href="https://wa.me/5076731004"
               target="_blank"
               rel="noopener noreferrer"
               className="text-offwhite/50 hover:text-gold transition-colors"

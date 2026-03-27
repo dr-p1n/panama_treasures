@@ -9,14 +9,14 @@ interface WhatsAppFloatProps {
 export default function WhatsAppFloat({ message }: WhatsAppFloatProps) {
   const { t } = useLanguage();
   const defaultMsg = t(
-    'Hola, me interesa conocer más sobre sus relojes de lujo.',
-    'Hello, I am interested in learning more about your luxury watches.'
+    'Hola, me interesa conocer más sobre sus artículos de lujo.',
+    'Hello, I am interested in learning more about your luxury items.'
   );
   const encodedMsg = encodeURIComponent(message || defaultMsg);
 
   return (
     <a
-      href={`https://wa.me/50768000000?text=${encodedMsg}`}
+      href={`https://wa.me/5076731004?text=${encodedMsg}`}
       target="_blank"
       rel="noopener noreferrer"
       className="whatsapp-float"

@@ -33,7 +33,7 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
     <div className="watch-card group">
       {/* Image */}
       <Link href={`/product-detail?slug=${watch.slug}`} className="block">
-        <div className="card-image relative overflow-hidden aspect-square bg-offwhite-dark">
+        <div className="card-image relative overflow-hidden aspect-square bg-navy-light">
           <AppImage
             src={watch.images[0]}
             alt={`${watch.brand} ${watch.model} ${watch.reference} — ${watch.condition} condition`}
@@ -53,34 +53,34 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
       <div className="p-5">
         <div className="flex justify-between items-start gap-2 mb-1">
           <div>
-            <p className="text-2xs text-charcoal-muted tracking-ultra uppercase mb-1">{watch.brand}</p>
+            <p className="text-2xs text-offwhite/50 tracking-ultra uppercase mb-1">{watch.brand}</p>
             <Link href={`/product-detail?slug=${watch.slug}`}>
-              <h3 className="font-display text-xl text-charcoal leading-tight hover:text-navy transition-colors">
+              <h3 className="font-display text-xl text-offwhite/90 leading-tight hover:text-offwhite transition-colors">
                 {watch.model}
               </h3>
             </Link>
           </div>
-          <p className="font-display text-lg text-navy font-medium flex-shrink-0">
+          <p className="font-display text-lg text-offwhite font-medium flex-shrink-0">
             {formatPrice(watch.priceUsd)}
           </p>
         </div>
 
-        <p className="text-2xs text-charcoal-muted tracking-wide mb-4">
+        <p className="text-2xs text-offwhite/50 tracking-wide mb-4">
           Ref. {watch.reference} · {watch.year} · {watch.caseSizeMm}mm
         </p>
 
-        <div className="flex items-center justify-between pt-4 border-t border-offwhite-dark">
+        <div className="flex items-center justify-between pt-4 border-t border-gold/10">
           <Link
             href={`/product-detail?slug=${watch.slug}`}
-            className="text-2xs text-navy tracking-wide-lg uppercase hover:text-gold transition-colors font-medium"
+            className="text-2xs text-offwhite tracking-wide-lg uppercase hover:text-gold transition-colors font-medium"
           >
             {t('Ver detalles', 'View details')}
           </Link>
           <a
-            href={`https://wa.me/50768000000?text=${waMsg}`}
+            href={`https://wa.me/5076731004?text=${waMsg}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-2xs text-charcoal-muted tracking-wide uppercase hover:text-gold transition-colors"
+            className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors"
           >
             {t('Consultar', 'Inquire')}
           </a>

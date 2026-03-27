@@ -51,7 +51,7 @@ function CollectionContent() {
   };
 
   return (
-    <div className="page-enter min-h-screen bg-offwhite">
+    <div className="page-enter min-h-screen bg-navy">
       <Header />
 
       {/* Page header */}
@@ -60,7 +60,7 @@ function CollectionContent() {
           <div className="flex items-center gap-4 mb-4">
             <div className="gold-line" />
             <p className="text-2xs text-gold tracking-ultra uppercase">
-              {t('Panama Treasure', 'Panama Treasure')}
+              {t('Piezas seleccionadas', 'Curated pieces')}
             </p>
           </div>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light">
@@ -73,11 +73,11 @@ function CollectionContent() {
       </div>
 
       {/* Sticky filter bar */}
-      <div className="sticky top-[60px] z-40 bg-white/95 backdrop-blur-sm border-b border-offwhite-dark shadow-sm">
+      <div className="sticky top-[60px] z-40 bg-navy-mid/95 backdrop-blur-sm border-b border-gold/10 shadow-sm">
         <div className="max-w-7xl mx-auto px-6 py-4 overflow-x-auto">
           <div className="flex items-center gap-3 min-w-max">
             {/* Brand */}
-            <div className="flex items-center gap-1.5 border-r border-offwhite-dark pr-3">
+            <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
               {(['All', 'Rolex', 'Omega', 'Patek Philippe', 'Cartier', 'Tudor'] as BrandFilter[]).map(b => (
                 <button
                   key={b}
@@ -90,7 +90,7 @@ function CollectionContent() {
             </div>
 
             {/* Category */}
-            <div className="flex items-center gap-1.5 border-r border-offwhite-dark pr-3">
+            <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
               {(['All', 'Sport', 'Dress', 'Vintage', 'Complication'] as CategoryFilter[]).map(c => (
                 <button
                   key={c}
@@ -106,7 +106,7 @@ function CollectionContent() {
             </div>
 
             {/* Price */}
-            <div className="flex items-center gap-1.5 border-r border-offwhite-dark pr-3">
+            <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
               {([
                 { val: 'All', label: t('Precio', 'Price') },
                 { val: 'under5k', label: '< $5K' },
@@ -125,7 +125,7 @@ function CollectionContent() {
             </div>
 
             {/* Condition */}
-            <div className="flex items-center gap-1.5 border-r border-offwhite-dark pr-3">
+            <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
               {([
                 { val: 'All', label: t('Estado', 'Condition') },
                 { val: 'Mint', label: 'Mint' },
@@ -163,7 +163,7 @@ function CollectionContent() {
             {hasFilters && (
               <button
                 onClick={resetFilters}
-                className="text-2xs text-charcoal-muted tracking-wide uppercase hover:text-navy transition-colors ml-2 flex items-center gap-1"
+                className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-offwhite transition-colors ml-2 flex items-center gap-1"
               >
                 <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                   <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.2" />
@@ -179,10 +179,10 @@ function CollectionContent() {
       <div className="max-w-7xl mx-auto px-6 py-16">
         {filtered.length === 0 ? (
           <div className="text-center py-32">
-            <p className="font-display text-3xl text-charcoal-muted mb-4">
+            <p className="font-display text-3xl text-offwhite/50 mb-4">
               {t('Sin resultados', 'No results')}
             </p>
-            <p className="text-charcoal-muted text-sm mb-8">
+            <p className="text-offwhite/50 text-sm mb-8">
               {t(
                 'No se encontraron relojes con estos filtros.',
                 'No watches match your filters.'
@@ -194,7 +194,7 @@ function CollectionContent() {
           </div>
         ) : (
           <>
-            <p className="text-2xs text-charcoal-muted tracking-wide uppercase mb-8">
+            <p className="text-2xs text-offwhite/50 tracking-wide uppercase mb-8">
               {filtered.length} {t('resultados', 'results')}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">

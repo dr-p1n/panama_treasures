@@ -10,22 +10,22 @@ export default function CookieBanner() {
   const [marketing, setMarketing] = useState(false);
 
   useEffect(() => {
-    const consent = localStorage.getItem('pt_cookie_consent');
+    const consent = localStorage.getItem('pt-cookie-consent');
     if (!consent) setVisible(true);
   }, []);
 
   const acceptAll = () => {
-    localStorage.setItem('pt_cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true }));
+    localStorage.setItem('pt-cookie-consent', JSON.stringify({ essential: true, analytics: true, marketing: true }));
     setVisible(false);
   };
 
   const rejectNonEssential = () => {
-    localStorage.setItem('pt_cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: false }));
+    localStorage.setItem('pt-cookie-consent', JSON.stringify({ essential: true, analytics: false, marketing: false }));
     setVisible(false);
   };
 
   const saveManaged = () => {
-    localStorage.setItem('pt_cookie_consent', JSON.stringify({ essential: true, analytics, marketing }));
+    localStorage.setItem('pt-cookie-consent', JSON.stringify({ essential: true, analytics, marketing }));
     setVisible(false);
   };
 
@@ -56,7 +56,7 @@ export default function CookieBanner() {
                 onClick={rejectNonEssential}
                 className="text-offwhite/50 text-2xs tracking-wide uppercase hover:text-offwhite transition-colors"
               >
-                {t('Rechazar', 'Reject')}
+                {t('Rechazar no esenciales', 'Reject Non-Essential')}
               </button>
               <button
                 onClick={acceptAll}

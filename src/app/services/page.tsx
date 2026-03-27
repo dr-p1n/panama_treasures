@@ -6,58 +6,66 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
-import AppImage from '@/components/ui/AppImage';
+
 
 interface Service {
-  icon: string;
+  icon: React.ReactNode;
   titleEs: string;
   titleEn: string;
   descEs: string;
   descEn: string;
 }
 
+const ServiceIcon = ({ children }: { children: React.ReactNode }) => (
+  <div className="w-10 h-10 mb-5 text-gold/80">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  </div>
+);
+
 const services: Service[] = [
 {
-  icon: '🛡️',
-  titleEs: 'Autenticación de Relojes',
-  titleEn: 'Watch Authentication',
-  descEs: 'Cada pieza pasa por un riguroso proceso de autenticación realizado por nuestros expertos certificados en Ciudad de Panamá. Verificamos movimiento, esfera, caja y documentación para garantizar la autenticidad absoluta.',
-  descEn: 'Every piece undergoes a rigorous authentication process carried out by our certified experts in Panama City. We verify movement, dial, case, and documentation to guarantee absolute authenticity.'
+  icon: <ServiceIcon><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" /></ServiceIcon>,
+  titleEs: 'Autenticación',
+  titleEn: 'Authentication',
+  descEs: 'Cada pieza pasa por un riguroso proceso de autenticación realizado por nuestros expertos certificados en Ciudad de Panamá. Verificamos origen, materiales y documentación para garantizar la autenticidad absoluta.',
+  descEn: 'Every piece undergoes a rigorous authentication process carried out by our certified experts in Panama City. We verify origin, materials, and documentation to guarantee absolute authenticity.'
 },
 {
-  icon: '🤝',
+  icon: <ServiceIcon><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 00-3-3.87" /><path d="M16 3.13a4 4 0 010 7.75" /></ServiceIcon>,
   titleEs: 'Consignación',
   titleEn: 'Consignment',
-  descEs: '¿Desea vender su reloj de lujo? Le ofrecemos el servicio de consignación más transparente del mercado. Tasamos su pieza gratuitamente y la exhibimos en nuestra tienda física y digital hasta encontrar el comprador ideal.',
-  descEn: 'Looking to sell your luxury watch? We offer the most transparent consignment service in the market. We appraise your piece for free and showcase it in our physical and digital store until we find the ideal buyer.'
+  descEs: '¿Desea vender sus piezas de lujo? Le ofrecemos el servicio de consignación más transparente del mercado. Tasamos su pieza gratuitamente y la exhibimos en nuestra tienda física y digital hasta encontrar el comprador ideal.',
+  descEn: 'Looking to sell your luxury pieces? We offer the most transparent consignment service in the market. We appraise your piece for free and showcase it in our physical and digital store until we find the ideal buyer.'
 },
 {
-  icon: '🔍',
+  icon: <ServiceIcon><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="8" y1="11" x2="14" y2="11" /><line x1="11" y1="8" x2="11" y2="14" /></ServiceIcon>,
   titleEs: 'Búsqueda de Piezas',
-  titleEn: 'Watch Sourcing',
-  descEs: '¿Busca una referencia específica que no encuentra en el mercado? Nuestro equipo activa su red internacional de contactos para localizar la pieza exacta que desea, con total garantía de autenticidad.',
-  descEn: 'Looking for a specific reference you cannot find on the market? Our team activates its international network of contacts to locate the exact piece you want, with full authenticity guarantee.'
+  titleEn: 'Piece Sourcing',
+  descEs: '¿Busca una pieza específica que no encuentra en el mercado? Nuestro equipo activa su red internacional de contactos para localizar exactamente lo que desea, con total garantía de autenticidad.',
+  descEn: 'Looking for a specific piece you cannot find on the market? Our team activates its international network of contacts to locate exactly what you want, with full authenticity guarantee.'
 },
 {
-  icon: '📦',
+  icon: <ServiceIcon><rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></ServiceIcon>,
   titleEs: 'Envío Internacional',
   titleEn: 'International Shipping',
-  descEs: 'Enviamos a todo el mundo con seguro completo y embalaje de lujo. Trabajamos con los mejores servicios de mensajería especializada para garantizar que su reloj llegue en perfectas condiciones.',
-  descEn: 'We ship worldwide with full insurance and luxury packaging. We work with the best specialized courier services to ensure your watch arrives in perfect condition.'
+  descEs: 'Enviamos a todo el mundo con seguro completo y embalaje de lujo. Trabajamos con los mejores servicios de mensajería especializada para garantizar que su pieza llegue en perfectas condiciones.',
+  descEn: 'We ship worldwide with full insurance and luxury packaging. We work with the best specialized courier services to ensure your piece arrives in perfect condition.'
 },
 {
-  icon: '💳',
+  icon: <ServiceIcon><rect x="1" y="4" width="22" height="16" rx="2" ry="2" /><line x1="1" y1="10" x2="23" y2="10" /></ServiceIcon>,
   titleEs: 'Pago Seguro con Stripe',
   titleEn: 'Secure Payment via Stripe',
   descEs: 'Todas las transacciones se procesan a través de Stripe, la plataforma de pagos más segura del mundo. Aceptamos tarjetas de crédito y débito internacionales. Panama Treasures nunca almacena datos de tarjeta.',
   descEn: 'All transactions are processed through Stripe, the world\'s most secure payment platform. We accept international credit and debit cards. Panama Treasures never stores card data.'
 },
 {
-  icon: '📋',
+  icon: <ServiceIcon><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></ServiceIcon>,
   titleEs: 'Asesoría de Inversión',
   titleEn: 'Investment Advisory',
-  descEs: 'Los relojes de lujo son activos que aprecian con el tiempo. Nuestros expertos le asesoran sobre qué referencias tienen mayor potencial de revalorización y cómo construir una colección con valor patrimonial.',
-  descEn: 'Luxury watches are assets that appreciate over time. Our experts advise you on which references have the greatest appreciation potential and how to build a collection with heritage value.'
+  descEs: 'Los artículos de lujo son activos que aprecian con el tiempo. Nuestros expertos le asesoran sobre qué piezas tienen mayor potencial de revalorización y cómo construir una colección con valor patrimonial.',
+  descEn: 'Luxury items are assets that appreciate over time. Our experts advise you on which pieces have the greatest appreciation potential and how to build a collection with heritage value.'
 }];
 
 
@@ -65,27 +73,16 @@ function ServicesContent() {
   const { t } = useLanguage();
 
   return (
-    <div className="page-enter min-h-screen bg-offwhite">
+    <div className="page-enter min-h-screen bg-navy">
       <Header />
 
       {/* Hero */}
       <section className="relative bg-navy pt-32 pb-20 px-6 overflow-hidden">
-        <div className="absolute inset-0">
-          <AppImage
-            src="https://img.rocket.new/generatedImages/rocket_gen_img_11cd6fa99-1774338818526.png"
-            alt="Panama Treasures luxury watch services — expert authentication and consignment"
-            fill
-            priority
-            className="object-cover opacity-15"
-            sizes="100vw" />
-          
-          <div className="absolute inset-0 bg-gradient-to-b from-navy/80 via-navy/60 to-navy" />
-        </div>
-        <div className="relative max-w-7xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
             <div className="gold-line" />
             <p className="text-2xs text-gold tracking-ultra uppercase">
-              {t('Panama Treasures', 'Panama Treasures')}
+              {t('Lo que ofrecemos', 'What we offer')}
             </p>
           </div>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">
@@ -94,8 +91,8 @@ function ServicesContent() {
           </h1>
           <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
             {t(
-              'Más de 15 años de experiencia en el mercado de relojes de lujo en Panamá. Ofrecemos un servicio integral para coleccionistas, inversores y entusiastas.',
-              'Over 15 years of experience in the luxury watch market in Panama. We offer a comprehensive service for collectors, investors, and enthusiasts.'
+              'Servicio integral para coleccionistas, inversores y entusiastas de metales preciosos, joyería fina, relojes de lujo y objetos de colección.',
+              'Comprehensive service for collectors, investors, and enthusiasts of precious metals, fine jewelry, luxury watches, and collectibles.'
             )}
           </p>
         </div>
@@ -108,13 +105,13 @@ function ServicesContent() {
             {services.map((service, i) =>
             <div
               key={i}
-              className="bg-white border border-offwhite-dark p-8 hover:border-gold/30 transition-all duration-300 group">
+              className="bg-navy-mid border border-gold/10 p-8 hover:border-gold/30 transition-all duration-300 group">
               
-                <div className="text-3xl mb-5">{service.icon}</div>
-                <h2 className="font-display text-2xl text-navy mb-4 group-hover:text-gold transition-colors duration-300">
+                {service.icon}
+                <h2 className="font-display text-2xl text-offwhite mb-4 group-hover:text-gold transition-colors duration-300">
                   {t(service.titleEs, service.titleEn)}
                 </h2>
-                <p className="text-charcoal-light text-sm leading-relaxed">
+                <p className="text-offwhite/60 text-sm leading-relaxed">
                   {t(service.descEs, service.descEn)}
                 </p>
               </div>

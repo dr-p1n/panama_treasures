@@ -9,10 +9,10 @@ module.exports = {
     extend: {
       colors: {
         navy: {
-          DEFAULT: '#0A1628',
-          mid: '#0D1E35',
-          light: '#122040',
-          lighter: '#1A3055',
+          DEFAULT: '#0A0A0A',
+          mid: '#111111',
+          light: '#1A1A1A',
+          lighter: '#222222',
         },
         gold: {
           DEFAULT: '#C9A96E',
@@ -22,13 +22,13 @@ module.exports = {
         },
         offwhite: {
           DEFAULT: '#F8F6F1',
-          dark: '#EDE9E0',
-          deeper: '#D5D0C5',
+          dark: '#222222',
+          deeper: '#333333',
         },
         charcoal: {
-          DEFAULT: '#2A2A2A',
-          light: '#4A4A4A',
-          muted: '#8A8070',
+          DEFAULT: '#E8E8E8',
+          light: '#CCCCCC',
+          muted: '#999999',
         },
       },
       fontFamily: {
