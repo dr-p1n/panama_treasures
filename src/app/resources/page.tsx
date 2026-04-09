@@ -28,9 +28,9 @@ const articles: Record<string, Article[]> = {
     {
       titleEs: 'Guía para identificar un Rolex auténtico',
       titleEn: 'Guide to Identifying an Authentic Rolex',
-      excerptEs: 'Aprenda los puntos clave de autenticación que nuestros expertos utilizan para verificar cada Rolex.',
-      excerptEn: 'Learn the key authentication points our experts use to verify every Rolex.',
-      tag: 'Authentication',
+      excerptEs: 'Aprenda los puntos clave de verificación para identificar un Rolex genuino.',
+      excerptEn: 'Learn the key verification points to identify a genuine Rolex.',
+      tag: 'Guides',
       date: '2026-03-15',
     },
     {
@@ -106,8 +106,8 @@ function ResourcesContent() {
           </h1>
           <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
             {t(
-              'Artículos, guías y actualizaciones del mercado para coleccionistas e inversores de metales preciosos, joyería, relojes y objetos de colección.',
-              'Articles, guides, and market updates for collectors and investors of precious metals, jewelry, watches, and collectibles.'
+              'Artículos, guías y actualizaciones del mercado para coleccionistas e inversores de metales preciosos, joyería, relojes y monedas antiguas.',
+              'Articles, guides, and market updates for collectors and investors of precious metals, jewelry, watches, and antique coins.'
             )}
           </p>
         </div>

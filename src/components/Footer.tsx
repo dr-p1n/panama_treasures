@@ -23,7 +23,7 @@ export default function Footer() {
               <AppLogo size={56} className="opacity-80" />
             </div>
             <p className="text-offwhite/40 text-xs tracking-widest uppercase font-light">
-              {t('Metales preciosos · Joyería · Relojes · Coleccionismo', 'Precious Metals · Jewelry · Watches · Collectibles')}
+              {t('Metales preciosos · Joyería · Relojes · Monedas Antiguas', 'Precious Metals · Jewelry · Watches · Antique Coins')}
             </p>
           </div>
 

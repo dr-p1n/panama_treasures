@@ -26,7 +26,7 @@ function HomepageContent() {
     '@context': 'https://schema.org',
     '@type': 'JewelryStore',
     name: 'Panama Treasures',
-    description: 'Authenticated luxury watches, fine jewelry, and precious metals in Panama City. We buy and sell verified collector pieces.',
+    description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and collectors\' items in Panama City.',
     url: 'https://panamatreasures.com',
     telephone: '+507-6731-3004',
     email: 'info@panamatreasures.com',
@@ -143,21 +143,21 @@ function HomepageContent() {
               {/* Main headline — Massive typography (Template 1 pattern) */}
               <h1 className="font-display text-offwhite leading-none mb-6" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight">
-                  {t('Metales preciosos,', 'Precious metals,')}
+                  {t('Compramos y vendemos', 'We buy & sell')}
                 </span>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight text-gold-gradient italic">
-                  {t('joyería y relojes', 'jewelry & watches')}
+                  {t('oro y plata', 'gold & silver')}
                 </span>
-                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight">
-                  {t('en Ciudad de Panamá', 'in Panama City')}
+                <span className="block text-4xl md:text-5xl lg:text-[4.5rem] xl:text-[5.5rem] font-light tracking-tight mt-4">
+                  {t('vendemos relojes de lujo internacionalmente', 'we sell luxury watches internationally')}
                 </span>
               </h1>
 
               {/* Subheadline */}
               <p className="text-offwhite/60 text-sm md:text-base max-w-lg leading-relaxed mb-10 font-light">
                 {t(
-                  'Compramos y vendemos metales preciosos, joyería fina, relojes de lujo y artículos de colección. Cada pieza verificada por nuestros expertos con décadas de experiencia.',
-                  'We buy and sell precious metals, fine jewelry, luxury watches, and collectors\' items. Every piece verified by our experts with decades of experience.'
+                  'Oro, plata, metales preciosos, joyería fina y monedas antiguas. Visítanos en nuestra tienda en Ciudad de Panamá.',
+                  'Gold, silver, precious metals, fine jewelry, and antique coins. Visit our store in Panama City.'
                 )}
               </p>
 
@@ -197,7 +197,7 @@ function HomepageContent() {
                       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                     </svg>,
 
-                text: t('Autenticación garantizada', 'Guaranteed authentication')
+                text: t('Piezas verificadas', 'Verified pieces')
               },
               {
                 icon:
@@ -268,9 +268,9 @@ function HomepageContent() {
                 {/* Table rows */}
                 {[
                   { icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/60"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>, name: t('Plata', 'Silver') },
-                  { icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/60"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>, name: t('Oro', 'Gold') },
+                  { icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/60"><rect x="2" y="10" width="20" height="8" rx="1" /><rect x="5" y="4" width="14" height="8" rx="1" /></svg>, name: t('Oro', 'Gold') },
                   { icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/60"><circle cx="12" cy="12" r="7" /><polyline points="12 9 12 12 13.5 13.5" /><path d="M16.51 17.35l-.35 3.83a2 2 0 01-2 1.82H9.83a2 2 0 01-2-1.82l-.35-3.83m.01-10.7l.35-3.83A2 2 0 019.83 1h4.35a2 2 0 012 1.82l.35 3.83" /></svg>, name: t('Relojes de lujo', 'Luxury Watches') },
-                  { icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/60"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>, name: t('Artículos de colección', 'Collectors\' Items') },
+                  { icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/60"><circle cx="12" cy="12" r="10" /><path d="M8 12h8M12 8v8" /><circle cx="12" cy="12" r="6" /></svg>, name: t('Monedas antiguas', 'Antique Coins') },
                 ].map((item, i) => (
                   <div key={i} className="grid grid-cols-3 items-center px-6 py-5 border-b border-gold/5 last:border-b-0 hover:bg-white/5 transition-colors">
                     <div className="flex items-center gap-3">
@@ -521,13 +521,13 @@ function HomepageContent() {
                 </h2>
                 <p className="text-offwhite/60 leading-relaxed mb-6 text-sm">
                   {t(
-                    'Panama Treasures fue fundada en 2026 como un boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, objetos de colección y relojes de lujo — no somos fabricantes, somos curadores.',
-                    'Panama Treasures was founded in 2026 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, collectors\' items, and luxury watches — we are not manufacturers, we are curators.'
+                    'Panama Treasures fue fundada en 2026 como un boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, monedas antiguas y relojes de lujo — no somos fabricantes, somos curadores.',
+                    'Panama Treasures was founded in 2026 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, antique coins, and luxury watches — we are not manufacturers, we are curators.'
                   )}
                 </p>
                 <ul className="space-y-4 mb-10">
                   {[
-                  t('Autenticación por expertos certificados', 'Authentication by certified experts'),
+                  t('Verificación de cada pieza', 'Verification of every piece'),
                   t('Documentación y procedencia verificada', 'Verified documentation and provenance'),
                   t('Garantía de satisfacción completa', 'Complete satisfaction guarantee')]?.
                   map((item, i) =>
@@ -563,8 +563,8 @@ function HomepageContent() {
                 </h2>
                 <p className="text-offwhite/50 text-sm leading-relaxed mb-8 max-w-sm">
                   {t(
-                    'Visítanos en Ciudad de Panamá o contáctanos por WhatsApp. Respondemos en menos de 2 horas.',
-                    'Visit us in Panama City or contact us via WhatsApp. We respond in under 2 hours.'
+                    'Visítanos en Ciudad de Panamá o contáctanos por WhatsApp. Responderemos lo antes posible.',
+                    'Visit us in Panama City or contact us via WhatsApp. We will respond as soon as possible.'
                   )}
                 </p>
                 <div className="flex flex-wrap gap-4">

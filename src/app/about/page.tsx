@@ -58,14 +58,14 @@ function AboutContent() {
             <div className="space-y-4 text-offwhite/60 text-sm leading-relaxed">
               <p>
                 {t(
-                  'Panama Treasures fue fundada en 2026 como un boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, objetos de colección y relojes de lujo — no somos fabricantes, somos curadores.',
-                  'Panama Treasures was founded in 2026 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, collectors\' items, and luxury watches — we are not manufacturers, we are curators.'
+                  'Panama Treasures fue fundada en 2026 como un boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, monedas antiguas y relojes de lujo — no somos fabricantes, somos curadores.',
+                  'Panama Treasures was founded in 2026 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, antique coins, and luxury watches — we are not manufacturers, we are curators.'
                 )}
               </p>
               <p>
                 {t(
-                  'Nuestra tienda física en el corazón de la ciudad es el punto de partida de cada transacción. Cada pieza que ofrecemos pasa por un riguroso proceso de autenticación llevado a cabo por nuestro equipo de expertos certificados.',
-                  'Our physical store in the heart of the city is the starting point of every transaction. Every piece we offer goes through a rigorous authentication process carried out by our team of certified experts.'
+                  'Nuestra tienda física en el corazón de la ciudad es el punto de partida de cada transacción. Cada pieza que ofrecemos es cuidadosamente seleccionada y verificada antes de ser listada.',
+                  'Our physical store in the heart of the city is the starting point of every transaction. Every piece we offer is carefully selected and verified before being listed.'
                 )}
               </p>
               <p>
@@ -92,7 +92,7 @@ function AboutContent() {
               <div className="overflow-hidden rounded-[30px] aspect-square">
                 <AppImage
                   src="https://img.rocket.new/generatedImages/rocket_gen_img_117bec204-1767542679993.png"
-                  alt="Panama Treasures authentication process"
+                  alt="Panama Treasures verification process"
                   fill
                   sizes="(max-width: 1024px) 25vw, 15vw"
                   className="object-cover" />
@@ -129,10 +129,10 @@ function AboutContent() {
                     <polyline points="9 12 11 14 15 10" />
                   </svg>,
 
-              title: t('Autenticación profesional', 'Professional authentication'),
+              title: t('Piezas verificadas', 'Verified pieces'),
               desc: t(
-                'Cada pieza es examinada por nuestros expertos certificados antes de ser listada. Garantizamos la autenticidad de cada artículo.',
-                'Every piece is examined by our certified experts before being listed. We guarantee the authenticity of each item.'
+                'Cada pieza es cuidadosamente seleccionada y verificada antes de ser listada. Garantizamos la calidad de cada artículo.',
+                'Every piece is carefully selected and verified before being listed. We guarantee the quality of each item.'
               )
             },
             {

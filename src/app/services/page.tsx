@@ -27,10 +27,10 @@ const ServiceIcon = ({ children }: { children: React.ReactNode }) => (
 const services: Service[] = [
 {
   icon: <ServiceIcon><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" /></ServiceIcon>,
-  titleEs: 'Autenticación',
-  titleEn: 'Authentication',
-  descEs: 'Cada pieza pasa por un riguroso proceso de autenticación realizado por nuestros expertos certificados en Ciudad de Panamá. Verificamos origen, materiales y documentación para garantizar la autenticidad absoluta.',
-  descEn: 'Every piece undergoes a rigorous authentication process carried out by our certified experts in Panama City. We verify origin, materials, and documentation to guarantee absolute authenticity.'
+  titleEs: 'Verificación',
+  titleEn: 'Verification',
+  descEs: 'Cada pieza pasa por un riguroso proceso de verificación en Ciudad de Panamá. Revisamos origen, materiales y documentación para garantizar la calidad de cada artículo.',
+  descEn: 'Every piece undergoes a rigorous verification process in Panama City. We review origin, materials, and documentation to guarantee the quality of each item.'
 },
 {
   icon: <ServiceIcon><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 00-3-3.87" /><path d="M16 3.13a4 4 0 010 7.75" /></ServiceIcon>,
@@ -60,13 +60,7 @@ const services: Service[] = [
   descEs: 'Todas las transacciones se procesan a través de Stripe, la plataforma de pagos más segura del mundo. Aceptamos tarjetas de crédito y débito internacionales. Panama Treasures nunca almacena datos de tarjeta.',
   descEn: 'All transactions are processed through Stripe, the world\'s most secure payment platform. We accept international credit and debit cards. Panama Treasures never stores card data.'
 },
-{
-  icon: <ServiceIcon><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></ServiceIcon>,
-  titleEs: 'Asesoría de Inversión',
-  titleEn: 'Investment Advisory',
-  descEs: 'Los artículos de lujo son activos que aprecian con el tiempo. Nuestros expertos le asesoran sobre qué piezas tienen mayor potencial de revalorización y cómo construir una colección con valor patrimonial.',
-  descEn: 'Luxury items are assets that appreciate over time. Our experts advise you on which pieces have the greatest appreciation potential and how to build a collection with heritage value.'
-}];
+];
 
 
 function ServicesContent() {
@@ -91,8 +85,8 @@ function ServicesContent() {
           </h1>
           <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
             {t(
-              'Servicio integral para coleccionistas, inversores y entusiastas de metales preciosos, joyería fina, relojes de lujo y objetos de colección.',
-              'Comprehensive service for collectors, investors, and enthusiasts of precious metals, fine jewelry, luxury watches, and collectibles.'
+              'Servicio integral para coleccionistas, inversores y entusiastas de metales preciosos, joyería fina, relojes de lujo y monedas antiguas.',
+              'Comprehensive service for collectors, investors, and enthusiasts of precious metals, fine jewelry, luxury watches, and antique coins.'
             )}
           </p>
         </div>

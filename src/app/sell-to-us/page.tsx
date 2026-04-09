@@ -43,10 +43,10 @@ function SellToUsContent() {
     },
     {
       num: '03',
-      titleEs: 'Autenticación',
-      titleEn: 'Authentication',
-      descEs: 'Verificamos la autenticidad y condición de su pieza en persona.',
-      descEn: 'We verify the authenticity and condition of your piece in person.',
+      titleEs: 'Verificación',
+      titleEn: 'Verification',
+      descEs: 'Verificamos la condición de su pieza en persona en nuestra tienda.',
+      descEn: 'We verify the condition of your piece in person at our store.',
     },
     {
       num: '04',
@@ -159,7 +159,7 @@ function SellToUsContent() {
                       <option value="jewelry">{t('Joyería', 'Jewelry')}</option>
                       <option value="gold">{t('Oro / Metales preciosos', 'Gold / Precious metals')}</option>
                       <option value="silver">{t('Plata', 'Silver')}</option>
-                      <option value="collectible">{t('Artículo de colección', 'Collectible item')}</option>
+                      <option value="collectible">{t('Moneda antigua', 'Antique coin')}</option>
                     </select>
                   </div>
 
@@ -317,7 +317,7 @@ function SellToUsContent() {
                     </svg>
                     <div>
                       <p className="text-sm text-offwhite/90 font-medium">
-                        {t('Autenticación en persona', 'In-person authentication')}
+                        {t('Verificación en persona', 'In-person verification')}
                       </p>
                       <p className="text-xs text-offwhite/50">
                         {t('Mismo día en tienda', 'Same day in store')}
@@ -350,7 +350,7 @@ function SellToUsContent() {
                     { es: 'Relojes de colección clásicos y modernos', en: 'Legacy and modern collectors\' watches' },
                     { es: 'Joyería fina y diamantes', en: 'Fine jewelry and diamonds' },
                     { es: 'Oro y metales preciosos', en: 'Gold and precious metals' },
-                    { es: 'Plata y artículos de colección', en: 'Silver and collectible items' },
+                    { es: 'Plata y monedas antiguas', en: 'Silver and antique coins' },
                   ].map((item, i) => (
                     <li key={i} className="flex items-center gap-3">
                       <span className="w-6 h-px bg-gold flex-shrink-0" />
