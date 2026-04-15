@@ -625,7 +625,7 @@ export const watches: Watch[] = [
     priceUsd: 1200,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-longines.svg"],
+    images: ["/images/watches/catalog/longines-elegant-l4-309-5.png"],
     status: 'Available',
   },
   {
@@ -919,7 +919,7 @@ export const watches: Watch[] = [
     priceUsd: 800,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-omega.svg"],
+    images: ["/images/watches/catalog/omega-constellation-168005.png"],
     status: 'Available',
   },
   {
@@ -1344,7 +1344,7 @@ export const watches: Watch[] = [
     priceUsd: 4000,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-tudor.svg"],
+    images: ["/images/watches/catalog/tudor-tiger-prince-date-79280.png"],
     status: 'Available',
   },
   {
