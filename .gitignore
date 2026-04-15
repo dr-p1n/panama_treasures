@@ -35,3 +35,8 @@ jest-test-results.json
 
 # Optional: if using TurboRepo or monorepo
 turbo/
+
+# Local-only: Claude Code and extraction diagnostics
+.claude/
+scripts/_unmatched-photos/
+scripts/_extraction-report.txt

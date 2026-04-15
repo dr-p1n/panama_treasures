@@ -13,17 +13,21 @@ interface WatchCardProps {
 export default function WatchCard({ watch, priority = false }: WatchCardProps) {
   const { t } = useLanguage();
 
-  const conditionClass = {
-    Mint: 'badge-mint',
-    Excellent: 'badge-excellent',
-    Good: 'badge-good',
-  }[watch.condition];
+  const conditionClass = watch.condition
+    ? { Mint: 'badge-mint', Excellent: 'badge-excellent', Good: 'badge-good' }[watch.condition]
+    : '';
 
-  const conditionLabel = {
-    Mint: t('Mint', 'Mint'),
-    Excellent: t('Excelente', 'Excellent'),
-    Good: t('Bueno', 'Good'),
-  }[watch.condition];
+  const conditionLabel = watch.condition
+    ? { Mint: t('Mint', 'Mint'), Excellent: t('Excelente', 'Excellent'), Good: t('Bueno', 'Good') }[watch.condition]
+    : '';
+
+  const paperChip = watch.hasBox && watch.hasPapers
+    ? t('Caja + papeles', 'Box + papers')
+    : watch.hasBox
+      ? t('Caja', 'Box')
+      : watch.hasPapers
+        ? t('Papeles', 'Papers')
+        : null;
 
   const waMsg = encodeURIComponent(
     `Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference}`
@@ -36,16 +40,24 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
         <div className="card-image relative overflow-hidden aspect-square bg-navy-light">
           <AppImage
             src={watch.images[0]}
-            alt={`${watch.brand} ${watch.model} ${watch.reference} — ${watch.condition} condition`}
+            alt={`${watch.brand} ${watch.model} ${watch.reference}${watch.condition ? ` — ${watch.condition} condition` : ''}`}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="object-cover"
             priority={priority}
           />
-          {/* Condition badge */}
-          <span className={`absolute top-3 left-3 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${conditionClass}`}>
-            {conditionLabel}
-          </span>
+          {/* Condition badge — only if condition is known */}
+          {watch.condition && (
+            <span className={`absolute top-3 left-3 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${conditionClass}`}>
+              {conditionLabel}
+            </span>
+          )}
+          {/* Box + papers chip — always known */}
+          {paperChip && (
+            <span className="absolute top-3 right-3 text-2xs px-2 py-1 tracking-wide rounded-sm bg-navy/80 text-gold border border-gold/30">
+              {paperChip}
+            </span>
+          )}
         </div>
       </Link>
 
@@ -66,7 +78,7 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
         </div>
 
         <p className="text-2xs text-offwhite/50 tracking-wide mb-4">
-          Ref. {watch.reference} · {watch.year} · {watch.caseSizeMm}mm
+          Ref. {watch.reference}{watch.year ? ` · ${watch.year}` : ''} · {watch.caseSizeMm}mm · {watch.movement}
         </p>
 
         <div className="flex items-center justify-between pt-4 border-t border-gold/10">
@@ -77,7 +89,7 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
             {t('Ver detalles', 'View details')}
           </Link>
           <a
-            href={`https://wa.me/5076731004?text=${waMsg}`}
+            href={`https://wa.me/50767313004?text=${waMsg}`}
             target="_blank"
             rel="noopener noreferrer"
             className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors"

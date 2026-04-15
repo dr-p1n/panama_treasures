@@ -167,7 +167,7 @@ function HomepageContent() {
                   {t('Ver Colección', 'View Collection')}
                 </Link>
                 <a
-                  href="https://wa.me/5076731004"
+                  href="https://wa.me/50767313004"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-outline inline-block">
@@ -306,7 +306,7 @@ function HomepageContent() {
                   )}
                 </p>
                 <a
-                  href="https://wa.me/5076731004"
+                  href="https://wa.me/50767313004"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-primary inline-flex items-center justify-center gap-2"
@@ -370,13 +370,20 @@ function HomepageContent() {
                         sizes="(max-width: 768px) 100vw, 58vw"
                         className="object-cover" />
                       
-                        <span className={`absolute top-4 left-4 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${
-                      featuredWatches?.[0]?.condition === 'Mint' ? 'badge-mint' :
-                      featuredWatches?.[0]?.condition === 'Excellent' ? 'badge-excellent' : 'badge-good'}`
-                      }>
-                          {featuredWatches?.[0]?.condition === 'Mint' ? t('Mint', 'Mint') :
-                        featuredWatches?.[0]?.condition === 'Excellent' ? t('Excelente', 'Excellent') : t('Bueno', 'Good')}
-                        </span>
+                        {featuredWatches?.[0]?.condition && (
+                          <span className={`absolute top-4 left-4 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${
+                        featuredWatches?.[0]?.condition === 'Mint' ? 'badge-mint' :
+                        featuredWatches?.[0]?.condition === 'Excellent' ? 'badge-excellent' : 'badge-good'}`
+                        }>
+                            {featuredWatches?.[0]?.condition === 'Mint' ? t('Mint', 'Mint') :
+                          featuredWatches?.[0]?.condition === 'Excellent' ? t('Excelente', 'Excellent') : t('Bueno', 'Good')}
+                          </span>
+                        )}
+                        {featuredWatches?.[0]?.hasBox && featuredWatches?.[0]?.hasPapers && (
+                          <span className="absolute top-4 right-4 text-2xs px-2 py-1 tracking-wide rounded-sm bg-navy/80 text-gold border border-gold/30">
+                            {t('Caja + papeles', 'Box + papers')}
+                          </span>
+                        )}
                       </div>
                     </Link>
                     <div className="p-7">
@@ -391,7 +398,7 @@ function HomepageContent() {
                             </h3>
                           </Link>
                           <p className="text-2xs text-offwhite/50 mt-1">
-                            Ref. {featuredWatches?.[0]?.reference} · {featuredWatches?.[0]?.year}
+                            Ref. {featuredWatches?.[0]?.reference}{featuredWatches?.[0]?.year ? ` · ${featuredWatches?.[0]?.year}` : ''} · {featuredWatches?.[0]?.caseSizeMm}mm
                           </p>
                         </div>
                         <div className="text-right flex-shrink-0">
@@ -403,7 +410,7 @@ function HomepageContent() {
                           {t('Ver detalles', 'View details')}
                         </Link>
                         <a
-                        href={`https://wa.me/5076731004?text=${encodeURIComponent(`Hola, me interesa el ${featuredWatches?.[0]?.brand} ${featuredWatches?.[0]?.model} Ref. ${featuredWatches?.[0]?.reference}`)}`}
+                        href={`https://wa.me/50767313004?text=${encodeURIComponent(`Hola, me interesa el ${featuredWatches?.[0]?.brand} ${featuredWatches?.[0]?.model} Ref. ${featuredWatches?.[0]?.reference}`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors">
@@ -429,13 +436,20 @@ function HomepageContent() {
                         sizes="(max-width: 768px) 100vw, 40vw"
                         className="object-cover" />
                       
-                        <span className={`absolute top-3 left-3 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${
-                      watch?.condition === 'Mint' ? 'badge-mint' :
-                      watch?.condition === 'Excellent' ? 'badge-excellent' : 'badge-good'}`
-                      }>
-                          {watch?.condition === 'Mint' ? t('Mint', 'Mint') :
-                        watch?.condition === 'Excellent' ? t('Excelente', 'Excellent') : t('Bueno', 'Good')}
-                        </span>
+                        {watch?.condition && (
+                          <span className={`absolute top-3 left-3 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${
+                        watch?.condition === 'Mint' ? 'badge-mint' :
+                        watch?.condition === 'Excellent' ? 'badge-excellent' : 'badge-good'}`
+                        }>
+                            {watch?.condition === 'Mint' ? t('Mint', 'Mint') :
+                          watch?.condition === 'Excellent' ? t('Excelente', 'Excellent') : t('Bueno', 'Good')}
+                          </span>
+                        )}
+                        {watch?.hasBox && watch?.hasPapers && (
+                          <span className="absolute top-3 right-3 text-2xs px-2 py-1 tracking-wide rounded-sm bg-navy/80 text-gold border border-gold/30">
+                            {t('Caja + papeles', 'Box + papers')}
+                          </span>
+                        )}
                       </div>
                     </Link>
                     <div className="p-5">
@@ -450,13 +464,13 @@ function HomepageContent() {
                         </div>
                         <p className="font-display text-lg text-offwhite flex-shrink-0">{formatPrice(watch?.priceUsd)}</p>
                       </div>
-                      <p className="text-2xs text-offwhite/50 mb-3">Ref. {watch?.reference} · {watch?.year}</p>
+                      <p className="text-2xs text-offwhite/50 mb-3">Ref. {watch?.reference}{watch?.year ? ` · ${watch?.year}` : ''} · {watch?.caseSizeMm}mm</p>
                       <div className="flex items-center justify-between pt-3 border-t border-gold/10">
                         <Link href={`/product-detail?slug=${watch?.slug}`} className="text-2xs text-offwhite tracking-wide-lg uppercase hover:text-gold transition-colors font-medium">
                           {t('Ver detalles', 'View details')}
                         </Link>
                         <a
-                        href={`https://wa.me/5076731004?text=${encodeURIComponent(`Hola, me interesa el ${watch?.brand} ${watch?.model} Ref. ${watch?.reference}`)}`}
+                        href={`https://wa.me/50767313004?text=${encodeURIComponent(`Hola, me interesa el ${watch?.brand} ${watch?.model} Ref. ${watch?.reference}`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors">
@@ -569,7 +583,7 @@ function HomepageContent() {
                 </p>
                 <div className="flex flex-wrap gap-4">
                   <a
-                    href="https://wa.me/5076731004"
+                    href="https://wa.me/50767313004"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-3 bg-gold text-navy px-8 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-gold-light transition-colors">

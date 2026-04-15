@@ -82,17 +82,26 @@ function ProductDetailContent() {
     `Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference} (${formatPrice(watch.priceUsd)}). ¿Podría darme más información?`
   );
 
-  const conditionLabel = {
-    Mint: t('Mint', 'Mint'),
-    Excellent: t('Excelente', 'Excellent'),
-    Good: t('Bueno', 'Good'),
-  }[watch.condition];
+  const conditionLabel = watch.condition
+    ? { Mint: t('Mint', 'Mint'), Excellent: t('Excelente', 'Excellent'), Good: t('Bueno', 'Good') }[watch.condition]
+    : '';
 
-  const conditionClass = {
-    Mint: 'badge-mint',
-    Excellent: 'badge-excellent',
-    Good: 'badge-good',
-  }[watch.condition];
+  const conditionClass = watch.condition
+    ? { Mint: 'badge-mint', Excellent: 'badge-excellent', Good: 'badge-good' }[watch.condition]
+    : '';
+
+  // Generate fallback description when client-provided copy is absent
+  const boxTextEs = watch.hasBox ? 'Caja incluida' : 'Sin caja';
+  const papersTextEs = watch.hasPapers ? 'papeles incluidos' : 'sin papeles';
+  const boxTextEn = watch.hasBox ? 'Box included' : 'No box';
+  const papersTextEn = watch.hasPapers ? 'papers included' : 'no papers';
+  const generatedEs = `Pieza disponible en boutique. ${watch.brand} ${watch.model} referencia ${watch.reference}, caja de ${watch.caseSizeMm}mm, movimiento ${watch.movement.toLowerCase()}. ${boxTextEs}, ${papersTextEs}. Visítenos en Ciudad de Panamá o contáctenos por WhatsApp.`;
+  const generatedEn = `Available at our boutique. ${watch.brand} ${watch.model} ref. ${watch.reference}, ${watch.caseSizeMm}mm case, ${watch.movement.toLowerCase()} movement. ${boxTextEn}, ${papersTextEn}. Visit us in Panama City or contact us on WhatsApp.`;
+
+  const descriptionEs = watch.descriptionEs || generatedEs;
+  const descriptionEn = watch.descriptionEn || generatedEn;
+
+  const hasStripe = Boolean(watch.stripePaymentLink);
 
   // JSON-LD Product schema
   const productSchema = {
@@ -101,7 +110,7 @@ function ProductDetailContent() {
     name: `${watch.brand} ${watch.model} ${watch.reference}`,
     brand: { '@type': 'Brand', name: watch.brand },
     model: watch.model,
-    description: watch.descriptionEn,
+    description: descriptionEn,
     image: watch.images,
     sku: watch.id,
     itemCondition: 'https://schema.org/UsedCondition',
@@ -110,7 +119,7 @@ function ProductDetailContent() {
       price: watch.priceUsd.toFixed(2),
       priceCurrency: 'USD',
       availability: watch.status === 'Available' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      url: `https://panamatreasures.com/product/${watch.slug}`,
+      url: `https://panamatreasures.com/product-detail?slug=${watch.slug}`,
       seller: { '@type': 'Organization', name: 'Panama Treasures' },
     },
   };
@@ -167,10 +176,12 @@ function ProductDetailContent() {
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover"
                 />
-                {/* Condition badge */}
-                <span className={`absolute top-4 left-4 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${conditionClass}`}>
-                  {conditionLabel}
-                </span>
+                {/* Condition badge — only if known */}
+                {watch.condition && (
+                  <span className={`absolute top-4 left-4 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${conditionClass}`}>
+                    {conditionLabel}
+                  </span>
+                )}
                 {/* Tap to enlarge hint — mobile only */}
                 <span className="absolute bottom-3 right-3 lg:hidden bg-navy/70 backdrop-blur-sm text-offwhite/60 text-2xs tracking-wide uppercase px-2 py-1 flex items-center gap-1">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -259,12 +270,14 @@ function ProductDetailContent() {
                     { label: t('Marca', 'Brand'), value: watch.brand },
                     { label: t('Modelo', 'Model'), value: watch.model },
                     { label: t('Referencia', 'Reference'), value: watch.reference },
-                    { label: t('Año', 'Year'), value: watch.year.toString() },
+                    watch.year ? { label: t('Año', 'Year'), value: watch.year.toString() } : null,
                     { label: t('Movimiento', 'Movement'), value: watch.movement },
                     { label: t('Caja', 'Case size'), value: `${watch.caseSizeMm}mm` },
-                    { label: t('Estado', 'Condition'), value: conditionLabel },
-                    { label: t('Categoría', 'Category'), value: watch.category },
-                  ].map((spec, i) => (
+                    watch.condition ? { label: t('Estado', 'Condition'), value: conditionLabel } : null,
+                    watch.category ? { label: t('Categoría', 'Category'), value: watch.category } : null,
+                    { label: t('Caja original', 'Original box'), value: watch.hasBox ? t('Sí', 'Yes') : t('No', 'No') },
+                    { label: t('Papeles', 'Papers'), value: watch.hasPapers ? t('Sí', 'Yes') : t('No', 'No') },
+                  ].filter((spec): spec is { label: string; value: string } => spec !== null).map((spec, i) => (
                     <div key={i} className="spec-row">
                       <span className="spec-label">{spec.label}</span>
                       <span className="text-offwhite/90 text-sm font-medium">{spec.value}</span>
@@ -281,7 +294,7 @@ function ProductDetailContent() {
                   </p>
                 </div>
                 <p className="text-offwhite/60 text-sm leading-relaxed">
-                  {lang === 'es' ? watch.descriptionEs : watch.descriptionEn}
+                  {lang === 'es' ? descriptionEs : descriptionEn}
                 </p>
               </div>
 
@@ -291,7 +304,7 @@ function ProductDetailContent() {
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/80 flex-shrink-0">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" />
                   </svg>
-                  <span className="text-2xs text-offwhite/90 tracking-wide uppercase">{t('Autenticado por Panama Treasures', 'Authenticated by Panama Treasures')}</span>
+                  <span className="text-2xs text-offwhite/90 tracking-wide uppercase">{t('Verificado por Panama Treasures', 'Verified by Panama Treasures')}</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/80 flex-shrink-0">
@@ -309,17 +322,19 @@ function ProductDetailContent() {
 
               {/* CTA buttons */}
               <div className="space-y-3 mb-6">
-                <button
-                  onClick={handlePurchase}
-                  className="btn-primary w-full text-center"
-                >
-                  {t('Comprar con seguridad', 'Purchase Securely')}
-                </button>
+                {hasStripe && (
+                  <button
+                    onClick={handlePurchase}
+                    className="btn-primary w-full text-center"
+                  >
+                    {t('Comprar con seguridad', 'Purchase Securely')}
+                  </button>
+                )}
                 <a
-                  href={`https://wa.me/5076731004?text=${waMsg}`}
+                  href={`https://wa.me/50767313004?text=${waMsg}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-outline w-full text-center block"
+                  className={`${hasStripe ? 'btn-outline' : 'btn-primary'} w-full text-center block`}
                 >
                   {t('Consultar por WhatsApp', 'Inquire via WhatsApp')}
                 </a>
@@ -336,14 +351,16 @@ function ProductDetailContent() {
 
         {/* Mobile sticky CTA */}
         <div className="sticky-cta md:hidden flex gap-3">
-          <button onClick={handlePurchase} className="btn-primary flex-1 py-3 text-center text-xs">
-            {t('Comprar', 'Purchase')}
-          </button>
+          {hasStripe && (
+            <button onClick={handlePurchase} className="btn-primary flex-1 py-3 text-center text-xs">
+              {t('Comprar', 'Purchase')}
+            </button>
+          )}
           <a
-            href={`https://wa.me/5076731004?text=${waMsg}`}
+            href={`https://wa.me/50767313004?text=${waMsg}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-outline flex-1 py-3 text-center text-xs"
+            className={`${hasStripe ? 'btn-outline' : 'btn-primary'} flex-1 py-3 text-center text-xs`}
           >
             WhatsApp
           </a>

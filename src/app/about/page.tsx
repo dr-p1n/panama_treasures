@@ -219,7 +219,7 @@ function AboutContent() {
                   {t('Contacto', 'Contact')}
                 </p>
                 <a
-                  href="https://wa.me/5076731004"
+                  href="https://wa.me/50767313004"
                   className="text-offwhite/90 text-sm hover:text-gold transition-colors">
                   
                   +507 6731-3004
@@ -272,7 +272,7 @@ function AboutContent() {
               {t('Para respuesta inmediata:', 'For immediate response:')}
             </p>
             <a
-              href="https://wa.me/5076731004"
+              href="https://wa.me/50767313004"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-3 bg-[#25D366] text-white px-10 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-[#1fb55a] transition-colors">

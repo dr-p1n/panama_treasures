@@ -8,46 +8,52 @@ import CookieBanner from '@/components/CookieBanner';
 import WatchCard from '@/components/WatchCard';
 import { watches } from '@/data/watches';
 
-type BrandFilter = 'All' | 'Rolex' | 'Omega' | 'Patek Philippe' | 'Cartier' | 'Tudor';
-type CategoryFilter = 'All' | 'Sport' | 'Dress' | 'Vintage' | 'Complication';
-type PriceFilter = 'All' | 'under5k' | '5k-10k' | '10k-25k' | '25k+';
-type ConditionFilter = 'All' | 'Mint' | 'Excellent' | 'Good';
-type SortOption = 'newest' | 'price-high' | 'price-low';
+// Top 8 brands shown as chips. Everything else goes into a secondary dropdown.
+const CHIP_BRANDS = ['Rolex', 'Cartier', 'Omega', 'Longines', 'TAG Heuer', 'Tudor', 'Tissot'] as const;
+const ALL_BRANDS = Array.from(new Set(watches.map(w => w.brand))).sort();
+const SECONDARY_BRANDS = ALL_BRANDS.filter(b => !CHIP_BRANDS.includes(b as typeof CHIP_BRANDS[number]));
+
+type BrandFilter = 'All' | string;
+type PriceFilter = 'All' | 'under500' | '500-1499' | '1500-4999' | '5000-14999' | '15000+';
+type MovementFilter = 'All' | 'Automatic' | 'Quartz' | 'Mechanic';
+type SortOption = 'price-high' | 'price-low' | 'brand';
 
 function CollectionContent() {
   const { t } = useLanguage();
   const [brand, setBrand] = useState<BrandFilter>('All');
-  const [category, setCategory] = useState<CategoryFilter>('All');
   const [price, setPrice] = useState<PriceFilter>('All');
-  const [condition, setCondition] = useState<ConditionFilter>('All');
-  const [sort, setSort] = useState<SortOption>('newest');
+  const [movement, setMovement] = useState<MovementFilter>('All');
+  const [boxPapersOnly, setBoxPapersOnly] = useState(false);
+  const [sort, setSort] = useState<SortOption>('price-high');
 
   const filtered = useMemo(() => {
     let result = watches.filter(w => w.status === 'Available');
 
     if (brand !== 'All') result = result.filter(w => w.brand === brand);
-    if (category !== 'All') result = result.filter(w => w.category === category);
-    if (condition !== 'All') result = result.filter(w => w.condition === condition);
-    if (price === 'under5k') result = result.filter(w => w.priceUsd < 5000);
-    if (price === '5k-10k') result = result.filter(w => w.priceUsd >= 5000 && w.priceUsd < 10000);
-    if (price === '10k-25k') result = result.filter(w => w.priceUsd >= 10000 && w.priceUsd < 25000);
-    if (price === '25k+') result = result.filter(w => w.priceUsd >= 25000);
+    if (movement !== 'All') result = result.filter(w => w.movement === movement);
+    if (boxPapersOnly) result = result.filter(w => w.hasBox && w.hasPapers);
 
-    if (sort === 'newest') result = [...result].sort((a, b) => b.year - a.year);
+    if (price === 'under500') result = result.filter(w => w.priceUsd < 500);
+    if (price === '500-1499') result = result.filter(w => w.priceUsd >= 500 && w.priceUsd < 1500);
+    if (price === '1500-4999') result = result.filter(w => w.priceUsd >= 1500 && w.priceUsd < 5000);
+    if (price === '5000-14999') result = result.filter(w => w.priceUsd >= 5000 && w.priceUsd < 15000);
+    if (price === '15000+') result = result.filter(w => w.priceUsd >= 15000);
+
     if (sort === 'price-high') result = [...result].sort((a, b) => b.priceUsd - a.priceUsd);
     if (sort === 'price-low') result = [...result].sort((a, b) => a.priceUsd - b.priceUsd);
+    if (sort === 'brand') result = [...result].sort((a, b) => a.brand.localeCompare(b.brand));
 
     return result;
-  }, [brand, category, price, condition, sort]);
+  }, [brand, price, movement, boxPapersOnly, sort]);
 
-  const hasFilters = brand !== 'All' || category !== 'All' || price !== 'All' || condition !== 'All';
+  const hasFilters = brand !== 'All' || price !== 'All' || movement !== 'All' || boxPapersOnly;
 
   const resetFilters = () => {
     setBrand('All');
-    setCategory('All');
     setPrice('All');
-    setCondition('All');
-    setSort('newest');
+    setMovement('All');
+    setBoxPapersOnly(false);
+    setSort('price-high');
   };
 
   return (
@@ -76,43 +82,46 @@ function CollectionContent() {
       <div className="sticky top-[60px] z-40 bg-navy-mid/95 backdrop-blur-sm border-b border-gold/10 shadow-sm">
         <div className="max-w-7xl mx-auto px-6 py-4 overflow-x-auto">
           <div className="flex items-center gap-3 min-w-max">
-            {/* Brand */}
+            {/* Brand chips */}
             <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
-              {(['All', 'Rolex', 'Omega', 'Patek Philippe', 'Cartier', 'Tudor'] as BrandFilter[]).map(b => (
+              <button
+                onClick={() => setBrand('All')}
+                className={`filter-chip ${brand === 'All' ? 'active' : ''}`}
+              >
+                {t('Todos', 'All')}
+              </button>
+              {CHIP_BRANDS.map(b => (
                 <button
                   key={b}
                   onClick={() => setBrand(b)}
                   className={`filter-chip ${brand === b ? 'active' : ''}`}
                 >
-                  {b === 'All' ? t('Todos', 'All') : b}
+                  {b}
                 </button>
               ))}
-            </div>
-
-            {/* Category */}
-            <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
-              {(['All', 'Sport', 'Dress', 'Vintage', 'Complication'] as CategoryFilter[]).map(c => (
-                <button
-                  key={c}
-                  onClick={() => setCategory(c)}
-                  className={`filter-chip ${category === c ? 'active' : ''}`}
-                >
-                  {c === 'All' ? t('Categoría', 'Category') :
-                   c === 'Sport' ? t('Deporte', 'Sport') :
-                   c === 'Dress' ? t('Vestir', 'Dress') :
-                   c === 'Vintage' ? t('Vintage', 'Vintage') : t('Complicación', 'Complication')}
-                </button>
-              ))}
+              {/* More brands dropdown */}
+              <select
+                value={SECONDARY_BRANDS.includes(brand) ? brand : ''}
+                onChange={e => setBrand(e.target.value || 'All')}
+                className={`filter-chip bg-navy-mid border-gold/20 ${SECONDARY_BRANDS.includes(brand) ? 'active' : ''}`}
+                aria-label={t('Más marcas', 'More brands')}
+              >
+                <option value="">{t('Más marcas…', 'More brands…')}</option>
+                {SECONDARY_BRANDS.map(b => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
             </div>
 
             {/* Price */}
             <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
               {([
                 { val: 'All', label: t('Precio', 'Price') },
-                { val: 'under5k', label: '< $5K' },
-                { val: '5k-10k', label: '$5K–$10K' },
-                { val: '10k-25k', label: '$10K–$25K' },
-                { val: '25k+', label: '$25K+' },
+                { val: 'under500', label: '< $500' },
+                { val: '500-1499', label: '$500–$1.5K' },
+                { val: '1500-4999', label: '$1.5K–$5K' },
+                { val: '5000-14999', label: '$5K–$15K' },
+                { val: '15000+', label: '$15K+' },
               ] as { val: PriceFilter; label: string }[]).map(({ val, label }) => (
                 <button
                   key={val}
@@ -124,30 +133,40 @@ function CollectionContent() {
               ))}
             </div>
 
-            {/* Condition */}
+            {/* Movement */}
             <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
               {([
-                { val: 'All', label: t('Estado', 'Condition') },
-                { val: 'Mint', label: 'Mint' },
-                { val: 'Excellent', label: t('Excelente', 'Excellent') },
-                { val: 'Good', label: t('Bueno', 'Good') },
-              ] as { val: ConditionFilter; label: string }[]).map(({ val, label }) => (
+                { val: 'All', label: t('Movimiento', 'Movement') },
+                { val: 'Automatic', label: t('Automático', 'Automatic') },
+                { val: 'Quartz', label: t('Cuarzo', 'Quartz') },
+                { val: 'Mechanic', label: t('Mecánico', 'Mechanic') },
+              ] as { val: MovementFilter; label: string }[]).map(({ val, label }) => (
                 <button
                   key={val}
-                  onClick={() => setCondition(val)}
-                  className={`filter-chip ${condition === val ? 'active' : ''}`}
+                  onClick={() => setMovement(val)}
+                  className={`filter-chip ${movement === val ? 'active' : ''}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
 
+            {/* Box + Papers toggle */}
+            <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
+              <button
+                onClick={() => setBoxPapersOnly(v => !v)}
+                className={`filter-chip ${boxPapersOnly ? 'active' : ''}`}
+              >
+                {t('Caja + papeles', 'Box + papers')}
+              </button>
+            </div>
+
             {/* Sort */}
             <div className="flex items-center gap-1.5">
               {([
-                { val: 'newest', label: t('Más recientes', 'Newest') },
                 { val: 'price-high', label: t('Mayor precio', 'Price ↓') },
                 { val: 'price-low', label: t('Menor precio', 'Price ↑') },
+                { val: 'brand', label: t('Marca', 'Brand') },
               ] as { val: SortOption; label: string }[]).map(({ val, label }) => (
                 <button
                   key={val}
