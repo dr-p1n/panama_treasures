@@ -134,7 +134,7 @@ export const watches: Watch[] = [
     priceUsd: 900,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-bvlgari.svg"],
+    images: ["/images/watches/catalog/bvlgari-diagono-ch-35-s.png"],
     status: 'Available',
   },
   {
@@ -190,7 +190,7 @@ export const watches: Watch[] = [
     priceUsd: 6000,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-cartier.svg"],
+    images: ["/images/watches/catalog/cartier-santos-wssa0018.png"],
     status: 'Available',
   },
   {
@@ -233,7 +233,7 @@ export const watches: Watch[] = [
     priceUsd: 3500,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-cartier.svg"],
+    images: ["/images/watches/catalog/cartier-roadster-steel-2510.png"],
     status: 'Available',
   },
   {
@@ -443,7 +443,7 @@ export const watches: Watch[] = [
     priceUsd: 2100,
     hasBox: true,
     hasPapers: true,
-    images: ["/images/watches/placeholder-frederique-constant.svg"],
+    images: ["/images/watches/catalog/frederique-constant-runabout-fc-360xr6b4-6.png"],
     status: 'Available',
   },
   {
@@ -499,7 +499,7 @@ export const watches: Watch[] = [
     priceUsd: 650,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-longines.svg"],
+    images: ["/images/watches/catalog/longines-conquest-l3-659-4.png"],
     status: 'Available',
   },
   {
@@ -737,7 +737,7 @@ export const watches: Watch[] = [
     priceUsd: 450,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-omega.svg"],
+    images: ["/images/watches/catalog/omega-seamaster-120m-2252-5.png"],
     status: 'Available',
   },
   {
@@ -765,7 +765,7 @@ export const watches: Watch[] = [
     priceUsd: 2000,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-omega.svg"],
+    images: ["/images/watches/catalog/omega-constellation-1466-36-00.png"],
     status: 'Available',
   },
   {
@@ -779,7 +779,7 @@ export const watches: Watch[] = [
     priceUsd: 2200,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-omega.svg"],
+    images: ["/images/watches/catalog/omega-constellation-1277-70-99.png"],
     status: 'Available',
   },
   {
@@ -807,7 +807,7 @@ export const watches: Watch[] = [
     priceUsd: 1200,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-omega.svg"],
+    images: ["/images/watches/catalog/omega-constellation-396-1070.png"],
     status: 'Available',
   },
   {
@@ -821,7 +821,7 @@ export const watches: Watch[] = [
     priceUsd: 2000,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-omega.svg"],
+    images: ["/images/watches/catalog/omega-constellation-1212-10-00.png"],
     status: 'Available',
   },
   {
@@ -863,7 +863,7 @@ export const watches: Watch[] = [
     priceUsd: 2100,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-omega.svg"],
+    images: ["/images/watches/catalog/omega-seamaster-aquaterra-231-10-39-61-02-001.png"],
     status: 'Available',
   },
   {
@@ -905,7 +905,7 @@ export const watches: Watch[] = [
     priceUsd: 800,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-omega.svg"],
+    images: ["/images/watches/catalog/omega-cosmic.png"],
     status: 'Available',
   },
   {
@@ -933,7 +933,7 @@ export const watches: Watch[] = [
     priceUsd: 1000,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-oris.svg"],
+    images: ["/images/watches/catalog/oris-aquis-date-733-7730-4134-07.png"],
     status: 'Available',
   },
   {
@@ -976,7 +976,7 @@ export const watches: Watch[] = [
     priceUsd: 4500,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-rolex.svg"],
+    images: ["/images/watches/catalog/rolex-datejust-16000.png"],
     status: 'Available',
   },
   {
@@ -1106,7 +1106,7 @@ export const watches: Watch[] = [
     priceUsd: 1800,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-tag-heuer.svg"],
+    images: ["/images/watches/catalog/tag-heuer-aquaracer-500m-calibre-wal2122.png"],
     status: 'Available',
   },
   {
@@ -1218,7 +1218,7 @@ export const watches: Watch[] = [
     priceUsd: 950,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-tag-heuer.svg"],
+    images: ["/images/watches/catalog/tag-heuer-formula-1-wah1110.png"],
     status: 'Available',
   },
   {
