@@ -25,8 +25,9 @@ function HomepageContent() {
   const jewelryStoreSchema = {
     '@context': 'https://schema.org',
     '@type': 'JewelryStore',
+    '@id': 'https://panamatreasures.com/#jewelrystore',
     name: 'Panama Treasures',
-    description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and collectors\' items in Panama City.',
+    description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and collectors\' items in Panama City. International shipping available.',
     url: 'https://panamatreasures.com',
     telephone: '+507-6731-3004',
     email: 'info@panamatreasures.com',
@@ -37,6 +38,12 @@ function HomepageContent() {
       addressRegion: 'Provincia de Panamá',
       addressCountry: 'PA',
     },
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: 9.0,
+      longitude: -79.5,
+    },
+    hasMap: 'https://maps.google.com/maps?q=9.0,-79.5&z=13',
     openingHoursSpecification: [
       {
         '@type': 'OpeningHoursSpecification',
@@ -52,12 +59,53 @@ function HomepageContent() {
       },
     ],
     priceRange: '$$$',
+    paymentAccepted: ['Credit Card', 'Debit Card', 'Stripe'],
+    currenciesAccepted: 'USD',
     image: 'https://panamatreasures.com/storefront.jpg',
     sameAs: ['https://instagram.com/panama.treasures'],
     availableLanguage: [
       { '@type': 'Language', name: 'English' },
       { '@type': 'Language', name: 'Spanish' },
     ],
+    makesOffer: [
+      { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Pre-owned luxury watches' } },
+      { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Gold and precious metals' } },
+      { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Fine jewelry' } },
+      { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Antique coins' } },
+    ],
+    knowsAbout: [
+      'Luxury watches', 'Rolex', 'Cartier', 'Omega', 'TAG Heuer', 'Longines', 'Tudor',
+      'Precious metals', 'Gold', 'Silver', 'Fine jewelry', 'Antique coins', 'Watch authentication',
+    ],
+  };
+
+  const featuredWatchesSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Panama Treasures — Featured Watches',
+    description: 'Our most sought-after luxury timepieces currently available.',
+    url: 'https://panamatreasures.com/homepage',
+    numberOfItems: featuredWatches.length,
+    itemListElement: featuredWatches.map((w, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      item: {
+        '@type': 'Product',
+        name: `${w.brand} ${w.model} ${w.reference}`,
+        brand: { '@type': 'Brand', name: w.brand },
+        sku: w.id,
+        image: w.images[0],
+        offers: {
+          '@type': 'Offer',
+          price: w.priceUsd.toFixed(2),
+          priceCurrency: 'USD',
+          availability: 'https://schema.org/InStock',
+          url: `https://panamatreasures.com/product-detail?slug=${w.slug}`,
+          seller: { '@id': 'https://panamatreasures.com/#organization' },
+        },
+        url: `https://panamatreasures.com/product-detail?slug=${w.slug}`,
+      },
+    })),
   };
 
   return (
@@ -66,7 +114,10 @@ function HomepageContent() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jewelryStoreSchema) }} />
-      
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(featuredWatchesSchema) }} />
+
       <div className="page-enter">
         <Header />
 
@@ -84,51 +135,6 @@ function HomepageContent() {
           {/* Subtle grid overlay */}
           <div className="grid-overlay-subtle" />
 
-          {/* Floating info card — top right (Template 2 pattern) */}
-          <div className={`absolute top-32 right-8 hidden lg:block transition-all duration-1000 delay-700 ${heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
-            <div className="bg-navy-mid/90 backdrop-blur-md border border-gold/20 p-6 w-64">
-              <p className="text-2xs text-gold tracking-ultra uppercase mb-4">
-                {t('Disponible ahora', 'Available now')}
-              </p>
-              <div className="space-y-4">
-                {watches?.slice(0, 2)?.map((w) =>
-                <Link
-                  key={w?.id}
-                  href={`/product-detail?slug=${w?.slug}`}
-                  className="flex items-center gap-3 group">
-                  
-                    <div className="w-10 h-10 overflow-hidden flex-shrink-0 bg-navy-light">
-                      <AppImage
-                      src={w?.images?.[0]}
-                      alt={`${w?.brand} ${w?.model}`}
-                      width={40}
-                      height={40}
-                      className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500" />
-                    
-                    </div>
-                    <div>
-                      <p className="text-offwhite text-xs font-medium leading-tight group-hover:text-gold transition-colors">
-                        {w?.brand} {w?.model}
-                      </p>
-                      <p className="text-gold/70 text-2xs">{formatPrice(w?.priceUsd)}</p>
-                    </div>
-                  </Link>
-                )}
-              </div>
-              <div className="mt-5 pt-4 border-t border-gold/10">
-                <Link
-                  href="/collection"
-                  className="text-2xs text-gold/70 tracking-wide uppercase hover:text-gold transition-colors flex items-center gap-2">
-                  
-                  {t('Ver colección completa', 'View full collection')}
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path d="M2 6h8M6 2l4 4-4 4" stroke="currentColor" strokeWidth="1.2" />
-                  </svg>
-                </Link>
-              </div>
-            </div>
-          </div>
-
           {/* Hero content — bottom left */}
           <div className="relative z-10 max-w-7xl mx-auto px-6 pb-24 pt-40 w-full">
             <div className={`transition-all duration-1000 ${heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
@@ -142,14 +148,14 @@ function HomepageContent() {
 
               {/* Main headline — Massive typography (Template 1 pattern) */}
               <h1 className="font-display text-offwhite leading-none mb-6" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight">
-                  {t('Compramos y vendemos', 'We buy & sell')}
+                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight italic">
+                  {t('Compramos y vendemos', 'We buy and sell')}
                 </span>
-                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight text-gold-gradient italic">
+                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight text-offwhite italic">
                   {t('oro y plata', 'gold & silver')}
                 </span>
-                <span className="block text-4xl md:text-5xl lg:text-[4.5rem] xl:text-[5.5rem] font-light tracking-tight mt-4">
-                  {t('vendemos relojes de lujo internacionalmente', 'we sell luxury watches internationally')}
+                <span className="block text-xl md:text-2xl lg:text-3xl font-normal tracking-widest mt-6 text-offwhite" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
+                  {t('Boutique de alta relojería. Envíos globales.', 'Timepiece boutique. Worldwide shipping.')}
                 </span>
               </h1>
 
@@ -181,6 +187,83 @@ function HomepageContent() {
           {/* Scroll indicator */}
           <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-40">
             <div className="w-px h-12 bg-gradient-to-b from-gold to-transparent" />
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════
+             FEATURED PIECES — 2×2 grid
+          ═══════════════════════════════════════ */}
+        <section className="py-20 px-6">
+          <div className="max-w-7xl mx-auto">
+            {/* Section header */}
+            <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
+              <div>
+                <div className="flex items-center gap-4 mb-3">
+                  <div className="gold-line" />
+                  <p className="text-2xs text-gold tracking-ultra uppercase">
+                    {t('Selección curada del mes', 'This month\'s curated selection')}
+                  </p>
+                </div>
+                <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light">
+                  {t('Piezas destacadas', 'Featured pieces')}
+                </h2>
+              </div>
+              <Link
+                href="/collection"
+                className="text-2xs text-offwhite/60 tracking-widest uppercase border-b border-gold/20 pb-0.5 hover:text-offwhite hover:border-gold transition-all duration-300 flex items-center gap-2 flex-shrink-0">
+                {t('Ver colección completa', 'View full collection')}
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path d="M2 6h8M6 2l4 4-4 4" stroke="currentColor" strokeWidth="1.2" />
+                </svg>
+              </Link>
+            </div>
+
+            {/* 2×2 grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-gold/10">
+              {featuredWatches?.slice(0, 4)?.map((watch, i) => (
+                <div key={watch.id} className="bg-navy group">
+                  <Link href={`/product-detail?slug=${watch.slug}`} className="block">
+                    <div className="relative overflow-hidden aspect-square">
+                      <AppImage
+                        src={watch.images[0]}
+                        alt={`${watch.brand} ${watch.model} ${watch.reference}`}
+                        fill
+                        priority={i < 2}
+                        sizes="(max-width: 640px) 100vw, 50vw"
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                      {watch.condition && (
+                        <span className={`absolute top-4 left-4 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${
+                          watch.condition === 'Mint' ? 'badge-mint' :
+                          watch.condition === 'Excellent' ? 'badge-excellent' : 'badge-good'
+                        }`}>
+                          {watch.condition === 'Mint' ? t('Mint', 'Mint') :
+                           watch.condition === 'Excellent' ? t('Excelente', 'Excellent') : t('Bueno', 'Good')}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                  <div className="p-6 border-t border-gold/10">
+                    <div className="flex justify-between items-start gap-3">
+                      <div>
+                        <p className="text-2xs text-offwhite/40 tracking-ultra uppercase mb-1">{watch.brand}</p>
+                        <Link href={`/product-detail?slug=${watch.slug}`}>
+                          <h3 className="font-display text-xl text-offwhite font-light hover:text-gold/80 transition-colors duration-300">
+                            {watch.model}
+                          </h3>
+                        </Link>
+                        <p className="text-2xs text-offwhite/40 mt-1">
+                          Ref. {watch.reference} · {watch.caseSizeMm}mm
+                        </p>
+                      </div>
+                      <p className="font-display text-lg text-offwhite font-light flex-shrink-0">
+                        {formatPrice(watch.priceUsd)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -324,174 +407,6 @@ function HomepageContent() {
           </div>
         </section>
 
-        {/* ═══════════════════════════════════════
-             FEATURED PIECES — Bento asymmetric grid
-          ═══════════════════════════════════════ */}
-        <section className="py-24 bg-navy px-6">
-          <div className="max-w-7xl mx-auto">
-            {/* Section header */}
-            <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
-              <div>
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="gold-line" />
-                  <p className="text-2xs text-gold tracking-ultra uppercase">
-                    {t('Selección actual', 'Current selection')}
-                  </p>
-                </div>
-                <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-offwhite leading-tight">
-                  {t('Piezas', 'Featured')}
-                  <span className="italic text-gold-gradient"> {t('destacadas', 'pieces')}</span>
-                </h2>
-              </div>
-              <Link
-                href="/collection"
-                className="text-2xs text-offwhite tracking-wide-lg uppercase border-b border-gold/10 pb-1 hover:border-gold hover:text-gold transition-all flex items-center gap-2">
-                
-                {t('Ver toda la colección', 'View full collection')}
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M2 7h10M7 2l5 5-5 5" stroke="currentColor" strokeWidth="1.2" />
-                </svg>
-              </Link>
-            </div>
-
-            {/* Asymmetric bento grid */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-              {/* Large featured card */}
-              {featuredWatches?.[0] &&
-              <div className="md:col-span-7">
-                  <div className="watch-card group h-full">
-                    <Link href={`/product-detail?slug=${featuredWatches?.[0]?.slug}`} className="block">
-                      <div className="card-image relative overflow-hidden" style={{ aspectRatio: '4/3' }}>
-                        <AppImage
-                        src={featuredWatches?.[0]?.images?.[0]}
-                        alt={`${featuredWatches?.[0]?.brand} ${featuredWatches?.[0]?.model} ${featuredWatches?.[0]?.reference}`}
-                        fill
-                        priority
-                        sizes="(max-width: 768px) 100vw, 58vw"
-                        className="object-cover" />
-                      
-                        {featuredWatches?.[0]?.condition && (
-                          <span className={`absolute top-4 left-4 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${
-                        featuredWatches?.[0]?.condition === 'Mint' ? 'badge-mint' :
-                        featuredWatches?.[0]?.condition === 'Excellent' ? 'badge-excellent' : 'badge-good'}`
-                        }>
-                            {featuredWatches?.[0]?.condition === 'Mint' ? t('Mint', 'Mint') :
-                          featuredWatches?.[0]?.condition === 'Excellent' ? t('Excelente', 'Excellent') : t('Bueno', 'Good')}
-                          </span>
-                        )}
-                        {featuredWatches?.[0]?.hasBox && featuredWatches?.[0]?.hasPapers && (
-                          <span className="absolute top-4 right-4 text-2xs px-2 py-1 tracking-wide rounded-sm bg-navy/80 text-gold border border-gold/30">
-                            {t('Caja + papeles', 'Box + papers')}
-                          </span>
-                        )}
-                      </div>
-                    </Link>
-                    <div className="p-7">
-                      <div className="flex justify-between items-start gap-4">
-                        <div>
-                          <p className="text-2xs text-offwhite/50 tracking-ultra uppercase mb-1">
-                            {featuredWatches?.[0]?.brand}
-                          </p>
-                          <Link href={`/product-detail?slug=${featuredWatches?.[0]?.slug}`}>
-                            <h3 className="font-display text-3xl text-offwhite hover:text-gold transition-colors">
-                              {featuredWatches?.[0]?.model}
-                            </h3>
-                          </Link>
-                          <p className="text-2xs text-offwhite/50 mt-1">
-                            Ref. {featuredWatches?.[0]?.reference}{featuredWatches?.[0]?.year ? ` · ${featuredWatches?.[0]?.year}` : ''} · {featuredWatches?.[0]?.caseSizeMm}mm
-                          </p>
-                        </div>
-                        <div className="text-right flex-shrink-0">
-                          <p className="font-display text-2xl text-offwhite">{formatPrice(featuredWatches?.[0]?.priceUsd)}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between mt-6 pt-5 border-t border-gold/10">
-                        <Link href={`/product-detail?slug=${featuredWatches?.[0]?.slug}`} className="text-2xs text-offwhite tracking-wide-lg uppercase hover:text-gold transition-colors font-medium">
-                          {t('Ver detalles', 'View details')}
-                        </Link>
-                        <a
-                        href={`https://wa.me/50767313004?text=${encodeURIComponent(`Hola, me interesa el ${featuredWatches?.[0]?.brand} ${featuredWatches?.[0]?.model} Ref. ${featuredWatches?.[0]?.reference}`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors">
-                        
-                          {t('Consultar', 'Inquire')}
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              }
-
-              {/* Two smaller cards stacked */}
-              <div className="md:col-span-5 flex flex-col gap-6">
-                {featuredWatches?.slice(1, 3)?.map((watch, i) =>
-                <div key={watch?.id} className="watch-card group flex-1">
-                    <Link href={`/product-detail?slug=${watch?.slug}`} className="block">
-                      <div className="card-image relative overflow-hidden" style={{ aspectRatio: '16/9' }}>
-                        <AppImage
-                        src={watch?.images?.[0]}
-                        alt={`${watch?.brand} ${watch?.model} ${watch?.reference}`}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 40vw"
-                        className="object-cover" />
-                      
-                        {watch?.condition && (
-                          <span className={`absolute top-3 left-3 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${
-                        watch?.condition === 'Mint' ? 'badge-mint' :
-                        watch?.condition === 'Excellent' ? 'badge-excellent' : 'badge-good'}`
-                        }>
-                            {watch?.condition === 'Mint' ? t('Mint', 'Mint') :
-                          watch?.condition === 'Excellent' ? t('Excelente', 'Excellent') : t('Bueno', 'Good')}
-                          </span>
-                        )}
-                        {watch?.hasBox && watch?.hasPapers && (
-                          <span className="absolute top-3 right-3 text-2xs px-2 py-1 tracking-wide rounded-sm bg-navy/80 text-gold border border-gold/30">
-                            {t('Caja + papeles', 'Box + papers')}
-                          </span>
-                        )}
-                      </div>
-                    </Link>
-                    <div className="p-5">
-                      <div className="flex justify-between items-start gap-2 mb-1">
-                        <div>
-                          <p className="text-2xs text-offwhite/50 tracking-ultra uppercase mb-1">{watch?.brand}</p>
-                          <Link href={`/product-detail?slug=${watch?.slug}`}>
-                            <h3 className="font-display text-xl text-offwhite hover:text-gold transition-colors">
-                              {watch?.model}
-                            </h3>
-                          </Link>
-                        </div>
-                        <p className="font-display text-lg text-offwhite flex-shrink-0">{formatPrice(watch?.priceUsd)}</p>
-                      </div>
-                      <p className="text-2xs text-offwhite/50 mb-3">Ref. {watch?.reference}{watch?.year ? ` · ${watch?.year}` : ''} · {watch?.caseSizeMm}mm</p>
-                      <div className="flex items-center justify-between pt-3 border-t border-gold/10">
-                        <Link href={`/product-detail?slug=${watch?.slug}`} className="text-2xs text-offwhite tracking-wide-lg uppercase hover:text-gold transition-colors font-medium">
-                          {t('Ver detalles', 'View details')}
-                        </Link>
-                        <a
-                        href={`https://wa.me/50767313004?text=${encodeURIComponent(`Hola, me interesa el ${watch?.brand} ${watch?.model} Ref. ${watch?.reference}`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors">
-                        
-                          {t('Consultar', 'Inquire')}
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 4th card — full width on mobile, spanning below */}
-            {featuredWatches?.[3] &&
-            <div className="mt-6">
-                <WatchCard watch={featuredWatches?.[3]} />
-              </div>
-            }
-          </div>
-        </section>
 
         {/* ═══════════════════════════════════════
              ABOUT PREVIEW — Split layout (Template 1 craftsmanship)

@@ -7,6 +7,42 @@ import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import AppImage from '@/components/ui/AppImage';
 
+const aboutSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  '@id': 'https://panamatreasures.com/about#webpage',
+  name: 'About Panama Treasures',
+  description: 'Panama Treasures is a luxury collectibles boutique founded in 2026 in Panama City, specializing in pre-owned luxury watches, fine jewelry, precious metals, and antique coins.',
+  url: 'https://panamatreasures.com/about',
+  inLanguage: ['es', 'en'],
+  isPartOf: { '@id': 'https://panamatreasures.com/#website' },
+  about: { '@id': 'https://panamatreasures.com/#organization' },
+  breadcrumb: {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/homepage' },
+      { '@type': 'ListItem', position: 2, name: 'About', item: 'https://panamatreasures.com/about' },
+    ],
+  },
+};
+
+const contactPageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: 'Contact Panama Treasures',
+  description: 'Contact Panama Treasures in Panama City via WhatsApp, email, or our contact form.',
+  url: 'https://panamatreasures.com/about#contact',
+  telephone: '+507-6731-3004',
+  email: 'info@panamatreasures.com',
+  contactOption: 'https://schema.org/TollFree',
+  contactType: 'customer service',
+  areaServed: ['PA', 'US', 'CA', 'MX', 'ES'],
+  availableLanguage: [
+    { '@type': 'Language', name: 'Spanish' },
+    { '@type': 'Language', name: 'English' },
+  ],
+};
+
 function AboutContent() {
   const { t } = useLanguage();
   const [formData, setFormData] = useState({ name: '', email: '', message: '', consent: false });
@@ -20,6 +56,15 @@ function AboutContent() {
   };
 
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(aboutSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(contactPageSchema) }}
+      />
     <div className="page-enter min-h-screen bg-navy">
       <Header />
 
@@ -366,7 +411,9 @@ function AboutContent() {
       <Footer />
       <WhatsAppFloat />
       <CookieBanner />
-    </div>);
+    </div>
+    </>
+  );
 
 }
 

@@ -63,10 +63,81 @@ const services: Service[] = [
 ];
 
 
+const servicesSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'OfferCatalog',
+  name: 'Panama Treasures — Services',
+  description: 'Comprehensive services for collectors and investors of luxury watches, precious metals, fine jewelry, and antique coins.',
+  url: 'https://panamatreasures.com/services',
+  provider: { '@id': 'https://panamatreasures.com/#organization' },
+  itemListElement: [
+    {
+      '@type': 'Offer',
+      itemOffered: {
+        '@type': 'Service',
+        name: 'Verification',
+        description: 'Every piece undergoes a rigorous verification process in Panama City. We review origin, materials, and documentation to guarantee the quality of each item.',
+        serviceType: 'Authentication & Verification',
+        provider: { '@id': 'https://panamatreasures.com/#organization' },
+        areaServed: { '@type': 'Country', name: 'Panama' },
+      },
+    },
+    {
+      '@type': 'Offer',
+      itemOffered: {
+        '@type': 'Service',
+        name: 'Consignment',
+        description: 'Free appraisal and consignment service — we showcase your piece in our physical and digital store until we find the ideal buyer.',
+        serviceType: 'Consignment',
+        provider: { '@id': 'https://panamatreasures.com/#organization' },
+        areaServed: { '@type': 'Country', name: 'Panama' },
+      },
+    },
+    {
+      '@type': 'Offer',
+      itemOffered: {
+        '@type': 'Service',
+        name: 'Piece Sourcing',
+        description: 'Our team activates its international network to locate the exact luxury watch or collectible you are looking for, with full authenticity guarantee.',
+        serviceType: 'Sourcing & Procurement',
+        provider: { '@id': 'https://panamatreasures.com/#organization' },
+        areaServed: 'Worldwide',
+      },
+    },
+    {
+      '@type': 'Offer',
+      itemOffered: {
+        '@type': 'Service',
+        name: 'International Shipping',
+        description: 'Insured worldwide shipping with luxury packaging and specialized courier services to over 30 countries.',
+        serviceType: 'Shipping & Logistics',
+        provider: { '@id': 'https://panamatreasures.com/#organization' },
+        areaServed: 'Worldwide',
+      },
+    },
+    {
+      '@type': 'Offer',
+      itemOffered: {
+        '@type': 'Service',
+        name: 'Secure Payment via Stripe',
+        description: 'All transactions processed through Stripe. We accept international credit and debit cards. Panama Treasures never stores card data.',
+        serviceType: 'Payment Processing',
+        provider: { '@id': 'https://panamatreasures.com/#organization' },
+        areaServed: 'Worldwide',
+      },
+    },
+  ],
+};
+
 function ServicesContent() {
   const { t } = useLanguage();
 
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(servicesSchema) }}
+      />
     <div className="page-enter min-h-screen bg-navy">
       <Header />
 
@@ -147,7 +218,9 @@ function ServicesContent() {
       <Footer />
       <WhatsAppFloat message={t('Hola, me gustaría consultar sobre sus servicios.', 'Hello, I would like to inquire about your services.')} />
       <CookieBanner />
-    </div>);
+    </div>
+    </>
+  );
 
 }
 

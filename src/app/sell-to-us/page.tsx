@@ -7,6 +7,73 @@ import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 
+const sellToUsSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: 'How to Sell Your Luxury Watch or Precious Metal to Panama Treasures',
+  description: 'Get the best price for your luxury watches, fine jewelry, and precious metals. Free and confidential appraisal in Panama City.',
+  url: 'https://panamatreasures.com/sell-to-us',
+  inLanguage: ['es', 'en'],
+  totalTime: 'PT48H',
+  step: [
+    {
+      '@type': 'HowToStep',
+      position: 1,
+      name: 'Submit your request',
+      text: 'Fill out the appraisal form with your piece details and photos.',
+      url: 'https://panamatreasures.com/sell-to-us#form',
+    },
+    {
+      '@type': 'HowToStep',
+      position: 2,
+      name: 'Free appraisal',
+      text: 'Our experts evaluate your piece and send you an offer within 24–48 hours.',
+    },
+    {
+      '@type': 'HowToStep',
+      position: 3,
+      name: 'In-person verification',
+      text: 'We verify the condition of your piece in person at our Panama City store on the same day.',
+    },
+    {
+      '@type': 'HowToStep',
+      position: 4,
+      name: 'Immediate payment',
+      text: 'Once the price is agreed, you receive your payment securely and promptly.',
+    },
+  ],
+  tool: [
+    { '@type': 'HowToTool', name: 'Photos of the item' },
+    { '@type': 'HowToTool', name: 'Original box and papers (if available)' },
+  ],
+};
+
+const sellServiceSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: 'Sell Your Luxury Watch or Jewelry — Panama Treasures',
+  description: 'Panama Treasures buys luxury watches, fine jewelry, precious metals, and antique coins. Free confidential appraisal, same-day in-person verification, immediate payment.',
+  url: 'https://panamatreasures.com/sell-to-us',
+  provider: { '@id': 'https://panamatreasures.com/#organization' },
+  serviceType: 'Watch & Jewelry Buying',
+  areaServed: { '@type': 'Country', name: 'Panama' },
+  availableChannel: {
+    '@type': 'ServiceChannel',
+    serviceUrl: 'https://panamatreasures.com/sell-to-us',
+    servicePhone: '+507-6731-3004',
+    serviceLocation: {
+      '@type': 'Place',
+      name: 'Panama Treasures',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'Al lado de Repostería Aida, Casa.97, Vía Belisario Porras, Frente a, C. Belén',
+        addressLocality: 'Panamá',
+        addressCountry: 'PA',
+      },
+    },
+  },
+};
+
 function SellToUsContent() {
   const { t } = useLanguage();
   const [formData, setFormData] = useState({
@@ -58,6 +125,15 @@ function SellToUsContent() {
   ];
 
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(sellToUsSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(sellServiceSchema) }}
+      />
     <div className="page-enter min-h-screen bg-navy">
       <Header />
 
@@ -382,6 +458,7 @@ function SellToUsContent() {
       <WhatsAppFloat message={t('Hola, me gustaría vender un artículo.', 'Hello, I would like to sell an item.')} />
       <CookieBanner />
     </div>
+    </>
   );
 }
 

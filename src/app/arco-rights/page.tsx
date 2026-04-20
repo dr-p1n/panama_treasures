@@ -8,6 +8,29 @@ import CookieBanner from '@/components/CookieBanner';
 
 type RequestType = 'access' | 'rectification' | 'deletion' | 'objection' | '';
 
+const arcoSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': 'https://panamatreasures.com/arco-rights#webpage',
+  name: 'ARCO Rights — Panama Treasures',
+  description: 'Exercise your rights of Access, Rectification, Cancellation and Objection over your personal data in accordance with Panama Law 81 of 2019.',
+  url: 'https://panamatreasures.com/arco-rights',
+  inLanguage: ['es', 'en'],
+  isPartOf: { '@id': 'https://panamatreasures.com/#website' },
+  publisher: { '@id': 'https://panamatreasures.com/#organization' },
+  about: {
+    '@type': 'Thing',
+    name: 'Panama Personal Data Protection Law 81 of 2019',
+  },
+  breadcrumb: {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/homepage' },
+      { '@type': 'ListItem', position: 2, name: 'ARCO Rights', item: 'https://panamatreasures.com/arco-rights' },
+    ],
+  },
+};
+
 function ArcoContent() {
   const { t } = useLanguage();
   const [formData, setFormData] = useState({
@@ -74,6 +97,11 @@ function ArcoContent() {
   ];
 
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(arcoSchema) }}
+      />
     <div className="page-enter min-h-screen bg-navy">
       <Header />
 
@@ -287,6 +315,7 @@ function ArcoContent() {
       <Footer />
       <CookieBanner />
     </div>
+    </>
   );
 }
 

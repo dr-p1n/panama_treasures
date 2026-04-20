@@ -5,9 +5,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600&family=DM+Sans:wght@300;400;500;600;700&display=swap');
 
 :root {
-  --navy: #0A0A0A;
-  --navy-mid: #111111;
-  --navy-light: #1A1A1A;
+  --navy: #0F0E0C;
+  --navy-mid: #1A1917;
+  --navy-light: #252422;
   --gold: #C9A96E;
   --gold-light: #D4B483;
   --gold-dark: #A8864A;
@@ -251,15 +251,9 @@ body {
   color: var(--navy);
 }
 
-/* Grid overlay subtle */
+/* Grid overlay subtle — removed */
 .grid-overlay-subtle {
-  position: absolute;
-  inset: 0;
-  background-image: 
-    linear-gradient(rgba(201, 169, 110, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(201, 169, 110, 0.03) 1px, transparent 1px);
-  background-size: 60px 60px;
-  pointer-events: none;
+  display: none;
 }
 
 /* Nav link */
@@ -268,12 +262,12 @@ body {
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--offwhite);
-  opacity: 0.7;
-  transition: opacity 0.2s ease;
+  opacity: 1;
+  transition: opacity 0.3s ease;
   font-family: 'DM Sans', sans-serif;
 }
 
-.nav-link:hover { opacity: 1; }
+.nav-link:hover { opacity: 0.7; }
 
 /* Language toggle */
 .lang-toggle {

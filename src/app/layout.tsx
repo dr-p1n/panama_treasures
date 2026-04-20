@@ -18,6 +18,46 @@ export const metadata: Metadata = {
   },
 };
 
+const websiteSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': 'https://panamatreasures.com/#website',
+  name: 'Panama Treasures',
+  url: 'https://panamatreasures.com',
+  description: 'Buy and sell luxury watches, gold, silver, fine jewelry, and antique coins in Panama City. International shipping available.',
+  inLanguage: ['es', 'en'],
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: {
+      '@type': 'EntryPoint',
+      urlTemplate: 'https://panamatreasures.com/collection?brand={search_term_string}',
+    },
+    'query-input': 'required name=search_term_string',
+  },
+};
+
+const organizationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': 'https://panamatreasures.com/#organization',
+  name: 'Panama Treasures',
+  url: 'https://panamatreasures.com',
+  telephone: '+507-6731-3004',
+  email: 'info@panamatreasures.com',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Al lado de Repostería Aida, Casa.97, Vía Belisario Porras, Frente a, C. Belén',
+    addressLocality: 'Panamá',
+    addressRegion: 'Provincia de Panamá',
+    addressCountry: 'PA',
+  },
+  sameAs: ['https://instagram.com/panama.treasures'],
+  availableLanguage: [
+    { '@type': 'Language', name: 'Spanish' },
+    { '@type': 'Language', name: 'English' },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -25,7 +65,17 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

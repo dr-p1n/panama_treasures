@@ -18,6 +18,36 @@ type PriceFilter = 'All' | 'under500' | '500-1499' | '1500-4999' | '5000-14999' 
 type MovementFilter = 'All' | 'Automatic' | 'Quartz' | 'Mechanic';
 type SortOption = 'price-high' | 'price-low' | 'brand';
 
+const availableWatches = watches.filter(w => w.status === 'Available');
+const collectionSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Panama Treasures — Luxury Watch Collection',
+  description: 'Curated selection of pre-owned luxury watches for sale in Panama City. Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor, and more.',
+  url: 'https://panamatreasures.com/collection',
+  numberOfItems: availableWatches.length,
+  itemListElement: availableWatches.map((w, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    item: {
+      '@type': 'Product',
+      name: `${w.brand} ${w.model} ${w.reference}`,
+      brand: { '@type': 'Brand', name: w.brand },
+      sku: w.id,
+      image: w.images[0],
+      offers: {
+        '@type': 'Offer',
+        price: w.priceUsd.toFixed(2),
+        priceCurrency: 'USD',
+        availability: 'https://schema.org/InStock',
+        url: `https://panamatreasures.com/product-detail?slug=${w.slug}`,
+        seller: { '@type': 'Organization', name: 'Panama Treasures' },
+      },
+      url: `https://panamatreasures.com/product-detail?slug=${w.slug}`,
+    },
+  })),
+};
+
 function CollectionContent() {
   const { t } = useLanguage();
   const [brand, setBrand] = useState<BrandFilter>('All');
@@ -57,6 +87,11 @@ function CollectionContent() {
   };
 
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionSchema) }}
+      />
     <div className="page-enter min-h-screen bg-navy">
       <Header />
 
@@ -229,6 +264,7 @@ function CollectionContent() {
       <WhatsAppFloat />
       <CookieBanner />
     </div>
+    </>
   );
 }
 

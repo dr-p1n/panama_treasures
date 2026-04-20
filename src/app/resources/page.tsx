@@ -74,6 +74,27 @@ const articles: Record<string, Article[]> = {
   ],
 };
 
+const allArticles = Object.values(articles).flat();
+const resourcesSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Panama Treasures — Resources & Knowledge',
+  description: 'Articles, guides, and market updates for collectors and investors of precious metals, jewelry, luxury watches, and antique coins.',
+  url: 'https://panamatreasures.com/resources',
+  inLanguage: ['es', 'en'],
+  isPartOf: { '@id': 'https://panamatreasures.com/#website' },
+  publisher: { '@id': 'https://panamatreasures.com/#organization' },
+  hasPart: allArticles.map((article) => ({
+    '@type': 'Article',
+    headline: article.titleEn,
+    description: article.excerptEn,
+    datePublished: article.date,
+    inLanguage: ['es', 'en'],
+    publisher: { '@id': 'https://panamatreasures.com/#organization' },
+    keywords: article.tag,
+  })),
+};
+
 function ResourcesContent() {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('educational');
@@ -87,6 +108,11 @@ function ResourcesContent() {
   };
 
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(resourcesSchema) }}
+      />
     <div className="page-enter min-h-screen bg-navy">
       <Header />
 
@@ -224,6 +250,7 @@ function ResourcesContent() {
       <WhatsAppFloat message={t('Hola, me gustaría saber más sobre sus recursos.', 'Hello, I would like to know more about your resources.')} />
       <CookieBanner />
     </div>
+    </>
   );
 }
 

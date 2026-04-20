@@ -110,18 +110,44 @@ function ProductDetailContent() {
     name: `${watch.brand} ${watch.model} ${watch.reference}`,
     brand: { '@type': 'Brand', name: watch.brand },
     model: watch.model,
+    mpn: watch.reference,
     description: descriptionEn,
-    image: watch.images,
+    image: watch.images.map(img =>
+      img.startsWith('http') ? img : `https://panamatreasures.com${img}`
+    ),
     sku: watch.id,
     itemCondition: 'https://schema.org/UsedCondition',
+    category: 'Luxury Watches',
+    additionalProperty: [
+      { '@type': 'PropertyValue', name: 'Movement', value: watch.movement },
+      { '@type': 'PropertyValue', name: 'Case Size', value: `${watch.caseSizeMm}mm`, unitCode: 'MMT' },
+      { '@type': 'PropertyValue', name: 'Reference', value: watch.reference },
+      { '@type': 'PropertyValue', name: 'Box', value: watch.hasBox ? 'Included' : 'Not included' },
+      { '@type': 'PropertyValue', name: 'Papers', value: watch.hasPapers ? 'Included' : 'Not included' },
+      ...(watch.year ? [{ '@type': 'PropertyValue', name: 'Year', value: watch.year.toString() }] : []),
+      ...(watch.condition ? [{ '@type': 'PropertyValue', name: 'Condition', value: watch.condition }] : []),
+      ...(watch.category ? [{ '@type': 'PropertyValue', name: 'Category', value: watch.category }] : []),
+    ],
     offers: {
       '@type': 'Offer',
       price: watch.priceUsd.toFixed(2),
       priceCurrency: 'USD',
       availability: watch.status === 'Available' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/UsedCondition',
       url: `https://panamatreasures.com/product-detail?slug=${watch.slug}`,
-      seller: { '@type': 'Organization', name: 'Panama Treasures' },
+      seller: { '@type': 'Organization', '@id': 'https://panamatreasures.com/#organization', name: 'Panama Treasures' },
+      areaServed: 'Worldwide',
     },
+  };
+
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/homepage' },
+      { '@type': 'ListItem', position: 2, name: 'Collection', item: 'https://panamatreasures.com/collection' },
+      { '@type': 'ListItem', position: 3, name: `${watch.brand} ${watch.model}`, item: `https://panamatreasures.com/product-detail?slug=${watch.slug}` },
+    ],
   };
 
   return (
@@ -129,6 +155,10 @@ function ProductDetailContent() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
 
       {showConsent && (
@@ -412,6 +442,14 @@ function ProductDetailContent() {
   );
 }
 
+function ProductDetailKeyed() {
+  // Force a full remount whenever the slug changes so no stale state
+  // (activeImage, derived watch object, JSON-LD) carries across products.
+  const searchParams = useSearchParams();
+  const slug = searchParams.get('slug') || watches[0].slug;
+  return <ProductDetailContent key={slug} />;
+}
+
 function ProductDetailWithSuspense() {
   return (
     <Suspense fallback={
@@ -422,7 +460,7 @@ function ProductDetailWithSuspense() {
         </div>
       </div>
     }>
-      <ProductDetailContent />
+      <ProductDetailKeyed />
     </Suspense>
   );
 }

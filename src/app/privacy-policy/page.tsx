@@ -6,6 +6,30 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CookieBanner from '@/components/CookieBanner';
 
+const privacySchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': 'https://panamatreasures.com/privacy-policy#webpage',
+  name: 'Privacy Policy — Panama Treasures',
+  description: 'How Panama Treasures collects, uses, and protects your personal data in accordance with Panama Law 81 of 2019.',
+  url: 'https://panamatreasures.com/privacy-policy',
+  inLanguage: ['es', 'en'],
+  isPartOf: { '@id': 'https://panamatreasures.com/#website' },
+  publisher: { '@id': 'https://panamatreasures.com/#organization' },
+  dateModified: '2026-03-01',
+  about: {
+    '@type': 'Thing',
+    name: 'Panama Personal Data Protection Law 81 of 2019',
+  },
+  breadcrumb: {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/homepage' },
+      { '@type': 'ListItem', position: 2, name: 'Privacy Policy', item: 'https://panamatreasures.com/privacy-policy' },
+    ],
+  },
+};
+
 function PrivacyContent() {
   const { t } = useLanguage();
   const [docLang, setDocLang] = useState<'es' | 'en'>('es');
@@ -98,6 +122,11 @@ function PrivacyContent() {
   };
 
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(privacySchema) }}
+      />
     <div className="page-enter min-h-screen bg-navy">
       <Header />
       {/* Page header */}
@@ -189,6 +218,7 @@ function PrivacyContent() {
       <Footer />
       <CookieBanner />
     </div>
+    </>
   );
 }
 
