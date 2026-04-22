@@ -12,7 +12,7 @@ const aboutSchema = {
   '@type': 'AboutPage',
   '@id': 'https://panamatreasures.com/about#webpage',
   name: 'About Panama Treasures',
-  description: 'Panama Treasures is a luxury collectibles boutique founded in 2026 in Panama City, specializing in pre-owned luxury watches, fine jewelry, precious metals, and antique coins.',
+  description: 'Panama Treasures is a luxury collectibles boutique founded in February 2024 in Panama City, specializing in pre-owned luxury watches, fine jewelry, precious metals, and antique coins.',
   url: 'https://panamatreasures.com/about',
   inLanguage: ['es', 'en'],
   isPartOf: { '@id': 'https://panamatreasures.com/#website' },
@@ -20,7 +20,7 @@ const aboutSchema = {
   breadcrumb: {
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/homepage' },
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/' },
       { '@type': 'ListItem', position: 2, name: 'About', item: 'https://panamatreasures.com/about' },
     ],
   },
@@ -32,6 +32,7 @@ const contactPageSchema = {
   name: 'Contact Panama Treasures',
   description: 'Contact Panama Treasures in Panama City via WhatsApp, email, or our contact form.',
   url: 'https://panamatreasures.com/about#contact',
+  foundingDate: '2024-02',
   telephone: '+507-6731-3004',
   email: 'info@panamatreasures.com',
   contactOption: 'https://schema.org/TollFree',
@@ -92,7 +93,7 @@ function AboutContent() {
             <div className="flex items-center gap-4 mb-6">
               <div className="gold-line" />
               <p className="text-2xs text-gold tracking-ultra uppercase">
-                {t('Desde 2026', 'Since 2026')}
+                {t('Desde 2024', 'Since 2024')}
               </p>
             </div>
             <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight mb-6">
@@ -103,8 +104,8 @@ function AboutContent() {
             <div className="space-y-4 text-offwhite/60 text-sm leading-relaxed">
               <p>
                 {t(
-                  'Panama Treasures fue fundada en 2026 como un boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, monedas antiguas y relojes de lujo — no somos fabricantes, somos curadores.',
-                  'Panama Treasures was founded in 2026 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, antique coins, and luxury watches — we are not manufacturers, we are curators.'
+                  'Panama Treasures fue fundada en febrero de 2024 como un boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, monedas antiguas y relojes de lujo — no somos fabricantes, somos curadores.',
+                  'Panama Treasures was founded in February 2024 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, antique coins, and luxury watches — we are not manufacturers, we are curators.'
                 )}
               </p>
               <p>

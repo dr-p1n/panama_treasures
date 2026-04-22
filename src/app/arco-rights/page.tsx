@@ -25,7 +25,7 @@ const arcoSchema = {
   breadcrumb: {
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/homepage' },
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/' },
       { '@type': 'ListItem', position: 2, name: 'ARCO Rights', item: 'https://panamatreasures.com/arco-rights' },
     ],
   },
@@ -198,7 +198,7 @@ function ArcoContent() {
                 )}
               </p>
               <div className="mt-8 pt-8 border-t border-gold/10">
-                <Link href="/homepage" className="text-2xs text-gold tracking-wide uppercase hover:opacity-80 transition-opacity">
+                <Link href="/" className="text-2xs text-gold tracking-wide uppercase hover:opacity-80 transition-opacity">
                   {t('Volver al inicio', 'Return to home')}
                 </Link>
               </div>

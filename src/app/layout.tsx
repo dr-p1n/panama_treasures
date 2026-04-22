@@ -13,7 +13,13 @@ export const metadata: Metadata = {
   description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and antique coins. Panama Treasures, Panama City. International shipping available.',
   icons: {
     icon: [
-      { url: '/favicon.ico', type: 'image/x-icon' }
+      { url: '/favicon.ico', type: 'image/x-icon' },
+      { url: '/icon-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/icon-512.png', type: 'image/png', sizes: '512x512' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
     ],
   },
 };
@@ -42,6 +48,7 @@ const organizationSchema = {
   '@id': 'https://panamatreasures.com/#organization',
   name: 'Panama Treasures',
   url: 'https://panamatreasures.com',
+  foundingDate: '2024-02',
   telephone: '+507-6731-3004',
   email: 'info@panamatreasures.com',
   address: {

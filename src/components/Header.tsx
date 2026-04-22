@@ -24,7 +24,7 @@ export default function Header() {
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         {/* Logo */}
-        <Link href="/homepage" className="flex items-center">
+        <Link href="/" className="flex items-center">
           <AppLogo size={64} className="opacity-90" />
         </Link>
 

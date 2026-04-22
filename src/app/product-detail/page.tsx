@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useEffect, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
@@ -11,50 +12,6 @@ import WatchCard from '@/components/WatchCard';
 import AppImage from '@/components/ui/AppImage';
 import { watches, getWatchBySlug, getRelatedWatches, formatPrice } from '@/data/watches';
 
-function ConsentModal({ onAccept, onCancel, t }: { onAccept: () => void; onCancel: () => void; t: (es: string, en: string) => string }) {
-  return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div
-        className="bg-white max-w-md w-full p-8"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-3 mb-6">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gold flex-shrink-0">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          </svg>
-          <h3 className="font-display text-xl text-navy">
-            {t('Compra segura', 'Secure purchase')}
-          </h3>
-        </div>
-        <p className="text-charcoal-muted text-sm leading-relaxed mb-6">
-          {t(
-            'Al continuar, acepta la Política de Privacidad de Panama Treasures y autoriza el procesamiento de sus datos personales para completar esta compra a través de Stripe.',
-            'By continuing, you accept Panama Treasures\'s Privacy Policy and authorize the processing of your personal data to complete this purchase through Stripe.'
-          )}
-        </p>
-        <p className="text-2xs text-charcoal-muted mb-8">
-          {t(
-            'Será redirigido a la plataforma de pago seguro de Stripe. Panama Treasures no almacena datos de tarjeta.',
-            'You will be redirected to Stripe\'s secure payment platform. Panama Treasures does not store card data.'
-          )}
-        </p>
-        <div className="flex gap-3">
-          <button onClick={onAccept} className="btn-primary flex-1">
-            {t('Continuar al pago', 'Continue to payment')}
-          </button>
-          <button onClick={onCancel} className="btn-outline flex-1">
-            {t('Cancelar', 'Cancel')}
-          </button>
-        </div>
-        <p className="text-center mt-4">
-          <a href="/privacy-policy" className="text-2xs text-gold underline underline-offset-2 hover:opacity-80">
-            {t('Política de Privacidad', 'Privacy Policy')}
-          </a>
-        </p>
-      </div>
-    </div>
-  );
-}
 
 function ProductDetailContent() {
   const { t, lang } = useLanguage();
@@ -65,18 +22,27 @@ function ProductDetailContent() {
 
   const [activeImage, setActiveImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [showConsent, setShowConsent] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     setActiveImage(0);
   }, [slug]);
 
-  const handlePurchase = () => setShowConsent(true);
-  const handleConsentAccept = () => {
-    setShowConsent(false);
-    console.log('Stripe redirect: ', watch.stripePaymentLink);
-    alert('Stripe checkout will be connected here.');
-  };
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setLightboxOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [lightboxOpen]);
 
   const waMsg = encodeURIComponent(
     `Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference} (${formatPrice(watch.priceUsd)}). ¿Podría darme más información?`
@@ -100,8 +66,6 @@ function ProductDetailContent() {
 
   const descriptionEs = watch.descriptionEs || generatedEs;
   const descriptionEn = watch.descriptionEn || generatedEn;
-
-  const hasStripe = Boolean(watch.stripePaymentLink);
 
   // JSON-LD Product schema
   const productSchema = {
@@ -144,7 +108,7 @@ function ProductDetailContent() {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/homepage' },
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/' },
       { '@type': 'ListItem', position: 2, name: 'Collection', item: 'https://panamatreasures.com/collection' },
       { '@type': 'ListItem', position: 3, name: `${watch.brand} ${watch.model}`, item: `https://panamatreasures.com/product-detail?slug=${watch.slug}` },
     ],
@@ -161,21 +125,13 @@ function ProductDetailContent() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
 
-      {showConsent && (
-        <ConsentModal
-          onAccept={handleConsentAccept}
-          onCancel={() => setShowConsent(false)}
-          t={t}
-        />
-      )}
-
       <div className="page-enter min-h-screen bg-navy">
         <Header />
 
         {/* Breadcrumb */}
         <div className="pt-28 pb-4 px-6 bg-navy-mid border-b border-gold/10">
           <div className="max-w-7xl mx-auto flex items-center gap-2 text-2xs text-offwhite/50 tracking-wide uppercase">
-            <Link href="/homepage" className="hover:text-gold transition-colors">
+            <Link href="/" className="hover:text-gold transition-colors">
               {t('Inicio', 'Home')}
             </Link>
             <span>/</span>
@@ -221,13 +177,14 @@ function ProductDetailContent() {
                 </span>
               </div>
 
-              {/* Thumbnail strip */}
+              {/* Thumbnail strip — tap to select + enlarge */}
               <div className="flex gap-3">
                 {watch.images.map((img, i) => (
                   <button
                     key={i}
-                    onClick={() => setActiveImage(i)}
-                    className={`relative overflow-hidden flex-1 aspect-square border-2 transition-all duration-300 ${
+                    onClick={() => { setActiveImage(i); setLightboxOpen(true); }}
+                    aria-label={t(`Ampliar imagen ${i + 1}`, `Enlarge image ${i + 1}`)}
+                    className={`relative overflow-hidden flex-1 aspect-square border-2 transition-all duration-300 cursor-zoom-in ${
                       activeImage === i ? 'border-gold' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
@@ -242,30 +199,32 @@ function ProductDetailContent() {
                 ))}
               </div>
 
-              {/* Lightbox overlay */}
-              {lightboxOpen && (
+              {/* Lightbox overlay — portaled to body so ancestor transforms don't trap it */}
+              {lightboxOpen && mounted && createPortal(
                 <div
-                  className="fixed inset-0 z-50 bg-navy/95 flex items-center justify-center p-4"
+                  className="fixed inset-0 z-[100] bg-navy/95 flex items-center justify-center p-2 sm:p-6"
                   onClick={() => setLightboxOpen(false)}
+                  role="dialog"
+                  aria-modal="true"
                 >
                   <button
-                    className="absolute top-6 right-6 text-offwhite/60 hover:text-offwhite transition-colors"
+                    className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 text-offwhite/80 hover:text-offwhite transition-colors bg-navy/70 rounded-full p-2"
                     onClick={() => setLightboxOpen(false)}
+                    aria-label={t('Cerrar', 'Close')}
                   >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
                   </button>
-                  <div className="relative w-full max-w-3xl aspect-square">
-                    <AppImage
-                      src={watch.images[activeImage]}
-                      alt={`${watch.brand} ${watch.model} ${watch.reference} — fullscreen`}
-                      fill
-                      sizes="100vw"
-                      className="object-contain"
-                    />
-                  </div>
-                </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={watch.images[activeImage]}
+                    alt={`${watch.brand} ${watch.model} ${watch.reference} — fullscreen`}
+                    className="max-w-[96vw] max-h-[94vh] w-auto h-auto object-contain"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>,
+                document.body
               )}
             </div>
 
@@ -342,29 +301,15 @@ function ProductDetailContent() {
                   </svg>
                   <span className="text-2xs text-offwhite/90 tracking-wide uppercase">{t('Tienda física en Ciudad de Panamá', 'Physical store in Panama City')}</span>
                 </div>
-                <div className="flex items-center gap-3">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/80 flex-shrink-0">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0110 0v4" />
-                  </svg>
-                  <span className="text-2xs text-offwhite/90 tracking-wide uppercase">{t('Compra segura con Stripe', 'Secure purchase with Stripe')}</span>
-                </div>
               </div>
 
               {/* CTA buttons */}
               <div className="space-y-3 mb-6">
-                {hasStripe && (
-                  <button
-                    onClick={handlePurchase}
-                    className="btn-primary w-full text-center"
-                  >
-                    {t('Comprar con seguridad', 'Purchase Securely')}
-                  </button>
-                )}
                 <a
                   href={`https://wa.me/50767313004?text=${waMsg}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${hasStripe ? 'btn-outline' : 'btn-primary'} w-full text-center block`}
+                  className="btn-primary w-full text-center block"
                 >
                   {t('Consultar por WhatsApp', 'Inquire via WhatsApp')}
                 </a>
@@ -381,16 +326,11 @@ function ProductDetailContent() {
 
         {/* Mobile sticky CTA */}
         <div className="sticky-cta md:hidden flex gap-3">
-          {hasStripe && (
-            <button onClick={handlePurchase} className="btn-primary flex-1 py-3 text-center text-xs">
-              {t('Comprar', 'Purchase')}
-            </button>
-          )}
           <a
             href={`https://wa.me/50767313004?text=${waMsg}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${hasStripe ? 'btn-outline' : 'btn-primary'} flex-1 py-3 text-center text-xs`}
+            className="btn-primary flex-1 py-3 text-center text-xs"
           >
             WhatsApp
           </a>
