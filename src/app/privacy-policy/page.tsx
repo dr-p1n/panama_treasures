@@ -24,7 +24,7 @@ const privacySchema = {
   breadcrumb: {
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/homepage' },
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/' },
       { '@type': 'ListItem', position: 2, name: 'Privacy Policy', item: 'https://panamatreasures.com/privacy-policy' },
     ],
   },

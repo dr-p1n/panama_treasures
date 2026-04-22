@@ -29,6 +29,7 @@ function HomepageContent() {
     name: 'Panama Treasures',
     description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and collectors\' items in Panama City. International shipping available.',
     url: 'https://panamatreasures.com',
+    foundingDate: '2024-02',
     telephone: '+507-6731-3004',
     email: 'info@panamatreasures.com',
     address: {
@@ -84,7 +85,7 @@ function HomepageContent() {
     '@type': 'ItemList',
     name: 'Panama Treasures — Featured Watches',
     description: 'Our most sought-after luxury timepieces currently available.',
-    url: 'https://panamatreasures.com/homepage',
+    url: 'https://panamatreasures.com/',
     numberOfItems: featuredWatches.length,
     itemListElement: featuredWatches.map((w, i) => ({
       '@type': 'ListItem',
@@ -418,20 +419,13 @@ function HomepageContent() {
               <div className="relative">
                 <div className="rounded-organic overflow-hidden aspect-[3/4]">
                   <AppImage
-                    src="https://img.rocket.new/generatedImages/rocket_gen_img_18ae0a80e-1772218703686.png"
-                    alt="Panama Treasures luxury watch showroom interior"
+                    src="/images/store-front.jpg"
+                    alt="Panama Treasures store front in Panama City"
                     fill
                     sizes="(max-width: 1024px) 100vw, 50vw"
                     className="object-cover" />
-                  
+
                   <div className="absolute inset-0 bg-gradient-to-t from-navy/30 to-transparent" />
-                </div>
-                {/* Floating stat */}
-                <div className="absolute -bottom-6 -right-4 md:right-8 bg-navy border border-gold/20 p-6 w-48">
-                  <p className="font-display text-4xl text-gold mb-1">Est.</p>
-                  <p className="text-2xs text-offwhite/60 tracking-wide uppercase">
-                    {t('Ciudad de Panamá · 2026', 'Panama City · 2026')}
-                  </p>
                 </div>
               </div>
 
@@ -446,12 +440,12 @@ function HomepageContent() {
                 <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight mb-6">
                   {t('Un boutique de coleccionistas &', 'A collectors\' boutique &')}
                   <br />
-                  <span className="italic text-gold-gradient">{t('guardianes de tesoros', 'treasure keepers')}</span>
+                  <span>{t('guardianes de tesoros', 'treasure keepers')}</span>
                 </h2>
                 <p className="text-offwhite/60 leading-relaxed mb-6 text-sm">
                   {t(
-                    'Panama Treasures fue fundada en 2026 como un boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, monedas antiguas y relojes de lujo — no somos fabricantes, somos curadores.',
-                    'Panama Treasures was founded in 2026 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, antique coins, and luxury watches — we are not manufacturers, we are curators.'
+                    'Panama Treasures fue fundada en febrero de 2024 como un boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, monedas antiguas y relojes de lujo — no somos fabricantes, somos curadores.',
+                    'Panama Treasures was founded in February 2024 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, antique coins, and luxury watches — we are not manufacturers, we are curators.'
                   )}
                 </p>
                 <ul className="space-y-4 mb-10">
@@ -488,7 +482,7 @@ function HomepageContent() {
                 <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-offwhite leading-tight mb-8">
                   {t('Consulta con', 'Speak with')}
                   <br />
-                  <span className="italic text-gold-gradient">{t('nuestros expertos', 'our experts')}</span>
+                  <span>{t('nuestros expertos', 'our experts')}</span>
                 </h2>
                 <p className="text-offwhite/50 text-sm leading-relaxed mb-8 max-w-sm">
                   {t(
