@@ -141,9 +141,9 @@ function HomepageContent() {
             <div className={`transition-all duration-1000 ${heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
               {/* Eyebrow */}
               <div className="flex items-center gap-4 mb-8">
-                <div className="gold-line" />
+
                 <p className="text-2xs text-gold tracking-ultra uppercase">
-                  {t('Ciudad de Panamá · Est. 2026', 'Panama City · Est. 2026')}
+                  {t('Ciudad de Panamá, Panamá', 'Panamá City, Panamá')}
                 </p>
               </div>
 
@@ -200,7 +200,7 @@ function HomepageContent() {
             <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
               <div>
                 <div className="flex items-center gap-4 mb-3">
-                  <div className="gold-line" />
+
                   <p className="text-2xs text-gold tracking-ultra uppercase">
                     {t('Selección curada del mes', 'This month\'s curated selection')}
                   </p>
@@ -328,11 +328,11 @@ function HomepageContent() {
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-16">
               <div className="flex items-center justify-center gap-4 mb-6">
-                <div className="gold-line" />
+
                 <p className="text-2xs text-gold tracking-ultra uppercase">
                   {t('Lo que hacemos', 'What we do')}
                 </p>
-                <div className="gold-line" style={{ background: 'linear-gradient(to left, var(--gold), transparent)' }} />
+
               </div>
               <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight">
                 {t('Nuestros', 'Our')}{' '}
@@ -374,7 +374,7 @@ function HomepageContent() {
               {/* Personalized Advisory CTA */}
               <div className="lg:col-span-2 bg-navy-mid border border-gold/10 p-8 flex flex-col justify-center">
                 <div className="flex items-center gap-4 mb-6">
-                  <div className="gold-line" />
+
                   <p className="text-2xs text-gold tracking-ultra uppercase">
                     {t('Asesoría personalizada', 'Personalized Advisory')}
                   </p>
@@ -417,7 +417,7 @@ function HomepageContent() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
               {/* Image block */}
               <div className="relative">
-                <div className="rounded-organic overflow-hidden aspect-[3/4]">
+                <div className="rounded-organic overflow-hidden aspect-[4/3]">
                   <AppImage
                     src="/images/store-front.jpg"
                     alt="Panama Treasures store front in Panama City"
@@ -432,7 +432,7 @@ function HomepageContent() {
               {/* Text block */}
               <div className="lg:pl-8">
                 <div className="flex items-center gap-4 mb-6">
-                  <div className="gold-line" />
+
                   <p className="text-2xs text-gold tracking-ultra uppercase">
                     {t('Nuestra historia', 'Our story')}
                   </p>
@@ -448,21 +448,6 @@ function HomepageContent() {
                     'Panama Treasures was founded in February 2024 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, antique coins, and luxury watches — we are not manufacturers, we are curators.'
                   )}
                 </p>
-                <ul className="space-y-4 mb-10">
-                  {[
-                  t('Verificación de cada pieza', 'Verification of every piece'),
-                  t('Documentación y procedencia verificada', 'Verified documentation and provenance'),
-                  t('Garantía de satisfacción completa', 'Complete satisfaction guarantee')]?.
-                  map((item, i) =>
-                  <li key={i} className="flex items-center gap-4 group">
-                      <span className="w-8 h-px bg-gold flex-shrink-0 group-hover:w-12 transition-all duration-300" />
-                      <span className="text-2xs text-offwhite/50 tracking-wide uppercase">{item}</span>
-                    </li>
-                  )}
-                </ul>
-                <Link href="/about" className="btn-primary inline-block">
-                  {t('Conocer más', 'Learn more')}
-                </Link>
               </div>
             </div>
           </div>
@@ -509,17 +494,6 @@ function HomepageContent() {
                 </div>
               </div>
 
-              {/* Image right fading */}
-              <div className="absolute top-0 right-0 w-full md:w-1/2 h-full">
-                <AppImage
-                  src="https://img.rocket.new/generatedImages/rocket_gen_img_11fa5f62c-1774313513282.png"
-                  alt="Luxury watch detail — Panama Treasures showroom"
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover opacity-40 md:opacity-60" />
-                
-                <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/50 to-transparent" />
-              </div>
             </div>
           </div>
         </section>

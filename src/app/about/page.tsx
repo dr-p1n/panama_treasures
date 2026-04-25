@@ -74,7 +74,7 @@ function AboutContent() {
         <div className="grid-overlay-subtle" />
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="flex items-center gap-4 mb-4">
-            <div className="gold-line" />
+
             <p className="text-2xs text-gold tracking-ultra uppercase">
               {t('Nuestra historia', 'Our story')}
             </p>
@@ -91,7 +91,7 @@ function AboutContent() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <div>
             <div className="flex items-center gap-4 mb-6">
-              <div className="gold-line" />
+
               <p className="text-2xs text-gold tracking-ultra uppercase">
                 {t('Desde 2024', 'Since 2024')}
               </p>
@@ -222,7 +222,7 @@ function AboutContent() {
       <section className="py-20 px-6 bg-navy-mid">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-10">
-            <div className="gold-line" />
+
             <h2 className="font-display text-3xl text-offwhite">
               {t('Encuéntranos', 'Find us')}
             </h2>
@@ -301,11 +301,11 @@ function AboutContent() {
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-12">
             <div className="flex items-center justify-center gap-4 mb-4">
-              <div className="gold-line" />
+
               <p className="text-2xs text-gold tracking-ultra uppercase">
                 {t('Escríbenos', 'Write to us')}
               </p>
-              <div className="gold-line" style={{ background: 'linear-gradient(to left, var(--gold), transparent)' }} />
+
             </div>
             <h2 className="font-display text-4xl text-offwhite">
               {t('Consultas e inquietudes', 'Inquiries')}

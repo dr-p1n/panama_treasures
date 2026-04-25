@@ -145,7 +145,7 @@ function ServicesContent() {
       <section className="relative bg-navy pt-32 pb-20 px-6 overflow-hidden">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
-            <div className="gold-line" />
+
             <p className="text-2xs text-gold tracking-ultra uppercase">
               {t('Lo que ofrecemos', 'What we offer')}
             </p>
@@ -189,11 +189,11 @@ function ServicesContent() {
       <section className="py-20 px-6 bg-navy">
         <div className="max-w-3xl mx-auto text-center">
           <div className="flex items-center justify-center gap-4 mb-6">
-            <div className="gold-line" />
+
             <p className="text-2xs text-gold tracking-ultra uppercase">
               {t('Contáctenos', 'Contact Us')}
             </p>
-            <div className="gold-line" />
+
           </div>
           <h2 className="font-display text-4xl md:text-5xl text-offwhite font-light mb-6">
             {t('¿Listo para comenzar?', 'Ready to get started?')}

@@ -96,12 +96,6 @@ body {
   animation: revealFade 0.6s ease forwards;
 }
 
-/* Gold line decoration */
-.gold-line {
-  width: 40px;
-  height: 1px;
-  background: linear-gradient(to right, var(--gold), transparent);
-}
 
 /* Custom scrollbar */
 ::-webkit-scrollbar { width: 4px; }
@@ -371,9 +365,3 @@ body {
   font-size: 0.8rem;
 }
 
-/* Horizontal rule gold */
-.hr-gold {
-  border: none;
-  height: 1px;
-  background: linear-gradient(to right, transparent, var(--gold), transparent);
-}

@@ -99,7 +99,7 @@ function CollectionContent() {
       <div className="bg-navy pt-36 pb-16 px-6">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-4">
-            <div className="gold-line" />
+
             <p className="text-2xs text-gold tracking-ultra uppercase">
               {t('Piezas seleccionadas', 'Curated pieces')}
             </p>

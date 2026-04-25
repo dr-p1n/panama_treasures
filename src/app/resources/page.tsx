@@ -121,7 +121,7 @@ function ResourcesContent() {
         <div className="grid-overlay-subtle" />
         <div className="relative max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
-            <div className="gold-line" />
+
             <p className="text-2xs text-gold tracking-ultra uppercase">
               {t('Aprende y descubre', 'Learn & discover')}
             </p>
@@ -188,11 +188,11 @@ function ResourcesContent() {
       <section className="py-20 px-6 bg-navy">
         <div className="max-w-2xl mx-auto text-center">
           <div className="flex items-center justify-center gap-4 mb-6">
-            <div className="gold-line" />
+
             <p className="text-2xs text-gold tracking-ultra uppercase">
               {t('Boletín', 'Newsletter')}
             </p>
-            <div className="gold-line" style={{ background: 'linear-gradient(to left, var(--gold), transparent)' }} />
+
           </div>
           <h2 className="font-display text-4xl md:text-5xl text-offwhite font-light mb-4">
             {t('Mantente informado', 'Stay informed')}

@@ -341,7 +341,7 @@ function ProductDetailContent() {
           <section className="py-20 px-6 bg-navy-mid border-t border-gold/10">
             <div className="max-w-7xl mx-auto">
               <div className="flex items-center gap-4 mb-12">
-                <div className="gold-line" />
+
                 <h2 className="font-display text-3xl text-offwhite">
                   {t('También podría interesarle', 'You might also like')}
                 </h2>

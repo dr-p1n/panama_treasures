@@ -79,9 +79,6 @@ export default function Footer() {
           </nav>
         </div>
 
-        {/* Divider */}
-        <div className="hr-gold mb-8" />
-
         {/* Bottom row */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-offwhite/30 text-2xs tracking-ultra uppercase">

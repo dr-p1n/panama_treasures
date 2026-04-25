@@ -41,7 +41,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "pages:build": "npx @cloudflare/next-on-pages",
+    "pages:build": "npx @cloudflare/next-on-pages && node scripts/inject-csp.mjs",
     "pages:deploy": "npx wrangler pages deploy .vercel/output/static --project-name=panama-treasures",
     "deploy": "npm run pages:build && npm run pages:deploy",
     "start": "next dev",

@@ -142,7 +142,7 @@ function SellToUsContent() {
         <div className="grid-overlay-subtle" />
         <div className="relative max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
-            <div className="gold-line" />
+
             <p className="text-2xs text-gold tracking-ultra uppercase">
               {t('Compramos tus piezas', 'We buy your pieces')}
             </p>
@@ -193,7 +193,7 @@ function SellToUsContent() {
             {/* Main Form */}
             <div className="lg:col-span-2">
               <div className="flex items-center gap-4 mb-8">
-                <div className="gold-line" />
+
                 <h2 className="font-display text-3xl text-offwhite">
                   {t('Solicitud de tasación', 'Appraisal request')}
                 </h2>

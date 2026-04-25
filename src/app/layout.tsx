@@ -48,6 +48,13 @@ const organizationSchema = {
   '@id': 'https://panamatreasures.com/#organization',
   name: 'Panama Treasures',
   url: 'https://panamatreasures.com',
+  logo: {
+    '@type': 'ImageObject',
+    url: 'https://panamatreasures.com/icon-512.png',
+    width: 512,
+    height: 512,
+  },
+  image: 'https://panamatreasures.com/icon-512.png',
   foundingDate: '2024-02',
   telephone: '+507-6731-3004',
   email: 'info@panamatreasures.com',

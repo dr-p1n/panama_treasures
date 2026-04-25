@@ -110,7 +110,7 @@ function ArcoContent() {
         <div className="grid-overlay-subtle" />
         <div className="max-w-3xl mx-auto relative z-10">
           <div className="flex items-center gap-4 mb-4">
-            <div className="gold-line" />
+
             <p className="text-2xs text-gold tracking-ultra uppercase">
               {t('Legal · Privacidad', 'Legal · Privacy')}
             </p>
@@ -132,7 +132,7 @@ function ArcoContent() {
         {/* ARCO rights explanation */}
         <div className="mb-16">
           <div className="flex items-center gap-4 mb-8">
-            <div className="gold-line" />
+
             <h2 className="font-display text-3xl text-offwhite">
               {t('Sus derechos', 'Your rights')}
             </h2>
@@ -174,7 +174,7 @@ function ArcoContent() {
         {/* ARCO form */}
         <div>
           <div className="flex items-center gap-4 mb-8">
-            <div className="gold-line" />
+
             <h2 className="font-display text-3xl text-offwhite">
               {t('Enviar solicitud', 'Submit request')}
             </h2>
