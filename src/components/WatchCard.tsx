@@ -36,7 +36,7 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
   return (
     <div className="watch-card group">
       {/* Image */}
-      <Link href={`/product-detail?slug=${watch.slug}`} className="block">
+      <Link href={`/product/${watch.slug}`} className="block">
         <div className="card-image relative overflow-hidden aspect-square bg-navy-light">
           <AppImage
             src={watch.images[0]}
@@ -65,25 +65,27 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
       <div className="p-5">
         <div className="flex justify-between items-start gap-2 mb-1">
           <div>
-            <p className="text-2xs text-offwhite/50 tracking-ultra uppercase mb-1">{watch.brand}</p>
-            <Link href={`/product-detail?slug=${watch.slug}`}>
-              <h3 className="font-display text-xl text-offwhite/90 leading-tight hover:text-offwhite transition-colors">
-                {watch.model}
+            <Link href={`/product/${watch.slug}`}>
+              <h3 className="font-display text-xl text-offwhite leading-tight hover:text-gold/80 transition-colors">
+                {watch.brand}
               </h3>
             </Link>
+            <h4 className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-1 font-normal">
+              {watch.model}
+            </h4>
           </div>
           <p className="font-display text-lg text-offwhite font-medium flex-shrink-0">
             {formatPrice(watch.priceUsd)}
           </p>
         </div>
 
-        <p className="text-2xs text-offwhite/50 tracking-wide mb-4">
+        <p className="text-2xs text-offwhite/50 tracking-wide mt-3 mb-4">
           Ref. {watch.reference}{watch.year ? ` · ${watch.year}` : ''} · {watch.caseSizeMm}mm · {watch.movement}
         </p>
 
         <div className="flex items-center justify-between pt-4 border-t border-gold/10">
           <Link
-            href={`/product-detail?slug=${watch.slug}`}
+            href={`/product/${watch.slug}`}
             className="text-2xs text-offwhite tracking-wide-lg uppercase hover:text-gold transition-colors font-medium"
           >
             {t('Ver detalles', 'View details')}

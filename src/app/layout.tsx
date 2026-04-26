@@ -9,8 +9,23 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com'),
-  title: 'Panama Treasures — We Buy & Sell Gold, Silver & Luxury Watches in Panama City',
+  title: {
+    default: 'Panama Treasures — Buy & Sell Gold, Silver, Watches',
+    template: '%s — Panama Treasures',
+  },
   description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and antique coins. Panama Treasures, Panama City. International shipping available.',
+  alternates: { canonical: '/' },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: 'website',
+    siteName: 'Panama Treasures',
+    locale: 'es_PA',
+    images: [{ url: '/og-default.jpg', width: 1200, height: 630, alt: 'Panama Treasures' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: ['/og-default.jpg'],
+  },
   icons: {
     icon: [
       { url: '/favicon.ico', type: 'image/x-icon' },

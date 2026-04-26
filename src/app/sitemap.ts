@@ -4,12 +4,14 @@ import { watches } from '@/data/watches';
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com';
 
-  const watchEntries = watches.map(watch => ({
-    url: `${base}/product-detail?slug=${watch.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'weekly' as const,
-    priority: 0.8,
-  }));
+  const watchEntries = watches
+    .filter(w => w.status === 'Available')
+    .map(watch => ({
+      url: `${base}/product/${watch.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    }));
 
   return [
     {
