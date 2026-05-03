@@ -62,16 +62,7 @@ const articles: Record<string, Article[]> = {
       date: '2026-03-20',
     },
   ],
-  news: [
-    {
-      titleEs: 'Panama Treasures expande envío internacional',
-      titleEn: 'Panama Treasures Expands International Shipping',
-      excerptEs: 'Ahora ofrecemos envío asegurado a más de 30 países con servicio de guante blanco.',
-      excerptEn: 'We now offer insured shipping to over 30 countries with white-glove service.',
-      tag: 'News',
-      date: '2026-02-28',
-    },
-  ],
+  news: [],
 };
 
 const allArticles = Object.values(articles).flat();

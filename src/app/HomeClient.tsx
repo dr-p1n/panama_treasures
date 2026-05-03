@@ -27,7 +27,7 @@ function HomepageContent() {
     '@type': 'JewelryStore',
     '@id': 'https://panamatreasures.com/#jewelrystore',
     name: 'Panama Treasures',
-    description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and collectors\' items in Panama City. International shipping available.',
+    description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and collectors\' items in Panama City.',
     url: 'https://panamatreasures.com',
     foundingDate: '2024-02',
     telephone: '+507-6731-3004',
@@ -80,20 +80,9 @@ function HomepageContent() {
     ],
   };
 
-  const sharedShippingDetails = {
-    '@type': 'OfferShippingDetails',
-    shippingRate: { '@type': 'MonetaryAmount', value: '0', currency: 'USD' },
-    shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'WW' },
-    deliveryTime: {
-      '@type': 'ShippingDeliveryTime',
-      handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
-      transitTime: { '@type': 'QuantitativeValue', minValue: 3, maxValue: 10, unitCode: 'DAY' },
-    },
-  };
-
   const sharedReturnPolicy = {
     '@type': 'MerchantReturnPolicy',
-    applicableCountry: 'WW',
+    applicableCountry: 'PA',
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     merchantReturnDays: 7,
     returnMethod: 'https://schema.org/ReturnByMail',
@@ -115,7 +104,7 @@ function HomepageContent() {
         name: `${w.brand} ${w.model} ${w.reference}`,
         brand: { '@type': 'Brand', name: w.brand },
         sku: w.id,
-        description: w.descriptionEn || `${w.brand} ${w.model} ref. ${w.reference}. Pre-owned luxury watch available at Panama Treasures, Panama City. International shipping.`,
+        description: w.descriptionEn || `${w.brand} ${w.model} ref. ${w.reference}. Pre-owned luxury watch available at Panama Treasures, Panama City.`,
         image: w.images[0],
         offers: {
           '@type': 'Offer',
@@ -124,7 +113,6 @@ function HomepageContent() {
           availability: 'https://schema.org/InStock',
           url: `https://panamatreasures.com/product/${w.slug}`,
           seller: { '@id': 'https://panamatreasures.com/#organization' },
-          shippingDetails: sharedShippingDetails,
           hasMerchantReturnPolicy: sharedReturnPolicy,
         },
         url: `https://panamatreasures.com/product/${w.slug}`,
@@ -179,7 +167,7 @@ function HomepageContent() {
                   {t('oro y plata', 'gold & silver')}
                 </span>
                 <span className="block text-xl md:text-2xl lg:text-3xl font-normal tracking-widest mt-6 text-offwhite" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
-                  {t('Boutique de alta relojería. Envíos globales.', 'Timepiece boutique. Worldwide shipping.')}
+                  {t('Boutique de alta relojería. Ciudad de Panamá.', 'Timepiece boutique. Panama City.')}
                 </span>
               </h1>
 
@@ -327,15 +315,8 @@ function HomepageContent() {
 
                 text: t('Tienda física en Panamá', 'Physical store in Panama')
               },
-              {
-                icon:
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20" />
-                    </svg>,
+              ]?.
 
-                text: t('Envío internacional seguro', 'Secure international shipping')
-              }]?.
               map((item, i) =>
               <div key={i} className="flex items-center gap-3">
                   <span className="text-gold opacity-70">{item?.icon}</span>

@@ -30,7 +30,7 @@ function buildDescription(watch: ReturnType<typeof getWatchBySlug>): string {
   if (explicit) return explicit.length > 155 ? explicit.slice(0, 152) + '...' : explicit;
   const condition = watch.condition ? `${watch.condition} condition. ` : '';
   const papers = watch.hasBox && watch.hasPapers ? 'Box and papers. ' : watch.hasBox ? 'Original box. ' : watch.hasPapers ? 'Original papers. ' : '';
-  const fallback = `${watch.brand} ${watch.model}, ref. ${watch.reference}. ${condition}${papers}Available at Panama Treasures, Panama City. International shipping.`;
+  const fallback = `${watch.brand} ${watch.model}, ref. ${watch.reference}. ${condition}${papers}Available at Panama Treasures, Panama City.`;
   return fallback.length > 155 ? fallback.slice(0, 152) + '...' : fallback;
 }
 
@@ -74,7 +74,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
   const boxTextEn = watch.hasBox ? 'Box included' : 'No box';
   const papersTextEn = watch.hasPapers ? 'papers included' : 'no papers';
-  const generatedEn = `Available at our boutique. ${watch.brand} ${watch.model} ref. ${watch.reference}, ${watch.caseSizeMm}mm case, ${watch.movement.toLowerCase()} movement. ${boxTextEn}, ${papersTextEn}. Visit us in Panama City or contact us on WhatsApp.`;
+  const generatedEn = `Available at our boutique. ${watch.brand} ${watch.model} ref. ${watch.reference}, ${watch.caseSizeMm}mm case, ${watch.movement.toLowerCase()} movement. ${boxTextEn}, ${papersTextEn}. Visit us in Panama City or contact us via WhatsApp.`;
   const descriptionEn = watch.descriptionEn || generatedEn;
 
   const productSchema = {
@@ -108,20 +108,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       url: `${SITE_URL}/product/${watch.slug}`,
       description: descriptionEn,
       seller: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Panama Treasures' },
-      areaServed: 'Worldwide',
-      shippingDetails: {
-        '@type': 'OfferShippingDetails',
-        shippingRate: { '@type': 'MonetaryAmount', value: '0', currency: 'USD' },
-        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'WW' },
-        deliveryTime: {
-          '@type': 'ShippingDeliveryTime',
-          handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
-          transitTime: { '@type': 'QuantitativeValue', minValue: 3, maxValue: 10, unitCode: 'DAY' },
-        },
-      },
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'WW',
+        applicableCountry: 'PA',
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: 7,
         returnMethod: 'https://schema.org/ReturnByMail',

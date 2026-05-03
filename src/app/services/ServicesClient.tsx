@@ -47,13 +47,6 @@ const services: Service[] = [
   descEn: 'Looking for a specific piece you cannot find on the market? Our team activates its international network of contacts to locate exactly what you want, with full authenticity guarantee.'
 },
 {
-  icon: <ServiceIcon><rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></ServiceIcon>,
-  titleEs: 'Envío Internacional',
-  titleEn: 'International Shipping',
-  descEs: 'Enviamos a todo el mundo con seguro completo y embalaje de lujo. Trabajamos con los mejores servicios de mensajería especializada para garantizar que su pieza llegue en perfectas condiciones.',
-  descEn: 'We ship worldwide with full insurance and luxury packaging. We work with the best specialized courier services to ensure your piece arrives in perfect condition.'
-},
-{
   icon: <ServiceIcon><rect x="1" y="4" width="22" height="16" rx="2" ry="2" /><line x1="1" y1="10" x2="23" y2="10" /></ServiceIcon>,
   titleEs: 'Pago Seguro con Stripe',
   titleEn: 'Secure Payment via Stripe',
@@ -100,17 +93,6 @@ const servicesSchema = {
         name: 'Piece Sourcing',
         description: 'Our team activates its international network to locate the exact luxury watch or collectible you are looking for, with full authenticity guarantee.',
         serviceType: 'Sourcing & Procurement',
-        provider: { '@id': 'https://panamatreasures.com/#organization' },
-        areaServed: 'Worldwide',
-      },
-    },
-    {
-      '@type': 'Offer',
-      itemOffered: {
-        '@type': 'Service',
-        name: 'International Shipping',
-        description: 'Insured worldwide shipping with luxury packaging and specialized courier services to over 30 countries.',
-        serviceType: 'Shipping & Logistics',
         provider: { '@id': 'https://panamatreasures.com/#organization' },
         areaServed: 'Worldwide',
       },
