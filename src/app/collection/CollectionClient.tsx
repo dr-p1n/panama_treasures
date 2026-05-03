@@ -19,6 +19,27 @@ type MovementFilter = 'All' | 'Automatic' | 'Quartz' | 'Mechanic';
 type SortOption = 'price-high' | 'price-low' | 'brand';
 
 const availableWatches = watches.filter(w => w.status === 'Available');
+
+const sharedShippingDetails = {
+  '@type': 'OfferShippingDetails',
+  shippingRate: { '@type': 'MonetaryAmount', value: '0', currency: 'USD' },
+  shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'WW' },
+  deliveryTime: {
+    '@type': 'ShippingDeliveryTime',
+    handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
+    transitTime: { '@type': 'QuantitativeValue', minValue: 3, maxValue: 10, unitCode: 'DAY' },
+  },
+};
+
+const sharedReturnPolicy = {
+  '@type': 'MerchantReturnPolicy',
+  applicableCountry: 'WW',
+  returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+  merchantReturnDays: 7,
+  returnMethod: 'https://schema.org/ReturnByMail',
+  returnFees: 'https://schema.org/OriginalShippingFees',
+};
+
 const collectionSchema = {
   '@context': 'https://schema.org',
   '@type': 'ItemList',
@@ -34,6 +55,7 @@ const collectionSchema = {
       name: `${w.brand} ${w.model} ${w.reference}`,
       brand: { '@type': 'Brand', name: w.brand },
       sku: w.id,
+      description: w.descriptionEn || `${w.brand} ${w.model} ref. ${w.reference}. Pre-owned luxury watch available at Panama Treasures, Panama City. International shipping.`,
       image: w.images[0],
       offers: {
         '@type': 'Offer',
@@ -42,6 +64,8 @@ const collectionSchema = {
         availability: 'https://schema.org/InStock',
         url: `https://panamatreasures.com/product/${w.slug}`,
         seller: { '@type': 'Organization', name: 'Panama Treasures' },
+        shippingDetails: sharedShippingDetails,
+        hasMerchantReturnPolicy: sharedReturnPolicy,
       },
       url: `https://panamatreasures.com/product/${w.slug}`,
     },

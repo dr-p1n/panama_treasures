@@ -80,6 +80,26 @@ function HomepageContent() {
     ],
   };
 
+  const sharedShippingDetails = {
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: '0', currency: 'USD' },
+    shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'WW' },
+    deliveryTime: {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
+      transitTime: { '@type': 'QuantitativeValue', minValue: 3, maxValue: 10, unitCode: 'DAY' },
+    },
+  };
+
+  const sharedReturnPolicy = {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'WW',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: 7,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: 'https://schema.org/OriginalShippingFees',
+  };
+
   const featuredWatchesSchema = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -95,6 +115,7 @@ function HomepageContent() {
         name: `${w.brand} ${w.model} ${w.reference}`,
         brand: { '@type': 'Brand', name: w.brand },
         sku: w.id,
+        description: w.descriptionEn || `${w.brand} ${w.model} ref. ${w.reference}. Pre-owned luxury watch available at Panama Treasures, Panama City. International shipping.`,
         image: w.images[0],
         offers: {
           '@type': 'Offer',
@@ -103,6 +124,8 @@ function HomepageContent() {
           availability: 'https://schema.org/InStock',
           url: `https://panamatreasures.com/product/${w.slug}`,
           seller: { '@id': 'https://panamatreasures.com/#organization' },
+          shippingDetails: sharedShippingDetails,
+          hasMerchantReturnPolicy: sharedReturnPolicy,
         },
         url: `https://panamatreasures.com/product/${w.slug}`,
       },
