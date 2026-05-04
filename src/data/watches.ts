@@ -134,7 +134,7 @@ export const watches: Watch[] = [
     priceUsd: 3500,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-cartier.svg"],
+    images: ["/images/watches/catalog/cartier-santos-166930.png"],
     status: 'Available',
   },
   {
@@ -792,7 +792,7 @@ export const watches: Watch[] = [
     priceUsd: 600,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-omega.svg"],
+    images: ["/images/watches/catalog/omega-de-ville-796-2379.png"],
     status: 'Available',
   },
   {
