@@ -1,20 +1,23 @@
 import type { Metadata } from 'next';
 import CollectionClient from './CollectionClient';
 
+const TITLE = 'Luxury Watches in Panama City — Rolex, Cartier, Omega | Panama Treasures';
+const DESCRIPTION = '75+ verified pre-owned luxury watches in Panama City: Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor & more. Authenticated by experts.';
+
 export const metadata: Metadata = {
-  title: { absolute: 'Luxury Watch Collection — Panama Treasures' },
-  description: '74+ verified luxury watches: Rolex, Cartier, Omega, Patek Philippe & more. Buy in Panama City.',
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: { canonical: '/collection' },
   openGraph: {
-    title: 'Luxury Watch Collection — Panama Treasures',
-    description: '74+ verified luxury watches: Rolex, Cartier, Omega, Patek Philippe & more. Buy in Panama City.',
+    title: TITLE,
+    description: DESCRIPTION,
     url: '/collection',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Luxury Watch Collection — Panama Treasures',
-    description: '74+ verified luxury watches: Rolex, Cartier, Omega, Patek Philippe & more.',
+    title: TITLE,
+    description: DESCRIPTION,
   },
 };
 

@@ -1,20 +1,23 @@
 import type { Metadata } from 'next';
 import SellToUsClient from './SellToUsClient';
 
+const TITLE = 'Sell Your Rolex, Cartier or Omega in Panama City — Panama Treasures';
+const DESCRIPTION = 'Sell your luxury watch, gold or jewelry in Panama City. Free expert valuation, fair offers, fast payment. Rolex, Cartier, Omega, Patek and more.';
+
 export const metadata: Metadata = {
-  title: { absolute: 'Sell Your Gold, Silver & Watches — Panama Treasures' },
-  description: 'Get a fair valuation for your gold, silver, jewelry, antique coins or luxury watches. Free consultation in Panama City.',
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: { canonical: '/sell-to-us' },
   openGraph: {
-    title: 'Sell Your Gold, Silver & Watches — Panama Treasures',
-    description: 'Get a fair valuation for your gold, silver, jewelry, antique coins or luxury watches. Free consultation in Panama City.',
+    title: TITLE,
+    description: DESCRIPTION,
     url: '/sell-to-us',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Sell Your Gold, Silver & Watches — Panama Treasures',
-    description: 'Get a fair valuation for your gold, silver, jewelry, antique coins or luxury watches.',
+    title: TITLE,
+    description: DESCRIPTION,
   },
 };
 

@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -8,9 +9,18 @@ import CookieBanner from '@/components/CookieBanner';
 import WatchCard from '@/components/WatchCard';
 import { watches } from '@/data/watches';
 
-// Top 8 brands shown as chips. Everything else goes into a secondary dropdown.
-const CHIP_BRANDS = ['Rolex', 'Cartier', 'Omega', 'Longines', 'TAG Heuer', 'Tudor', 'Tissot'] as const;
-const ALL_BRANDS = Array.from(new Set(watches.map(w => w.brand))).sort();
+function brandToSlug(brand: string): string {
+  return brand
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+// Top brands shown as chips. Everything else goes into a secondary dropdown.
+// Tissot removed (excluded from canonical PDF catalog).
+const CHIP_BRANDS = ['Rolex', 'Cartier', 'Omega', 'Longines', 'TAG Heuer', 'Tudor'] as const;
+const ALL_BRANDS = Array.from(new Set(watches.filter(w => w.status === 'Available').map(w => w.brand))).sort();
 const SECONDARY_BRANDS = ALL_BRANDS.filter(b => !CHIP_BRANDS.includes(b as typeof CHIP_BRANDS[number]));
 
 type BrandFilter = 'All' | string;
@@ -116,10 +126,19 @@ function CollectionContent() {
               {t('Piezas seleccionadas', 'Curated pieces')}
             </p>
           </div>
-          <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light">
-            {t('Colección', 'Collection')}
+          <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-[0.95]">
+            {t('Relojes de Lujo', 'Luxury Watches')}
+            <span className="block text-2xl md:text-4xl text-offwhite/70 mt-2 italic font-light">
+              {t('en Ciudad de Panamá', 'in Panama City')}
+            </span>
           </h1>
-          <p className="text-offwhite/40 text-sm mt-3">
+          <p className="text-offwhite/50 text-sm mt-4 max-w-xl leading-relaxed">
+            {t(
+              'Selección curada de relojes pre-owned: Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor y más. Piezas autenticadas, tienda física en Ciudad de Panamá.',
+              'Curated pre-owned selection: Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor & more. Authenticated pieces, physical store in Panama City.'
+            )}
+          </p>
+          <p className="text-offwhite/40 text-2xs tracking-wide-lg uppercase mt-3">
             {watches.filter(w => w.status === 'Available').length} {t('piezas disponibles', 'pieces available')}
           </p>
         </div>
@@ -270,6 +289,27 @@ function CollectionContent() {
             </div>
           </>
         )}
+
+        {/* Browse by brand — SSR-rendered internal links for crawlers + users */}
+        <section className="mt-24 pt-12 border-t border-gold/10">
+          <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
+            {t('Explorar por marca', 'Browse by brand')}
+          </p>
+          <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-8">
+            {t('Marcas en Ciudad de Panamá', 'Brands in Panama City')}
+          </h2>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            {ALL_BRANDS.map(b => (
+              <Link
+                key={b}
+                href={`/watches/${brandToSlug(b)}`}
+                className="text-offwhite/70 hover:text-gold transition-colors text-sm"
+              >
+                {b}
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
 
       <Footer />

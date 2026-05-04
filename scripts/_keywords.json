@@ -1,0 +1,27 @@
+{
+  "_doc": "Keywords to track weekly. Categories help triage which buckets are improving. The rank-tracker script queries each engine for each keyword and records panamatreasures.com's position (1-50 or 'not found').",
+  "domain": "panamatreasures.com",
+  "engines": ["duckduckgo", "bing"],
+  "keywords": [
+    { "category": "geo", "lang": "en", "query": "luxury watches panama city" },
+    { "category": "geo", "lang": "en", "query": "panama treasures watches" },
+    { "category": "geo", "lang": "en", "query": "pre owned luxury watches panama" },
+    { "category": "geo", "lang": "es", "query": "relojes de lujo ciudad de panama" },
+    { "category": "geo", "lang": "es", "query": "relojes preowned panama" },
+    { "category": "brand", "lang": "en", "query": "rolex panama city" },
+    { "category": "brand", "lang": "en", "query": "cartier watches panama" },
+    { "category": "brand", "lang": "en", "query": "omega watches panama" },
+    { "category": "brand", "lang": "en", "query": "tag heuer panama" },
+    { "category": "brand", "lang": "es", "query": "rolex usado panama" },
+    { "category": "brand", "lang": "es", "query": "cartier panama" },
+    { "category": "service", "lang": "en", "query": "sell my rolex panama" },
+    { "category": "service", "lang": "en", "query": "watch consignment panama" },
+    { "category": "service", "lang": "en", "query": "watch authentication panama" },
+    { "category": "service", "lang": "es", "query": "vender mi rolex panama" },
+    { "category": "service", "lang": "es", "query": "compro oro panama" },
+    { "category": "broad", "lang": "en", "query": "buy gold panama city" },
+    { "category": "broad", "lang": "en", "query": "fine jewelry panama" },
+    { "category": "broad", "lang": "es", "query": "joyeria fina panama" },
+    { "category": "broad", "lang": "es", "query": "compra venta oro panama" }
+  ]
+}
