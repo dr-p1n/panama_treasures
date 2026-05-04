@@ -387,7 +387,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/placeholder-girard-perregaux.svg"],
-    status: 'Available',
+    status: 'Reserved',
   },
   {
     id: "pt-027",

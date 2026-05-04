@@ -202,11 +202,23 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
 
         featured = reference in FEATURED_REFS
 
-        # Apply status override (Sold / Reserved). Sold pieces lose 'featured' so
-        # they don't appear in the homepage carousel.
-        status = status_overrides.get(slug, 'Available')
-        if status not in ('Available', 'Sold', 'Reserved'):
+        # If a watch only has a brand-placeholder image (no real photo on disk
+        # or in the existing data), auto-hide it as Reserved so the site never
+        # shows a placeholder card. Goes back to Available the moment a real
+        # photo lands at /public/images/watches/catalog/<slug>.png.
+        only_placeholder = all('placeholder-' in img for img in images)
+
+        # Apply status override (Sold / Reserved). Override always wins over
+        # the auto-Reserved photo rule (so the user can force a piece live).
+        if slug in status_overrides:
+            status = status_overrides[slug]
+            if status not in ('Available', 'Sold', 'Reserved'):
+                status = 'Available'
+        elif only_placeholder:
+            status = 'Reserved'  # auto-hide until a real photo arrives
+        else:
             status = 'Available'
+
         if status != 'Available':
             featured = False
 
