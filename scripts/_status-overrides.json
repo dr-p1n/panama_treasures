@@ -1,0 +1,7 @@
+{
+  "_doc": "Slug -> status overrides. The CSV importer applies these on top of the base 'Available' status. Use this file to mark pieces Sold/Reserved without hand-editing watches.ts (which would be wiped on next import).",
+  "_allowed_values": ["Sold", "Reserved", "Available"],
+  "overrides": {
+    "cartier-santos-2935": "Sold"
+  }
+}

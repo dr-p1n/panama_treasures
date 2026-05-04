@@ -19,6 +19,7 @@ REPO = Path(__file__).resolve().parent.parent
 DEFAULT_CSV = REPO / 'catalogo mayo' / 'CATALOGO RELOJES(Hoja1)Abril29'
 OUTPUT_PATH = REPO / 'src' / 'data' / 'watches.ts'
 CATALOG_PHOTO_DIR = REPO / 'public' / 'images' / 'watches' / 'catalog'
+STATUS_OVERRIDES_PATH = REPO / 'scripts' / '_status-overrides.json'
 
 FEATURED_REFS = {
     '216570',     # Rolex Explorer II
@@ -27,6 +28,17 @@ FEATURED_REFS = {
     '116234',     # Rolex Datejust
     '116660',     # Rolex Deepsea
     '1675',       # Rolex GMT-Master
+}
+
+# Brands omitted from the canonical April PDF (luxury-only catalog). The CSV
+# may still list them — importer filters them out so the site matches the PDF.
+EXCLUDED_BRANDS = {
+    'BULOVA',
+    'CITIZEN',
+    'EDOX',
+    'SEIKO',
+    'TISSOT',
+    'VICTORINOX',
 }
 
 BRAND_DISPLAY = {
@@ -96,11 +108,24 @@ def load_existing_images(ts_path: Path) -> dict:
     return mapping
 
 
-def build_watches(csv_path: Path, existing_images: dict):
+def load_status_overrides() -> dict:
+    """slug -> 'Sold' | 'Reserved' | 'Available'. Empty dict if file missing."""
+    if not STATUS_OVERRIDES_PATH.exists():
+        return {}
+    try:
+        data = json.loads(STATUS_OVERRIDES_PATH.read_text(encoding='utf-8'))
+    except json.JSONDecodeError as e:
+        print(f'WARN: status overrides file unparseable: {e}')
+        return {}
+    return data.get('overrides', {})
+
+
+def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict):
     watches = []
     used_slugs = set()
     skipped_no_model = 0
     skipped_price_range = 0
+    skipped_excluded_brand = 0
 
     with csv_path.open('r', encoding='utf-8', newline='') as f:
         reader = csv.reader(f)
@@ -115,6 +140,9 @@ def build_watches(csv_path: Path, existing_images: dict):
             continue
         raw_brand = (row[0] or '').strip()
         if not raw_brand:
+            continue
+        if raw_brand.upper() in EXCLUDED_BRANDS:
+            skipped_excluded_brand += 1
             continue
         reference = (row[1] or '').strip()
         model = (row[2] or '').strip()
@@ -174,6 +202,14 @@ def build_watches(csv_path: Path, existing_images: dict):
 
         featured = reference in FEATURED_REFS
 
+        # Apply status override (Sold / Reserved). Sold pieces lose 'featured' so
+        # they don't appear in the homepage carousel.
+        status = status_overrides.get(slug, 'Available')
+        if status not in ('Available', 'Sold', 'Reserved'):
+            status = 'Available'
+        if status != 'Available':
+            featured = False
+
         watches.append({
             'id': watch_id,
             'slug': slug,
@@ -186,12 +222,13 @@ def build_watches(csv_path: Path, existing_images: dict):
             'hasBox': has_box,
             'hasPapers': has_papers,
             'images': images,
-            'status': 'Available',
+            'status': status,
             'featured': featured,
         })
 
     print(f'Skipped (no model): {skipped_no_model}')
     print(f'Skipped (price out of range): {skipped_price_range}')
+    print(f'Skipped (excluded brand): {skipped_excluded_brand}')
     return watches
 
 
@@ -249,7 +286,7 @@ def emit_ts(watches) -> str:
             if k == 'featured' and v is False:
                 continue
             if k == 'status':
-                lines.append(f"    status: 'Available',")
+                lines.append(f"    status: '{v}',")
             elif k == 'movement':
                 lines.append(f"    movement: '{v}',")
             else:
@@ -283,8 +320,13 @@ def main():
     print(f'Reading {csv_path}')
     existing = load_existing_images(OUTPUT_PATH)
     print(f'Loaded {len(existing)} existing slug->image mappings')
+    status_overrides = load_status_overrides()
+    if status_overrides:
+        print(f'Status overrides: {len(status_overrides)}')
+        for slug, st in status_overrides.items():
+            print(f'  {slug} -> {st}')
 
-    watches = build_watches(csv_path, existing)
+    watches = build_watches(csv_path, existing, status_overrides)
     print(f'Built {len(watches)} watches')
 
     new_slugs = {w["slug"] for w in watches}
