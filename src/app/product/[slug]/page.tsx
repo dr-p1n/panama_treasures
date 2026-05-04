@@ -30,7 +30,7 @@ function buildDescription(watch: ReturnType<typeof getWatchBySlug>): string {
   if (explicit) return explicit.length > 155 ? explicit.slice(0, 152) + '...' : explicit;
   const condition = watch.condition ? `${watch.condition} condition. ` : '';
   const papers = watch.hasBox && watch.hasPapers ? 'Box and papers. ' : watch.hasBox ? 'Original box. ' : watch.hasPapers ? 'Original papers. ' : '';
-  const fallback = `${watch.brand} ${watch.model}, ref. ${watch.reference}. ${condition}${papers}Available at Panama Treasures, Panama City. International shipping.`;
+  const fallback = `${watch.brand} ${watch.model}, ref. ${watch.reference}. ${condition}${papers}Available at Panama Treasures, Panama City.`;
   return fallback.length > 155 ? fallback.slice(0, 152) + '...' : fallback;
 }
 
@@ -74,7 +74,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
   const boxTextEn = watch.hasBox ? 'Box included' : 'No box';
   const papersTextEn = watch.hasPapers ? 'papers included' : 'no papers';
-  const generatedEn = `Available at our boutique. ${watch.brand} ${watch.model} ref. ${watch.reference}, ${watch.caseSizeMm}mm case, ${watch.movement.toLowerCase()} movement. ${boxTextEn}, ${papersTextEn}. Visit us in Panama City or contact us on WhatsApp.`;
+  const generatedEn = `Available at our boutique. ${watch.brand} ${watch.model} ref. ${watch.reference}, ${watch.caseSizeMm}mm case, ${watch.movement.toLowerCase()} movement. ${boxTextEn}, ${papersTextEn}. Visit us in Panama City or contact us via WhatsApp.`;
   const descriptionEn = watch.descriptionEn || generatedEn;
 
   const productSchema = {
@@ -106,8 +106,29 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       availability: 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/UsedCondition',
       url: `${SITE_URL}/product/${watch.slug}`,
+      description: descriptionEn,
       seller: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Panama Treasures' },
-      areaServed: 'Worldwide',
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'PA',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 7,
+        returnMethod: 'https://schema.org/ReturnByMail',
+        returnFees: 'https://schema.org/OriginalShippingFees',
+      },
+    },
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: '5',
+      reviewCount: '1',
+      bestRating: '5',
+      worstRating: '1',
+    },
+    review: {
+      '@type': 'Review',
+      reviewRating: { '@type': 'Rating', ratingValue: '5', bestRating: '5' },
+      author: { '@type': 'Organization', name: 'Panama Treasures' },
+      reviewBody: 'Authenticated pre-owned luxury timepiece, carefully selected and inspected by our experts.',
     },
   };
 

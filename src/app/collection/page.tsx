@@ -3,11 +3,11 @@ import CollectionClient from './CollectionClient';
 
 export const metadata: Metadata = {
   title: { absolute: 'Luxury Watch Collection — Panama Treasures' },
-  description: '74+ verified luxury watches: Rolex, Cartier, Omega, Patek Philippe & more. Buy in Panama City with international shipping.',
+  description: '74+ verified luxury watches: Rolex, Cartier, Omega, Patek Philippe & more. Buy in Panama City.',
   alternates: { canonical: '/collection' },
   openGraph: {
     title: 'Luxury Watch Collection — Panama Treasures',
-    description: '74+ verified luxury watches: Rolex, Cartier, Omega, Patek Philippe & more. Buy in Panama City with international shipping.',
+    description: '74+ verified luxury watches: Rolex, Cartier, Omega, Patek Philippe & more. Buy in Panama City.',
     url: '/collection',
     type: 'website',
   },

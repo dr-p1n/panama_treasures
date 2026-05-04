@@ -3,11 +3,11 @@ import HomeClient from './HomeClient';
 
 export const metadata: Metadata = {
   title: { absolute: 'Panama Treasures — Buy & Sell Gold, Silver, Watches' },
-  description: 'Buy and sell gold, silver, fine jewelry, luxury watches & antique coins in Panama City. International shipping. Verified pieces.',
+  description: 'Buy and sell gold, silver, fine jewelry, luxury watches & antique coins in Panama City. Verified pieces.',
   alternates: { canonical: '/' },
   openGraph: {
     title: 'Panama Treasures — Buy & Sell Gold, Silver, Watches',
-    description: 'Buy and sell gold, silver, fine jewelry, luxury watches & antique coins in Panama City. International shipping. Verified pieces.',
+    description: 'Buy and sell gold, silver, fine jewelry, luxury watches & antique coins in Panama City. Verified pieces.',
     url: '/',
     type: 'website',
   },

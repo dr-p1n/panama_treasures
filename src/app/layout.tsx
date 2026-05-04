@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     default: 'Panama Treasures — Buy & Sell Gold, Silver, Watches',
     template: '%s — Panama Treasures',
   },
-  description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and antique coins. Panama Treasures, Panama City. International shipping available.',
+  description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and antique coins. Panama Treasures, Panama City.',
   alternates: { canonical: '/' },
   robots: { index: true, follow: true },
   openGraph: {
@@ -45,7 +45,7 @@ const websiteSchema = {
   '@id': 'https://panamatreasures.com/#website',
   name: 'Panama Treasures',
   url: 'https://panamatreasures.com',
-  description: 'Buy and sell luxury watches, gold, silver, fine jewelry, and antique coins in Panama City. International shipping available.',
+  description: 'Buy and sell luxury watches, gold, silver, fine jewelry, and antique coins in Panama City.',
   inLanguage: ['es', 'en'],
   potentialAction: {
     '@type': 'SearchAction',

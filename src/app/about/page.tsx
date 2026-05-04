@@ -3,11 +3,11 @@ import AboutClient from './AboutClient';
 
 export const metadata: Metadata = {
   title: { absolute: 'About Panama Treasures — Collectors\' Boutique' },
-  description: 'A collectors\' boutique and treasure keepers in Panama City. Verified pieces, physical store, international shipping.',
+  description: 'A collectors\' boutique and treasure keepers in Panama City. Verified pieces, physical store.',
   alternates: { canonical: '/about' },
   openGraph: {
     title: 'About Panama Treasures — Collectors\' Boutique',
-    description: 'A collectors\' boutique and treasure keepers in Panama City. Verified pieces, physical store, international shipping.',
+    description: 'A collectors\' boutique and treasure keepers in Panama City. Verified pieces, physical store.',
     url: '/about',
     type: 'website',
   },
