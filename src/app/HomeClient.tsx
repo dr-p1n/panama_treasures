@@ -259,13 +259,13 @@ function HomepageContent() {
                     <div className="flex justify-between items-start gap-3">
                       <div>
                         <Link href={`/product/${watch.slug}`}>
-                          <h3 className="font-display text-xl text-offwhite leading-tight hover:text-gold/80 transition-colors duration-300">
+                          <h4 className="font-display text-xl text-offwhite leading-tight hover:text-gold/80 transition-colors duration-300">
                             {watch.brand}
-                          </h3>
+                          </h4>
                         </Link>
-                        <h4 className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-1 font-normal">
+                        <p className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-1 font-normal">
                           {watch.model}
-                        </h4>
+                        </p>
                         <p className="text-2xs text-offwhite/40 mt-2">
                           Ref. {watch.reference} · {watch.caseSizeMm}mm
                         </p>

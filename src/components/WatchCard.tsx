@@ -66,13 +66,13 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
         <div className="flex justify-between items-start gap-2 mb-1">
           <div>
             <Link href={`/product/${watch.slug}`}>
-              <h3 className="font-display text-xl text-offwhite leading-tight hover:text-gold/80 transition-colors">
+              <h4 className="font-display text-xl text-offwhite leading-tight hover:text-gold/80 transition-colors">
                 {watch.brand}
-              </h3>
+              </h4>
             </Link>
-            <h4 className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-1 font-normal">
+            <p className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-1 font-normal">
               {watch.model}
-            </h4>
+            </p>
           </div>
           <p className="font-display text-lg text-offwhite font-medium flex-shrink-0">
             {formatPrice(watch.priceUsd)}

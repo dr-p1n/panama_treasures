@@ -108,9 +108,29 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       url: `${SITE_URL}/product/${watch.slug}`,
       description: descriptionEn,
       seller: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Panama Treasures' },
+      areaServed: 'Worldwide',
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingRate: {
+          '@type': 'MonetaryAmount',
+          value: '0',
+          currency: 'USD',
+        },
+        shippingDestination: [
+          { '@type': 'DefinedRegion', addressCountry: 'PA' },
+          { '@type': 'DefinedRegion', addressCountry: 'US' },
+          { '@type': 'DefinedRegion', addressCountry: 'CA' },
+          { '@type': 'DefinedRegion', addressCountry: 'MX' },
+        ],
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
+          transitTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 10, unitCode: 'DAY' },
+        },
+      },
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'PA',
+        applicableCountry: ['PA', 'US', 'CA', 'MX'],
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: 7,
         returnMethod: 'https://schema.org/ReturnByMail',

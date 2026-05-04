@@ -164,15 +164,17 @@ function ProductDetailContent({ watch, related }: Props) {
             )}
           </div>
 
-          {/* Right: Product info — Brand H1, Model H3 */}
+          {/* Right: Product info — H1 = full product name (focus of this page).
+              Brand visually prominent via the leading line; combined as a single H1
+              for one strong, keyword-rich heading per page. */}
           <div>
             <div className="mb-6">
-              <h1 className="font-display text-5xl md:text-6xl text-offwhite leading-tight mb-2">
-                {watch.brand}
+              <h1 className="font-display text-offwhite leading-tight mb-2">
+                <span className="block text-5xl md:text-6xl">{watch.brand}</span>
+                <span className="block text-2xl md:text-3xl text-offwhite/80 mt-1">
+                  {watch.model}{watch.reference ? ` ${watch.reference}` : ''}{watch.year ? ` (${watch.year})` : ''}
+                </span>
               </h1>
-              <h3 className="font-display text-2xl md:text-3xl text-offwhite/80 leading-tight mb-2">
-                {watch.model}
-              </h3>
               <p className="text-offwhite/50 text-sm">
                 {t('Referencia', 'Reference')} {watch.reference}{watch.year ? ` · ${watch.year}` : ''}
               </p>

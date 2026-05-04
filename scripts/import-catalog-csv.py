@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""
+CSV importer: catalogo mayo/CATALOGO RELOJES(Hoja1)Abril29 -> src/data/watches.ts
+
+Reads the new CSV and regenerates the watches array. Preserves the existing
+image paths for slugs that already exist in src/data/watches.ts so we don't
+clobber real photos with placeholders.
+
+Usage:
+    python3 scripts/import-catalog-csv.py [path-to-csv]
+"""
+import csv
+import json
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+DEFAULT_CSV = REPO / 'catalogo mayo' / 'CATALOGO RELOJES(Hoja1)Abril29'
+OUTPUT_PATH = REPO / 'src' / 'data' / 'watches.ts'
+
+FEATURED_REFS = {
+    '216570',     # Rolex Explorer II
+    '2935',       # Cartier Santos
+    '1803',       # Rolex Daydate
+    '116234',     # Rolex Datejust
+    '116660',     # Rolex Deepsea
+    '1675',       # Rolex GMT-Master
+}
+
+BRAND_DISPLAY = {
+    'BAUME & MERCIER': 'Baume & Mercier',
+    'BLANCPAIN': 'Blancpain',
+    'BULOVA': 'Bulova',
+    'BVLGARI': 'Bvlgari',
+    'CARTIER': 'Cartier',
+    'CITIZEN': 'Citizen',
+    'CONCORD': 'Concord',
+    'CORUM': 'Corum',
+    'EBEL': 'Ebel',
+    'EDOX': 'Edox',
+    'FREDERIQUE CONSTANT': 'Frederique Constant',
+    'GIRARD PERREGAUX': 'Girard Perregaux',
+    'HAMILTON': 'Hamilton',
+    'HUBLOT': 'Hublot',
+    'LONGINES': 'Longines',
+    'MIDO': 'Mido',
+    'MONTBLANC': 'Montblanc',
+    'MOVADO': 'Movado',
+    'OMEGA': 'Omega',
+    'ORIS': 'Oris',
+    'ROLEX': 'Rolex',
+    'SEIKO': 'Seiko',
+    'TAG HEUER': 'TAG Heuer',
+    'TISSOT': 'Tissot',
+    'TUDOR': 'Tudor',
+    'VICTORINOX': 'Victorinox',
+}
+
+
+def kebab(s: str) -> str:
+    s = s.lower()
+    s = re.sub(r'[^a-z0-9]+', '-', s)
+    return s.strip('-')
+
+
+def parse_price(s: str) -> float:
+    """Strip $ , spaces, return float. Empty -> 0."""
+    if not s:
+        return 0.0
+    cleaned = re.sub(r'[^\d.]', '', s)
+    try:
+        return float(cleaned)
+    except ValueError:
+        return 0.0
+
+
+def load_existing_images(ts_path: Path) -> dict:
+    """Parse the current watches.ts to extract slug -> images mapping."""
+    if not ts_path.exists():
+        return {}
+    text = ts_path.read_text(encoding='utf-8')
+    mapping = {}
+    # Match `{ ... slug: "x", ... images: [...], ... }` blocks
+    obj_pattern = re.compile(
+        r'\{\s*id:\s*"[^"]+",\s*slug:\s*"([^"]+)",.*?images:\s*(\[[^\]]*\])',
+        re.DOTALL,
+    )
+    for m in obj_pattern.finditer(text):
+        slug = m.group(1)
+        images_raw = m.group(2)
+        # Extract quoted strings from the array
+        imgs = re.findall(r'"([^"]+)"', images_raw)
+        mapping[slug] = imgs
+    return mapping
+
+
+def build_watches(csv_path: Path, existing_images: dict):
+    watches = []
+    used_slugs = set()
+    skipped_no_model = 0
+    skipped_price_range = 0
+
+    with csv_path.open('r', encoding='utf-8', newline='') as f:
+        reader = csv.reader(f)
+        rows = list(reader)
+
+    if not rows:
+        return watches
+
+    # Header row 0: Marca, Referencia, Modelo, Size (MM), Movement, Caja, Papeles, Precio
+    for row in rows[1:]:
+        if len(row) < 8:
+            continue
+        raw_brand = (row[0] or '').strip()
+        if not raw_brand:
+            continue
+        reference = (row[1] or '').strip()
+        model = (row[2] or '').strip()
+        if not model:
+            skipped_no_model += 1
+            continue
+
+        price = parse_price(row[7])
+        if price < 50 or price > 50000:
+            skipped_price_range += 1
+            continue
+
+        brand = BRAND_DISPLAY.get(raw_brand.upper(), raw_brand.title())
+
+        # Case size
+        size_str = (row[3] or '').strip()
+        try:
+            size_raw = float(size_str.replace(',', '.'))
+            size = round(size_raw, 1)
+            if size == int(size):
+                size = int(size)
+        except (TypeError, ValueError):
+            size = 0
+
+        movement_raw = (row[4] or '').strip()
+        movement = movement_raw if movement_raw in ('Automatic', 'Quartz', 'Mechanic') else 'Quartz'
+
+        has_box = (row[5] or '').strip().upper() == 'SI'
+        has_papers = (row[6] or '').strip().upper() == 'SI'
+
+        # Slug
+        parts = [kebab(brand), kebab(model)]
+        if reference:
+            parts.append(kebab(reference))
+        slug = '-'.join(p for p in parts if p)
+        base_slug = slug
+        counter = 2
+        while slug in used_slugs:
+            slug = f'{base_slug}-{counter}'
+            counter += 1
+        used_slugs.add(slug)
+
+        idx = len(watches) + 1
+        watch_id = f'pt-{idx:03d}'
+
+        # Reuse existing photos when slug matches; otherwise placeholder
+        if slug in existing_images and existing_images[slug]:
+            images = existing_images[slug]
+        else:
+            images = [f'/images/watches/placeholder-{kebab(brand)}.svg']
+
+        featured = reference in FEATURED_REFS
+
+        watches.append({
+            'id': watch_id,
+            'slug': slug,
+            'brand': brand,
+            'model': model,
+            'reference': reference,
+            'movement': movement,
+            'caseSizeMm': size,
+            'priceUsd': int(round(price)),
+            'hasBox': has_box,
+            'hasPapers': has_papers,
+            'images': images,
+            'status': 'Available',
+            'featured': featured,
+        })
+
+    print(f'Skipped (no model): {skipped_no_model}')
+    print(f'Skipped (price out of range): {skipped_price_range}')
+    return watches
+
+
+def ts_value(v):
+    if isinstance(v, bool):
+        return 'true' if v else 'false'
+    if isinstance(v, (int, float)):
+        return str(v)
+    if isinstance(v, list):
+        inner = ', '.join(ts_value(x) for x in v)
+        return f'[{inner}]'
+    return json.dumps(v, ensure_ascii=False)
+
+
+def emit_ts(watches) -> str:
+    lines = []
+    lines.append('// AUTO-GENERATED from catalogo mayo/CATALOGO RELOJES(Hoja1)Abril29 by scripts/import-catalog-csv.py.')
+    lines.append('// Hand edits to the `watches` array will be overwritten on next import.')
+    lines.append('// Hand-written helpers below the array are safe to edit.')
+    lines.append('')
+    lines.append('export interface Watch {')
+    lines.append('  id: string;')
+    lines.append('  slug: string;')
+    lines.append('  brand: string;')
+    lines.append('  model: string;')
+    lines.append('  reference: string;')
+    lines.append('  year?: number;')
+    lines.append("  condition?: 'Mint' | 'Excellent' | 'Good';")
+    lines.append("  movement: 'Automatic' | 'Quartz' | 'Mechanic';")
+    lines.append('  caseSizeMm: number;')
+    lines.append('  priceUsd: number;')
+    lines.append('  hasBox: boolean;')
+    lines.append('  hasPapers: boolean;')
+    lines.append('  descriptionEs?: string;')
+    lines.append('  descriptionEn?: string;')
+    lines.append('  images: string[];')
+    lines.append("  category?: 'Sport' | 'Dress' | 'Vintage' | 'Complication';")
+    lines.append("  status: 'Available' | 'Sold' | 'Reserved';")
+    lines.append('  stripePaymentLink?: string;')
+    lines.append('  featured?: boolean;')
+    lines.append('}')
+    lines.append('')
+    lines.append('export const watches: Watch[] = [')
+
+    key_order = [
+        'id', 'slug', 'brand', 'model', 'reference', 'movement', 'caseSizeMm',
+        'priceUsd', 'hasBox', 'hasPapers', 'images', 'status', 'featured',
+    ]
+    for w in watches:
+        lines.append('  {')
+        for k in key_order:
+            if k not in w:
+                continue
+            v = w[k]
+            if k == 'featured' and v is False:
+                continue
+            if k == 'status':
+                lines.append(f"    status: 'Available',")
+            elif k == 'movement':
+                lines.append(f"    movement: '{v}',")
+            else:
+                lines.append(f'    {k}: {ts_value(v)},')
+        lines.append('  },')
+    lines.append('];')
+    lines.append('')
+    lines.append('export function getFeaturedWatches(): Watch[] {')
+    lines.append("  return watches.filter(w => w.featured && w.status === 'Available').slice(0, 4);")
+    lines.append('}')
+    lines.append('')
+    lines.append('export function getWatchBySlug(slug: string): Watch | undefined {')
+    lines.append('  return watches.find(w => w.slug === slug);')
+    lines.append('}')
+    lines.append('')
+    lines.append('export function getRelatedWatches(watch: Watch, count = 3): Watch[] {')
+    lines.append('  return watches')
+    lines.append("    .filter(w => w.id !== watch.id && w.status === 'Available' && (w.brand === watch.brand || w.category === watch.category))")
+    lines.append('    .slice(0, count);')
+    lines.append('}')
+    lines.append('')
+    lines.append('export function formatPrice(usd: number): string {')
+    lines.append("  return `$${usd.toLocaleString('en-US')} USD`;")
+    lines.append('}')
+    lines.append('')
+    return '\n'.join(lines)
+
+
+def main():
+    csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_CSV
+    print(f'Reading {csv_path}')
+    existing = load_existing_images(OUTPUT_PATH)
+    print(f'Loaded {len(existing)} existing slug->image mappings')
+
+    watches = build_watches(csv_path, existing)
+    print(f'Built {len(watches)} watches')
+
+    new_slugs = {w["slug"] for w in watches}
+    removed = set(existing) - new_slugs
+    added = new_slugs - set(existing)
+    print(f'Added: {len(added)} | Removed: {len(removed)} | Unchanged: {len(new_slugs & set(existing))}')
+    if added:
+        print('  + ' + '\n  + '.join(sorted(added)))
+    if removed:
+        print('  - ' + '\n  - '.join(sorted(removed)))
+
+    from collections import Counter
+    by_brand = Counter(w['brand'] for w in watches)
+    print('Top brands:', sorted(by_brand.items(), key=lambda x: -x[1])[:8])
+
+    ts = emit_ts(watches)
+    OUTPUT_PATH.write_text(ts, encoding='utf-8')
+    print(f'Wrote {OUTPUT_PATH}')
+
+
+if __name__ == '__main__':
+    main()
