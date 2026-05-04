@@ -18,13 +18,15 @@ Output:
   - scripts/_unmatched-photos/<page>_<idx>.png     (spare photos)
 """
 import re
+import sys
 import json
 from pathlib import Path
 from collections import Counter
 from pypdf import PdfReader
 
 ROOT = Path(__file__).parent.parent
-PDF = '/Users/jelv/Desktop/backup 23.2.2026/DATRUM/PanamaTreasures/catalogo abril Panamá Treasures.pdf'
+DEFAULT_PDF = str(ROOT / 'catalogo mayo' / 'Catalogo Panama Treasures Abril 2026 (2).pdf')
+PDF = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_PDF
 OUT_DIR = ROOT / 'public' / 'images' / 'watches' / 'catalog'
 UNMATCHED_DIR = ROOT / 'scripts' / '_unmatched-photos'
 REPORT = ROOT / 'scripts' / '_extraction-report.txt'

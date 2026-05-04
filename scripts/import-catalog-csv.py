@@ -18,6 +18,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_CSV = REPO / 'catalogo mayo' / 'CATALOGO RELOJES(Hoja1)Abril29'
 OUTPUT_PATH = REPO / 'src' / 'data' / 'watches.ts'
+CATALOG_PHOTO_DIR = REPO / 'public' / 'images' / 'watches' / 'catalog'
 
 FEATURED_REFS = {
     '216570',     # Rolex Explorer II
@@ -159,8 +160,14 @@ def build_watches(csv_path: Path, existing_images: dict):
         idx = len(watches) + 1
         watch_id = f'pt-{idx:03d}'
 
-        # Reuse existing photos when slug matches; otherwise placeholder
-        if slug in existing_images and existing_images[slug]:
+        # Photo selection priority:
+        #   1. /public/images/watches/catalog/<slug>.png exists (real photo on disk)
+        #   2. existing watches.ts entry already pointed at something real
+        #   3. brand placeholder SVG
+        catalog_png = CATALOG_PHOTO_DIR / f'{slug}.png'
+        if catalog_png.exists():
+            images = [f'/images/watches/catalog/{slug}.png']
+        elif slug in existing_images and existing_images[slug]:
             images = existing_images[slug]
         else:
             images = [f'/images/watches/placeholder-{kebab(brand)}.svg']

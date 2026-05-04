@@ -106,7 +106,7 @@ export const watches: Watch[] = [
     priceUsd: 450,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-bvlgari.svg"],
+    images: ["/images/watches/catalog/bvlgari-aluminum-al29a.png"],
     status: 'Available',
   },
   {
@@ -247,7 +247,7 @@ export const watches: Watch[] = [
     priceUsd: 3200,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-cartier.svg"],
+    images: ["/images/watches/catalog/cartier-tank-solo-3170.png"],
     status: 'Available',
   },
   {
@@ -373,7 +373,7 @@ export const watches: Watch[] = [
     priceUsd: 2500,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-corum.svg"],
+    images: ["/images/watches/catalog/corum-corum-bubble-082-170-20.png"],
     status: 'Available',
   },
   {
@@ -625,7 +625,7 @@ export const watches: Watch[] = [
     priceUsd: 550,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/placeholder-mido.svg"],
+    images: ["/images/watches/catalog/mido-automatic-multifort-m032607a.png"],
     status: 'Available',
   },
   {
