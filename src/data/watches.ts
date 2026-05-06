@@ -1097,7 +1097,19 @@ export const watches: Watch[] = [
 ];
 
 export function getFeaturedWatches(): Watch[] {
-  return watches.filter(w => w.featured && w.status === 'Available').slice(0, 4);
+  // Pick the highest-priced Available piece per brand, prefer 'featured' refs,
+  // and return the top 4 across different brands (so the home carousel has visual variety).
+  const available = watches.filter(w => w.status === 'Available');
+  const byBrand = new Map<string, Watch>();
+  for (const w of [...available].sort((a, b) => {
+    const fa = a.featured ? 1 : 0;
+    const fb = b.featured ? 1 : 0;
+    if (fa !== fb) return fb - fa;
+    return b.priceUsd - a.priceUsd;
+  })) {
+    if (!byBrand.has(w.brand)) byBrand.set(w.brand, w);
+  }
+  return Array.from(byBrand.values()).slice(0, 4);
 }
 
 export function getWatchBySlug(slug: string): Watch | undefined {
