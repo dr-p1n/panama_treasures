@@ -126,6 +126,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
     skipped_no_model = 0
     skipped_price_range = 0
     skipped_excluded_brand = 0
+    skipped_no_photo = 0
 
     with csv_path.open('r', encoding='utf-8', newline='') as f:
         reader = csv.reader(f)
@@ -203,19 +204,21 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         featured = reference in FEATURED_REFS
 
         # If a watch only has a brand-placeholder image (no real photo on disk
-        # or in the existing data), auto-hide it as Reserved so the site never
-        # shows a placeholder card. Goes back to Available the moment a real
-        # photo lands at /public/images/watches/catalog/<slug>.png.
+        # or in the existing data), drop it from the data entirely so it never
+        # appears anywhere on the site. Will be re-imported automatically the
+        # moment a real photo lands at /public/images/watches/catalog/<slug>.png.
+        # Override file always wins (so the user can force a piece live with a
+        # placeholder image if they really want to).
         only_placeholder = all('placeholder-' in img for img in images)
 
-        # Apply status override (Sold / Reserved). Override always wins over
-        # the auto-Reserved photo rule (so the user can force a piece live).
         if slug in status_overrides:
             status = status_overrides[slug]
             if status not in ('Available', 'Sold', 'Reserved'):
                 status = 'Available'
         elif only_placeholder:
-            status = 'Reserved'  # auto-hide until a real photo arrives
+            skipped_no_photo += 1
+            used_slugs.discard(slug)  # free the slug since the entry won't be added
+            continue
         else:
             status = 'Available'
 
@@ -241,6 +244,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
     print(f'Skipped (no model): {skipped_no_model}')
     print(f'Skipped (price out of range): {skipped_price_range}')
     print(f'Skipped (excluded brand): {skipped_excluded_brand}')
+    print(f'Skipped (no real photo): {skipped_no_photo}')
     return watches
 
 
