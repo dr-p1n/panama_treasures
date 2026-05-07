@@ -69,34 +69,6 @@ export const watches: Watch[] = [
   },
   {
     id: "pt-004",
-    slug: "bvlgari-aluminum-al29a",
-    brand: "Bvlgari",
-    model: "Aluminum",
-    reference: "AL29A",
-    movement: 'Quartz',
-    caseSizeMm: 29,
-    priceUsd: 450,
-    hasBox: false,
-    hasPapers: false,
-    images: ["/images/watches/catalog/bvlgari-aluminum-al29a.png"],
-    status: 'Available',
-  },
-  {
-    id: "pt-005",
-    slug: "bvlgari-diagono-ch-35-s",
-    brand: "Bvlgari",
-    model: "Diagono",
-    reference: "CH 35 S",
-    movement: 'Quartz',
-    caseSizeMm: 36,
-    priceUsd: 900,
-    hasBox: false,
-    hasPapers: false,
-    images: ["/images/watches/catalog/bvlgari-diagono-ch-35-s.png"],
-    status: 'Available',
-  },
-  {
-    id: "pt-006",
     slug: "cartier-santos-1170902",
     brand: "Cartier",
     model: "Santos",
@@ -110,7 +82,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-007",
+    id: "pt-005",
     slug: "cartier-santos-1057930",
     brand: "Cartier",
     model: "Santos",
@@ -124,7 +96,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-008",
+    id: "pt-006",
     slug: "cartier-santos-166930",
     brand: "Cartier",
     model: "Santos",
@@ -138,7 +110,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-009",
+    id: "pt-007",
     slug: "cartier-santos-wssa0018",
     brand: "Cartier",
     model: "Santos",
@@ -152,7 +124,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-010",
+    id: "pt-008",
     slug: "cartier-santos-2935",
     brand: "Cartier",
     model: "Santos",
@@ -166,7 +138,7 @@ export const watches: Watch[] = [
     status: 'Sold',
   },
   {
-    id: "pt-011",
+    id: "pt-009",
     slug: "cartier-santos-demoiselle-2701",
     brand: "Cartier",
     model: "Santos Demoiselle",
@@ -180,7 +152,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-012",
+    id: "pt-010",
     slug: "cartier-roadster-steel-2510",
     brand: "Cartier",
     model: "ROADSTER STEEL",
@@ -194,7 +166,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-013",
+    id: "pt-011",
     slug: "cartier-roadster-steel-2510-2",
     brand: "Cartier",
     model: "ROADSTER STEEL",
@@ -208,7 +180,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-014",
+    id: "pt-012",
     slug: "cartier-tank-solo-3170",
     brand: "Cartier",
     model: "Tank Solo",
@@ -222,7 +194,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-015",
+    id: "pt-013",
     slug: "cartier-vermeil-must-590003",
     brand: "Cartier",
     model: "Vermeil Must",
@@ -236,7 +208,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-016",
+    id: "pt-014",
     slug: "cartier-21-must-de-cartier-1340",
     brand: "Cartier",
     model: "21 Must de Cartier",
@@ -250,7 +222,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-017",
+    id: "pt-015",
     slug: "cartier-must-de-cartier-590005",
     brand: "Cartier",
     model: "Must de Cartier",
@@ -264,7 +236,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-018",
+    id: "pt-016",
     slug: "cartier-must-de-cartier-590004",
     brand: "Cartier",
     model: "Must de Cartier",
@@ -278,7 +250,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-019",
+    id: "pt-017",
     slug: "cartier-octagon-0906",
     brand: "Cartier",
     model: "Octagon",
@@ -292,7 +264,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-020",
+    id: "pt-018",
     slug: "cartier-ballon-bleu-3001",
     brand: "Cartier",
     model: "Ballon Bleu",
@@ -306,7 +278,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-021",
+    id: "pt-019",
     slug: "concord-san-remo-collection-1781629",
     brand: "Concord",
     model: "SAN REMO COLLECTION",
@@ -320,21 +292,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-022",
-    slug: "corum-corum-bubble-082-170-20",
-    brand: "Corum",
-    model: "Corum Bubble",
-    reference: "082.170.20",
-    movement: 'Automatic',
-    caseSizeMm: 44,
-    priceUsd: 2500,
-    hasBox: false,
-    hasPapers: false,
-    images: ["/images/watches/catalog/corum-corum-bubble-082-170-20.png"],
-    status: 'Available',
-  },
-  {
-    id: "pt-023",
+    id: "pt-020",
     slug: "ebel-1911-1187241",
     brand: "Ebel",
     model: "1911",
@@ -348,7 +306,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-024",
+    id: "pt-021",
     slug: "ebel-sportwave-e6187631",
     brand: "Ebel",
     model: "Sportwave",
@@ -362,7 +320,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-025",
+    id: "pt-022",
     slug: "frederique-constant-runabout-fc-360xr6b4-6",
     brand: "Frederique Constant",
     model: "Runabout",
@@ -376,7 +334,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-026",
+    id: "pt-023",
     slug: "hamilton-aviation-pilot-pioneer-chrono-khaki-h765120",
     brand: "Hamilton",
     model: "Aviation Pilot Pioneer Chrono Khaki",
@@ -390,7 +348,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-027",
+    id: "pt-024",
     slug: "hamilton-khaki-x-wind-h776860",
     brand: "Hamilton",
     model: "Khaki X-Wind",
@@ -404,7 +362,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-028",
+    id: "pt-025",
     slug: "longines-conquest-l3-659-4",
     brand: "Longines",
     model: "Conquest",
@@ -418,7 +376,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-029",
+    id: "pt-026",
     slug: "longines-conquest-l3-659-4-2",
     brand: "Longines",
     model: "Conquest",
@@ -432,7 +390,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-030",
+    id: "pt-027",
     slug: "longines-master-collection-l2-793-4-51-7",
     brand: "Longines",
     model: "Master Collection",
@@ -446,7 +404,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-031",
+    id: "pt-028",
     slug: "longines-grand-vitesse-l3-637-4",
     brand: "Longines",
     model: "Grand Vitesse",
@@ -460,7 +418,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-032",
+    id: "pt-029",
     slug: "longines-hydro-conquest-l3-643-4",
     brand: "Longines",
     model: "Hydro Conquest",
@@ -474,7 +432,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-033",
+    id: "pt-030",
     slug: "longines-hydro-conquest-l3-696-4-13-6",
     brand: "Longines",
     model: "Hydro Conquest",
@@ -488,7 +446,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-034",
+    id: "pt-031",
     slug: "longines-hydro-conquest-l3-642-4",
     brand: "Longines",
     model: "Hydro Conquest",
@@ -502,7 +460,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-035",
+    id: "pt-032",
     slug: "longines-la-grande-classique-men-l4-766-4",
     brand: "Longines",
     model: "La Grande Classique Men",
@@ -516,7 +474,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-036",
+    id: "pt-033",
     slug: "longines-la-grande-classique-women-l4-241-0",
     brand: "Longines",
     model: "La Grande Classique Women",
@@ -530,7 +488,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-037",
+    id: "pt-034",
     slug: "longines-elegant-l4-309-5",
     brand: "Longines",
     model: "Elegant",
@@ -544,21 +502,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-038",
-    slug: "mido-automatic-multifort-m032607a",
-    brand: "Mido",
-    model: "AUTOMATIC MULTIFORT",
-    reference: "M032607A",
-    movement: 'Automatic',
-    caseSizeMm: 44,
-    priceUsd: 550,
-    hasBox: false,
-    hasPapers: false,
-    images: ["/images/watches/catalog/mido-automatic-multifort-m032607a.png"],
-    status: 'Available',
-  },
-  {
-    id: "pt-039",
+    id: "pt-035",
     slug: "mido-diver-8370",
     brand: "Mido",
     model: "Diver",
@@ -572,7 +516,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-040",
+    id: "pt-036",
     slug: "montblanc-star-gmt-7067",
     brand: "Montblanc",
     model: "STAR GMT",
@@ -586,7 +530,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-041",
+    id: "pt-037",
     slug: "movado-portico-black-museum-81-g1-1894",
     brand: "Movado",
     model: "Portico Black Museum",
@@ -600,7 +544,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-042",
+    id: "pt-038",
     slug: "movado-bold-motion-connected-3660012",
     brand: "Movado",
     model: "Bold Motion Connected",
@@ -614,7 +558,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-043",
+    id: "pt-039",
     slug: "movado-sports-edition-84-g1-1892",
     brand: "Movado",
     model: "Sports Edition",
@@ -628,7 +572,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-044",
+    id: "pt-040",
     slug: "omega-seamaster-120m-2252-5",
     brand: "Omega",
     model: "SEAMASTER 120M",
@@ -642,7 +586,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-045",
+    id: "pt-041",
     slug: "omega-de-ville-vintage",
     brand: "Omega",
     model: "De Ville",
@@ -656,7 +600,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-046",
+    id: "pt-042",
     slug: "omega-constellation-1466-36-00",
     brand: "Omega",
     model: "Constellation",
@@ -670,7 +614,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-047",
+    id: "pt-043",
     slug: "omega-constellation-1277-70-99",
     brand: "Omega",
     model: "Constellation",
@@ -684,7 +628,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-048",
+    id: "pt-044",
     slug: "omega-constellation-111-25-26-60-58-001",
     brand: "Omega",
     model: "Constellation",
@@ -698,7 +642,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-049",
+    id: "pt-045",
     slug: "omega-constellation-396-1070",
     brand: "Omega",
     model: "Constellation",
@@ -712,7 +656,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-050",
+    id: "pt-046",
     slug: "omega-constellation-1212-10-00",
     brand: "Omega",
     model: "Constellation",
@@ -726,7 +670,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-051",
+    id: "pt-047",
     slug: "omega-constellation-1300-20",
     brand: "Omega",
     model: "Constellation",
@@ -740,7 +684,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-052",
+    id: "pt-048",
     slug: "omega-constellation-1286-75-00",
     brand: "Omega",
     model: "Constellation",
@@ -754,7 +698,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-053",
+    id: "pt-049",
     slug: "omega-seamaster-aquaterra-231-10-39-61-02-001",
     brand: "Omega",
     model: "Seamaster Aquaterra",
@@ -768,7 +712,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-054",
+    id: "pt-050",
     slug: "omega-de-ville-796-2379",
     brand: "Omega",
     model: "De Ville",
@@ -782,7 +726,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-055",
+    id: "pt-051",
     slug: "omega-de-ville-396-1016",
     brand: "Omega",
     model: "De Ville",
@@ -796,7 +740,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-056",
+    id: "pt-052",
     slug: "omega-cosmic",
     brand: "Omega",
     model: "Cosmic",
@@ -810,7 +754,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-057",
+    id: "pt-053",
     slug: "omega-constellation-168005",
     brand: "Omega",
     model: "Constellation",
@@ -824,7 +768,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-058",
+    id: "pt-054",
     slug: "oris-aquis-date-733-7730-4134-07",
     brand: "Oris",
     model: "AQUIS DATE",
@@ -838,7 +782,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-059",
+    id: "pt-055",
     slug: "rolex-explorer-ii-216570",
     brand: "Rolex",
     model: "EXPLORER II",
@@ -853,7 +797,7 @@ export const watches: Watch[] = [
     featured: true,
   },
   {
-    id: "pt-060",
+    id: "pt-056",
     slug: "rolex-daydate-1803",
     brand: "Rolex",
     model: "Daydate",
@@ -868,7 +812,7 @@ export const watches: Watch[] = [
     featured: true,
   },
   {
-    id: "pt-061",
+    id: "pt-057",
     slug: "rolex-datejust-116234",
     brand: "Rolex",
     model: "Datejust",
@@ -883,7 +827,7 @@ export const watches: Watch[] = [
     featured: true,
   },
   {
-    id: "pt-062",
+    id: "pt-058",
     slug: "rolex-deepsea-116660",
     brand: "Rolex",
     model: "Deepsea",
@@ -898,7 +842,7 @@ export const watches: Watch[] = [
     featured: true,
   },
   {
-    id: "pt-063",
+    id: "pt-059",
     slug: "rolex-gmt-master-1675",
     brand: "Rolex",
     model: "GMT-Master",
@@ -913,7 +857,7 @@ export const watches: Watch[] = [
     featured: true,
   },
   {
-    id: "pt-064",
+    id: "pt-060",
     slug: "tag-heuer-professional-wm1120",
     brand: "TAG Heuer",
     model: "Professional",
@@ -927,7 +871,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-065",
+    id: "pt-061",
     slug: "tag-heuer-aquaracer-500m-calibre-wak2121",
     brand: "TAG Heuer",
     model: "Aquaracer 500m Calibre",
@@ -941,7 +885,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-066",
+    id: "pt-062",
     slug: "tag-heuer-aquaracer-500m-calibre-wal2122",
     brand: "TAG Heuer",
     model: "Aquaracer 500m Calibre",
@@ -955,7 +899,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-067",
+    id: "pt-063",
     slug: "tag-heuer-aquaracer-caf2110",
     brand: "TAG Heuer",
     model: "Aquaracer",
@@ -969,7 +913,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-068",
+    id: "pt-064",
     slug: "tag-heuer-formula-1-caz1011",
     brand: "TAG Heuer",
     model: "Formula 1",
@@ -983,7 +927,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-069",
+    id: "pt-065",
     slug: "tag-heuer-carrera-calibre-1887-wv211a",
     brand: "TAG Heuer",
     model: "CARRERA Calibre 1887",
@@ -997,7 +941,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-070",
+    id: "pt-066",
     slug: "tag-heuer-carrera-calibre-7-wv2115-0",
     brand: "TAG Heuer",
     model: "CARRERA Calibre 7",
@@ -1011,7 +955,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-071",
+    id: "pt-067",
     slug: "tag-heuer-aquaracer-lady-waf1412",
     brand: "TAG Heuer",
     model: "Aquaracer Lady",
@@ -1025,7 +969,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-072",
+    id: "pt-068",
     slug: "tag-heuer-formula-1-wac1112-0",
     brand: "TAG Heuer",
     model: "Formula 1",
@@ -1039,7 +983,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-073",
+    id: "pt-069",
     slug: "tag-heuer-formula-1-cah101a",
     brand: "TAG Heuer",
     model: "Formula 1",
@@ -1053,7 +997,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-074",
+    id: "pt-070",
     slug: "tag-heuer-formula-1-wah1110",
     brand: "TAG Heuer",
     model: "Formula 1",
@@ -1067,7 +1011,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-075",
+    id: "pt-071",
     slug: "tudor-hydronaut-20020",
     brand: "Tudor",
     model: "Hydronaut",
@@ -1081,7 +1025,7 @@ export const watches: Watch[] = [
     status: 'Available',
   },
   {
-    id: "pt-076",
+    id: "pt-072",
     slug: "tudor-double-date-57003",
     brand: "Tudor",
     model: "Double Date",

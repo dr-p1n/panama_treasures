@@ -190,16 +190,30 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         watch_id = f'pt-{idx:03d}'
 
         # Photo selection priority:
-        #   1. /public/images/watches/catalog/<slug>.png exists (real photo on disk)
-        #   2. existing watches.ts entry already pointed at something real
+        #   1. /public/images/watches/catalog/<slug>.png exists on disk (real photo)
+        #   2. existing watches.ts entry pointed at something else that ALSO still
+        #      exists on disk (e.g. a JPG variant or external URL)
         #   3. brand placeholder SVG
+        # Critical: never trust a watches.ts path that has been deleted from disk —
+        # that's the bug that lets bad photos linger after manual cleanup.
+        public_dir = REPO / 'public'
         catalog_png = CATALOG_PHOTO_DIR / f'{slug}.png'
         if catalog_png.exists():
             images = [f'/images/watches/catalog/{slug}.png']
-        elif slug in existing_images and existing_images[slug]:
-            images = existing_images[slug]
         else:
-            images = [f'/images/watches/placeholder-{kebab(brand)}.svg']
+            inherited = existing_images.get(slug, [])
+            valid_inherited = []
+            for img in inherited:
+                if img.startswith('http://') or img.startswith('https://'):
+                    valid_inherited.append(img)  # external URL; trust it
+                else:
+                    on_disk = public_dir / img.lstrip('/')
+                    if on_disk.exists():
+                        valid_inherited.append(img)
+            if valid_inherited:
+                images = valid_inherited
+            else:
+                images = [f'/images/watches/placeholder-{kebab(brand)}.svg']
 
         featured = reference in FEATURED_REFS
 
