@@ -126,6 +126,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
     skipped_no_model = 0
     skipped_price_range = 0
     skipped_excluded_brand = 0
+    skipped_no_photo = 0
 
     with csv_path.open('r', encoding='utf-8', newline='') as f:
         reader = csv.reader(f)
@@ -189,24 +190,52 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         watch_id = f'pt-{idx:03d}'
 
         # Photo selection priority:
-        #   1. /public/images/watches/catalog/<slug>.png exists (real photo on disk)
-        #   2. existing watches.ts entry already pointed at something real
+        #   1. /public/images/watches/catalog/<slug>.png exists on disk (real photo)
+        #   2. existing watches.ts entry pointed at something else that ALSO still
+        #      exists on disk (e.g. a JPG variant or external URL)
         #   3. brand placeholder SVG
+        # Critical: never trust a watches.ts path that has been deleted from disk —
+        # that's the bug that lets bad photos linger after manual cleanup.
+        public_dir = REPO / 'public'
         catalog_png = CATALOG_PHOTO_DIR / f'{slug}.png'
         if catalog_png.exists():
             images = [f'/images/watches/catalog/{slug}.png']
-        elif slug in existing_images and existing_images[slug]:
-            images = existing_images[slug]
         else:
-            images = [f'/images/watches/placeholder-{kebab(brand)}.svg']
+            inherited = existing_images.get(slug, [])
+            valid_inherited = []
+            for img in inherited:
+                if img.startswith('http://') or img.startswith('https://'):
+                    valid_inherited.append(img)  # external URL; trust it
+                else:
+                    on_disk = public_dir / img.lstrip('/')
+                    if on_disk.exists():
+                        valid_inherited.append(img)
+            if valid_inherited:
+                images = valid_inherited
+            else:
+                images = [f'/images/watches/placeholder-{kebab(brand)}.svg']
 
         featured = reference in FEATURED_REFS
 
-        # Apply status override (Sold / Reserved). Sold pieces lose 'featured' so
-        # they don't appear in the homepage carousel.
-        status = status_overrides.get(slug, 'Available')
-        if status not in ('Available', 'Sold', 'Reserved'):
+        # If a watch only has a brand-placeholder image (no real photo on disk
+        # or in the existing data), drop it from the data entirely so it never
+        # appears anywhere on the site. Will be re-imported automatically the
+        # moment a real photo lands at /public/images/watches/catalog/<slug>.png.
+        # Override file always wins (so the user can force a piece live with a
+        # placeholder image if they really want to).
+        only_placeholder = all('placeholder-' in img for img in images)
+
+        if slug in status_overrides:
+            status = status_overrides[slug]
+            if status not in ('Available', 'Sold', 'Reserved'):
+                status = 'Available'
+        elif only_placeholder:
+            skipped_no_photo += 1
+            used_slugs.discard(slug)  # free the slug since the entry won't be added
+            continue
+        else:
             status = 'Available'
+
         if status != 'Available':
             featured = False
 
@@ -229,6 +258,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
     print(f'Skipped (no model): {skipped_no_model}')
     print(f'Skipped (price out of range): {skipped_price_range}')
     print(f'Skipped (excluded brand): {skipped_excluded_brand}')
+    print(f'Skipped (no real photo): {skipped_no_photo}')
     return watches
 
 
@@ -295,7 +325,19 @@ def emit_ts(watches) -> str:
     lines.append('];')
     lines.append('')
     lines.append('export function getFeaturedWatches(): Watch[] {')
-    lines.append("  return watches.filter(w => w.featured && w.status === 'Available').slice(0, 4);")
+    lines.append("  // Pick the highest-priced Available piece per brand, prefer 'featured' refs,")
+    lines.append("  // and return the top 4 across different brands (so the home carousel has visual variety).")
+    lines.append('  const available = watches.filter(w => w.status === \'Available\');')
+    lines.append('  const byBrand = new Map<string, Watch>();')
+    lines.append('  for (const w of [...available].sort((a, b) => {')
+    lines.append('    const fa = a.featured ? 1 : 0;')
+    lines.append('    const fb = b.featured ? 1 : 0;')
+    lines.append('    if (fa !== fb) return fb - fa;')
+    lines.append('    return b.priceUsd - a.priceUsd;')
+    lines.append('  })) {')
+    lines.append('    if (!byBrand.has(w.brand)) byBrand.set(w.brand, w);')
+    lines.append('  }')
+    lines.append('  return Array.from(byBrand.values()).slice(0, 4);')
     lines.append('}')
     lines.append('')
     lines.append('export function getWatchBySlug(slug: string): Watch | undefined {')

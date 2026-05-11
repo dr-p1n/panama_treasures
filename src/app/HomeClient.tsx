@@ -11,11 +11,38 @@ import WatchCard from '@/components/WatchCard';
 import AppImage from '@/components/ui/AppImage';
 import { watches, getFeaturedWatches, formatPrice } from '@/data/watches';
 
+function brandToSlug(brand: string): string {
+  return brand
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 function HomepageContent() {
   const { t, lang } = useLanguage();
   const featuredWatches = getFeaturedWatches();
   const heroRef = useRef<HTMLElement>(null);
   const [heroVisible, setHeroVisible] = useState(false);
+
+  // Group available watches by brand for the SEO-rich brand catalog section.
+  // Sort: piece count desc, then brand name asc.
+  const brandsByCount = (() => {
+    const map = new Map<string, { count: number; sample: typeof watches[number] }>();
+    for (const w of watches) {
+      if (w.status !== 'Available') continue;
+      const e = map.get(w.brand);
+      if (!e) {
+        map.set(w.brand, { count: 1, sample: w });
+      } else {
+        e.count += 1;
+        if (w.priceUsd > e.sample.priceUsd) e.sample = w;
+      }
+    }
+    return Array.from(map.entries())
+      .map(([brand, v]) => ({ brand, ...v }))
+      .sort((a, b) => b.count - a.count || a.brand.localeCompare(b.brand));
+  })();
 
   useEffect(() => {
     setHeroVisible(true);
@@ -159,15 +186,24 @@ function HomepageContent() {
               </div>
 
               {/* Main headline — Massive typography (Template 1 pattern) */}
-              <h1 className="font-display text-offwhite leading-none mb-6" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+              {/* aria-label sets the explicit accessible name so screen readers + crawlers
+                  read "We buy and sell gold & silver — luxury watches in Panama City"
+                  instead of concatenating spans without spaces. */}
+              <h1
+                className="font-display text-offwhite leading-none mb-6"
+                style={{ fontFamily: 'Cormorant Garamond, serif' }}
+                aria-label={t(
+                  'Compramos y vendemos oro y plata — Relojes de lujo en Ciudad de Panamá',
+                  'We buy and sell gold and silver — Luxury watches in Panama City'
+                )}>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight italic">
-                  {t('Compramos y vendemos', 'We buy and sell')}
+                  {t('Compramos y vendemos ', 'We buy and sell ')}
                 </span>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight text-offwhite italic">
                   {t('oro y plata', 'gold & silver')}
                 </span>
                 <span className="block text-xl md:text-2xl lg:text-3xl font-normal tracking-widest mt-6 text-offwhite" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
-                  {t('Boutique de alta relojería. Ciudad de Panamá.', 'Timepiece boutique. Panama City.')}
+                  {t(' Relojes de lujo. Ciudad de Panamá.', ' Luxury watches. Panama City.')}
                 </span>
               </h1>
 
@@ -282,6 +318,61 @@ function HomepageContent() {
         </section>
 
         {/* ═══════════════════════════════════════
+             BRAND CATALOG — H3 per brand for SEO depth
+          ═══════════════════════════════════════ */}
+        <section className="py-24 bg-navy-mid px-6">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex items-end justify-between gap-6 mb-12 flex-wrap">
+              <div>
+                <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
+                  {t('Catálogo por marca', 'Catalog by brand')}
+                </p>
+                <h2 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight">
+                  {t('Marcas en ', 'Brands in ')}
+                  <span className="italic text-gold-gradient">{t('Ciudad de Panamá', 'Panama City')}</span>
+                </h2>
+                <p className="text-offwhite/60 text-sm mt-4 max-w-2xl leading-relaxed">
+                  {t(
+                    'Selección curada de relojes pre-owned organizada por marca. Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor y más — cada pieza autenticada por nuestros expertos.',
+                    'Curated pre-owned watch selection organized by brand. Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor and more — every piece authenticated by our experts.'
+                  )}
+                </p>
+              </div>
+              <Link
+                href="/collection"
+                className="text-2xs text-offwhite/60 tracking-widest uppercase border-b border-gold/20 pb-0.5 hover:text-offwhite hover:border-gold transition-all duration-300 flex items-center gap-2 flex-shrink-0">
+                {t('Ver colección completa', 'View full collection')}
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path d="M2 6h8M6 2l4 4-4 4" stroke="currentColor" strokeWidth="1.2" />
+                </svg>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-px bg-gold/10">
+              {brandsByCount.map(({ brand, count, sample }) => (
+                <Link
+                  key={brand}
+                  href={`/watches/${brandToSlug(brand)}`}
+                  className="block bg-navy p-6 hover:bg-navy-light transition-colors group">
+                  <h3 className="font-display text-2xl text-offwhite leading-tight group-hover:text-gold transition-colors">
+                    {brand}
+                  </h3>
+                  <h4 className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-2 font-normal">
+                    {count} {count === 1 ? t('pieza', 'piece') : t('piezas', 'pieces')} · {t('en stock', 'in stock')}
+                  </h4>
+                  <h5 className="text-2xs text-offwhite/40 tracking-wide uppercase mt-3 font-normal">
+                    {t('Desde', 'From')} {formatPrice(sample.priceUsd)}
+                  </h5>
+                  <h6 className="text-2xs text-gold/60 tracking-wide uppercase mt-4 font-medium">
+                    {t('Ver', 'View')} {brand} →
+                  </h6>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════
              TRUST BAR
           ═══════════════════════════════════════ */}
         <section className="bg-navy-mid border-y border-gold/10 py-6">
@@ -336,14 +427,21 @@ function HomepageContent() {
               <div className="flex items-center justify-center gap-4 mb-6">
 
                 <p className="text-2xs text-gold tracking-ultra uppercase">
-                  {t('Lo que hacemos', 'What we do')}
+                  {t('Trade-in', 'Trade-In')}
                 </p>
 
               </div>
               <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight">
-                {t('Nuestros', 'Our')}{' '}
-                <span className="italic text-gold-gradient">{t('Servicios', 'Services')}</span>
+                {t('Compra y ', 'Buy & ')}
+                <span className="italic text-gold-gradient">{t('venta', 'Trade-In')}</span>{' '}
+                {t('en Ciudad de Panamá', 'in Panama City')}
               </h2>
+              <p className="text-offwhite/60 text-sm md:text-base mt-5 max-w-2xl mx-auto leading-relaxed">
+                {t(
+                  'Compramos y vendemos relojes de lujo, oro, plata, joyería fina y monedas antiguas. Valoración gratuita por nuestros expertos en Ciudad de Panamá.',
+                  'We buy and sell luxury watches, gold, silver, fine jewelry, and antique coins. Free expert valuation in Panama City.'
+                )}
+              </p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
@@ -444,7 +542,7 @@ function HomepageContent() {
                   </p>
                 </div>
                 <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight mb-6">
-                  {t('Un boutique de coleccionistas &', 'A collectors\' boutique &')}
+                  {t('Un boutique de coleccionistas & ', 'A collectors\' boutique & ')}
                   <br />
                   <span>{t('guardianes de tesoros', 'treasure keepers')}</span>
                 </h2>
@@ -471,7 +569,7 @@ function HomepageContent() {
                   {t('¿Buscas algo específico?', 'Looking for something specific?')}
                 </p>
                 <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-offwhite leading-tight mb-8">
-                  {t('Consulta con', 'Speak with')}
+                  {t('Consulta con ', 'Speak with ')}
                   <br />
                   <span>{t('nuestros expertos', 'our experts')}</span>
                 </h2>

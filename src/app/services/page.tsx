@@ -1,20 +1,23 @@
 import type { Metadata } from 'next';
 import ServicesClient from './ServicesClient';
 
+const TITLE = 'Watch Authentication, Consignment & Sourcing in Panama City — Panama Treasures';
+const DESCRIPTION = 'Luxury watch authentication, consignment and piece-sourcing services in Panama City. Rolex, Cartier, Omega and more — verified by expert horologists.';
+
 export const metadata: Metadata = {
-  title: { absolute: 'Services — Verification, Consignment, Sourcing — Panama Treasures' },
-  description: 'Watch verification, consignment, piece sourcing & valuation services. Panama Treasures, Panama City.',
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: { canonical: '/services' },
   openGraph: {
-    title: 'Services — Verification, Consignment, Sourcing',
-    description: 'Watch verification, consignment, piece sourcing & valuation services. Panama Treasures, Panama City.',
+    title: TITLE,
+    description: DESCRIPTION,
     url: '/services',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Services — Panama Treasures',
-    description: 'Watch verification, consignment, piece sourcing & valuation services.',
+    title: TITLE,
+    description: DESCRIPTION,
   },
 };
 

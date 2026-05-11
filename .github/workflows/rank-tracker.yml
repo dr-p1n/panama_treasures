@@ -1,0 +1,41 @@
+name: Weekly keyword rank check
+
+# Runs every Monday at 13:00 UTC (~08:00 Panama time). Queries DDG and Bing for
+# the keywords in scripts/_keywords.json, finds panamatreasures.com's position,
+# appends rows to scripts/_rank-history.csv, and commits the file back.
+#
+# Manual run: Actions tab -> "Weekly keyword rank check" -> "Run workflow".
+on:
+  schedule:
+    - cron: "0 13 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  rank-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run rank tracker
+        run: |
+          python3 scripts/rank-tracker.py --delay 10
+        timeout-minutes: 25
+
+      - name: Commit results
+        run: |
+          if [ -n "$(git status --porcelain scripts/_rank-history.csv)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add scripts/_rank-history.csv
+            git commit -m "chore(rank-tracker): weekly rank check $(date -u +%Y-%m-%d)"
+            git push
+          else
+            echo "No new rank data to commit."
+          fi
