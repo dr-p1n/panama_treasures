@@ -42,7 +42,7 @@
     "dev": "next dev",
     "build": "next build",
     "pages:build": "npx @cloudflare/next-on-pages && node scripts/inject-csp.mjs",
-    "pages:deploy": "npx wrangler pages deploy .vercel/output/static --project-name=panamatreasures-ecommerce",
+    "pages:deploy": "npx wrangler pages deploy .vercel/output/static --project-name=panamatreasures",
     "deploy": "npm run pages:build && npm run pages:deploy",
     "start": "next dev",
     "lint": "next lint",
