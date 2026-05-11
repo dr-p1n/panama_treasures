@@ -42,7 +42,7 @@
     "dev": "next dev",
     "build": "next build",
     "pages:build": "npx @cloudflare/next-on-pages && node scripts/inject-csp.mjs",
-    "pages:deploy": "npx wrangler pages deploy .vercel/output/static --project-name=panamatreasures",
+    "pages:deploy": "CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f21914 npx wrangler pages deploy .vercel/output/static --project-name=panamatreasures-ecommerce --branch=main",
     "deploy": "npm run pages:build && npm run pages:deploy",
     "start": "next dev",
     "lint": "next lint",
