@@ -62,7 +62,7 @@ function HomepageContent() {
     priceRange: '$$$',
     paymentAccepted: ['Credit Card', 'Debit Card', 'Stripe'],
     currenciesAccepted: 'USD',
-    image: 'https://panamatreasures.com/storefront.jpg',
+    image: 'https://panamatreasures.com/images/store-front.jpg',
     sameAs: ['https://instagram.com/panama.treasures'],
     availableLanguage: [
       { '@type': 'Language', name: 'English' },

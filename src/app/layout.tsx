@@ -14,7 +14,6 @@ export const metadata: Metadata = {
     template: '%s — Panama Treasures',
   },
   description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and antique coins. Panama Treasures, Panama City.',
-  alternates: { canonical: '/' },
   robots: { index: true, follow: true },
   openGraph: {
     type: 'website',
