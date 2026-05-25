@@ -1,1 +1,9 @@
 /homepage / 301
+
+# === managed by scripts/import-catalog-csv.py ===
+# Tombstones for product slugs that were removed from the catalog.
+# Edit by re-running the importer; manual edits inside this block survive
+# until the slug reappears in src/data/watches.ts.
+/product/cartier-ronde-solo-3603 /watches/cartier 301
+/product/rolex-datejust-16000 /watches/rolex 301
+# === end managed block ===

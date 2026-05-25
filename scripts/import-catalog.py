@@ -223,7 +223,6 @@ def emit_ts(watches) -> str:
     lines.append('  images: string[];')
     lines.append("  category?: 'Sport' | 'Dress' | 'Vintage' | 'Complication';")
     lines.append("  status: 'Available' | 'Sold' | 'Reserved';")
-    lines.append('  stripePaymentLink?: string;')
     lines.append('  featured?: boolean;')
     lines.append('}')
     lines.append('')

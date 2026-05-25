@@ -20,6 +20,9 @@ DEFAULT_CSV = REPO / 'catalogo mayo' / 'CATALOGO RELOJES(Hoja1)Abril29'
 OUTPUT_PATH = REPO / 'src' / 'data' / 'watches.ts'
 CATALOG_PHOTO_DIR = REPO / 'public' / 'images' / 'watches' / 'catalog'
 STATUS_OVERRIDES_PATH = REPO / 'scripts' / '_status-overrides.json'
+REDIRECTS_PATH = REPO / 'public' / '_redirects'
+REDIRECTS_BEGIN = '# === managed by scripts/import-catalog-csv.py ==='
+REDIRECTS_END = '# === end managed block ==='
 
 FEATURED_REFS = {
     '216570',     # Rolex Explorer II
@@ -106,6 +109,103 @@ def load_existing_images(ts_path: Path) -> dict:
         imgs = re.findall(r'"([^"]+)"', images_raw)
         mapping[slug] = imgs
     return mapping
+
+
+def load_existing_brands(ts_path: Path) -> dict:
+    """Parse the current watches.ts to extract slug -> brand mapping.
+
+    Used to derive the redirect target when a slug is removed from the catalog —
+    we point /product/<slug> at /watches/<brand-kebab>.
+    """
+    if not ts_path.exists():
+        return {}
+    text = ts_path.read_text(encoding='utf-8')
+    mapping = {}
+    obj_pattern = re.compile(
+        r'\{\s*id:\s*"[^"]+",\s*slug:\s*"([^"]+)",\s*brand:\s*"([^"]+)"',
+        re.DOTALL,
+    )
+    for m in obj_pattern.finditer(text):
+        mapping[m.group(1)] = m.group(2)
+    return mapping
+
+
+def sync_product_redirects(removed_slugs: set, added_slugs: set, old_brands: dict, redirects_path: Path):
+    """Maintain the managed block in public/_redirects.
+
+    - For each removed slug: add `/product/<slug> /watches/<brand-kebab> 301`
+      if not already present (target brand derived from old watches.ts).
+    - For each added slug (slug came back): drop its entry from the block.
+    - Anything else inside the block is preserved as-is (tombstones for slugs
+      removed before this mechanism existed, like rolex-datejust-16000).
+    """
+    if not redirects_path.exists():
+        print(f'WARN: {redirects_path} missing; skipping redirect sync')
+        return
+
+    text = redirects_path.read_text(encoding='utf-8')
+    if REDIRECTS_BEGIN not in text or REDIRECTS_END not in text:
+        print(f'WARN: managed-block sentinels missing in {redirects_path.name}; skipping redirect sync')
+        return
+
+    head, _, rest = text.partition(REDIRECTS_BEGIN)
+    middle, _, tail = rest.partition(REDIRECTS_END)
+
+    # Parse existing managed-block lines: keep comments, parse redirect lines.
+    existing_entries = {}  # source_slug -> full line
+    preserved_comments = []  # non-redirect lines inside the block
+    for raw in middle.splitlines():
+        line = raw.rstrip()
+        if not line.strip() or line.lstrip().startswith('#'):
+            preserved_comments.append(line)
+            continue
+        m = re.match(r'^/product/([^\s]+)\s+', line)
+        if m:
+            existing_entries[m.group(1)] = line
+        else:
+            # Unrecognized line inside the block — preserve it
+            preserved_comments.append(line)
+
+    changed = False
+
+    # Drop entries for slugs that came back
+    for slug in sorted(added_slugs):
+        if slug in existing_entries:
+            del existing_entries[slug]
+            print(f'  redirect: dropped /product/{slug} (slug returned to catalog)')
+            changed = True
+
+    # Add entries for newly removed slugs
+    for slug in sorted(removed_slugs):
+        if slug in existing_entries:
+            continue
+        brand = old_brands.get(slug)
+        if not brand:
+            target = '/collection'
+            print(f'  redirect: added /product/{slug} -> {target} (brand unknown)')
+        else:
+            target = f'/watches/{kebab(brand)}'
+            print(f'  redirect: added /product/{slug} -> {target}')
+        existing_entries[slug] = f'/product/{slug} {target} 301'
+        changed = True
+
+    if not changed:
+        return
+
+    # Rebuild block: preserved comments first, then entries sorted alphabetically
+    new_lines = list(preserved_comments)
+    for slug in sorted(existing_entries):
+        new_lines.append(existing_entries[slug])
+    new_middle = '\n'.join(new_lines)
+    # Preserve leading/trailing newlines around the sentinels
+    if not new_middle.startswith('\n'):
+        new_middle = '\n' + new_middle
+    if not new_middle.endswith('\n'):
+        new_middle = new_middle + '\n'
+
+    new_text = f'{head}{REDIRECTS_BEGIN}{new_middle}{REDIRECTS_END}{tail}'
+    redirects_path.write_text(new_text, encoding='utf-8')
+    print(f'Wrote {redirects_path}')
 
 
 def load_status_overrides() -> dict:
@@ -297,7 +397,6 @@ def emit_ts(watches) -> str:
     lines.append('  images: string[];')
     lines.append("  category?: 'Sport' | 'Dress' | 'Vintage' | 'Complication';")
     lines.append("  status: 'Available' | 'Sold' | 'Reserved';")
-    lines.append('  stripePaymentLink?: string;')
     lines.append('  featured?: boolean;')
     lines.append('}')
     lines.append('')
@@ -361,6 +460,7 @@ def main():
     csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_CSV
     print(f'Reading {csv_path}')
     existing = load_existing_images(OUTPUT_PATH)
+    existing_brands = load_existing_brands(OUTPUT_PATH)
     print(f'Loaded {len(existing)} existing slug->image mappings')
     status_overrides = load_status_overrides()
     if status_overrides:
@@ -387,6 +487,15 @@ def main():
     ts = emit_ts(watches)
     OUTPUT_PATH.write_text(ts, encoding='utf-8')
     print(f'Wrote {OUTPUT_PATH}')
+
+    # JSON sidecar consumed by scripts/admin-server.mjs (the local admin GUI)
+    json_path = OUTPUT_PATH.with_suffix('.json')
+    json_path.write_text(json.dumps(watches, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    print(f'Wrote {json_path}')
+
+    # Maintain product-slug redirects so removed catalog entries don't
+    # become 404s in Google Search Console. See public/_redirects.
+    sync_product_redirects(removed, added, existing_brands, REDIRECTS_PATH)
 
 
 if __name__ == '__main__':

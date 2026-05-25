@@ -23,6 +23,8 @@ const nextConfig = {
     loaderFile: './src/lib/image-loader.ts',
   },
   async redirects() {
+    // NOTE: production redirects live in public/_redirects (Cloudflare edge).
+    // Only keep cross-platform redirects here for dev parity.
     return [
       {
         source: '/homepage',
