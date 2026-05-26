@@ -22,6 +22,9 @@ Thumbs.db
 # Vercel deployment
 .vercel/
 
+# Cloudflare Wrangler local cache
+.wrangler/
+
 # Optional: if using TypeScript
 *.tsbuildinfo
 
@@ -40,3 +43,9 @@ turbo/
 .claude/
 scripts/_unmatched-photos/
 scripts/_extraction-report.txt
+
+# Local admin staging dir — drop PNGs here for the npm run admin GUI, but
+# don't commit them. .gitkeep in the dir preserves the folder itself.
+public/images/watches/catalog/_staging/*.png
+scripts/_photo-issues.json
+scripts/__pycache__/

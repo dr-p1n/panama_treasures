@@ -42,7 +42,7 @@ function PrivacyContent() {
       },
       {
         title: '2. Datos Recopilados',
-        content: `Recopilamos los siguientes datos personales:\n• Nombre completo\n• Dirección de correo electrónico\n• Número de teléfono\n• Dirección de envío\n• Datos de navegación (cookies, IP, páginas visitadas)\n• Fotos y descripciones de artículos (formulario Véndenos)\n• Datos de transacción procesados por Stripe (no almacenamos datos de tarjeta)`,
+        content: `Recopilamos los siguientes datos personales:\n• Nombre completo\n• Dirección de correo electrónico\n• Número de teléfono\n• Dirección de envío\n• Datos de navegación (cookies, IP, páginas visitadas)\n• Fotos y descripciones de artículos (formulario Véndenos)`,
       },
       {
         title: '3. Finalidad del Tratamiento',
@@ -54,7 +54,7 @@ function PrivacyContent() {
       },
       {
         title: '5. Terceros y Transferencias',
-        content: `Compartimos datos con los siguientes terceros de confianza:\n• Stripe, Inc. (procesamiento de pagos) — Política de privacidad: stripe.com/privacy\n• Google LLC (Google Analytics) — Para análisis de tráfico web\n• Cloudflare, Inc. (infraestructura y seguridad)\n\nNo vendemos ni cedemos sus datos a terceros con fines comerciales.`,
+        content: `Compartimos datos con los siguientes terceros de confianza:\n• Google LLC (Google Analytics) — Para análisis de tráfico web\n• Cloudflare, Inc. (infraestructura y seguridad)\n\nNo vendemos ni cedemos sus datos a terceros con fines comerciales.`,
       },
       {
         title: '6. Retención de Datos',
@@ -84,7 +84,7 @@ function PrivacyContent() {
       },
       {
         title: '2. Data Collected',
-        content: `We collect the following personal data:\n• Full name\n• Email address\n• Phone number\n• Shipping address\n• Browsing data (cookies, IP, pages visited)\n• Item photos and descriptions (Sell To Us form)\n• Transaction data processed by Stripe (we do not store card data)`,
+        content: `We collect the following personal data:\n• Full name\n• Email address\n• Phone number\n• Shipping address\n• Browsing data (cookies, IP, pages visited)\n• Item photos and descriptions (Sell To Us form)`,
       },
       {
         title: '3. Purpose of Processing',
@@ -96,7 +96,7 @@ function PrivacyContent() {
       },
       {
         title: '5. Third Parties and Transfers',
-        content: `We share data with the following trusted third parties:\n• Stripe, Inc. (payment processing) — Privacy policy: stripe.com/privacy\n• Google LLC (Google Analytics) — For web traffic analysis\n• Cloudflare, Inc. (infrastructure and security)\n\nWe do not sell or transfer your data to third parties for commercial purposes.`,
+        content: `We share data with the following trusted third parties:\n• Google LLC (Google Analytics) — For web traffic analysis\n• Cloudflare, Inc. (infrastructure and security)\n\nWe do not sell or transfer your data to third parties for commercial purposes.`,
       },
       {
         title: '6. Data Retention',

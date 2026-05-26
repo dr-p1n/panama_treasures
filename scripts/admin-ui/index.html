@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panama Treasures — Catalog Admin</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">PT</span>
+      <span class="brand-text">Panama Treasures · Catalog Admin</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" data-tab="batches" role="tab" aria-selected="true">Batches</button>
+      <button class="tab" data-tab="review" role="tab" aria-selected="false">Photo Review</button>
+      <button class="tab" data-tab="grid" role="tab" aria-selected="false">Current Catalog</button>
+      <button class="tab" data-tab="edit" role="tab" aria-selected="false">Edit Row</button>
+    </nav>
+    <button id="refresh" class="refresh" title="Reload data from server">Refresh</button>
+  </header>
+
+  <main>
+    <section id="tab-batches" class="tab-panel" hidden></section>
+    <section id="tab-review" class="tab-panel" hidden></section>
+    <section id="tab-grid" class="tab-panel" hidden></section>
+    <section id="tab-edit" class="tab-panel" hidden></section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

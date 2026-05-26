@@ -46,13 +46,6 @@ const services: Service[] = [
   descEs: '¿Busca una pieza específica que no encuentra en el mercado? Nuestro equipo activa su red internacional de contactos para localizar exactamente lo que desea, con total garantía de autenticidad.',
   descEn: 'Looking for a specific piece you cannot find on the market? Our team activates its international network of contacts to locate exactly what you want, with full authenticity guarantee.'
 },
-{
-  icon: <ServiceIcon><rect x="1" y="4" width="22" height="16" rx="2" ry="2" /><line x1="1" y1="10" x2="23" y2="10" /></ServiceIcon>,
-  titleEs: 'Pago Seguro con Stripe',
-  titleEn: 'Secure Payment via Stripe',
-  descEs: 'Todas las transacciones se procesan a través de Stripe, la plataforma de pagos más segura del mundo. Aceptamos tarjetas de crédito y débito internacionales. Panama Treasures nunca almacena datos de tarjeta.',
-  descEn: 'All transactions are processed through Stripe, the world\'s most secure payment platform. We accept international credit and debit cards. Panama Treasures never stores card data.'
-},
 ];
 
 
@@ -93,17 +86,6 @@ const servicesSchema = {
         name: 'Piece Sourcing',
         description: 'Our team activates its international network to locate the exact luxury watch or collectible you are looking for, with full authenticity guarantee.',
         serviceType: 'Sourcing & Procurement',
-        provider: { '@id': 'https://panamatreasures.com/#organization' },
-        areaServed: 'Worldwide',
-      },
-    },
-    {
-      '@type': 'Offer',
-      itemOffered: {
-        '@type': 'Service',
-        name: 'Secure Payment via Stripe',
-        description: 'All transactions processed through Stripe. We accept international credit and debit cards. Panama Treasures never stores card data.',
-        serviceType: 'Payment Processing',
         provider: { '@id': 'https://panamatreasures.com/#organization' },
         areaServed: 'Worldwide',
       },

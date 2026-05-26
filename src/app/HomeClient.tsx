@@ -87,7 +87,7 @@ function HomepageContent() {
       },
     ],
     priceRange: '$$$',
-    paymentAccepted: ['Credit Card', 'Debit Card', 'Stripe'],
+    paymentAccepted: ['Credit Card', 'Debit Card'],
     currenciesAccepted: 'USD',
     image: 'https://panamatreasures.com/storefront.jpg',
     sameAs: ['https://instagram.com/panama.treasures'],
@@ -105,15 +105,6 @@ function HomepageContent() {
       'Luxury watches', 'Rolex', 'Cartier', 'Omega', 'TAG Heuer', 'Longines', 'Tudor',
       'Precious metals', 'Gold', 'Silver', 'Fine jewelry', 'Antique coins', 'Watch authentication',
     ],
-  };
-
-  const sharedReturnPolicy = {
-    '@type': 'MerchantReturnPolicy',
-    applicableCountry: 'PA',
-    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-    merchantReturnDays: 7,
-    returnMethod: 'https://schema.org/ReturnByMail',
-    returnFees: 'https://schema.org/OriginalShippingFees',
   };
 
   const featuredWatchesSchema = {
@@ -140,7 +131,6 @@ function HomepageContent() {
           availability: 'https://schema.org/InStock',
           url: `https://panamatreasures.com/product/${w.slug}`,
           seller: { '@id': 'https://panamatreasures.com/#organization' },
-          hasMerchantReturnPolicy: sharedReturnPolicy,
         },
         url: `https://panamatreasures.com/product/${w.slug}`,
       },

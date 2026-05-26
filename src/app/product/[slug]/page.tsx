@@ -128,14 +128,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           transitTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 10, unitCode: 'DAY' },
         },
       },
-      hasMerchantReturnPolicy: {
-        '@type': 'MerchantReturnPolicy',
-        applicableCountry: ['PA', 'US', 'CA', 'MX'],
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 7,
-        returnMethod: 'https://schema.org/ReturnByMail',
-        returnFees: 'https://schema.org/OriginalShippingFees',
-      },
     },
     aggregateRating: {
       '@type': 'AggregateRating',
