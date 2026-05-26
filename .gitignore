@@ -49,3 +49,11 @@ scripts/_extraction-report.txt
 public/images/watches/catalog/_staging/*.png
 scripts/_photo-issues.json
 scripts/__pycache__/
+
+# Cross-reference reports (per-batch, regenerated on demand)
+scripts/_xref-reports/
+
+# Catalog PDFs in subdir batches (often 100MB+; users drop locally for cross-ref)
+# Note: pre-existing root-level "CATALOGO RELOJES.pdf.pdf" stays tracked (legacy).
+catalogo mayo/*/*.pdf
+catalogo mayo/**/CATALOGO MAYO PANAMA TREASURES *.pdf
