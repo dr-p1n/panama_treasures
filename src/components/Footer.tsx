@@ -47,6 +47,9 @@ export default function Footer() {
             <Link href="/privacy-policy" className="nav-link text-xs">
               {t('Privacidad', 'Privacy')}
             </Link>
+            <Link href="/return-policy" className="nav-link text-xs">
+              {t('Devoluciones', 'Returns')}
+            </Link>
             <Link href="/arco-rights" className="nav-link text-xs">
               {t('Derechos ARCO', 'ARCO Rights')}
             </Link>
