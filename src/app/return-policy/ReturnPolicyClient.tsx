@@ -33,53 +33,85 @@ function ReturnPolicyContent() {
     es: [
       {
         title: '1. Resumen',
-        content: `Panama Treasures vende piezas únicas de segunda mano (relojes de lujo, oro, plata, joyería y monedas antiguas). Por la naturaleza de estos artículos, todas las ventas son finales una vez completada la transacción y entregado el artículo. Recomendamos enfáticamente inspeccionar la pieza en persona o solicitar fotos y videos detallados antes de comprar.`,
+        content: `Aceptamos devoluciones y cambios de productos defectuosos y no defectuosos dentro de los siete (7) días posteriores a la entrega. Aplica a piezas de segunda mano (relojes de lujo, oro, plata, joyería y monedas antiguas) entregadas en Panamá. Los detalles completos están a continuación.`,
       },
       {
-        title: '2. Inspección Antes de la Compra',
-        content: `Antes de finalizar cualquier compra usted tiene derecho a:\n• Visitar nuestra tienda en Panamá y examinar la pieza físicamente\n• Solicitar fotos y videos adicionales por WhatsApp\n• Solicitar la documentación disponible (cajas, papeles, historial de servicio cuando aplique)\n• Hacer todas las preguntas que necesite sobre condición, autenticidad y procedencia`,
+        title: '2. Plazo de Devolución',
+        content: `Usted dispone de siete (7) días calendario desde la fecha de entrega para solicitar una devolución, ya sea por defecto o por cambio de opinión. Pasado ese plazo la venta se considera final.`,
       },
       {
-        title: '3. Garantía de Autenticidad',
-        content: `Garantizamos la autenticidad de cada pieza que vendemos. Si dentro de los treinta (30) días posteriores a la compra un experto independiente reconocido demuestra por escrito que la pieza no es auténtica, le reembolsaremos el 100% del precio pagado contra la devolución del artículo en las mismas condiciones en que fue entregado.`,
+        title: '3. Cambios',
+        content: `Aceptamos cambios por otra pieza de valor equivalente dentro del mismo plazo de siete (7) días. Si la pieza elegida tiene un precio mayor, deberá pagar la diferencia; si tiene un precio menor, la diferencia se acreditará para una compra futura.`,
       },
       {
-        title: '4. Defectos no Divulgados',
-        content: `Si descubre un defecto material que no fue divulgado al momento de la compra, contáctenos dentro de los siete (7) días siguientes a la entrega. Evaluaremos el caso de buena fe y, según corresponda, ofreceremos reparación, ajuste de precio o reembolso. Esta cláusula no aplica a desgaste normal, rayas superficiales menores ni a características de condición que fueron divulgadas o visibles en las fotos del producto.`,
+        title: '4. Condición del Producto',
+        content: `Todas las piezas que vendemos son de segunda mano (used). Para que una devolución sea aceptada, la pieza debe regresarse en las mismas condiciones en que fue entregada, con todos los accesorios, cajas, papeles y etiquetas que la acompañaban.`,
       },
       {
-        title: '5. Derechos del Consumidor',
+        title: '5. Método de Devolución',
+        content: `Puede devolver la pieza por cualquiera de los siguientes métodos:\n• En tienda: tráigala personalmente a Panama Treasures, Al lado de Repostería Aida, Casa 97, Vía Belisario Porras, Frente a C. Belén, Panamá.\n• Por correo: incluimos una etiqueta de devolución prepagada y gratuita dentro del paquete original. Adhiérala al exterior del paquete y entréguelo al transportista indicado.`,
+      },
+      {
+        title: '6. Cargo por Reposición y Reembolso',
+        content: `Las devoluciones por cambio de opinión están sujetas a un cargo por reposición (restocking fee) del treinta por ciento (30%) del precio del producto. Las devoluciones por defecto material no divulgado o por falta de autenticidad están exentas del cargo y se reembolsan al 100%.\n\nUna vez recibida e inspeccionada la pieza, procesamos el reembolso dentro de los siete (7) días siguientes al mismo método de pago utilizado en la compra.`,
+      },
+      {
+        title: '7. Garantía de Autenticidad',
+        content: `Independientemente del plazo anterior, garantizamos la autenticidad de cada pieza. Si dentro de los treinta (30) días posteriores a la compra un experto independiente reconocido demuestra por escrito que la pieza no es auténtica, le reembolsaremos el 100% del precio pagado, sin cargo por reposición.`,
+      },
+      {
+        title: '8. Países Aplicables',
+        content: `Esta política aplica a compras entregadas en Panamá.`,
+      },
+      {
+        title: '9. Derechos del Consumidor',
         content: `Esta política no limita ni excluye los derechos que le otorga la Ley 45 de 2007 de Protección al Consumidor de la República de Panamá ni la jurisdicción de la Autoridad de Protección al Consumidor y Defensa de la Competencia (ACODECO).`,
       },
       {
-        title: '6. Cómo Contactarnos',
-        content: `Para iniciar una solicitud relacionada con esta política:\n• Correo: info@panamatreasures.com\n• WhatsApp: +507 6731-3004\n• Dirección: Al lado de Repostería Aida, Casa 97, Vía Belisario Porras, Frente a C. Belén, Panamá\n\nIncluya en su mensaje: nombre, fecha de compra, descripción de la pieza y el motivo de su solicitud. Respondemos en horario comercial dentro de los dos (2) días hábiles siguientes.`,
+        title: '10. Cómo Contactarnos',
+        content: `Para iniciar una devolución o un cambio:\n• Correo: info@panamatreasures.com\n• WhatsApp: +507 6731-3004\n• Dirección: Al lado de Repostería Aida, Casa 97, Vía Belisario Porras, Frente a C. Belén, Panamá\n\nIncluya en su mensaje: nombre, fecha de compra, descripción de la pieza y el motivo de su solicitud. Respondemos en horario comercial dentro de los dos (2) días hábiles siguientes.`,
       },
     ],
     en: [
       {
         title: '1. Summary',
-        content: `Panama Treasures sells one-of-a-kind preowned items (luxury watches, gold, silver, fine jewelry and antique coins). Due to the nature of these items, all sales are final once the transaction is completed and the item is delivered. We strongly recommend inspecting the piece in person or requesting detailed photos and video before purchase.`,
+        content: `We accept returns and exchanges of both defective and non-defective products within seven (7) days of delivery. This policy applies to preowned items (luxury watches, gold, silver, fine jewelry and antique coins) delivered in Panama. Full details below.`,
       },
       {
-        title: '2. Pre-Purchase Inspection',
-        content: `Before completing any purchase you have the right to:\n• Visit our Panama store and examine the piece in person\n• Request additional photos and video over WhatsApp\n• Request available documentation (box, papers, service history where applicable)\n• Ask any questions about condition, authenticity and provenance`,
+        title: '2. Return Window',
+        content: `You have seven (7) calendar days from the date of delivery to request a return, whether for a defect or simply for change of mind. After that period, the sale is considered final.`,
       },
       {
-        title: '3. Authenticity Guarantee',
-        content: `We guarantee the authenticity of every piece we sell. If within thirty (30) days of purchase a recognized independent expert demonstrates in writing that the piece is not authentic, we will refund 100% of the price paid against return of the item in the same condition in which it was delivered.`,
+        title: '3. Exchanges',
+        content: `We accept exchanges for another piece of equivalent value within the same seven (7) day window. If the new piece is more expensive, you pay the difference; if it is less expensive, the difference is credited toward a future purchase.`,
       },
       {
-        title: '4. Undisclosed Defects',
-        content: `If you discover a material defect that was not disclosed at the time of purchase, contact us within seven (7) days of delivery. We will evaluate the case in good faith and, depending on the circumstances, offer repair, price adjustment or refund. This clause does not apply to normal wear, minor surface marks, or condition characteristics that were disclosed or visible in the product photos.`,
+        title: '4. Product Condition',
+        content: `Every piece we sell is preowned (used). For a return to be accepted, the piece must be sent back in the same condition in which it was delivered, with all accessories, box, papers and tags that accompanied it.`,
       },
       {
-        title: '5. Consumer Rights',
+        title: '5. Return Method',
+        content: `You can return the piece via either of the following methods:\n• In store: bring it in person to Panama Treasures, next to Repostería Aida, House 97, Vía Belisario Porras, in front of C. Belén, Panama City.\n• By mail: a prepaid, free return label is included inside the original package. Attach it to the outside of the package and hand it to the indicated carrier.`,
+      },
+      {
+        title: '6. Restocking Fee and Refund',
+        content: `Change-of-mind returns are subject to a restocking fee of thirty percent (30%) of the product price. Returns for undisclosed material defects or lack of authenticity are exempt from the fee and refunded at 100%.\n\nOnce the piece is received and inspected, we process the refund within seven (7) days to the same payment method used in the purchase.`,
+      },
+      {
+        title: '7. Authenticity Guarantee',
+        content: `Regardless of the window above, we guarantee the authenticity of every piece we sell. If within thirty (30) days of purchase a recognized independent expert demonstrates in writing that the piece is not authentic, we will refund 100% of the price paid, with no restocking fee.`,
+      },
+      {
+        title: '8. Eligible Countries',
+        content: `This policy applies to purchases delivered in Panama.`,
+      },
+      {
+        title: '9. Consumer Rights',
         content: `This policy does not limit or exclude any rights granted to you under Law 45 of 2007 (Consumer Protection Law) of the Republic of Panama, nor the jurisdiction of the Authority for Consumer Protection and Defense of Competition (ACODECO).`,
       },
       {
-        title: '6. How to Contact Us',
-        content: `To open a request under this policy:\n• Email: info@panamatreasures.com\n• WhatsApp: +507 6731-3004\n• Address: Next to Repostería Aida, House 97, Vía Belisario Porras, in front of C. Belén, Panama City\n\nPlease include in your message: name, date of purchase, description of the piece and the reason for your request. We reply during business hours within two (2) business days.`,
+        title: '10. How to Contact Us',
+        content: `To open a return or an exchange:\n• Email: info@panamatreasures.com\n• WhatsApp: +507 6731-3004\n• Address: Next to Repostería Aida, House 97, Vía Belisario Porras, in front of C. Belén, Panama City\n\nPlease include in your message: name, date of purchase, description of the piece and the reason for your request. We reply during business hours within two (2) business days.`,
       },
     ],
   };
@@ -141,8 +173,8 @@ function ReturnPolicyContent() {
           <div className="mb-12 pb-12 border-b border-gold/10">
             <p className="text-offwhite/60 text-sm leading-relaxed">
               {docLang === 'es'
-                ? 'Esta Política de Devoluciones explica las condiciones aplicables a las piezas vendidas por Panama Treasures. Es deliberadamente breve: si tiene cualquier duda antes o después de su compra, contáctenos directamente.'
-                : 'This Return Policy explains the conditions that apply to pieces sold by Panama Treasures. It is intentionally short — if you have any questions before or after your purchase, please contact us directly.'}
+                ? 'Esta Política de Devoluciones describe cómo aceptamos devoluciones y cambios de las piezas de segunda mano vendidas por Panama Treasures. Si tiene cualquier duda antes o después de su compra, contáctenos directamente.'
+                : 'This Return Policy describes how we accept returns and exchanges of the preowned pieces sold by Panama Treasures. If you have any questions before or after your purchase, please contact us directly.'}
             </p>
           </div>
 
