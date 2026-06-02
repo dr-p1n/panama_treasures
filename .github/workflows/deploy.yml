@@ -1,0 +1,43 @@
+name: Deploy to Cloudflare Pages
+
+# Builds with @cloudflare/next-on-pages and deploys to the production
+# `main` branch of the panamatreasures-ecommerce Pages project.
+# Reuses the repo's npm scripts (pages:build / pages:deploy), so the
+# Cloudflare account ID, project name and --branch=main live in package.json.
+# The only thing CI supplies is the CLOUDFLARE_API_TOKEN repo secret.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two prod deploys at once; let an in-flight one finish.
+concurrency:
+  group: cloudflare-pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (next-on-pages)
+        run: npm run pages:build
+
+      - name: Deploy to Cloudflare Pages (production / main)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run pages:deploy
