@@ -26,7 +26,17 @@ from pypdf import PdfReader
 
 ROOT = Path(__file__).parent.parent
 DEFAULT_PDF = str(ROOT / 'catalogo mayo' / 'Catalogo Panama Treasures Abril 2026 (2).pdf')
-PDF = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_PDF
+
+# CLI: [pdf-path] [--csv path] — pdf positional, --csv optional for new-batch
+# bootstrapping when watches.ts doesn't yet have the new slugs.
+_argv = sys.argv[1:]
+CSV_PATH = None
+if '--csv' in _argv:
+    i = _argv.index('--csv')
+    CSV_PATH = _argv[i + 1]
+    _argv = _argv[:i] + _argv[i + 2:]
+PDF = _argv[0] if _argv else DEFAULT_PDF
+
 OUT_DIR = ROOT / 'public' / 'images' / 'watches' / 'catalog'
 UNMATCHED_DIR = ROOT / 'scripts' / '_unmatched-photos'
 REPORT = ROOT / 'scripts' / '_extraction-report.txt'
@@ -94,20 +104,72 @@ def main():
             pass
         per_page.append((i + 1, refs, photos))
 
-    # Load watches.ts and build: ref → (slug, brand)
-    ts = WATCHES_TS.read_text()
-    watch_entries = re.findall(
-        r'slug: "([^"]+)",\s+brand: "([^"]+)",\s+model: "([^"]+)",\s+reference: "([^"]*)",',
-        ts,
-    )
+    # Build ref → (slug, brand, model, ref) map. Default source is watches.ts;
+    # when --csv is passed (new-batch bootstrap before importer has run), build
+    # the map from the CSV using the same slug logic as scripts/import-catalog-csv.py.
     by_ref = {}
-    for slug, brand, model, ref in watch_entries:
-        key = re.sub(r'[^A-Z0-9]', '', ref.upper())
-        # Skip watches with empty references — they'd false-match pages where
-        # text extraction failed (omega-cosmic is the one offender).
-        if not key:
-            continue
-        by_ref[key] = (slug, brand, model, ref)
+    if CSV_PATH:
+        import csv as _csv
+
+        def _kebab(s: str) -> str:
+            s = s.lower()
+            s = re.sub(r'[^a-z0-9]+', '-', s)
+            return s.strip('-')
+
+        # Match import-catalog-csv.py:BRAND_DISPLAY for display normalization
+        _BRAND_DISPLAY = {
+            'BAUME & MERCIER': 'Baume & Mercier', 'BLANCPAIN': 'Blancpain', 'BVLGARI': 'Bvlgari',
+            'CARTIER': 'Cartier', 'CONCORD': 'Concord', 'CORUM': 'Corum', 'EBEL': 'Ebel',
+            'FREDERIQUE CONSTANT': 'Frederique Constant', 'GIRARD PERREGAUX': 'Girard Perregaux',
+            'HAMILTON': 'Hamilton', 'HUBLOT': 'Hublot', 'LONGINES': 'Longines', 'MIDO': 'Mido',
+            'MONTBLANC': 'Montblanc', 'MOVADO': 'Movado', 'OMEGA': 'Omega', 'ORIS': 'Oris',
+            'ROLEX': 'Rolex', 'TAG HEUER': 'TAG Heuer', 'TUDOR': 'Tudor',
+        }
+        _EXCLUDED_BRANDS = {'BULOVA', 'CITIZEN', 'EDOX', 'SEIKO', 'TISSOT', 'VICTORINOX'}
+
+        used = set()
+        with open(CSV_PATH, encoding='utf-8', newline='') as f:
+            rows = list(_csv.reader(f))
+        for row in rows[1:]:
+            if len(row) < 8:
+                continue
+            raw_brand = (row[0] or '').strip()
+            if not raw_brand or raw_brand.upper() in _EXCLUDED_BRANDS:
+                continue
+            reference = (row[1] or '').strip()
+            model = (row[2] or '').strip()
+            if not model:
+                continue
+            brand = _BRAND_DISPLAY.get(raw_brand.upper(), raw_brand.title())
+            parts = [_kebab(brand), _kebab(model)]
+            if reference:
+                parts.append(_kebab(reference))
+            slug = '-'.join(p for p in parts if p)
+            base = slug
+            n = 2
+            while slug in used:
+                slug = f'{base}-{n}'
+                n += 1
+            used.add(slug)
+            key = re.sub(r'[^A-Z0-9]', '', reference.upper())
+            if not key:
+                continue
+            # First occurrence wins (matches the importer's first-pass slug).
+            by_ref.setdefault(key, (slug, brand, model, reference))
+        print(f'Loaded {len(by_ref)} ref→slug entries from CSV {CSV_PATH}')
+    else:
+        ts = WATCHES_TS.read_text()
+        watch_entries = re.findall(
+            r'slug: "([^"]+)",\s+brand: "([^"]+)",\s+model: "([^"]+)",\s+reference: "([^"]*)",',
+            ts,
+        )
+        for slug, brand, model, ref in watch_entries:
+            key = re.sub(r'[^A-Z0-9]', '', ref.upper())
+            # Skip watches with empty references — they'd false-match pages where
+            # text extraction failed (omega-cosmic is the one offender).
+            if not key:
+                continue
+            by_ref[key] = (slug, brand, model, ref)
 
     # Hand-curated fuzzy overrides (PDF OCR errors vs XLSX references).
     OCR_FIXES = {

@@ -3,7 +3,7 @@
     "id": "pt-001",
     "slug": "baume-mercier-capeland-moa10082",
     "brand": "Baume & Mercier",
-    "model": "Capeland",
+    "model": "capeland",
     "reference": "MOA10082",
     "movement": "Automatic",
     "caseSizeMm": 42,
@@ -18,26 +18,43 @@
   },
   {
     "id": "pt-002",
-    "slug": "blancpain-atlantic-ocean-so35a100",
-    "brand": "Blancpain",
-    "model": "Atlantic Ocean",
-    "reference": "SO35A100",
+    "slug": "baume-mercier-diagono-m0a08734",
+    "brand": "Baume & Mercier",
+    "model": "DIAGONO",
+    "reference": "M0A08734",
     "movement": "Automatic",
     "caseSizeMm": 42,
-    "priceUsd": 400,
-    "hasBox": true,
-    "hasPapers": true,
+    "priceUsd": 1100,
+    "hasBox": false,
+    "hasPapers": false,
     "images": [
-      "/images/watches/catalog/blancpain-atlantic-ocean-so35a100.png"
+      "/images/watches/catalog/baume-mercier-diagono-m0a08734.png"
     ],
     "status": "Available",
     "featured": false
   },
   {
     "id": "pt-003",
-    "slug": "bvlgari-aluminum-al38ta",
+    "slug": "blancpain-atlantic-ocean-blancpain-x-swatch-so35a100",
+    "brand": "Blancpain",
+    "model": "atlantic ocean (blancpain x swatch)",
+    "reference": "SO35A100",
+    "movement": "Automatic",
+    "caseSizeMm": 42,
+    "priceUsd": 400,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/blancpain-atlantic-ocean-blancpain-x-swatch-so35a100.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-004",
+    "slug": "bvlgari-aluminium-al38ta",
     "brand": "Bvlgari",
-    "model": "Aluminum",
+    "model": "ALUMINIUM",
     "reference": "AL38TA",
     "movement": "Automatic",
     "caseSizeMm": 38,
@@ -45,20 +62,37 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/bvlgari-aluminum-al38ta.png"
+      "/images/watches/catalog/bvlgari-aluminium-al38ta.png"
     ],
     "status": "Available",
     "featured": false
   },
   {
-    "id": "pt-004",
+    "id": "pt-005",
+    "slug": "bvlgari-aluminium-dgp40c6gldch",
+    "brand": "Bvlgari",
+    "model": "ALUMINIUM",
+    "reference": "DGP40C6GLDCH",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 16500,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/bvlgari-aluminium-dgp40c6gldch.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-006",
     "slug": "cartier-santos-1170902",
     "brand": "Cartier",
-    "model": "Santos",
+    "model": "santos",
     "reference": "1170902",
     "movement": "Automatic",
     "caseSizeMm": 24,
-    "priceUsd": 4100,
+    "priceUsd": 4250,
     "hasBox": false,
     "hasPapers": false,
     "images": [
@@ -68,16 +102,16 @@
     "featured": false
   },
   {
-    "id": "pt-005",
+    "id": "pt-007",
     "slug": "cartier-santos-1057930",
     "brand": "Cartier",
-    "model": "Santos",
+    "model": "SANTOS",
     "reference": "1057930",
     "movement": "Quartz",
     "caseSizeMm": 24,
     "priceUsd": 4500,
-    "hasBox": true,
-    "hasPapers": true,
+    "hasBox": false,
+    "hasPapers": false,
     "images": [
       "/images/watches/catalog/cartier-santos-1057930.png"
     ],
@@ -85,10 +119,10 @@
     "featured": false
   },
   {
-    "id": "pt-006",
+    "id": "pt-008",
     "slug": "cartier-santos-wssa0018",
     "brand": "Cartier",
-    "model": "Santos",
+    "model": "santos",
     "reference": "WSSA0018",
     "movement": "Automatic",
     "caseSizeMm": 39.8,
@@ -102,163 +136,10 @@
     "featured": false
   },
   {
-    "id": "pt-007",
-    "slug": "cartier-santos-2935",
-    "brand": "Cartier",
-    "model": "Santos",
-    "reference": "2935",
-    "movement": "Automatic",
-    "caseSizeMm": 41,
-    "priceUsd": 30000,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/cartier-santos-2935.png"
-    ],
-    "status": "Sold",
-    "featured": false
-  },
-  {
-    "id": "pt-008",
-    "slug": "cartier-santos-demoiselle-2701",
-    "brand": "Cartier",
-    "model": "Santos Demoiselle",
-    "reference": "2701",
-    "movement": "Quartz",
-    "caseSizeMm": 26,
-    "priceUsd": 6000,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/cartier-santos-demoiselle-2701.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
     "id": "pt-009",
-    "slug": "cartier-roadster-steel-2510",
+    "slug": "cartier-santos-octagon-0906",
     "brand": "Cartier",
-    "model": "ROADSTER STEEL",
-    "reference": "2510",
-    "movement": "Automatic",
-    "caseSizeMm": 37,
-    "priceUsd": 3500,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/cartier-roadster-steel-2510.png"
-    ],
-    "status": "Sold",
-    "featured": false
-  },
-  {
-    "id": "pt-010",
-    "slug": "cartier-roadster-steel-2510-2",
-    "brand": "Cartier",
-    "model": "ROADSTER STEEL",
-    "reference": "2510",
-    "movement": "Automatic",
-    "caseSizeMm": 37,
-    "priceUsd": 3500,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/cartier-roadster-steel-2510-2.png"
-    ],
-    "status": "Sold",
-    "featured": false
-  },
-  {
-    "id": "pt-011",
-    "slug": "cartier-tank-solo-3170",
-    "brand": "Cartier",
-    "model": "Tank Solo",
-    "reference": "3170",
-    "movement": "Quartz",
-    "caseSizeMm": 24,
-    "priceUsd": 3200,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/cartier-tank-solo-3170.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-012",
-    "slug": "cartier-vermeil-must-590003",
-    "brand": "Cartier",
-    "model": "Vermeil Must",
-    "reference": "590003",
-    "movement": "Quartz",
-    "caseSizeMm": 30,
-    "priceUsd": 1000,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/cartier-vermeil-must-590003.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-013",
-    "slug": "cartier-21-must-de-cartier-1340",
-    "brand": "Cartier",
-    "model": "21 Must de Cartier",
-    "reference": "1340",
-    "movement": "Quartz",
-    "caseSizeMm": 28,
-    "priceUsd": 1300,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/cartier-21-must-de-cartier-1340.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-014",
-    "slug": "cartier-must-de-cartier-590005",
-    "brand": "Cartier",
-    "model": "Must de Cartier",
-    "reference": "590005",
-    "movement": "Mechanic",
-    "caseSizeMm": 22,
-    "priceUsd": 1800,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/cartier-must-de-cartier-590005.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-015",
-    "slug": "cartier-must-de-cartier-590004",
-    "brand": "Cartier",
-    "model": "Must de Cartier",
-    "reference": "590004",
-    "movement": "Mechanic",
-    "caseSizeMm": 20,
-    "priceUsd": 1600,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/cartier-must-de-cartier-590004.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-016",
-    "slug": "cartier-octagon-0906",
-    "brand": "Cartier",
-    "model": "Octagon",
+    "model": "SANTOS octagon",
     "reference": "0906",
     "movement": "Automatic",
     "caseSizeMm": 24,
@@ -266,16 +147,33 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/cartier-octagon-0906.png"
+      "/images/watches/catalog/cartier-santos-octagon-0906.png"
     ],
     "status": "Available",
     "featured": false
   },
   {
-    "id": "pt-017",
+    "id": "pt-010",
+    "slug": "cartier-santos-100-2878",
+    "brand": "Cartier",
+    "model": "santos 100",
+    "reference": "2878",
+    "movement": "Automatic",
+    "caseSizeMm": 33,
+    "priceUsd": 4500,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-santos-100-2878.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-011",
     "slug": "cartier-ballon-bleu-3001",
     "brand": "Cartier",
-    "model": "Ballon Bleu",
+    "model": "BALLON BLEU",
     "reference": "3001",
     "movement": "Automatic",
     "caseSizeMm": 42,
@@ -289,10 +187,129 @@
     "featured": false
   },
   {
+    "id": "pt-012",
+    "slug": "cartier-santos-ronde-19201",
+    "brand": "Cartier",
+    "model": "santos ronde",
+    "reference": "19201",
+    "movement": "Automatic",
+    "caseSizeMm": 33,
+    "priceUsd": 3000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-santos-ronde-19201.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-013",
+    "slug": "cartier-santos-demoiselle-2701",
+    "brand": "Cartier",
+    "model": "SANTOS DEMOISELLE",
+    "reference": "2701",
+    "movement": "Quartz",
+    "caseSizeMm": 26,
+    "priceUsd": 6000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-santos-demoiselle-2701.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-014",
+    "slug": "cartier-tank-590004",
+    "brand": "Cartier",
+    "model": "tank",
+    "reference": "590004",
+    "movement": "Mechanic",
+    "caseSizeMm": 20,
+    "priceUsd": 1600,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-tank-590004.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-015",
+    "slug": "cartier-tank-onyx-590005",
+    "brand": "Cartier",
+    "model": "tank onyx",
+    "reference": "590005",
+    "movement": "Mechanic",
+    "caseSizeMm": 22,
+    "priceUsd": 1800,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-tank-onyx-590005.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-016",
+    "slug": "cartier-tank-solo-3170",
+    "brand": "Cartier",
+    "model": "tank solo",
+    "reference": "3170",
+    "movement": "Quartz",
+    "caseSizeMm": 24,
+    "priceUsd": 3200,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-tank-solo-3170.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-017",
+    "slug": "cartier-santos-galbee-887901",
+    "brand": "Cartier",
+    "model": "santos galbee",
+    "reference": "887901",
+    "movement": "Automatic",
+    "caseSizeMm": 24,
+    "priceUsd": 15000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-santos-galbee-887901.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
     "id": "pt-018",
+    "slug": "charriol-san-remo-collection-c46",
+    "brand": "Charriol",
+    "model": "san remo collection",
+    "reference": "C46",
+    "movement": "Automatic",
+    "caseSizeMm": 46,
+    "priceUsd": 1000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/charriol-san-remo-collection-c46.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-019",
     "slug": "concord-san-remo-collection-1781629",
     "brand": "Concord",
-    "model": "SAN REMO COLLECTION",
+    "model": "san remo collection",
     "reference": "1781629",
     "movement": "Quartz",
     "caseSizeMm": 30,
@@ -306,7 +323,7 @@
     "featured": false
   },
   {
-    "id": "pt-019",
+    "id": "pt-020",
     "slug": "ebel-1911-1187241",
     "brand": "Ebel",
     "model": "1911",
@@ -323,10 +340,10 @@
     "featured": false
   },
   {
-    "id": "pt-020",
+    "id": "pt-021",
     "slug": "ebel-sportwave-e6187631",
     "brand": "Ebel",
-    "model": "Sportwave",
+    "model": "sportwave",
     "reference": "E6187631",
     "movement": "Quartz",
     "caseSizeMm": 36,
@@ -340,61 +357,129 @@
     "featured": false
   },
   {
-    "id": "pt-021",
-    "slug": "frederique-constant-runabout-fc-360xr6b4-6",
-    "brand": "Frederique Constant",
-    "model": "Runabout",
-    "reference": "FC-360XR6B4/6",
-    "movement": "Automatic",
-    "caseSizeMm": 40,
-    "priceUsd": 2100,
-    "hasBox": true,
-    "hasPapers": true,
-    "images": [
-      "/images/watches/catalog/frederique-constant-runabout-fc-360xr6b4-6.png"
-    ],
-    "status": "Sold",
-    "featured": false
-  },
-  {
     "id": "pt-022",
-    "slug": "hamilton-aviation-pilot-pioneer-chrono-khaki-h765120",
+    "slug": "hamilton-aviation-pilot-pioneer-chrono-khaki-ha65120",
     "brand": "Hamilton",
     "model": "Aviation Pilot Pioneer Chrono Khaki",
-    "reference": "H765120",
+    "reference": "HA65120",
     "movement": "Quartz",
     "caseSizeMm": 42,
     "priceUsd": 700,
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/hamilton-aviation-pilot-pioneer-chrono-khaki-h765120.png"
+      "/images/watches/catalog/hamilton-aviation-pilot-pioneer-chrono-khaki-ha65120.png"
     ],
     "status": "Available",
     "featured": false
   },
   {
     "id": "pt-023",
-    "slug": "hamilton-khaki-x-wind-h776860",
+    "slug": "hamilton-khaki-automatic-x-wind-h776860",
     "brand": "Hamilton",
-    "model": "Khaki X-Wind",
+    "model": "KHAKI AUTOMATIC X-WIND",
     "reference": "H776860",
     "movement": "Automatic",
     "caseSizeMm": 44,
-    "priceUsd": 1100,
+    "priceUsd": 850,
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/hamilton-khaki-x-wind-h776860.png"
+      "/images/watches/catalog/hamilton-khaki-automatic-x-wind-h776860.png"
     ],
     "status": "Available",
     "featured": false
   },
   {
     "id": "pt-024",
+    "slug": "hamilton-khaki-navy-belowzero-h785250",
+    "brand": "Hamilton",
+    "model": "khaki navy belowzero",
+    "reference": "H785250",
+    "movement": "Automatic",
+    "caseSizeMm": 50,
+    "priceUsd": 700,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/hamilton-khaki-navy-belowzero-h785250.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-025",
+    "slug": "hamilton-khaki-automatic-x-wind-h766260",
+    "brand": "Hamilton",
+    "model": "KHAKI AUTOMATIC X-WIND",
+    "reference": "H766260",
+    "movement": "Automatic",
+    "caseSizeMm": 44,
+    "priceUsd": 850,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/hamilton-khaki-automatic-x-wind-h766260.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-026",
+    "slug": "hublot-big-bang-301-sm-1170-rx",
+    "brand": "Hublot",
+    "model": "big bang",
+    "reference": "301.SM.1170.RX",
+    "movement": "Automatic",
+    "caseSizeMm": 44,
+    "priceUsd": 5200,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/hublot-big-bang-301-sm-1170-rx.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-027",
+    "slug": "hublot-king-power-715-px-1128-rx",
+    "brand": "Hublot",
+    "model": "king power",
+    "reference": "715.PX.1128.RX",
+    "movement": "Automatic",
+    "caseSizeMm": 48,
+    "priceUsd": 18000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/hublot-king-power-715-px-1128-rx.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-028",
+    "slug": "iwc-aquatimer-automatic-2000-iw356802",
+    "brand": "IWC",
+    "model": "Aquatimer Automatic 2000",
+    "reference": "IW356802",
+    "movement": "Automatic",
+    "caseSizeMm": 45,
+    "priceUsd": 2800,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/iwc-aquatimer-automatic-2000-iw356802.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-029",
     "slug": "longines-conquest-l3-659-4",
     "brand": "Longines",
-    "model": "Conquest",
+    "model": "CONQUEST",
     "reference": "L3.659.4",
     "movement": "Quartz",
     "caseSizeMm": 41,
@@ -408,16 +493,16 @@
     "featured": false
   },
   {
-    "id": "pt-025",
+    "id": "pt-030",
     "slug": "longines-conquest-l3-659-4-2",
     "brand": "Longines",
-    "model": "Conquest",
+    "model": "CONQUEST",
     "reference": "L3.659.4",
     "movement": "Quartz",
     "caseSizeMm": 41,
-    "priceUsd": 900,
-    "hasBox": true,
-    "hasPapers": true,
+    "priceUsd": 950,
+    "hasBox": false,
+    "hasPapers": false,
     "images": [
       "/images/watches/catalog/longines-conquest-l3-659-4-2.png"
     ],
@@ -425,112 +510,10 @@
     "featured": false
   },
   {
-    "id": "pt-026",
-    "slug": "longines-master-collection-l2-793-4-51-7",
-    "brand": "Longines",
-    "model": "Master Collection",
-    "reference": "L2.793.4.51.7",
-    "movement": "Automatic",
-    "caseSizeMm": 40,
-    "priceUsd": 1600,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/longines-master-collection-l2-793-4-51-7.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-027",
-    "slug": "longines-grand-vitesse-l3-637-4",
-    "brand": "Longines",
-    "model": "Grand Vitesse",
-    "reference": "L3.637.4",
-    "movement": "Automatic",
-    "caseSizeMm": 44,
-    "priceUsd": 1700,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/longines-grand-vitesse-l3-637-4.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-028",
-    "slug": "longines-hydro-conquest-l3-643-4",
-    "brand": "Longines",
-    "model": "Hydro Conquest",
-    "reference": "L3.643.4",
-    "movement": "Quartz",
-    "caseSizeMm": 41,
-    "priceUsd": 800,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/longines-hydro-conquest-l3-643-4.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-029",
-    "slug": "longines-hydro-conquest-l3-696-4-13-6",
-    "brand": "Longines",
-    "model": "Hydro Conquest",
-    "reference": "L3.696.4.13.6",
-    "movement": "Automatic",
-    "caseSizeMm": 41,
-    "priceUsd": 1600,
-    "hasBox": true,
-    "hasPapers": true,
-    "images": [
-      "/images/watches/catalog/longines-hydro-conquest-l3-696-4-13-6.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-030",
-    "slug": "longines-hydro-conquest-l3-642-4",
-    "brand": "Longines",
-    "model": "Hydro Conquest",
-    "reference": "L3.642.4",
-    "movement": "Automatic",
-    "caseSizeMm": 41,
-    "priceUsd": 1100,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/longines-hydro-conquest-l3-642-4.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
     "id": "pt-031",
-    "slug": "longines-la-grande-classique-men-l4-766-4",
-    "brand": "Longines",
-    "model": "La Grande Classique Men",
-    "reference": "L4.766.4",
-    "movement": "Quartz",
-    "caseSizeMm": 37,
-    "priceUsd": 650,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/longines-la-grande-classique-men-l4-766-4.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-032",
     "slug": "longines-la-grande-classique-women-l4-241-0",
     "brand": "Longines",
-    "model": "La Grande Classique Women",
+    "model": "LA GRANDE CLASSIQUE WOMEN",
     "reference": "L4-241.0",
     "movement": "Quartz",
     "caseSizeMm": 24,
@@ -544,27 +527,146 @@
     "featured": false
   },
   {
-    "id": "pt-033",
-    "slug": "longines-elegant-l4-309-5",
+    "id": "pt-032",
+    "slug": "longines-hydro-conquest-l3-642-4",
     "brand": "Longines",
-    "model": "Elegant",
-    "reference": "L4.309.5",
+    "model": "hydro conquest",
+    "reference": "L3.642.4",
     "movement": "Automatic",
-    "caseSizeMm": 25.5,
-    "priceUsd": 1200,
+    "caseSizeMm": 41,
+    "priceUsd": 1100,
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/longines-elegant-l4-309-5.png"
+      "/images/watches/catalog/longines-hydro-conquest-l3-642-4.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-033",
+    "slug": "longines-master-collection-l2-793-4-51-7",
+    "brand": "Longines",
+    "model": "master collection",
+    "reference": "L2.793.4.51.7",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 1600,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/longines-master-collection-l2-793-4-51-7.png"
     ],
     "status": "Available",
     "featured": false
   },
   {
     "id": "pt-034",
+    "slug": "longines-grand-vitesse-l3-637-4",
+    "brand": "Longines",
+    "model": "grand vitesse",
+    "reference": "L3.637.4",
+    "movement": "Automatic",
+    "caseSizeMm": 44,
+    "priceUsd": 1700,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/longines-grand-vitesse-l3-637-4.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-035",
+    "slug": "longines-hydro-conquest-l3-643-4",
+    "brand": "Longines",
+    "model": "hydro conquest",
+    "reference": "L3.643.4",
+    "movement": "Quartz",
+    "caseSizeMm": 41,
+    "priceUsd": 800,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/longines-hydro-conquest-l3-643-4.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-036",
+    "slug": "longines-hydro-conquest-l3-696-4-13-6",
+    "brand": "Longines",
+    "model": "HYDRO CONQUEST",
+    "reference": "L3.696.4.13.6",
+    "movement": "Automatic",
+    "caseSizeMm": 41,
+    "priceUsd": 1600,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/longines-hydro-conquest-l3-696-4-13-6.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-037",
+    "slug": "longines-hydro-conquest-l4-918-1",
+    "brand": "Longines",
+    "model": "hydro conquest",
+    "reference": "L4.918.1",
+    "movement": "Automatic",
+    "caseSizeMm": 41,
+    "priceUsd": 1300,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/longines-hydro-conquest-l4-918-1.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-038",
+    "slug": "longines-la-grande-classique-men-l4-766-4",
+    "brand": "Longines",
+    "model": "LA GRANDE CLASSIQUE MEN",
+    "reference": "L4.766.4",
+    "movement": "Quartz",
+    "caseSizeMm": 37,
+    "priceUsd": 650,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/longines-la-grande-classique-men-l4-766-4.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-039",
+    "slug": "mido-automatic-multifort-m032607a",
+    "brand": "Mido",
+    "model": "AUTOMATIC MULTIFORT",
+    "reference": "M032607A",
+    "movement": "Automatic",
+    "caseSizeMm": 44,
+    "priceUsd": 550,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/mido-automatic-multifort-m032607a.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-040",
     "slug": "mido-diver-8370",
     "brand": "Mido",
-    "model": "Diver",
+    "model": "diver",
     "reference": "8370",
     "movement": "Automatic",
     "caseSizeMm": 42,
@@ -578,7 +680,7 @@
     "featured": false
   },
   {
-    "id": "pt-035",
+    "id": "pt-041",
     "slug": "montblanc-star-gmt-7067",
     "brand": "Montblanc",
     "model": "STAR GMT",
@@ -595,10 +697,10 @@
     "featured": false
   },
   {
-    "id": "pt-036",
+    "id": "pt-042",
     "slug": "movado-portico-black-museum-81-g1-1894",
     "brand": "Movado",
-    "model": "Portico Black Museum",
+    "model": "PORTICO BLACK MUSEUM",
     "reference": "81-G1-1894",
     "movement": "Quartz",
     "caseSizeMm": 34,
@@ -612,10 +714,10 @@
     "featured": false
   },
   {
-    "id": "pt-037",
+    "id": "pt-043",
     "slug": "movado-bold-motion-connected-3660012",
     "brand": "Movado",
-    "model": "Bold Motion Connected",
+    "model": "bold motion connected",
     "reference": "3660012",
     "movement": "Quartz",
     "caseSizeMm": 44,
@@ -629,10 +731,10 @@
     "featured": false
   },
   {
-    "id": "pt-038",
+    "id": "pt-044",
     "slug": "movado-sports-edition-84-g1-1892",
     "brand": "Movado",
-    "model": "Sports Edition",
+    "model": "sports edition",
     "reference": "84-G1-1892",
     "movement": "Quartz",
     "caseSizeMm": 37,
@@ -646,214 +748,10 @@
     "featured": false
   },
   {
-    "id": "pt-039",
-    "slug": "omega-seamaster-120m-2252-5",
-    "brand": "Omega",
-    "model": "SEAMASTER 120M",
-    "reference": "2252.5",
-    "movement": "Quartz",
-    "caseSizeMm": 27.5,
-    "priceUsd": 450,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-seamaster-120m-2252-5.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-040",
-    "slug": "omega-de-ville-vintage",
-    "brand": "Omega",
-    "model": "De Ville",
-    "reference": "VINTAGE",
-    "movement": "Mechanic",
-    "caseSizeMm": 17,
-    "priceUsd": 350,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-de-ville-vintage.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-041",
-    "slug": "omega-constellation-1466-36-00",
-    "brand": "Omega",
-    "model": "Constellation",
-    "reference": "1466.36.00",
-    "movement": "Quartz",
-    "caseSizeMm": 22.5,
-    "priceUsd": 2000,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-constellation-1466-36-00.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-042",
-    "slug": "omega-constellation-1277-70-99",
-    "brand": "Omega",
-    "model": "Constellation",
-    "reference": "1277.70.99",
-    "movement": "Quartz",
-    "caseSizeMm": 25.5,
-    "priceUsd": 2200,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-constellation-1277-70-99.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-043",
-    "slug": "omega-constellation-111-25-26-60-58-001",
-    "brand": "Omega",
-    "model": "Constellation",
-    "reference": "111.25.26.60.58.001",
-    "movement": "Quartz",
-    "caseSizeMm": 25.5,
-    "priceUsd": 2500,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-constellation-111-25-26-60-58-001.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-044",
-    "slug": "omega-constellation-396-1070",
-    "brand": "Omega",
-    "model": "Constellation",
-    "reference": "396.1070",
-    "movement": "Quartz",
-    "caseSizeMm": 32.5,
-    "priceUsd": 1200,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-constellation-396-1070.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
     "id": "pt-045",
-    "slug": "omega-constellation-1212-10-00",
-    "brand": "Omega",
-    "model": "Constellation",
-    "reference": "1212.10.00",
-    "movement": "Quartz",
-    "caseSizeMm": 33.5,
-    "priceUsd": 2000,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-constellation-1212-10-00.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-046",
-    "slug": "omega-constellation-1300-20",
-    "brand": "Omega",
-    "model": "Constellation",
-    "reference": "1300.20",
-    "movement": "Automatic",
-    "caseSizeMm": 36,
-    "priceUsd": 1800,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-constellation-1300-20.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-047",
-    "slug": "omega-constellation-1286-75-00",
-    "brand": "Omega",
-    "model": "Constellation",
-    "reference": "1286.75.00",
-    "movement": "Quartz",
-    "caseSizeMm": 25,
-    "priceUsd": 3000,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-constellation-1286-75-00.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-048",
-    "slug": "omega-seamaster-aquaterra-231-10-39-61-02-001",
-    "brand": "Omega",
-    "model": "Seamaster Aquaterra",
-    "reference": "231.10.39.61.02.001",
-    "movement": "Quartz",
-    "caseSizeMm": 38.5,
-    "priceUsd": 2100,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-seamaster-aquaterra-231-10-39-61-02-001.png"
-    ],
-    "status": "Sold",
-    "featured": false
-  },
-  {
-    "id": "pt-049",
-    "slug": "omega-de-ville-796-2379",
-    "brand": "Omega",
-    "model": "De Ville",
-    "reference": "796.2379",
-    "movement": "Quartz",
-    "caseSizeMm": 25,
-    "priceUsd": 600,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-de-ville-796-2379.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-050",
-    "slug": "omega-de-ville-396-1016",
-    "brand": "Omega",
-    "model": "De Ville",
-    "reference": "396.1016",
-    "movement": "Quartz",
-    "caseSizeMm": 35,
-    "priceUsd": 800,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/omega-de-ville-396-1016.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-051",
     "slug": "omega-cosmic",
     "brand": "Omega",
-    "model": "Cosmic",
+    "model": "cosmic",
     "reference": "",
     "movement": "Automatic",
     "caseSizeMm": 34,
@@ -867,41 +765,126 @@
     "featured": false
   },
   {
-    "id": "pt-052",
-    "slug": "omega-constellation-168005",
+    "id": "pt-046",
+    "slug": "omega-de-ville-396-1016",
     "brand": "Omega",
-    "model": "Constellation",
-    "reference": "168005",
-    "movement": "Automatic",
-    "caseSizeMm": 34,
+    "model": "de ville",
+    "reference": "396.1016",
+    "movement": "Quartz",
+    "caseSizeMm": 35,
     "priceUsd": 800,
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/omega-constellation-168005.png"
+      "/images/watches/catalog/omega-de-ville-396-1016.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-047",
+    "slug": "omega-de-ville-vintage",
+    "brand": "Omega",
+    "model": "de ville",
+    "reference": "VINTAGE",
+    "movement": "Mechanic",
+    "caseSizeMm": 17,
+    "priceUsd": 350,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/omega-de-ville-vintage.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-048",
+    "slug": "omega-constellation-160-years-111-25-26-60-58-001",
+    "brand": "Omega",
+    "model": "constellation 160 years",
+    "reference": "111.25.26.60.58.001",
+    "movement": "Quartz",
+    "caseSizeMm": 25,
+    "priceUsd": 2500,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/omega-constellation-160-years-111-25-26-60-58-001.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-049",
+    "slug": "omega-seamaster-bumper-2767",
+    "brand": "Omega",
+    "model": "seamaster bumper",
+    "reference": "2767",
+    "movement": "Automatic",
+    "caseSizeMm": 34.5,
+    "priceUsd": 800,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/omega-seamaster-bumper-2767.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-050",
+    "slug": "omega-constellation-quadrella-1286-75-00",
+    "brand": "Omega",
+    "model": "constellation QUADRELLA",
+    "reference": "1286.75.00",
+    "movement": "Quartz",
+    "caseSizeMm": 25,
+    "priceUsd": 3000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/omega-constellation-quadrella-1286-75-00.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-051",
+    "slug": "omega-constellation-1466-36-00",
+    "brand": "Omega",
+    "model": "constellation",
+    "reference": "1466.36.00",
+    "movement": "Quartz",
+    "caseSizeMm": 22.5,
+    "priceUsd": 2000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/omega-constellation-1466-36-00.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-052",
+    "slug": "omega-seamaster-120m-2252-5",
+    "brand": "Omega",
+    "model": "SEAMASTER 120m",
+    "reference": "2252,5",
+    "movement": "Quartz",
+    "caseSizeMm": 27.5,
+    "priceUsd": 450,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/omega-seamaster-120m-2252-5.png"
     ],
     "status": "Available",
     "featured": false
   },
   {
     "id": "pt-053",
-    "slug": "oris-aquis-date-733-7730-4134-07",
-    "brand": "Oris",
-    "model": "AQUIS DATE",
-    "reference": "733-7730-4134-07",
-    "movement": "Automatic",
-    "caseSizeMm": 43,
-    "priceUsd": 1000,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/oris-aquis-date-733-7730-4134-07.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-054",
     "slug": "rolex-explorer-ii-216570",
     "brand": "Rolex",
     "model": "EXPLORER II",
@@ -909,8 +892,8 @@
     "movement": "Automatic",
     "caseSizeMm": 42,
     "priceUsd": 10000,
-    "hasBox": true,
-    "hasPapers": true,
+    "hasBox": false,
+    "hasPapers": false,
     "images": [
       "/images/watches/catalog/rolex-explorer-ii-216570.png"
     ],
@@ -918,10 +901,10 @@
     "featured": true
   },
   {
-    "id": "pt-055",
+    "id": "pt-054",
     "slug": "rolex-daydate-1803",
     "brand": "Rolex",
-    "model": "Daydate",
+    "model": "DAYDATE",
     "reference": "1803",
     "movement": "Automatic",
     "caseSizeMm": 36,
@@ -935,16 +918,16 @@
     "featured": true
   },
   {
-    "id": "pt-056",
+    "id": "pt-055",
     "slug": "rolex-datejust-116234",
     "brand": "Rolex",
-    "model": "Datejust",
+    "model": "datejust",
     "reference": "116234",
     "movement": "Automatic",
     "caseSizeMm": 36,
     "priceUsd": 14500,
-    "hasBox": true,
-    "hasPapers": true,
+    "hasBox": false,
+    "hasPapers": false,
     "images": [
       "/images/watches/catalog/rolex-datejust-116234.png"
     ],
@@ -952,27 +935,61 @@
     "featured": true
   },
   {
-    "id": "pt-057",
-    "slug": "rolex-deepsea-116660",
+    "id": "pt-056",
+    "slug": "rolex-date-1501",
     "brand": "Rolex",
-    "model": "Deepsea",
+    "model": "date",
+    "reference": "1501",
+    "movement": "Automatic",
+    "caseSizeMm": 34,
+    "priceUsd": 4250,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-date-1501.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-057",
+    "slug": "rolex-deep-sea-116660",
+    "brand": "Rolex",
+    "model": "deep sea",
     "reference": "116660",
     "movement": "Automatic",
     "caseSizeMm": 44,
     "priceUsd": 12000,
-    "hasBox": true,
-    "hasPapers": true,
+    "hasBox": false,
+    "hasPapers": false,
     "images": [
-      "/images/watches/catalog/rolex-deepsea-116660.png"
+      "/images/watches/catalog/rolex-deep-sea-116660.png"
     ],
     "status": "Available",
     "featured": true
   },
   {
     "id": "pt-058",
+    "slug": "rolex-gmt-master-ii-126710grnr",
+    "brand": "Rolex",
+    "model": "gmt- master ii",
+    "reference": "126710GRNR",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 21500,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-gmt-master-ii-126710grnr.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-059",
     "slug": "rolex-gmt-master-1675",
     "brand": "Rolex",
-    "model": "GMT-Master",
+    "model": "GMT- MASTER",
     "reference": "1675",
     "movement": "Automatic",
     "caseSizeMm": 40,
@@ -986,10 +1003,95 @@
     "featured": true
   },
   {
-    "id": "pt-059",
+    "id": "pt-060",
+    "slug": "rolex-datejust-6917",
+    "brand": "Rolex",
+    "model": "DATEJUST",
+    "reference": "6917",
+    "movement": "Automatic",
+    "caseSizeMm": 26,
+    "priceUsd": 9000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-datejust-6917.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-061",
+    "slug": "rolex-lady-datejust-126300",
+    "brand": "Rolex",
+    "model": "LADY DATEJUST",
+    "reference": "126300",
+    "movement": "Automatic",
+    "caseSizeMm": 41,
+    "priceUsd": 14500,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-lady-datejust-126300.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-062",
+    "slug": "rolex-datejust-16000",
+    "brand": "Rolex",
+    "model": "DATEJUST",
+    "reference": "16000",
+    "movement": "Automatic",
+    "caseSizeMm": 36,
+    "priceUsd": 4500,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-datejust-16000.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-063",
+    "slug": "rolex-datejust-126662",
+    "brand": "Rolex",
+    "model": "DATEJUST",
+    "reference": "126662",
+    "movement": "Automatic",
+    "caseSizeMm": 36,
+    "priceUsd": 16500,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-datejust-126662.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-064",
+    "slug": "rolex-datejust-126334",
+    "brand": "Rolex",
+    "model": "DATEJUST",
+    "reference": "126334",
+    "movement": "Automatic",
+    "caseSizeMm": 41,
+    "priceUsd": 18250,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-datejust-126334.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-065",
     "slug": "tag-heuer-professional-wm1120",
     "brand": "TAG Heuer",
-    "model": "Professional",
+    "model": "PROFESSIONAL",
     "reference": "WM1120",
     "movement": "Quartz",
     "caseSizeMm": 37,
@@ -1003,10 +1105,27 @@
     "featured": false
   },
   {
-    "id": "pt-060",
+    "id": "pt-066",
+    "slug": "tag-heuer-aquaracer-500m-calibre-wak2122",
+    "brand": "TAG Heuer",
+    "model": "AQUARACER 500m calibre",
+    "reference": "WAK2122",
+    "movement": "Automatic",
+    "caseSizeMm": 43,
+    "priceUsd": 1800,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/tag-heuer-aquaracer-500m-calibre-wak2122.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-067",
     "slug": "tag-heuer-aquaracer-500m-calibre-wak2121",
     "brand": "TAG Heuer",
-    "model": "Aquaracer 500m Calibre",
+    "model": "AQUARACER 500m calibre",
     "reference": "WAK2121",
     "movement": "Automatic",
     "caseSizeMm": 43,
@@ -1020,27 +1139,10 @@
     "featured": false
   },
   {
-    "id": "pt-061",
-    "slug": "tag-heuer-aquaracer-500m-calibre-wal2122",
-    "brand": "TAG Heuer",
-    "model": "Aquaracer 500m Calibre",
-    "reference": "WAL2122",
-    "movement": "Automatic",
-    "caseSizeMm": 44,
-    "priceUsd": 1800,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/tag-heuer-aquaracer-500m-calibre-wal2122.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-062",
+    "id": "pt-068",
     "slug": "tag-heuer-aquaracer-caf2110",
     "brand": "TAG Heuer",
-    "model": "Aquaracer",
+    "model": "AQUARACER",
     "reference": "CAF2110",
     "movement": "Automatic",
     "caseSizeMm": 42,
@@ -1054,10 +1156,27 @@
     "featured": false
   },
   {
-    "id": "pt-063",
+    "id": "pt-069",
+    "slug": "tag-heuer-formula-1-wcb2111",
+    "brand": "TAG Heuer",
+    "model": "formula 1",
+    "reference": "WCB2111",
+    "movement": "Automatic",
+    "caseSizeMm": 41,
+    "priceUsd": 1350,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/tag-heuer-formula-1-wcb2111.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-070",
     "slug": "tag-heuer-formula-1-caz1011",
     "brand": "TAG Heuer",
-    "model": "Formula 1",
+    "model": "FORMULA 1",
     "reference": "CAZ1011",
     "movement": "Quartz",
     "caseSizeMm": 43,
@@ -1071,61 +1190,10 @@
     "featured": false
   },
   {
-    "id": "pt-064",
-    "slug": "tag-heuer-carrera-calibre-1887-wv211a",
-    "brand": "TAG Heuer",
-    "model": "CARRERA Calibre 1887",
-    "reference": "WV211A",
-    "movement": "Automatic",
-    "caseSizeMm": 39,
-    "priceUsd": 1900,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/tag-heuer-carrera-calibre-1887-wv211a.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-065",
-    "slug": "tag-heuer-carrera-calibre-7-wv2115-0",
-    "brand": "TAG Heuer",
-    "model": "CARRERA Calibre 7",
-    "reference": "WV2115-0",
-    "movement": "Automatic",
-    "caseSizeMm": 40,
-    "priceUsd": 1200,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/tag-heuer-carrera-calibre-7-wv2115-0.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-066",
-    "slug": "tag-heuer-aquaracer-lady-waf1412",
-    "brand": "TAG Heuer",
-    "model": "Aquaracer Lady",
-    "reference": "WAF1412",
-    "movement": "Quartz",
-    "caseSizeMm": 27,
-    "priceUsd": 800,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/tag-heuer-aquaracer-lady-waf1412.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-067",
+    "id": "pt-071",
     "slug": "tag-heuer-formula-1-wac1112-0",
     "brand": "TAG Heuer",
-    "model": "Formula 1",
+    "model": "FORMULA 1",
     "reference": "WAC1112-0",
     "movement": "Quartz",
     "caseSizeMm": 41,
@@ -1139,10 +1207,10 @@
     "featured": false
   },
   {
-    "id": "pt-068",
+    "id": "pt-072",
     "slug": "tag-heuer-formula-1-cah101a",
     "brand": "TAG Heuer",
-    "model": "Formula 1",
+    "model": "FORMULA 1",
     "reference": "CAH101A",
     "movement": "Quartz",
     "caseSizeMm": 43,
@@ -1156,44 +1224,129 @@
     "featured": false
   },
   {
-    "id": "pt-069",
-    "slug": "tag-heuer-formula-1-wah1110",
+    "id": "pt-073",
+    "slug": "tag-heuer-carrera-calibre-1887-wv211a",
     "brand": "TAG Heuer",
-    "model": "Formula 1",
-    "reference": "WAH1110",
+    "model": "CARRERA CALIBRE 1887",
+    "reference": "WV211A",
+    "movement": "Automatic",
+    "caseSizeMm": 39,
+    "priceUsd": 1900,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/tag-heuer-carrera-calibre-1887-wv211a.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-074",
+    "slug": "tag-heuer-carrera-calibre-7-wv2115-0",
+    "brand": "TAG Heuer",
+    "model": "CARRERA CALIBRE 7",
+    "reference": "WV2115-0",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 1200,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/tag-heuer-carrera-calibre-7-wv2115-0.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-075",
+    "slug": "tag-heuer-formula-1-wah110",
+    "brand": "TAG Heuer",
+    "model": "formula 1",
+    "reference": "WAH110",
     "movement": "Quartz",
     "caseSizeMm": 41,
     "priceUsd": 950,
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/tag-heuer-formula-1-wah1110.png"
+      "/images/watches/catalog/tag-heuer-formula-1-wah110.png"
     ],
     "status": "Available",
     "featured": false
   },
   {
-    "id": "pt-070",
-    "slug": "tudor-hydronaut-20020",
-    "brand": "Tudor",
-    "model": "Hydronaut",
-    "reference": "20020",
+    "id": "pt-076",
+    "slug": "tag-heuer-carrera-calibre-8-gmt-war5013",
+    "brand": "TAG Heuer",
+    "model": "carrera calibre 8 gmt",
+    "reference": "WAR5013",
     "movement": "Automatic",
     "caseSizeMm": 41,
-    "priceUsd": 1800,
+    "priceUsd": 2800,
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/tudor-hydronaut-20020.png"
+      "/images/watches/catalog/tag-heuer-carrera-calibre-8-gmt-war5013.png"
     ],
     "status": "Available",
     "featured": false
   },
   {
-    "id": "pt-071",
+    "id": "pt-077",
+    "slug": "tag-heuer-formula-1-cv2a10",
+    "brand": "TAG Heuer",
+    "model": "formula 1",
+    "reference": "CV2A10",
+    "movement": "Automatic",
+    "caseSizeMm": 43,
+    "priceUsd": 2000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/tag-heuer-formula-1-cv2a10.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-078",
+    "slug": "tag-heuer-carrera-calibre-8-gmt-caz1010",
+    "brand": "TAG Heuer",
+    "model": "carrera calibre 8 gmt",
+    "reference": "CAZ1010",
+    "movement": "Quartz",
+    "caseSizeMm": 43,
+    "priceUsd": 1000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/tag-heuer-carrera-calibre-8-gmt-caz1010.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-079",
+    "slug": "tag-heuer-kirium-cl111a",
+    "brand": "TAG Heuer",
+    "model": "kirium",
+    "reference": "CL111A",
+    "movement": "Quartz",
+    "caseSizeMm": 41,
+    "priceUsd": 700,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/tag-heuer-kirium-cl111a.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-080",
     "slug": "tudor-double-date-57003",
     "brand": "Tudor",
-    "model": "Double Date",
+    "model": "double date",
     "reference": "57003",
     "movement": "Automatic",
     "caseSizeMm": 42,
@@ -1202,6 +1355,23 @@
     "hasPapers": false,
     "images": [
       "/images/watches/catalog/tudor-double-date-57003.png"
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-081",
+    "slug": "tudor-hydronaut-20020",
+    "brand": "Tudor",
+    "model": "hydronaut",
+    "reference": "20020",
+    "movement": "Automatic",
+    "caseSizeMm": 41,
+    "priceUsd": 1800,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/tudor-hydronaut-20020.png"
     ],
     "status": "Available",
     "featured": false
