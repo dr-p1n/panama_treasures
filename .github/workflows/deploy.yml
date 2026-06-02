@@ -29,10 +29,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
+      # package-lock.json is gitignored in this repo, so `npm ci` and
+      # lockfile-based caching aren't available. Resolve deps from the
+      # semver ranges in package.json, same as a local install.
       - name: Install dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Build (next-on-pages)
         run: npm run pages:build
