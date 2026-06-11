@@ -4,7 +4,10 @@
 # Tombstones for product slugs that were removed from the catalog.
 # Edit by re-running the importer; manual edits inside this block survive
 # until the slug reappears in src/data/watches.ts.
+/product/baume-mercier-diagono-m0a08734 /watches/baume-mercier 301
+/product/blancpain-atlantic-ocean-blancpain-x-swatch-so35a100 /watches/blancpain 301
 /product/blancpain-atlantic-ocean-so35a100 /watches/blancpain 301
+/product/bvlgari-aluminium-al38ta /watches/bvlgari 301
 /product/bvlgari-aluminum-al38ta /watches/bvlgari 301
 /product/cartier-21-must-de-cartier-1340 /watches/cartier 301
 /product/cartier-must-de-cartier-590004 /watches/cartier 301
@@ -14,11 +17,17 @@
 /product/cartier-roadster-steel-2510-2 /watches/cartier 301
 /product/cartier-ronde-solo-3603 /watches/cartier 301
 /product/cartier-santos-2935 /watches/cartier 301
+/product/cartier-santos-wssa0018 /watches/cartier 301
 /product/cartier-vermeil-must-590003 /watches/cartier 301
 /product/frederique-constant-runabout-fc-360xr6b4-6 /watches/frederique-constant 301
 /product/hamilton-aviation-pilot-pioneer-chrono-khaki-h765120 /watches/hamilton 301
+/product/hamilton-khaki-automatic-x-wind-h766260 /watches/hamilton 301
 /product/hamilton-khaki-x-wind-h776860 /watches/hamilton 301
+/product/hublot-big-bang-301-sm-1170-rx /watches/hublot 301
+/product/iwc-aquatimer-automatic-2000-iw356802 /watches/iwc 301
 /product/longines-elegant-l4-309-5 /watches/longines 301
+/product/longines-hydro-conquest-l4-918-1 /watches/longines 301
+/product/longines-la-grande-classique-men-l4-766-4 /watches/longines 301
 /product/omega-constellation-111-25-26-60-58-001 /watches/omega 301
 /product/omega-constellation-1212-10-00 /watches/omega 301
 /product/omega-constellation-1277-70-99 /watches/omega 301
@@ -29,8 +38,19 @@
 /product/omega-de-ville-796-2379 /watches/omega 301
 /product/omega-seamaster-aquaterra-231-10-39-61-02-001 /watches/omega 301
 /product/oris-aquis-date-733-7730-4134-07 /watches/oris 301
+/product/rolex-datejust-126334 /watches/rolex 301
+/product/rolex-datejust-126662 /watches/rolex 301
+/product/rolex-deep-sea-116660 /watches/rolex 301
 /product/rolex-deepsea-116660 /watches/rolex 301
+/product/rolex-explorer-ii-216570 /watches/rolex 301
+/product/rolex-gmt-master-1675 /watches/rolex 301
+/product/rolex-gmt-master-ii-126710grnr /watches/rolex 301
+/product/rolex-lady-datejust-126300 /watches/rolex 301
 /product/tag-heuer-aquaracer-500m-calibre-wal2122 /watches/tag-heuer 301
 /product/tag-heuer-aquaracer-lady-waf1412 /watches/tag-heuer 301
+/product/tag-heuer-formula-1-cah101a /watches/tag-heuer 301
+/product/tag-heuer-formula-1-wac1112-0 /watches/tag-heuer 301
 /product/tag-heuer-formula-1-wah1110 /watches/tag-heuer 301
+/product/tag-heuer-formula-1-wcb2111 /watches/tag-heuer 301
+/product/tag-heuer-professional-wm1120 /watches/tag-heuer 301
 # === end managed block ===

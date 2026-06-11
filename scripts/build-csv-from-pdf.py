@@ -14,7 +14,9 @@ landed yet. The PDF structure (verified for May 2026 and June 2026) is:
   Last     — contact info
 
 Brand transitions are detected by pdftotext returning empty text on the
-brand-cover page (the cover is a rendered image, not extractable text).
+brand-cover page (the cover is a rendered image, not extractable text) —
+or, from June 10 2026 on, a lone "INICIO" nav link. The brand order comes
+from the ÍNDICE page, so a changed brand lineup needs no script edits.
 Each PRECIO line is a reliable watch terminator on watch pages, so the
 parser slices each page into per-watch blocks.
 
@@ -31,29 +33,20 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Brand list in catalog index order. Each entry is the UPPERCASE key that
+# The brand list is read from the catalog's ÍNDICE page, which lists every
+# brand in section order. Entries become the UPPERCASE keys that
 # scripts/import-catalog-csv.py uses (matches its BRAND_DISPLAY map). The PDF
 # index spells "Blvgari" (typo) and "Tag" (incomplete) — normalize here.
-BRANDS_IN_INDEX_ORDER = [
-    'BAUME & MERCIER',
-    'BLANCPAIN',
-    'BVLGARI',
-    'CARTIER',
-    'CHARRIOL',
-    'CONCORD',
-    'EBEL',
-    'HAMILTON',
-    'HUBLOT',
-    'IWC',
-    'LONGINES',
-    'MIDO',
-    'MONTBLANC',
-    'MOVADO',
-    'OMEGA',
-    'ROLEX',
-    'TAG HEUER',
-    'TUDOR',
-]
+INDEX_PAGE = 3
+INDEX_BRAND_FIXES = {
+    'BLVGARI': 'BVLGARI',
+    'TAG': 'TAG HEUER',
+}
+# Non-brand tokens that appear on the index page.
+INDEX_NOISE = {'ÍNDICE', 'INDICE', 'INICIO'}
+# Brand covers render as image-only pages; from June 10 on they also carry a
+# single "INICIO" nav link in text. Either counts as a cover.
+COVER_TOKENS = {'', 'INICIO'}
 
 # Pages before the first brand cover, and the last watch page. The contact-info
 # page (final) is always blank-text-ish too, so we cap at END_PAGE rather than
@@ -100,6 +93,19 @@ def pdf_page_text(pdf: str, page_num: int) -> str:
         capture_output=True, text=True, check=True
     )
     return res.stdout
+
+
+def brands_from_index(pdf: str) -> list:
+    """Read the brand section order from the catalog's ÍNDICE page."""
+    text = pdf_page_text(pdf, INDEX_PAGE).replace('\x0c', '')
+    brands = []
+    for line in text.split('\n'):
+        token = line.strip()
+        if not token or token.upper() in INDEX_NOISE:
+            continue
+        up = token.upper()
+        brands.append(INDEX_BRAND_FIXES.get(up, up))
+    return brands
 
 
 def parse_block(block: str, brand: str):
@@ -183,6 +189,10 @@ def main():
         sys.exit(1)
     print(f'PDF: {pdf} ({n_pages} pages)')
 
+    brands_in_order = brands_from_index(pdf)
+    print(f'Brands from ÍNDICE page ({len(brands_in_order)}): '
+          f'{", ".join(brands_in_order)}')
+
     rows = []
     brand_idx = -1
     cur_brand = None
@@ -190,14 +200,14 @@ def main():
 
     for p in range(START_PAGE, n_pages + 1):
         text = pdf_page_text(pdf, p)
-        # Strip whitespace AND form-feeds to test "is this a brand-cover blank?"
+        # Strip whitespace AND form-feeds to test "is this a brand cover?"
         stripped = text.replace('\x0c', '').strip()
 
-        if not stripped:
+        if stripped.upper() in COVER_TOKENS:
             # Brand cover or trailing contact-info page.
             brand_idx += 1
-            if 0 <= brand_idx < len(BRANDS_IN_INDEX_ORDER):
-                cur_brand = BRANDS_IN_INDEX_ORDER[brand_idx]
+            if 0 <= brand_idx < len(brands_in_order):
+                cur_brand = brands_in_order[brand_idx]
                 transitions.append((p, cur_brand))
             else:
                 cur_brand = None
@@ -227,15 +237,15 @@ def main():
     for page, brand in transitions:
         print(f'  page {page:2d} -> {brand}')
 
-    if len(transitions) != len(BRANDS_IN_INDEX_ORDER):
-        print(f'\nWARN: expected {len(BRANDS_IN_INDEX_ORDER)} brand transitions, '
+    if len(transitions) != len(brands_in_order):
+        print(f'\nWARN: expected {len(brands_in_order)} brand transitions, '
               f'got {len(transitions)}. CSV may be off.')
 
     # Summary by brand
     from collections import Counter
     by_brand = Counter(r['brand'] for r in rows)
     print('\nWatches by brand:')
-    for b in BRANDS_IN_INDEX_ORDER:
+    for b in brands_in_order:
         print(f'  {b:20s} {by_brand.get(b, 0):3d}')
     print(f'\nTotal: {len(rows)} watches')
 
