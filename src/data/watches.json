@@ -1174,23 +1174,6 @@
   },
   {
     "id": "pt-070",
-    "slug": "tag-heuer-indy-cah101a",
-    "brand": "TAG Heuer",
-    "model": "indy",
-    "reference": "CAH101A",
-    "movement": "Quartz",
-    "caseSizeMm": 43,
-    "priceUsd": 1000,
-    "hasBox": false,
-    "hasPapers": false,
-    "images": [
-      "/images/watches/catalog/tag-heuer-indy-cah101a.png"
-    ],
-    "status": "Available",
-    "featured": false
-  },
-  {
-    "id": "pt-071",
     "slug": "tag-heuer-carrera-calibre-1887-wv211a",
     "brand": "TAG Heuer",
     "model": "CARRERA CALIBRE 1887",
@@ -1207,7 +1190,7 @@
     "featured": false
   },
   {
-    "id": "pt-072",
+    "id": "pt-071",
     "slug": "tag-heuer-carrera-calibre-7-wv2115-0",
     "brand": "TAG Heuer",
     "model": "CARRERA CALIBRE 7",
@@ -1224,7 +1207,7 @@
     "featured": false
   },
   {
-    "id": "pt-073",
+    "id": "pt-072",
     "slug": "tag-heuer-formula-1-wah110",
     "brand": "TAG Heuer",
     "model": "formula 1",
@@ -1241,7 +1224,7 @@
     "featured": false
   },
   {
-    "id": "pt-074",
+    "id": "pt-073",
     "slug": "tag-heuer-carrera-calibre-8-gmt-war5013",
     "brand": "TAG Heuer",
     "model": "carrera calibre 8 gmt",
@@ -1258,7 +1241,7 @@
     "featured": false
   },
   {
-    "id": "pt-075",
+    "id": "pt-074",
     "slug": "tag-heuer-formula-1-cv2a10",
     "brand": "TAG Heuer",
     "model": "formula 1",
@@ -1275,7 +1258,7 @@
     "featured": false
   },
   {
-    "id": "pt-076",
+    "id": "pt-075",
     "slug": "tag-heuer-carrera-calibre-8-gmt-caz1010",
     "brand": "TAG Heuer",
     "model": "carrera calibre 8 gmt",
@@ -1292,7 +1275,7 @@
     "featured": false
   },
   {
-    "id": "pt-077",
+    "id": "pt-076",
     "slug": "tudor-double-date-57003",
     "brand": "Tudor",
     "model": "double date",
@@ -1309,7 +1292,7 @@
     "featured": false
   },
   {
-    "id": "pt-078",
+    "id": "pt-077",
     "slug": "tudor-hydronaut-20020",
     "brand": "Tudor",
     "model": "hydronaut",

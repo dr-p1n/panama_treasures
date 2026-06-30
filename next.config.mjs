@@ -83,6 +83,7 @@ const nextConfig = {
       { source: '/product/tag-heuer-formula-1-wac1112-0', destination: '/watches/tag-heuer', permanent: true },
       { source: '/product/tag-heuer-formula-1-wah1110', destination: '/watches/tag-heuer', permanent: true },
       { source: '/product/tag-heuer-formula-1-wcb2111', destination: '/watches/tag-heuer', permanent: true },
+      { source: '/product/tag-heuer-indy-cah101a', destination: '/watches/tag-heuer', permanent: true },
       { source: '/product/tag-heuer-professional-wm1120', destination: '/watches/tag-heuer', permanent: true },
       // END catalog tombstones
     ];
