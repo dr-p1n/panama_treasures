@@ -8,40 +8,13 @@ import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import AppImage from '@/components/ui/AppImage';
-import { watches, getFeaturedWatches, formatPrice } from '@/data/watches';
-
-function brandToSlug(brand: string): string {
-  return brand
-    .toLowerCase()
-    .replace(/&/g, 'and')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
+import { getFeaturedWatches } from '@/data/watches';
 
 function HomepageContent() {
   const { t, lang } = useLanguage();
   const featuredWatches = getFeaturedWatches();
   const heroRef = useRef<HTMLElement>(null);
   const [heroVisible, setHeroVisible] = useState(false);
-
-  // Group available watches by brand for the SEO-rich brand catalog section.
-  // Sort: piece count desc, then brand name asc.
-  const brandsByCount = (() => {
-    const map = new Map<string, { count: number; sample: typeof watches[number] }>();
-    for (const w of watches) {
-      if (w.status !== 'Available') continue;
-      const e = map.get(w.brand);
-      if (!e) {
-        map.set(w.brand, { count: 1, sample: w });
-      } else {
-        e.count += 1;
-        if (w.priceUsd > e.sample.priceUsd) e.sample = w;
-      }
-    }
-    return Array.from(map.entries())
-      .map(([brand, v]) => ({ brand, ...v }))
-      .sort((a, b) => b.count - a.count || a.brand.localeCompare(b.brand));
-  })();
 
   useEffect(() => {
     setHeroVisible(true);
@@ -224,61 +197,6 @@ function HomepageContent() {
           {/* Scroll indicator */}
           <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-40">
             <div className="w-px h-12 bg-gradient-to-b from-gold to-transparent" />
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════
-             BRAND CATALOG — H3 per brand for SEO depth
-          ═══════════════════════════════════════ */}
-        <section className="py-24 bg-navy-mid px-6">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex items-end justify-between gap-6 mb-12 flex-wrap">
-              <div>
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
-                  {t('Catálogo por marca', 'Catalog by brand')}
-                </p>
-                <h2 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight">
-                  {t('Marcas en ', 'Brands in ')}
-                  <span className="italic text-gold-gradient">{t('Ciudad de Panamá', 'Panama City')}</span>
-                </h2>
-                <p className="text-offwhite/60 text-sm mt-4 max-w-2xl leading-relaxed">
-                  {t(
-                    'Selección curada de relojes pre-owned organizada por marca. Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor y más — cada pieza autenticada por nuestros expertos.',
-                    'Curated pre-owned watch selection organized by brand. Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor and more — every piece authenticated by our experts.'
-                  )}
-                </p>
-              </div>
-              <Link
-                href="/collection"
-                className="text-2xs text-offwhite/60 tracking-widest uppercase border-b border-gold/20 pb-0.5 hover:text-offwhite hover:border-gold transition-all duration-300 flex items-center gap-2 flex-shrink-0">
-                {t('Ver colección completa', 'View full collection')}
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                  <path d="M2 6h8M6 2l4 4-4 4" stroke="currentColor" strokeWidth="1.2" />
-                </svg>
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-px bg-gold/10">
-              {brandsByCount.map(({ brand, count, sample }) => (
-                <Link
-                  key={brand}
-                  href={`/watches/${brandToSlug(brand)}`}
-                  className="block bg-navy p-6 hover:bg-navy-light transition-colors group">
-                  <h3 className="font-display text-2xl text-offwhite leading-tight group-hover:text-gold transition-colors">
-                    {brand}
-                  </h3>
-                  <h4 className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-2 font-normal">
-                    {count} {count === 1 ? t('pieza', 'piece') : t('piezas', 'pieces')} · {t('en stock', 'in stock')}
-                  </h4>
-                  <h5 className="text-2xs text-offwhite/40 tracking-wide uppercase mt-3 font-normal">
-                    {t('Desde', 'From')} {formatPrice(sample.priceUsd)}
-                  </h5>
-                  <h6 className="text-2xs text-gold/60 tracking-wide uppercase mt-4 font-medium">
-                    {t('Ver', 'View')} {brand} →
-                  </h6>
-                </Link>
-              ))}
-            </div>
           </div>
         </section>
 
