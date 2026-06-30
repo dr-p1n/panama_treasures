@@ -7,7 +7,6 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
-import WatchCard from '@/components/WatchCard';
 import AppImage from '@/components/ui/AppImage';
 import { watches, getFeaturedWatches, formatPrice } from '@/data/watches';
 
@@ -225,85 +224,6 @@ function HomepageContent() {
           {/* Scroll indicator */}
           <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-40">
             <div className="w-px h-12 bg-gradient-to-b from-gold to-transparent" />
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════
-             FEATURED PIECES — 2×2 grid
-          ═══════════════════════════════════════ */}
-        <section className="py-20 px-6">
-          <div className="max-w-7xl mx-auto">
-            {/* Section header */}
-            <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
-              <div>
-                <div className="flex items-center gap-4 mb-3">
-
-                  <p className="text-2xs text-gold tracking-ultra uppercase">
-                    {t('Selección curada del mes', 'This month\'s curated selection')}
-                  </p>
-                </div>
-                <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light">
-                  {t('Piezas destacadas', 'Featured pieces')}
-                </h2>
-              </div>
-              <Link
-                href="/collection"
-                className="text-2xs text-offwhite/60 tracking-widest uppercase border-b border-gold/20 pb-0.5 hover:text-offwhite hover:border-gold transition-all duration-300 flex items-center gap-2 flex-shrink-0">
-                {t('Ver colección completa', 'View full collection')}
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                  <path d="M2 6h8M6 2l4 4-4 4" stroke="currentColor" strokeWidth="1.2" />
-                </svg>
-              </Link>
-            </div>
-
-            {/* 2×2 grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-gold/10">
-              {featuredWatches?.slice(0, 4)?.map((watch, i) => (
-                <div key={watch.id} className="bg-navy group">
-                  <Link href={`/product/${watch.slug}`} className="block">
-                    <div className="relative overflow-hidden aspect-square">
-                      <AppImage
-                        src={watch.images[0]}
-                        alt={`${watch.brand} ${watch.model} ${watch.reference}`}
-                        fill
-                        priority={i < 2}
-                        sizes="(max-width: 640px) 100vw, 50vw"
-                        className="object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
-                      {watch.condition && (
-                        <span className={`absolute top-4 left-4 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${
-                          watch.condition === 'Mint' ? 'badge-mint' :
-                          watch.condition === 'Excellent' ? 'badge-excellent' : 'badge-good'
-                        }`}>
-                          {watch.condition === 'Mint' ? t('Mint', 'Mint') :
-                           watch.condition === 'Excellent' ? t('Excelente', 'Excellent') : t('Bueno', 'Good')}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-                  <div className="p-6 border-t border-gold/10">
-                    <div className="flex justify-between items-start gap-3">
-                      <div>
-                        <Link href={`/product/${watch.slug}`}>
-                          <h4 className="font-display text-xl text-offwhite leading-tight hover:text-gold/80 transition-colors duration-300">
-                            {watch.brand}
-                          </h4>
-                        </Link>
-                        <p className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-1 font-normal">
-                          {watch.model}
-                        </p>
-                        <p className="text-2xs text-offwhite/40 mt-2">
-                          Ref. {watch.reference} · {watch.caseSizeMm}mm
-                        </p>
-                      </div>
-                      <p className="font-display text-lg text-offwhite font-medium flex-shrink-0">
-                        {formatPrice(watch.priceUsd)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
           </div>
         </section>
 
