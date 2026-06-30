@@ -53,7 +53,7 @@ function HomepageContent() {
     '@type': 'JewelryStore',
     '@id': 'https://panamatreasures.com/#jewelrystore',
     name: 'Panama Treasures',
-    description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and collectors\' items in Panama City.',
+    description: 'We buy gold, silver, precious metals, fine jewelry and antique coins, and sell pre-owned luxury watches in Panama City.',
     url: 'https://panamatreasures.com',
     foundingDate: '2024-02',
     telephone: '+507-6731-3004',
@@ -176,31 +176,31 @@ function HomepageContent() {
 
               {/* Main headline — Massive typography (Template 1 pattern) */}
               {/* aria-label sets the explicit accessible name so screen readers + crawlers
-                  read "We buy and sell gold & silver — luxury watches in Panama City"
+                  read "We buy gold & silver — luxury watches for sale in Panama City"
                   instead of concatenating spans without spaces. */}
               <h1
                 className="font-display text-offwhite leading-none mb-6"
                 style={{ fontFamily: 'Cormorant Garamond, serif' }}
                 aria-label={t(
-                  'Compramos y vendemos oro y plata — Relojes de lujo en Ciudad de Panamá',
-                  'We buy and sell gold and silver — Luxury watches in Panama City'
+                  'Compramos oro y plata — Relojes de lujo en venta en Ciudad de Panamá',
+                  'We buy gold and silver — Luxury watches for sale in Panama City'
                 )}>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight italic">
-                  {t('Compramos y vendemos ', 'We buy and sell ')}
+                  {t('Compramos ', 'We buy ')}
                 </span>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight text-offwhite italic">
                   {t('oro y plata', 'gold & silver')}
                 </span>
                 <span className="block text-xl md:text-2xl lg:text-3xl font-normal tracking-widest mt-6 text-offwhite" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
-                  {t(' Relojes de lujo. Ciudad de Panamá.', ' Luxury watches. Panama City.')}
+                  {t(' Relojes de lujo en venta. Ciudad de Panamá.', ' Luxury watches for sale. Panama City.')}
                 </span>
               </h1>
 
               {/* Subheadline */}
               <p className="text-offwhite/60 text-sm md:text-base max-w-lg leading-relaxed mb-10 font-light">
                 {t(
-                  'Oro, plata, metales preciosos, joyería fina y monedas antiguas. Visítanos en nuestra tienda en Ciudad de Panamá.',
-                  'Gold, silver, precious metals, fine jewelry, and antique coins. Visit our store in Panama City.'
+                  'Compramos oro, plata, metales preciosos, joyería fina y monedas antiguas. Visítanos en nuestra tienda en Ciudad de Panamá.',
+                  'We buy gold, silver, precious metals, fine jewelry, and antique coins. Visit our store in Panama City.'
                 )}
               </p>
 
@@ -348,8 +348,8 @@ function HomepageContent() {
               </h2>
               <p className="text-offwhite/60 text-sm md:text-base mt-5 max-w-2xl mx-auto leading-relaxed">
                 {t(
-                  'Compramos y vendemos relojes de lujo, oro, plata, joyería fina y monedas antiguas. Valoración gratuita por nuestros expertos en Ciudad de Panamá.',
-                  'We buy and sell luxury watches, gold, silver, fine jewelry, and antique coins. Free expert valuation in Panama City.'
+                  'Vendemos relojes de lujo y compramos oro, plata, joyería fina y monedas antiguas. Valoración gratuita por nuestros expertos en Ciudad de Panamá.',
+                  'We sell pre-owned luxury watches and buy gold, silver, fine jewelry, and antique coins. Free expert valuation in Panama City.'
                 )}
               </p>
             </div>

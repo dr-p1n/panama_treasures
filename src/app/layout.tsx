@@ -10,10 +10,10 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com'),
   title: {
-    default: 'Panama Treasures — Buy & Sell Gold, Silver, Watches',
+    default: 'Panama Treasures — Buy Gold & Silver · Luxury Watches',
     template: '%s — Panama Treasures',
   },
-  description: 'We buy and sell gold, silver, precious metals, fine jewelry, luxury watches, and antique coins. Panama Treasures, Panama City.',
+  description: 'We buy gold, silver, precious metals, fine jewelry and antique coins, and sell pre-owned luxury watches. Panama Treasures, Panama City.',
   alternates: { canonical: '/' },
   robots: { index: true, follow: true },
   verification: {
@@ -48,7 +48,7 @@ const websiteSchema = {
   '@id': 'https://panamatreasures.com/#website',
   name: 'Panama Treasures',
   url: 'https://panamatreasures.com',
-  description: 'Buy and sell luxury watches, gold, silver, fine jewelry, and antique coins in Panama City.',
+  description: 'Sell pre-owned luxury watches; buy gold, silver, fine jewelry, and antique coins in Panama City.',
   inLanguage: ['es', 'en'],
   potentialAction: {
     '@type': 'SearchAction',
