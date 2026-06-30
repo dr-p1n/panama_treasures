@@ -36,6 +36,9 @@ export default function Header() {
           <Link href="/sell-to-us" className="nav-link">
             {t('Véndenos', 'Sell To Us')}
           </Link>
+          <Link href="/precious-metals" className="nav-link">
+            {t('Metales Preciosos', 'Precious Metals')}
+          </Link>
           <Link href="/services" className="nav-link">
             {t('Servicios', 'Services')}
           </Link>
@@ -88,6 +91,13 @@ export default function Header() {
             onClick={() => setMenuOpen(false)}
           >
             {t('Véndenos', 'Sell To Us')}
+          </Link>
+          <Link
+            href="/precious-metals"
+            className="nav-link text-base"
+            onClick={() => setMenuOpen(false)}
+          >
+            {t('Metales Preciosos', 'Precious Metals')}
           </Link>
           <Link
             href="/services"

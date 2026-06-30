@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { watches } from '@/data/watches';
+import { getArticlesWithPages } from '@/data/articles';
 
 function brandToSlug(brand: string): string {
   return brand
@@ -28,6 +29,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: new Date(),
     changeFrequency: 'weekly' as const,
     priority: 0.85,
+  }));
+
+  const articleEntries = getArticlesWithPages().map(a => ({
+    url: `${base}/resources/${a.slug}`,
+    lastModified: new Date(a.date),
+    changeFrequency: 'monthly' as const,
+    priority: 0.5,
   }));
 
   return [
@@ -62,11 +70,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     },
     {
+      url: `${base}/precious-metals`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
       url: `${base}/resources`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.6,
     },
+    ...articleEntries,
     ...brandEntries,
     ...watchEntries,
     {

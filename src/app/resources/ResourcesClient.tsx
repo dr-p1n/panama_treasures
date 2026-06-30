@@ -6,6 +6,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
+import { ARTICLES } from '@/data/articles';
 
 const tabs = [
   { id: 'educational', labelEs: 'Contenido Educativo', labelEn: 'Educational Content' },
@@ -14,58 +15,7 @@ const tabs = [
   { id: 'news', labelEs: 'Noticias', labelEn: 'News' },
 ];
 
-interface Article {
-  titleEs: string;
-  titleEn: string;
-  excerptEs: string;
-  excerptEn: string;
-  tag: string;
-  date: string;
-}
-
-const articles: Record<string, Article[]> = {
-  educational: [
-    {
-      titleEs: 'Guía para identificar un Rolex auténtico',
-      titleEn: 'Guide to Identifying an Authentic Rolex',
-      excerptEs: 'Aprenda los puntos clave de verificación para identificar un Rolex genuino.',
-      excerptEn: 'Learn the key verification points to identify a genuine Rolex.',
-      tag: 'Guides',
-      date: '2026-03-15',
-    },
-    {
-      titleEs: 'Entendiendo los movimientos de relojes',
-      titleEn: 'Understanding Watch Movements',
-      excerptEs: 'Manual, automático, cuarzo — descubra las diferencias y qué buscar en cada tipo.',
-      excerptEn: 'Manual, automatic, quartz — discover the differences and what to look for in each type.',
-      tag: 'Education',
-      date: '2026-03-01',
-    },
-  ],
-  events: [
-    {
-      titleEs: 'Encuentro de Coleccionistas — Abril 2026',
-      titleEn: 'Collectors Meetup — April 2026',
-      excerptEs: 'Únase a nosotros en nuestra tienda para una noche exclusiva de networking entre coleccionistas.',
-      excerptEn: 'Join us at our store for an exclusive evening of networking among collectors.',
-      tag: 'Event',
-      date: '2026-04-12',
-    },
-  ],
-  market: [
-    {
-      titleEs: 'Tendencias del mercado relojero Q1 2026',
-      titleEn: 'Watch Market Trends Q1 2026',
-      excerptEs: 'Análisis de los modelos con mayor apreciación y las referencias más buscadas del trimestre.',
-      excerptEn: 'Analysis of the most appreciated models and most sought-after references of the quarter.',
-      tag: 'Market',
-      date: '2026-03-20',
-    },
-  ],
-  news: [],
-};
-
-const allArticles = Object.values(articles).flat();
+const allArticles = ARTICLES;
 const resourcesSchema = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
@@ -83,6 +33,7 @@ const resourcesSchema = {
     inLanguage: ['es', 'en'],
     publisher: { '@id': 'https://panamatreasures.com/#organization' },
     keywords: article.tag,
+    ...(article.slug ? { url: `https://panamatreasures.com/resources/${article.slug}` } : {}),
   })),
 };
 
@@ -152,25 +103,39 @@ function ResourcesContent() {
 
           {/* Article cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {(articles[activeTab] || []).map((article, i) => (
-              <div
-                key={i}
-                className="bg-navy-mid border border-gold/10 p-8 hover:border-gold/30 transition-all duration-300 group"
-              >
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="text-2xs text-gold tracking-ultra uppercase font-semibold">
-                    {article.tag}
-                  </span>
-                  <span className="text-2xs text-offwhite/50">{article.date}</span>
+            {allArticles.filter((a) => a.tab === activeTab).map((article, i) => {
+              const cardClass = 'block bg-navy-mid border border-gold/10 p-8 hover:border-gold/30 transition-all duration-300 group';
+              const inner = (
+                <>
+                  <div className="flex items-center gap-3 mb-4">
+                    <span className="text-2xs text-gold tracking-ultra uppercase font-semibold">
+                      {article.tag}
+                    </span>
+                    <span className="text-2xs text-offwhite/50">{article.date}</span>
+                  </div>
+                  <h3 className="font-display text-2xl text-offwhite mb-3 group-hover:text-gold transition-colors duration-300">
+                    {t(article.titleEs, article.titleEn)}
+                  </h3>
+                  <p className="text-offwhite/60 text-sm leading-relaxed">
+                    {t(article.excerptEs, article.excerptEn)}
+                  </p>
+                  {article.slug && (
+                    <span className="inline-flex items-center gap-2 text-2xs text-gold tracking-widest uppercase mt-5 border-b border-gold/20 pb-0.5 group-hover:border-gold transition-colors">
+                      {t('Leer artículo', 'Read article')} →
+                    </span>
+                  )}
+                </>
+              );
+              return article.slug ? (
+                <Link key={i} href={`/resources/${article.slug}`} className={cardClass}>
+                  {inner}
+                </Link>
+              ) : (
+                <div key={i} className={cardClass}>
+                  {inner}
                 </div>
-                <h3 className="font-display text-2xl text-offwhite mb-3 group-hover:text-gold transition-colors duration-300">
-                  {t(article.titleEs, article.titleEn)}
-                </h3>
-                <p className="text-offwhite/60 text-sm leading-relaxed">
-                  {t(article.excerptEs, article.excerptEn)}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
