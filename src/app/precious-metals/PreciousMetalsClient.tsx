@@ -93,8 +93,8 @@ function PreciousMetalsContent() {
           </p>
           <p className="text-offwhite/40 text-xs mt-4 max-w-2xl leading-relaxed">
             {t(
-              'Compramos metales preciosos y piedras — no los vendemos sueltos. Para relojes de lujo en venta, visita nuestra colección.',
-              'We buy precious metals and stones — we do not sell them loose. For luxury watches for sale, browse our collection.'
+              'Pagamos al mejor valor por tu oro, plata y piedras preciosas. Para relojes de lujo en venta, visita nuestra colección.',
+              'We pay top value for your gold, silver and gemstones. For luxury watches for sale, browse our collection.'
             )}
           </p>
           <div className="flex flex-wrap gap-4 mt-10">

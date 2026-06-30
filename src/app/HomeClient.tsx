@@ -53,7 +53,7 @@ function HomepageContent() {
     '@type': 'JewelryStore',
     '@id': 'https://panamatreasures.com/#jewelrystore',
     name: 'Panama Treasures',
-    description: 'We buy gold, silver, precious metals, fine jewelry and antique coins, and sell pre-owned luxury watches in Panama City.',
+    description: 'We buy and sell luxury watches and gemstones, and buy gold, silver, precious metals, fine jewelry and antique coins in Panama City.',
     url: 'https://panamatreasures.com',
     foundingDate: '2024-02',
     telephone: '+507-6731-3004',
@@ -176,31 +176,31 @@ function HomepageContent() {
 
               {/* Main headline — Massive typography (Template 1 pattern) */}
               {/* aria-label sets the explicit accessible name so screen readers + crawlers
-                  read "We buy gold & silver — luxury watches for sale in Panama City"
+                  read "We buy and sell luxury watches — gold buyers, gemstone buyers and sellers in Panama City"
                   instead of concatenating spans without spaces. */}
               <h1
                 className="font-display text-offwhite leading-none mb-6"
                 style={{ fontFamily: 'Cormorant Garamond, serif' }}
                 aria-label={t(
-                  'Compramos oro y plata — Relojes de lujo en venta en Ciudad de Panamá',
-                  'We buy gold and silver — Luxury watches for sale in Panama City'
+                  'Compramos y vendemos relojes de lujo — compradores de oro, compra y venta de piedras preciosas en Ciudad de Panamá',
+                  'We buy and sell luxury watches — gold buyers, gemstone buyers and sellers in Panama City'
                 )}>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight italic">
-                  {t('Compramos ', 'We buy ')}
+                  {t('Compramos y vendemos ', 'We buy & sell ')}
                 </span>
                 <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight text-offwhite italic">
-                  {t('oro y plata', 'gold & silver')}
+                  {t('relojes de lujo', 'luxury watches')}
                 </span>
                 <span className="block text-xl md:text-2xl lg:text-3xl font-normal tracking-widest mt-6 text-offwhite" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
-                  {t(' Relojes de lujo en venta. Ciudad de Panamá.', ' Luxury watches for sale. Panama City.')}
+                  {t(' Compradores de oro · Compra y venta de piedras preciosas · Ciudad de Panamá', ' Gold buyers · Gemstone buyers & sellers · Panama City')}
                 </span>
               </h1>
 
               {/* Subheadline */}
               <p className="text-offwhite/60 text-sm md:text-base max-w-lg leading-relaxed mb-10 font-light">
                 {t(
-                  'Compramos oro, plata, metales preciosos, joyería fina y monedas antiguas. Visítanos en nuestra tienda en Ciudad de Panamá.',
-                  'We buy gold, silver, precious metals, fine jewelry, and antique coins. Visit our store in Panama City.'
+                  'Compradores de oro y plata. Compramos y vendemos relojes de lujo y piedras preciosas. Visítanos en nuestra tienda en Ciudad de Panamá.',
+                  'Gold & silver buyers. We buy and sell luxury watches and gemstones. Visit our store in Panama City.'
                 )}
               </p>
 
@@ -348,8 +348,8 @@ function HomepageContent() {
               </h2>
               <p className="text-offwhite/60 text-sm md:text-base mt-5 max-w-2xl mx-auto leading-relaxed">
                 {t(
-                  'Vendemos relojes de lujo y compramos oro, plata, joyería fina y monedas antiguas. Valoración gratuita por nuestros expertos en Ciudad de Panamá.',
-                  'We sell pre-owned luxury watches and buy gold, silver, fine jewelry, and antique coins. Free expert valuation in Panama City.'
+                  'Compramos y vendemos relojes de lujo y piedras preciosas, y compramos oro, plata, joyería fina y monedas antiguas. Valoración gratuita por nuestros expertos en Ciudad de Panamá.',
+                  'We buy and sell luxury watches and gemstones, and buy gold, silver, fine jewelry, and antique coins. Free expert valuation in Panama City.'
                 )}
               </p>
             </div>
