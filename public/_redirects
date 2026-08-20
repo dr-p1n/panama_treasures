@@ -4,9 +4,9 @@
 # Tombstones for product slugs that were removed from the catalog.
 # Edit by re-running the importer; manual edits inside this block survive
 # until the slug reappears in src/data/watches.ts.
-/product/baume-mercier-diagono-m0a08734 /watches/baume-mercier 301
-/product/blancpain-atlantic-ocean-blancpain-x-swatch-so35a100 /watches/blancpain 301
-/product/blancpain-atlantic-ocean-so35a100 /watches/blancpain 301
+/product/baume-mercier-diagono-m0a08734 /watches/baume-and-mercier 301
+/product/blancpain-atlantic-ocean-blancpain-x-swatch-so35a100 /collection 301
+/product/blancpain-atlantic-ocean-so35a100 /collection 301
 /product/bvlgari-aluminium-al38ta /watches/bvlgari 301
 /product/bvlgari-aluminum-al38ta /watches/bvlgari 301
 /product/cartier-21-must-de-cartier-1340 /watches/cartier 301
@@ -19,12 +19,13 @@
 /product/cartier-santos-2935 /watches/cartier 301
 /product/cartier-santos-wssa0018 /watches/cartier 301
 /product/cartier-vermeil-must-590003 /watches/cartier 301
-/product/frederique-constant-runabout-fc-360xr6b4-6 /watches/frederique-constant 301
+/product/corum-corum-bubble-082-170-20 /collection 301
+/product/frederique-constant-runabout-fc-360xr6b4-6 /collection 301
 /product/hamilton-aviation-pilot-pioneer-chrono-khaki-h765120 /watches/hamilton 301
 /product/hamilton-khaki-automatic-x-wind-h766260 /watches/hamilton 301
 /product/hamilton-khaki-x-wind-h776860 /watches/hamilton 301
 /product/hublot-big-bang-301-sm-1170-rx /watches/hublot 301
-/product/iwc-aquatimer-automatic-2000-iw356802 /watches/iwc 301
+/product/iwc-aquatimer-automatic-2000-iw356802 /collection 301
 /product/longines-elegant-l4-309-5 /watches/longines 301
 /product/longines-hydro-conquest-l4-918-1 /watches/longines 301
 /product/longines-la-grande-classique-men-l4-766-4 /watches/longines 301
@@ -37,7 +38,7 @@
 /product/omega-constellation-396-1070 /watches/omega 301
 /product/omega-de-ville-796-2379 /watches/omega 301
 /product/omega-seamaster-aquaterra-231-10-39-61-02-001 /watches/omega 301
-/product/oris-aquis-date-733-7730-4134-07 /watches/oris 301
+/product/oris-aquis-date-733-7730-4134-07 /collection 301
 /product/rolex-datejust-126334 /watches/rolex 301
 /product/rolex-datejust-126662 /watches/rolex 301
 /product/rolex-deep-sea-116660 /watches/rolex 301

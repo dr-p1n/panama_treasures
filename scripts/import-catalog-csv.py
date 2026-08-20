@@ -85,6 +85,15 @@ def kebab(s: str) -> str:
     return s.strip('-')
 
 
+def brand_landing_slug(brand: str) -> str:
+    """Slug for the /watches/<brand> landing page. Mirrors the route's
+    brandToSlug (src/app/watches/[brand]): '&' -> 'and' (kebab drops it),
+    so 'Baume & Mercier' -> 'baume-and-mercier', not 'baume-mercier'."""
+    s = brand.lower().replace('&', 'and')
+    s = re.sub(r'[^a-z0-9]+', '-', s)
+    return s.strip('-')
+
+
 def parse_price(s: str) -> float:
     """Strip $ , spaces, return float. Empty -> 0."""
     if not s:
@@ -135,7 +144,7 @@ def load_existing_brands(ts_path: Path) -> dict:
     return mapping
 
 
-def sync_product_redirects(removed_slugs: set, added_slugs: set, old_brands: dict, redirects_path: Path):
+def sync_product_redirects(removed_slugs: set, added_slugs: set, old_brands: dict, redirects_path: Path, available_brand_slugs: set):
     """Maintain the managed block in public/_redirects.
 
     - For each removed slug: add `/product/<slug> /watches/<brand-kebab> 301`
@@ -185,12 +194,15 @@ def sync_product_redirects(removed_slugs: set, added_slugs: set, old_brands: dic
         if slug in existing_entries:
             continue
         brand = old_brands.get(slug)
-        if not brand:
-            target = '/collection'
-            print(f'  redirect: added /product/{slug} -> {target} (brand unknown)')
+        if brand:
+            bslug = brand_landing_slug(brand)
+            # Only point at a brand page that still exists (brand has >=1
+            # Available piece); a fully-removed brand has no /watches/<brand>
+            # page, so fall back to /collection rather than redirect into a 404.
+            target = f'/watches/{bslug}' if bslug in available_brand_slugs else '/collection'
         else:
-            target = f'/watches/{kebab(brand)}'
-            print(f'  redirect: added /product/{slug} -> {target}')
+            target = '/collection'
+        print(f'  redirect: added /product/{slug} -> {target}')
         existing_entries[slug] = f'/product/{slug} {target} 301'
         changed = True
 
@@ -555,7 +567,12 @@ def main():
 
     # Maintain product-slug redirects so removed catalog entries don't
     # become 404s in Google Search Console. See public/_redirects.
-    sync_product_redirects(removed, added, existing_brands, REDIRECTS_PATH)
+    available_brand_slugs = {
+        brand_landing_slug(w['brand'])
+        for w in watches
+        if w.get('status', 'Available') == 'Available'
+    }
+    sync_product_redirects(removed, added, existing_brands, REDIRECTS_PATH, available_brand_slugs)
 
     # Mirror those tombstones into next.config.mjs (the static _redirects file
     # is shadowed by next-on-pages' _routes.json on Cloudflare).
