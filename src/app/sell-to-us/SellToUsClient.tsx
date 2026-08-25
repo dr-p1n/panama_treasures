@@ -1,11 +1,16 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
+
+// Public Web3Forms access key (safe to expose client-side; scoped to darioberbeyc@panamatreasures.com inbox).
+const WEB3FORMS_ACCESS_KEY = 'REPLACE_WITH_WEB3FORMS_ACCESS_KEY';
+const MAX_PHOTOS = 3;
+const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024;
 
 const sellToUsSchema = {
   '@context': 'https://schema.org',
@@ -86,11 +91,94 @@ function SellToUsContent() {
     consent: false,
   });
   const [submitted, setSubmitted] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [dragActive, setDragActive] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewUrls = React.useMemo(
+    () => photos.map((file) => URL.createObjectURL(file)),
+    [photos]
+  );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    return () => {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [previewUrls]);
+
+  const addPhotos = (files: FileList | null) => {
+    if (!files) return;
+    setError(null);
+    const incoming = Array.from(files).filter((file) => file.type.startsWith('image/'));
+    const oversized = incoming.some((file) => file.size > MAX_PHOTO_SIZE_BYTES);
+    if (oversized) {
+      setError(t('Cada foto debe pesar menos de 10MB.', 'Each photo must be under 10MB.'));
+      return;
+    }
+    setPhotos((prev) => {
+      const room = MAX_PHOTOS - prev.length;
+      if (room <= 0) {
+        setError(t('Máximo 3 fotos.', 'Maximum of 3 photos.'));
+        return prev;
+      }
+      return [...prev, ...incoming.slice(0, room)];
+    });
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    console.log('Sell form:', formData);
-    setSubmitted(true);
+    setDragActive(false);
+    addPhotos(e.dataTransfer.files);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+
+    const payload = new FormData();
+    payload.append('access_key', WEB3FORMS_ACCESS_KEY);
+    payload.append('subject', 'New appraisal request — Panama Treasures');
+    payload.append('from_name', formData.name);
+    payload.append('item_type', formData.itemType);
+    payload.append('condition', formData.condition);
+    payload.append('description', formData.description);
+    payload.append('name', formData.name);
+    payload.append('email', formData.email);
+    payload.append('phone', formData.phone);
+    photos.forEach((photo, i) => payload.append(`photo_${i + 1}`, photo));
+
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        body: payload,
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setSubmitted(true);
+      } else {
+        setError(
+          t(
+            'No se pudo enviar la solicitud. Intente de nuevo o contáctenos por WhatsApp.',
+            'Could not submit your request. Please try again or contact us via WhatsApp.'
+          )
+        );
+      }
+    } catch {
+      setError(
+        t(
+          'No se pudo enviar la solicitud. Intente de nuevo o contáctenos por WhatsApp.',
+          'Could not submit your request. Please try again or contact us via WhatsApp.'
+        )
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const steps = [
@@ -290,19 +378,65 @@ function SellToUsContent() {
                     <label className="text-2xs text-offwhite/50 tracking-ultra uppercase mb-2 block">
                       {t('Fotos', 'Photos')}
                     </label>
-                    <div className="border-2 border-dashed border-gold/10 p-8 text-center hover:border-gold/30 transition-colors cursor-pointer">
-                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="mx-auto text-offwhite/50 mb-3">
-                        <rect x="3" y="3" width="18" height="18" rx="2" />
-                        <circle cx="8.5" cy="8.5" r="1.5" />
-                        <polyline points="21 15 16 10 5 21" />
-                      </svg>
-                      <p className="text-sm text-offwhite/50">
-                        {t('Arrastra fotos aquí o haz clic para seleccionar', 'Drag photos here or click to select')}
-                      </p>
-                      <p className="text-xs text-offwhite/50/60 mt-1">
-                        {t('JPG, PNG — máximo 10MB por foto', 'JPG, PNG — max 10MB per photo')}
-                      </p>
-                    </div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        addPhotos(e.target.files);
+                        e.target.value = '';
+                      }}
+                    />
+                    {photos.length < MAX_PHOTOS && (
+                      <div
+                        onClick={() => fileInputRef.current?.click()}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDragActive(true);
+                        }}
+                        onDragLeave={() => setDragActive(false)}
+                        onDrop={handleDrop}
+                        className={`border-2 border-dashed p-8 text-center transition-colors cursor-pointer ${
+                          dragActive ? 'border-gold/60 bg-gold/5' : 'border-gold/10 hover:border-gold/30'
+                        }`}
+                      >
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="mx-auto text-offwhite/50 mb-3">
+                          <rect x="3" y="3" width="18" height="18" rx="2" />
+                          <circle cx="8.5" cy="8.5" r="1.5" />
+                          <polyline points="21 15 16 10 5 21" />
+                        </svg>
+                        <p className="text-sm text-offwhite/50">
+                          {t('Arrastra fotos aquí o haz clic para seleccionar', 'Drag photos here or click to select')}
+                        </p>
+                        <p className="text-xs text-offwhite/40 mt-1">
+                          {t('Hasta 3 fotos, máximo 10MB cada una', 'Up to 3 photos, max 10MB each')}
+                        </p>
+                      </div>
+                    )}
+                    {photos.length > 0 && (
+                      <div className="flex flex-wrap gap-4 mt-4">
+                        {photos.map((photo, i) => (
+                          <div key={i} className="relative w-20 h-20 border border-gold/20">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={previewUrls[i]}
+                              alt={photo.name}
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removePhoto(i)}
+                              aria-label={t('Quitar foto', 'Remove photo')}
+                              className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-navy border border-gold/40 text-offwhite/80 text-xs flex items-center justify-center hover:bg-gold hover:text-navy transition-colors"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Contact Details */}
@@ -359,8 +493,14 @@ function SellToUsContent() {
                     </label>
                   </div>
 
-                  <button type="submit" className="btn-primary w-full">
-                    {t('Enviar solicitud', 'Submit request')}
+                  {error && (
+                    <p className="text-xs text-red-400 -mt-4">{error}</p>
+                  )}
+
+                  <button type="submit" disabled={submitting} className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed">
+                    {submitting
+                      ? t('Enviando...', 'Submitting...')
+                      : t('Enviar solicitud', 'Submit request')}
                   </button>
                 </form>
               )}
