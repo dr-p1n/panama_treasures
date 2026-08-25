@@ -7,8 +7,6 @@ import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 
-// Public Web3Forms access key (safe to expose client-side; scoped to darioberbeyc@panamatreasures.com inbox).
-const WEB3FORMS_ACCESS_KEY = 'REPLACE_WITH_WEB3FORMS_ACCESS_KEY';
 const MAX_PHOTOS = 3;
 const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024;
 
@@ -142,19 +140,16 @@ function SellToUsContent() {
     setSubmitting(true);
 
     const payload = new FormData();
-    payload.append('access_key', WEB3FORMS_ACCESS_KEY);
-    payload.append('subject', 'New appraisal request — Panama Treasures');
-    payload.append('from_name', formData.name);
     payload.append('item_type', formData.itemType);
     payload.append('condition', formData.condition);
     payload.append('description', formData.description);
     payload.append('name', formData.name);
     payload.append('email', formData.email);
     payload.append('phone', formData.phone);
-    photos.forEach((photo, i) => payload.append(`photo_${i + 1}`, photo));
+    photos.forEach((photo) => payload.append('photos', photo));
 
     try {
-      const res = await fetch('https://api.web3forms.com/submit', {
+      const res = await fetch('/api/sell-to-us', {
         method: 'POST',
         body: payload,
       });
