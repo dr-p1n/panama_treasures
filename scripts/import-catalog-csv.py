@@ -20,6 +20,7 @@ DEFAULT_CSV = REPO / 'catalogo mayo' / 'CATALOGO RELOJES(Hoja1)Abril29'
 OUTPUT_PATH = REPO / 'src' / 'data' / 'watches.ts'
 CATALOG_PHOTO_DIR = REPO / 'public' / 'images' / 'watches' / 'catalog'
 STATUS_OVERRIDES_PATH = REPO / 'scripts' / '_status-overrides.json'
+IMPORT_REPORT_PATH = REPO / 'scripts' / '_import-report.json'
 REDIRECTS_PATH = REPO / 'public' / '_redirects'
 NEXT_CONFIG_PATH = REPO / 'next.config.mjs'
 REDIRECTS_BEGIN = '# === managed by scripts/import-catalog-csv.py ==='
@@ -122,6 +123,45 @@ def load_existing_images(ts_path: Path) -> dict:
         # Extract quoted strings from the array
         imgs = re.findall(r'"([^"]+)"', images_raw)
         mapping[slug] = imgs
+    return mapping
+
+
+def ref_key(brand: str, reference: str) -> tuple:
+    """Normalised (brand, reference) identity for a physical watch.
+
+    A watch's slug is brand + model + reference, so renaming the model — or
+    fixing a typo in the reference — produces a new slug and orphans the photo
+    that is filed under the old one. The reference is the closest thing the
+    catalog has to a stable identifier, so photos are looked up by this key as
+    well as by slug.
+    """
+    return (
+        re.sub(r'[^a-z0-9]', '', (brand or '').lower()),
+        re.sub(r'[^a-z0-9]', '', (reference or '').lower()),
+    )
+
+
+def load_existing_by_ref(ts_path: Path) -> dict:
+    """Parse watches.ts into (brand, reference) -> [(slug, model, images)].
+
+    Values are lists because a reference is not guaranteed unique — several
+    watches legitimately share one (three Longines Conquest L3.659.4 in the
+    August catalog), and blank references are shared by many. Callers must
+    decide what to do with an ambiguous match rather than taking the first.
+    """
+    if not ts_path.exists():
+        return {}
+    text = ts_path.read_text(encoding='utf-8')
+    mapping = {}
+    obj_pattern = re.compile(
+        r'\{\s*id:\s*"[^"]+",\s*slug:\s*"([^"]+)",\s*brand:\s*"([^"]*)",\s*'
+        r'model:\s*"([^"]*)",\s*reference:\s*"([^"]*)".*?images:\s*(\[[^\]]*\])',
+        re.DOTALL,
+    )
+    for m in obj_pattern.finditer(text):
+        slug, brand, model, reference, images_raw = m.groups()
+        imgs = re.findall(r'"([^"]+)"', images_raw)
+        mapping.setdefault(ref_key(brand, reference), []).append((slug, model, imgs))
     return mapping
 
 
@@ -292,13 +332,16 @@ def load_status_overrides() -> dict:
     return data.get('overrides', {})
 
 
-def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict):
+def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict,
+                  existing_by_ref: dict = None):
     watches = []
     used_slugs = set()
     skipped_no_model = 0
     skipped_price_range = 0
     skipped_excluded_brand = 0
-    skipped_no_photo = 0
+    existing_by_ref = existing_by_ref or {}
+    needs_photo = []   # excluded from the site, but reported — see below
+    renamed = []       # same reference, different model name — confirm these
 
     with csv_path.open('r', encoding='utf-8', newline='') as f:
         reader = csv.reader(f)
@@ -318,6 +361,14 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
             skipped_excluded_brand += 1
             continue
         reference = (row[1] or '').strip()
+        # The sheet writes "no reference" three different ways: empty, the
+        # literal text "N/A", and a reference with a stray internal space
+        # ("1920 1", " L4.918.1"). All three used to reach the slug builder
+        # verbatim, so a piece could change URL — and lose its photo — purely
+        # because someone typed N/A this month.
+        if reference.upper() in ('N/A', 'NA', 'N.A.', '-'):
+            reference = ''
+        reference = re.sub(r'\s+', '', reference)
         model = (row[2] or '').strip()
         if not model:
             skipped_no_model += 1
@@ -369,23 +420,56 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         # Critical: never trust a watches.ts path that has been deleted from disk —
         # that's the bug that lets bad photos linger after manual cleanup.
         public_dir = REPO / 'public'
+
+        def on_disk_only(paths):
+            """Keep external URLs; keep local paths only if the file still exists."""
+            keep = []
+            for img in paths:
+                if img.startswith('http://') or img.startswith('https://'):
+                    keep.append(img)
+                elif (public_dir / img.lstrip('/')).exists():
+                    keep.append(img)
+            return keep
+
         catalog_png = CATALOG_PHOTO_DIR / f'{slug}.png'
         if catalog_png.exists():
             images = [f'/images/watches/catalog/{slug}.png']
         else:
-            inherited = existing_images.get(slug, [])
-            valid_inherited = []
-            for img in inherited:
-                if img.startswith('http://') or img.startswith('https://'):
-                    valid_inherited.append(img)  # external URL; trust it
-                else:
-                    on_disk = public_dir / img.lstrip('/')
-                    if on_disk.exists():
-                        valid_inherited.append(img)
-            if valid_inherited:
-                images = valid_inherited
-            else:
-                images = [f'/images/watches/placeholder-{kebab(brand)}.svg']
+            images = on_disk_only(existing_images.get(slug, []))
+
+        # Step 3: the slug did not resolve, so fall back to the watch's identity
+        # rather than its URL. A model rename or a corrected reference changes
+        # the slug but not the piece, and without this the photo is orphaned and
+        # the watch is dropped further down as "no real photo".
+        if not images:
+            candidates = existing_by_ref.get(ref_key(brand, reference), [])
+            # A blank reference is not an identity — many watches share one — so
+            # only trust it when exactly one candidate carries it.
+            if len(candidates) == 1:
+                old_slug, old_model, old_imgs = candidates[0]
+                recovered = on_disk_only(old_imgs)
+                if recovered:
+                    images = recovered
+                    if kebab(old_model) != kebab(model):
+                        # Same reference, different model name. Usually a rename;
+                        # occasionally a real conflict (CAZ1010 is "Carrera
+                        # Calibre 8 GMT" on the site and "Formula 1" in the
+                        # August sheet — different families, so one is wrong).
+                        # Take the photo, but never let the disagreement pass
+                        # unrecorded.
+                        renamed.append({
+                            'reference': reference,
+                            'brand': brand,
+                            'was_model': old_model,
+                            'now_model': model,
+                            'was_slug': old_slug,
+                            'now_slug': slug,
+                            'priceUsd': int(round(price)),
+                            'photo_carried_over': recovered[0],
+                        })
+
+        if not images:
+            images = [f'/images/watches/placeholder-{kebab(brand)}.svg']
 
         featured = reference in FEATURED_REFS
 
@@ -402,7 +486,18 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
             if status not in ('Available', 'Sold', 'Reserved'):
                 status = 'Available'
         elif only_placeholder:
-            skipped_no_photo += 1
+            # Excluded from the site — a listing with no photo is worse than no
+            # listing — but recorded, not merely counted. This used to be the
+            # single most expensive silent failure in the pipeline: the August
+            # catalog loses 19 of 72 watches here, and the only trace was the
+            # number at the end of the run.
+            needs_photo.append({
+                'brand': brand,
+                'model': model,
+                'reference': reference,
+                'priceUsd': int(round(price)),
+                'expected_photo': f'public/images/watches/catalog/{slug}.png',
+            })
             used_slugs.discard(slug)  # free the slug since the entry won't be added
             continue
         else:
@@ -430,8 +525,22 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
     print(f'Skipped (no model): {skipped_no_model}')
     print(f'Skipped (price out of range): {skipped_price_range}')
     print(f'Skipped (excluded brand): {skipped_excluded_brand}')
-    print(f'Skipped (no real photo): {skipped_no_photo}')
-    return watches
+
+    if renamed:
+        print(f'\nSame reference, different model name — confirm these ({len(renamed)}):')
+        for r in renamed:
+            print(f"  {r['brand']} {r['reference'] or '(no ref)'}: "
+                  f"{r['was_model']!r} -> {r['now_model']!r}  "
+                  f"(kept photo {r['photo_carried_over']})")
+
+    if needs_photo:
+        total = sum(r['priceUsd'] for r in needs_photo)
+        print(f'\nEXCLUDED — no photo ({len(needs_photo)}, ${total:,}):')
+        for r in sorted(needs_photo, key=lambda r: -r['priceUsd']):
+            print(f"  ${r['priceUsd']:>8,}  {r['brand']} {r['model']} "
+                  f"[{r['reference'] or 'no ref'}] -> needs {r['expected_photo']}")
+
+    return watches, needs_photo, renamed
 
 
 def ts_value(v):
@@ -540,7 +649,12 @@ def main():
         for slug, st in status_overrides.items():
             print(f'  {slug} -> {st}')
 
-    watches = build_watches(csv_path, existing, status_overrides)
+    existing_by_ref = load_existing_by_ref(OUTPUT_PATH)
+    print(f'Indexed {len(existing_by_ref)} existing brand+reference keys')
+
+    watches, needs_photo, renamed = build_watches(
+        csv_path, existing, status_overrides, existing_by_ref
+    )
     print(f'Built {len(watches)} watches')
 
     new_slugs = {w["slug"] for w in watches}
@@ -577,6 +691,27 @@ def main():
     # Mirror those tombstones into next.config.mjs (the static _redirects file
     # is shadowed by next-on-pages' _routes.json on Cloudflare).
     sync_next_config_redirects(REDIRECTS_PATH, NEXT_CONFIG_PATH)
+
+    # Machine-readable record of everything this run did NOT publish, plus the
+    # judgement calls it made. Consumed by the admin review screen; until that
+    # exists it is the answer to "what did the import quietly drop?".
+    report = {
+        '_doc': ('Written by scripts/import-catalog-csv.py on each run. '
+                 'needs_photo: in the catalog but excluded from the site for want '
+                 'of a photo. renamed: same brand+reference as an existing watch '
+                 'but a different model name — the photo was carried over, but '
+                 'confirm the rename is real and not two different watches '
+                 'sharing a reference.'),
+        'source_csv': str(csv_path),
+        'built': len(watches),
+        'needs_photo': sorted(needs_photo, key=lambda r: -r['priceUsd']),
+        'needs_photo_value_usd': sum(r['priceUsd'] for r in needs_photo),
+        'renamed': renamed,
+    }
+    IMPORT_REPORT_PATH.write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8'
+    )
+    print(f'Wrote {IMPORT_REPORT_PATH}')
 
 
 if __name__ == '__main__':

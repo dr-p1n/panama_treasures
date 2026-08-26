@@ -1,0 +1,16 @@
+{
+  "_doc": "Written by scripts/import-catalog-csv.py on each run. needs_photo: in the catalog but excluded from the site for want of a photo. renamed: same brand+reference as an existing watch but a different model name — the photo was carried over, but confirm the rename is real and not two different watches sharing a reference.",
+  "source_csv": "catalogo junio/CATALOGO RELOJES 6.10.2026",
+  "built": 77,
+  "needs_photo": [
+    {
+      "brand": "TAG Heuer",
+      "model": "FORMULA 1",
+      "reference": "WAC1112-0",
+      "priceUsd": 950,
+      "expected_photo": "public/images/watches/catalog/tag-heuer-formula-1-wac1112-0.png"
+    }
+  ],
+  "needs_photo_value_usd": 950,
+  "renamed": []
+}
