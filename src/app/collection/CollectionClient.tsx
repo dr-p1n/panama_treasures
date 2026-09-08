@@ -17,11 +17,7 @@ function brandToSlug(brand: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-// Top brands shown as chips. Everything else goes into a secondary dropdown.
-// Tissot removed (excluded from canonical PDF catalog).
-const CHIP_BRANDS = ['Rolex', 'Cartier', 'Omega', 'Longines', 'TAG Heuer', 'Tudor'] as const;
 const ALL_BRANDS = Array.from(new Set(watches.filter(w => w.status === 'Available').map(w => w.brand))).sort();
-const SECONDARY_BRANDS = ALL_BRANDS.filter(b => !CHIP_BRANDS.includes(b as typeof CHIP_BRANDS[number]));
 
 type BrandFilter = 'All' | string;
 type PriceFilter = 'All' | 'under500' | '500-1499' | '1500-4999' | '5000-14999' | '15000+';
@@ -136,89 +132,70 @@ function CollectionContent() {
 
       {/* Sticky filter bar */}
       <div className="sticky top-[60px] z-40 bg-navy-mid/95 backdrop-blur-sm border-b border-gold/10 shadow-sm">
-        <div className="max-w-7xl mx-auto px-6 py-4 overflow-x-auto">
-          <div className="flex items-center gap-3 min-w-max">
-            {/* Brand chips */}
-            <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
-              <button
-                onClick={() => setBrand('All')}
-                className={`filter-chip ${brand === 'All' ? 'active' : ''}`}
-              >
-                {t('Todos', 'All')}
-              </button>
-              {CHIP_BRANDS.map(b => (
-                <button
-                  key={b}
-                  onClick={() => setBrand(b)}
-                  className={`filter-chip ${brand === b ? 'active' : ''}`}
-                >
-                  {b}
-                </button>
-              ))}
-              {/* More brands dropdown */}
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {/* Brand */}
+            <div className={`filter-box ${brand !== 'All' ? 'active' : ''}`}>
+              <label className="filter-box-label">{t('Marca', 'Brand')}</label>
               <select
-                value={SECONDARY_BRANDS.includes(brand) ? brand : ''}
-                onChange={e => setBrand(e.target.value || 'All')}
-                className={`filter-chip bg-navy-mid border-gold/20 ${SECONDARY_BRANDS.includes(brand) ? 'active' : ''}`}
-                aria-label={t('Más marcas', 'More brands')}
+                value={brand}
+                onChange={e => setBrand(e.target.value)}
+                className="filter-box-select"
               >
-                <option value="">{t('Más marcas…', 'More brands…')}</option>
-                {SECONDARY_BRANDS.map(b => (
+                <option value="All">{t('Todas', 'All')}</option>
+                {ALL_BRANDS.map(b => (
                   <option key={b} value={b}>{b}</option>
                 ))}
               </select>
             </div>
 
             {/* Price */}
-            <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
-              {([
-                { val: 'All', label: t('Precio', 'Price') },
-                { val: 'under500', label: '< $500' },
-                { val: '500-1499', label: '$500–$1.5K' },
-                { val: '1500-4999', label: '$1.5K–$5K' },
-                { val: '5000-14999', label: '$5K–$15K' },
-                { val: '15000+', label: '$15K+' },
-              ] as { val: PriceFilter; label: string }[]).map(({ val, label }) => (
-                <button
-                  key={val}
-                  onClick={() => setPrice(val)}
-                  className={`filter-chip ${price === val ? 'active' : ''}`}
-                >
-                  {label}
-                </button>
-              ))}
+            <div className={`filter-box ${price !== 'All' ? 'active' : ''}`}>
+              <label className="filter-box-label">{t('Precio', 'Price')}</label>
+              <select
+                value={price}
+                onChange={e => setPrice(e.target.value as PriceFilter)}
+                className="filter-box-select"
+              >
+                <option value="All">{t('Todos', 'All')}</option>
+                <option value="under500">{'< $500'}</option>
+                <option value="500-1499">{'$500–$1.5K'}</option>
+                <option value="1500-4999">{'$1.5K–$5K'}</option>
+                <option value="5000-14999">{'$5K–$15K'}</option>
+                <option value="15000+">{'$15K+'}</option>
+              </select>
             </div>
 
             {/* Movement */}
-            <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
-              {([
-                { val: 'All', label: t('Movimiento', 'Movement') },
-                { val: 'Automatic', label: t('Automático', 'Automatic') },
-                { val: 'Quartz', label: t('Cuarzo', 'Quartz') },
-                { val: 'Mechanic', label: t('Mecánico', 'Mechanic') },
-              ] as { val: MovementFilter; label: string }[]).map(({ val, label }) => (
-                <button
-                  key={val}
-                  onClick={() => setMovement(val)}
-                  className={`filter-chip ${movement === val ? 'active' : ''}`}
-                >
-                  {label}
-                </button>
-              ))}
+            <div className={`filter-box ${movement !== 'All' ? 'active' : ''}`}>
+              <label className="filter-box-label">{t('Movimiento', 'Movement')}</label>
+              <select
+                value={movement}
+                onChange={e => setMovement(e.target.value as MovementFilter)}
+                className="filter-box-select"
+              >
+                <option value="All">{t('Todos', 'All')}</option>
+                <option value="Automatic">{t('Automático', 'Automatic')}</option>
+                <option value="Quartz">{t('Cuarzo', 'Quartz')}</option>
+                <option value="Mechanic">{t('Mecánico', 'Mechanic')}</option>
+              </select>
             </div>
 
-            {/* Box + Papers toggle */}
-            <div className="flex items-center gap-1.5 border-r border-gold/10 pr-3">
+            {/* Box + Papers */}
+            <div className={`filter-box ${boxPapersOnly ? 'active' : ''}`}>
+              <label className="filter-box-label">{t('Caja + Papeles', 'Box + Papers')}</label>
               <button
                 onClick={() => setBoxPapersOnly(v => !v)}
-                className={`filter-chip ${boxPapersOnly ? 'active' : ''}`}
+                className={`filter-box-toggle ${boxPapersOnly ? 'is-on' : ''}`}
               >
-                {t('Caja + papeles', 'Box + papers')}
+                {boxPapersOnly ? t('Solo con caja + papeles', 'Box + papers only') : t('Todos', 'All')}
               </button>
             </div>
+          </div>
 
+          <div className="flex items-center justify-between gap-3 mt-3">
             {/* Sort */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto">
               {([
                 { val: 'price-high', label: t('Mayor precio', 'Price ↓') },
                 { val: 'price-low', label: t('Menor precio', 'Price ↑') },
@@ -238,7 +215,7 @@ function CollectionContent() {
             {hasFilters && (
               <button
                 onClick={resetFilters}
-                className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-offwhite transition-colors ml-2 flex items-center gap-1"
+                className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-offwhite transition-colors flex items-center gap-1 flex-shrink-0"
               >
                 <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                   <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.2" />
