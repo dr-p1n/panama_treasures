@@ -1,0 +1,18 @@
+{
+  "_doc": "Corrections applied on top of whatever the client's catalog sheet says, matched on brand + reference. Use this when the sheet is factually wrong about a watch and will keep being wrong every month, so the fix survives the next import instead of having to be remembered. Status (Sold/Reserved) belongs in _status-overrides.json, not here. Each entry should carry a note saying how the correction was established, because this file overrides the client's own data.",
+  "_fields": "Correctable: model. Matching is case- and punctuation-insensitive on brand and reference.",
+  "corrections": [
+    {
+      "brand": "TAG HEUER",
+      "reference": "CV2A10",
+      "model": "carrera calibre 16",
+      "note": "Sheet says 'Formula 1'. The dial reads CARRERA / CALIBRE 16 / AUTOMATIC on a steel bracelet, and CV2A is a Carrera reference prefix. The June sheet had this name swapped with CAZ1010 on the adjacent row; the August sheet still carries the error."
+    },
+    {
+      "brand": "TAG HEUER",
+      "reference": "CAZ1010",
+      "model": "formula 1",
+      "note": "The June sheet said 'carrera calibre 8 gmt', which is WAR5013's model. This dial reads FORMULA 1 and it is a quartz chronograph on a perforated rubber strap. August has it right; kept here so an older sheet cannot reintroduce the swap."
+    }
+  ]
+}

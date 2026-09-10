@@ -21,6 +21,8 @@ OUTPUT_PATH = REPO / 'src' / 'data' / 'watches.ts'
 CATALOG_PHOTO_DIR = REPO / 'public' / 'images' / 'watches' / 'catalog'
 STATUS_OVERRIDES_PATH = REPO / 'scripts' / '_status-overrides.json'
 IMPORT_REPORT_PATH = REPO / 'scripts' / '_import-report.json'
+CORRECTIONS_PATH = REPO / 'scripts' / '_catalog-corrections.json'
+CORRECTABLE_FIELDS = {'model'}
 REDIRECTS_PATH = REPO / 'public' / '_redirects'
 NEXT_CONFIG_PATH = REPO / 'next.config.mjs'
 REDIRECTS_BEGIN = '# === managed by scripts/import-catalog-csv.py ==='
@@ -342,16 +344,43 @@ def load_status_overrides() -> dict:
     return data.get('overrides', {})
 
 
+def load_corrections() -> dict:
+    """(brand, reference) -> {field: value}, from _catalog-corrections.json.
+
+    The client's sheet is authoritative about what is in stock and what it
+    costs, but it can be plainly wrong about what a watch *is* — and a wrong
+    model name comes back every month unless the correction outlives the
+    import. Keyed on brand + reference because that identifies the piece
+    across a renaming.
+    """
+    if not CORRECTIONS_PATH.exists():
+        return {}
+    try:
+        data = json.loads(CORRECTIONS_PATH.read_text(encoding='utf-8'))
+    except json.JSONDecodeError as e:
+        print(f'WARN: corrections file unparseable: {e}')
+        return {}
+    out = {}
+    for entry in data.get('corrections', []):
+        fields = {k: v for k, v in entry.items()
+                  if k in CORRECTABLE_FIELDS and v not in (None, '')}
+        if fields:
+            out[ref_key(entry.get('brand', ''), entry.get('reference', ''))] = fields
+    return out
+
+
 def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict,
-                  existing_by_ref: dict = None):
+                  existing_by_ref: dict = None, corrections: dict = None):
     watches = []
     used_slugs = set()
     skipped_no_model = 0
     skipped_price_range = 0
     skipped_excluded_brand = 0
     existing_by_ref = existing_by_ref or {}
+    corrections = corrections or {}
     needs_photo = []   # excluded from the site, but reported — see below
     renamed = []       # same reference, different model name — confirm these
+    corrected = []     # sheet overruled by _catalog-corrections.json
 
     with csv_path.open('r', encoding='utf-8', newline='') as f:
         reader = csv.reader(f)
@@ -390,6 +419,19 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict,
             continue
 
         brand = BRAND_DISPLAY.get(raw_brand.upper(), raw_brand.title())
+
+        # Applied before the slug is built, so a corrected name produces the
+        # right URL rather than showing up as a rename on the next run.
+        fix = corrections.get(ref_key(brand, reference))
+        if fix and 'model' in fix and fix['model'] != model:
+            corrected.append({
+                'brand': brand,
+                'reference': reference,
+                'field': 'model',
+                'sheet_said': model,
+                'corrected_to': fix['model'],
+            })
+            model = fix['model']
 
         # Case size
         size_str = (row[3] or '').strip()
@@ -536,6 +578,12 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict,
     print(f'Skipped (price out of range): {skipped_price_range}')
     print(f'Skipped (excluded brand): {skipped_excluded_brand}')
 
+    if corrected:
+        print(f'\nCorrections applied over the sheet ({len(corrected)}):')
+        for c in corrected:
+            print(f"  {c['brand']} {c['reference']}: {c['field']} "
+                  f"{c['sheet_said']!r} -> {c['corrected_to']!r}")
+
     if renamed:
         print(f'\nSame reference, different model name — confirm these ({len(renamed)}):')
         for r in renamed:
@@ -550,7 +598,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict,
             print(f"  ${r['priceUsd']:>8,}  {r['brand']} {r['model']} "
                   f"[{r['reference'] or 'no ref'}] -> needs {r['expected_photo']}")
 
-    return watches, needs_photo, renamed
+    return watches, needs_photo, renamed, corrected
 
 
 def ts_value(v):
@@ -662,8 +710,12 @@ def main():
     existing_by_ref = load_existing_by_ref(OUTPUT_PATH)
     print(f'Indexed {len(existing_by_ref)} existing brand+reference keys')
 
-    watches, needs_photo, renamed = build_watches(
-        csv_path, existing, status_overrides, existing_by_ref
+    corrections = load_corrections()
+    if corrections:
+        print(f'Loaded {len(corrections)} catalog corrections')
+
+    watches, needs_photo, renamed, corrected = build_watches(
+        csv_path, existing, status_overrides, existing_by_ref, corrections
     )
     print(f'Built {len(watches)} watches')
 
@@ -727,6 +779,7 @@ def main():
         'needs_photo': sorted(needs_photo, key=lambda r: -r['priceUsd']),
         'needs_photo_value_usd': sum(r['priceUsd'] for r in needs_photo),
         'renamed': renamed,
+        'corrected': corrected,
     }
     IMPORT_REPORT_PATH.write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8'
