@@ -1050,9 +1050,9 @@ export const watches: Watch[] = [
   },
   {
     id: "pt-074",
-    slug: "tag-heuer-formula-1-cv2a10",
+    slug: "tag-heuer-carrera-calibre-16-cv2a10",
     brand: "TAG Heuer",
-    model: "formula 1",
+    model: "carrera calibre 16",
     reference: "CV2A10",
     movement: 'Automatic',
     caseSizeMm: 43,
@@ -1064,9 +1064,9 @@ export const watches: Watch[] = [
   },
   {
     id: "pt-075",
-    slug: "tag-heuer-carrera-calibre-8-gmt-caz1010",
+    slug: "tag-heuer-formula-1-caz1010",
     brand: "TAG Heuer",
-    model: "carrera calibre 8 gmt",
+    model: "formula 1",
     reference: "CAZ1010",
     movement: 'Quartz',
     caseSizeMm: 43,

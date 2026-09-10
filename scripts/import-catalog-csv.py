@@ -184,7 +184,7 @@ def load_existing_brands(ts_path: Path) -> dict:
     return mapping
 
 
-def sync_product_redirects(removed_slugs: set, added_slugs: set, old_brands: dict, redirects_path: Path, available_brand_slugs: set):
+def sync_product_redirects(removed_slugs: set, added_slugs: set, old_brands: dict, redirects_path: Path, available_brand_slugs: set, renamed_slugs: dict = None):
     """Maintain the managed block in public/_redirects.
 
     - For each removed slug: add `/product/<slug> /watches/<brand-kebab> 301`
@@ -192,7 +192,13 @@ def sync_product_redirects(removed_slugs: set, added_slugs: set, old_brands: dic
     - For each added slug (slug came back): drop its entry from the block.
     - Anything else inside the block is preserved as-is (tombstones for slugs
       removed before this mechanism existed, like rolex-datejust-16000).
+
+    `renamed_slugs` maps old slug -> new slug for watches that only changed
+    name. A rename is not a removal: the piece is still for sale, so its old
+    URL should land on the same watch rather than on a brand listing the
+    visitor then has to search.
     """
+    renamed_slugs = renamed_slugs or {}
     if not redirects_path.exists():
         print(f'WARN: {redirects_path} missing; skipping redirect sync')
         return
@@ -233,15 +239,19 @@ def sync_product_redirects(removed_slugs: set, added_slugs: set, old_brands: dic
     for slug in sorted(removed_slugs):
         if slug in existing_entries:
             continue
-        brand = old_brands.get(slug)
-        if brand:
-            bslug = brand_landing_slug(brand)
-            # Only point at a brand page that still exists (brand has >=1
-            # Available piece); a fully-removed brand has no /watches/<brand>
-            # page, so fall back to /collection rather than redirect into a 404.
-            target = f'/watches/{bslug}' if bslug in available_brand_slugs else '/collection'
+        if slug in renamed_slugs:
+            # Same watch, new name — send the old URL to its new page.
+            target = f'/product/{renamed_slugs[slug]}'
         else:
-            target = '/collection'
+            brand = old_brands.get(slug)
+            if brand:
+                bslug = brand_landing_slug(brand)
+                # Only point at a brand page that still exists (brand has >=1
+                # Available piece); a fully-removed brand has no /watches/<brand>
+                # page, so fall back to /collection rather than redirect into a 404.
+                target = f'/watches/{bslug}' if bslug in available_brand_slugs else '/collection'
+            else:
+                target = '/collection'
         print(f'  redirect: added /product/{slug} -> {target}')
         existing_entries[slug] = f'/product/{slug} {target} 301'
         changed = True
@@ -686,7 +696,17 @@ def main():
         for w in watches
         if w.get('status', 'Available') == 'Available'
     }
-    sync_product_redirects(removed, added, existing_brands, REDIRECTS_PATH, available_brand_slugs)
+    # Only treat it as a rename if the new slug actually got published — a
+    # renamed watch that was held back for want of a photo has no page to
+    # point at, so its old URL falls through to the brand landing instead.
+    published = {w['slug'] for w in watches}
+    renamed_slugs = {
+        r['was_slug']: r['now_slug']
+        for r in renamed
+        if r['now_slug'] in published and r['was_slug'] != r['now_slug']
+    }
+    sync_product_redirects(removed, added, existing_brands, REDIRECTS_PATH,
+                           available_brand_slugs, renamed_slugs)
 
     # Mirror those tombstones into next.config.mjs (the static _redirects file
     # is shadowed by next-on-pages' _routes.json on Cloudflare).
