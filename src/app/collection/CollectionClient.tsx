@@ -2,6 +2,8 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
+import { CompareProvider } from '@/context/CompareContext';
+import CompareTray from '@/components/CompareTray';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
@@ -290,7 +292,10 @@ function CollectionContent() {
 export default function Collection() {
   return (
     <LanguageProvider>
-      <CollectionContent />
+      <CompareProvider>
+        <CollectionContent />
+        <CompareTray />
+      </CompareProvider>
     </LanguageProvider>
   );
 }
