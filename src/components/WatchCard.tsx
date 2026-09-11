@@ -2,6 +2,7 @@
 import React from 'react';
 import Link from 'next/link';
 import AppImage from '@/components/ui/AppImage';
+import CompareToggle from '@/components/CompareToggle';
 import { Watch, formatPrice } from '@/data/watches';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -83,21 +84,24 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
           Ref. {watch.reference}{watch.year ? ` · ${watch.year}` : ''} · {watch.caseSizeMm}mm · {watch.movement}
         </p>
 
-        <div className="flex items-center justify-between pt-4 border-t border-gold/10">
+        <div className="flex items-center justify-between gap-3 pt-4 border-t border-gold/10">
           <Link
             href={`/product/${watch.slug}`}
             className="text-2xs text-offwhite tracking-wide-lg uppercase hover:text-gold transition-colors font-medium"
           >
             {t('Ver detalles', 'View details')}
           </Link>
-          <a
-            href={`https://wa.me/50767313004?text=${waMsg}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors"
-          >
-            {t('Consultar', 'Inquire')}
-          </a>
+          <div className="flex items-center gap-4">
+            <CompareToggle slug={watch.slug} />
+            <a
+              href={`https://wa.me/50767313004?text=${waMsg}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors"
+            >
+              {t('Consultar', 'Inquire')}
+            </a>
+          </div>
         </div>
       </div>
     </div>

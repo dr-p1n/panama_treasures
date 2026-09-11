@@ -3,6 +3,9 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
+import { CompareProvider } from '@/context/CompareContext';
+import CompareTray from '@/components/CompareTray';
+import CompareToggle from '@/components/CompareToggle';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
@@ -247,12 +250,15 @@ function ProductDetailContent({ watch, related }: Props) {
               >
                 {t('Consultar por WhatsApp', 'Inquire via WhatsApp')}
               </a>
-              <Link
-                href="/about#contact"
-                className="text-center block text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors py-2"
-              >
-                {t('Visitar la tienda', 'Visit the store')}
-              </Link>
+              <div className="flex items-center justify-center gap-6 py-2">
+                <CompareToggle slug={watch.slug} />
+                <Link
+                  href="/about#contact"
+                  className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors"
+                >
+                  {t('Visitar la tienda', 'Visit the store')}
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -316,7 +322,10 @@ function ProductDetailContent({ watch, related }: Props) {
 export default function ProductDetailClient({ watch, related }: Props) {
   return (
     <LanguageProvider>
-      <ProductDetailContent watch={watch} related={related} />
+      <CompareProvider>
+        <ProductDetailContent watch={watch} related={related} />
+        <CompareTray />
+      </CompareProvider>
     </LanguageProvider>
   );
 }

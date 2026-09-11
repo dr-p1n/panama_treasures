@@ -365,3 +365,9 @@ body {
   font-size: 0.8rem;
 }
 
+
+/* Compare tray docks to the bottom edge; lift the WhatsApp button clear of it
+   so the two fixed elements never overlap. */
+body.compare-tray-open .whatsapp-float {
+  bottom: 7rem;
+}
