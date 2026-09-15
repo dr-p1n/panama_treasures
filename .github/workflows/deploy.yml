@@ -28,7 +28,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
 
       # package-lock.json is gitignored in this repo, so `npm ci` and
       # lockfile-based caching aren't available. Resolve deps from the
