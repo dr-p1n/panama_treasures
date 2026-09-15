@@ -6,6 +6,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
+import { trackedWhatsAppHref } from '@/lib/tracking';
 
 const sellToUsSchema = {
   '@context': 'https://schema.org',
@@ -438,7 +439,10 @@ function SellToUsContent() {
 
               {/* WhatsApp CTA */}
               <a
-                href="https://wa.me/50767313004"
+                href={trackedWhatsAppHref({
+                  channel: 'sell-to-us',
+                  message: t('Hola, me gustaría vender un artículo.', 'Hello, I would like to sell an item.'),
+                })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-3 bg-[#25D366] text-white px-8 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-[#1fb55a] transition-colors w-full"

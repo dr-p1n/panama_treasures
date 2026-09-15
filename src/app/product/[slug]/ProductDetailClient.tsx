@@ -10,6 +10,7 @@ import CookieBanner from '@/components/CookieBanner';
 import WatchCard from '@/components/WatchCard';
 import AppImage from '@/components/ui/AppImage';
 import { Watch, formatPrice } from '@/data/watches';
+import { trackedWhatsAppHref } from '@/lib/tracking';
 
 interface Props {
   watch: Watch;
@@ -43,9 +44,12 @@ function ProductDetailContent({ watch, related }: Props) {
     };
   }, [lightboxOpen]);
 
-  const waMsg = encodeURIComponent(
-    `Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference} (${formatPrice(watch.priceUsd)}). ¿Podría darme más información?`
-  );
+  const waHref = trackedWhatsAppHref({
+    itemId: watch.id,
+    itemSlug: watch.slug,
+    channel: 'product-detail',
+    message: `Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference} (${formatPrice(watch.priceUsd)}). ¿Podría darme más información?`,
+  });
 
   const conditionLabel = watch.condition
     ? { Mint: t('Mint', 'Mint'), Excellent: t('Excelente', 'Excellent'), Good: t('Bueno', 'Good') }[watch.condition]
@@ -240,7 +244,7 @@ function ProductDetailContent({ watch, related }: Props) {
 
             <div className="space-y-3 mb-6">
               <a
-                href={`https://wa.me/50767313004?text=${waMsg}`}
+                href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-primary w-full text-center block"
@@ -261,7 +265,7 @@ function ProductDetailContent({ watch, related }: Props) {
       {/* Mobile sticky CTA */}
       <div className="sticky-cta md:hidden flex gap-3">
         <a
-          href={`https://wa.me/50767313004?text=${waMsg}`}
+          href={waHref}
           target="_blank"
           rel="noopener noreferrer"
           className="btn-primary flex-1 py-3 text-center text-xs"

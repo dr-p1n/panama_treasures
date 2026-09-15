@@ -1,6 +1,7 @@
 'use client';
 import React from 'react';
 import { useLanguage } from '@/context/LanguageContext';
+import { trackedWhatsAppHref } from '@/lib/tracking';
 
 interface WhatsAppFloatProps {
   message?: string;
@@ -12,11 +13,11 @@ export default function WhatsAppFloat({ message }: WhatsAppFloatProps) {
     'Hola, me interesa conocer más sobre sus artículos de lujo.',
     'Hello, I am interested in learning more about your luxury items.'
   );
-  const encodedMsg = encodeURIComponent(message || defaultMsg);
+  const waHref = trackedWhatsAppHref({ channel: 'float', message: message || defaultMsg });
 
   return (
     <a
-      href={`https://wa.me/50767313004?text=${encodedMsg}`}
+      href={waHref}
       target="_blank"
       rel="noopener noreferrer"
       className="whatsapp-float"

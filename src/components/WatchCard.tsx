@@ -4,6 +4,7 @@ import Link from 'next/link';
 import AppImage from '@/components/ui/AppImage';
 import { Watch, formatPrice } from '@/data/watches';
 import { useLanguage } from '@/context/LanguageContext';
+import { trackedWhatsAppHref } from '@/lib/tracking';
 
 interface WatchCardProps {
   watch: Watch;
@@ -29,9 +30,12 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
         ? t('Papeles', 'Papers')
         : null;
 
-  const waMsg = encodeURIComponent(
-    `Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference}`
-  );
+  const waHref = trackedWhatsAppHref({
+    itemId: watch.id,
+    itemSlug: watch.slug,
+    channel: 'card',
+    message: `Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference}`,
+  });
 
   return (
     <div className="watch-card group">
@@ -91,7 +95,7 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
             {t('Ver detalles', 'View details')}
           </Link>
           <a
-            href={`https://wa.me/50767313004?text=${waMsg}`}
+            href={waHref}
             target="_blank"
             rel="noopener noreferrer"
             className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-gold transition-colors"
