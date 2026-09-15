@@ -53,7 +53,7 @@ Extend `src/app/admin/page.tsx` (or split into a client component `AdminCatalogT
 ### Open questions for whoever builds this (resolve before or during Phase 2, don't guess silently)
 
 1. **Staging preview URL**: `docs/hosted-admin-plan.md` assumes Cloudflare Pages is configured to deploy `catalog-staging` to a preview URL. Confirm this is turned on for the `panamatreasures` (name TBD — see below) Pages project; if not, that's a one-checkbox dashboard change for whoever owns the account, not code.
-2. **Exact Pages project name**: `package.json`'s `pages:deploy` script uses `--project-name=panamatreasures-ecommerce`, but a fix commit on an abandoned branch (`claude/zealous-antonelli-82b506`, never merged) claims the correct name is `panamatreasures`. Neither could be verified from this session (Cloudflare account-auth mismatch). Confirm the real name before assuming either.
+2. ~~Exact Pages project name~~ — resolved: it's `panamatreasures-ecommerce` (confirmed against the live dashboard on 2026-09-15), matching `package.json`'s `pages:deploy` script as-is. Don't touch DNS to "fix" this or anything else here — `panamatreasures.com` is already correctly bound to this project; editing DNS records caused real production downtime (CNAME Cross-User Banned / 522 errors) when tried on 2026-09-14/15. Access-gating and env vars (below) don't need any DNS change.
 
 ## Phase 3 — photo upload with AI background removal
 
