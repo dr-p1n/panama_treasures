@@ -9,10 +9,18 @@ import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import AppImage from '@/components/ui/AppImage';
 import { getFeaturedWatches } from '@/data/watches';
+import { trackedWhatsAppHref } from '@/lib/tracking';
 
 function HomepageContent() {
   const { t, lang } = useLanguage();
   const featuredWatches = getFeaturedWatches();
+  const homeWaHref = trackedWhatsAppHref({
+    channel: 'home',
+    message: t(
+      'Hola, me interesa conocer más sobre sus artículos de lujo.',
+      'Hello, I am interested in learning more about your luxury items.'
+    ),
+  });
   const heroRef = useRef<HTMLElement>(null);
   const [heroVisible, setHeroVisible] = useState(false);
 
@@ -183,7 +191,7 @@ function HomepageContent() {
                   {t('Ver Colección', 'View Collection')}
                 </Link>
                 <a
-                  href="https://wa.me/50767313004"
+                  href={homeWaHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-outline inline-block">
@@ -322,7 +330,7 @@ function HomepageContent() {
                   )}
                 </p>
                 <a
-                  href="https://wa.me/50767313004"
+                  href={homeWaHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-primary inline-flex items-center justify-center gap-2"
@@ -409,7 +417,7 @@ function HomepageContent() {
                 </p>
                 <div className="flex flex-wrap gap-4">
                   <a
-                    href="https://wa.me/50767313004"
+                    href={homeWaHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-3 bg-gold text-navy px-8 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-gold-light transition-colors">

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import AppLogo from '@/components/ui/AppLogo';
 import { useLanguage } from '@/context/LanguageContext';
+import { trackedWhatsAppHref } from '@/lib/tracking';
 
 export default function Footer() {
   const { t } = useLanguage();
@@ -68,7 +69,13 @@ export default function Footer() {
               </svg>
             </a>
             <a
-              href="https://wa.me/50767313004"
+              href={trackedWhatsAppHref({
+                channel: 'footer',
+                message: t(
+                  'Hola, me interesa conocer más sobre sus artículos de lujo.',
+                  'Hello, I am interested in learning more about your luxury items.'
+                ),
+              })}
               target="_blank"
               rel="noopener noreferrer"
               className="text-offwhite/50 hover:text-gold transition-colors"
