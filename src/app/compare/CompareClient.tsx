@@ -9,8 +9,7 @@ import CookieBanner from '@/components/CookieBanner';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { CompareProvider, useCompare, MAX_COMPARE } from '@/context/CompareContext';
 import { Watch, getWatchBySlug, formatPrice } from '@/data/watches';
-
-const WHATSAPP = '50767313004';
+import { trackedWhatsAppHref } from '@/lib/tracking';
 
 type Row = {
   label: string;
@@ -148,13 +147,19 @@ function CompareBody() {
     );
   }
 
-  const waMsg = encodeURIComponent(
-    t('Hola, me interesan estos relojes:', 'Hello, I am interested in these watches:') +
+  // A shortlist enquiry is about several watches at once, so there is no single
+  // item_id to attribute it to — the slugs go in item_slug instead, the same way
+  // the schema already treats non-item CTAs.
+  const waHref = trackedWhatsAppHref({
+    itemSlug: watches.map((w) => w.slug).join(','),
+    channel: 'compare',
+    message:
+      t('Hola, me interesan estos relojes:', 'Hello, I am interested in these watches:') +
       '\n' +
       watches
         .map((w) => `• ${w.brand} ${w.model}${w.reference ? ` (${w.reference})` : ''} — ${formatPrice(w.priceUsd)}`)
-        .join('\n')
-  );
+        .join('\n'),
+  });
 
   // 1 label column + one per watch, wide enough to stay legible while scrolling.
   const gridCols = `minmax(104px, 132px) repeat(${watches.length}, minmax(158px, 1fr))`;
@@ -313,7 +318,7 @@ function CompareBody() {
           {/* One enquiry for the whole shortlist */}
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <a
-              href={`https://wa.me/${WHATSAPP}?text=${waMsg}`}
+              href={waHref}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-3 bg-[#25D366] text-white px-8 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-[#1fb55a] transition-colors w-full sm:w-auto"
