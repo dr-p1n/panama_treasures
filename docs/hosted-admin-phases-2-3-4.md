@@ -5,7 +5,7 @@ Self-contained build spec for whoever/whatever implements this next (written to 
 ## What already exists (Phase 1 — done, do not rebuild)
 
 - `src/middleware.ts` — gates `/admin/*` via Cloudflare Access. Fails closed in production (403) when `CF_ACCESS_TEAM_DOMAIN`/`CF_ACCESS_AUD` env vars are unset; open in dev.
-- `src/lib/access-auth.ts` — `verifyAccessRequest(request)` and `isAccessConfigured()`. **Reuse this for every new endpoint below** — don't reimplement JWT verification.
+- `src/lib/access-auth.ts` — `verifyAccessRequest(request)` and `getAccessConfig()`. Reads env via `getRequestContext().env` (NOT `process.env` — Pages dashboard vars are runtime bindings here). **Reuse this for every new endpoint below** — don't reimplement JWT verification.
 - `src/app/admin/page.tsx` — read-only catalog grid, reads `watches` from `src/data/watches.ts` directly.
 - `jose` is already a dependency (JWT verification).
 - Production setup (Cloudflare Access application + env vars) is documented in `docs/hosted-admin-setup.md` — it's a dashboard task for the account owner, not code.

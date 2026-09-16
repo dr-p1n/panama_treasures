@@ -1,11 +1,14 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { getRequestContext } from '@cloudflare/next-on-pages';
 
-// Verifies the Cf-Access-Jwt-Assertion header Cloudflare Access injects on
-// every request once an Access application is configured in front of this
-// route. Without CF_ACCESS_TEAM_DOMAIN / CF_ACCESS_AUD set (e.g. local dev,
-// or before Julio finishes the dashboard setup in docs/hosted-admin-setup.md),
-// verification is skipped entirely — see verifyAccessRequest for the
-// fail-closed-in-production / open-in-dev behavior.
+// Verifies the Cf-Access-Jwt-Assertion header Cloudflare Access injects once an
+// Access application sits in front of this hostname + path.
+//
+// Config comes from CF_ACCESS_TEAM_DOMAIN + CF_ACCESS_AUD. Those are read from
+// the Cloudflare request context first, NOT process.env: this project builds in
+// GitHub Actions and ships via `wrangler pages deploy`, so variables set in the
+// Pages dashboard only ever exist as runtime bindings — they are never inlined
+// into process.env at build time. process.env remains a fallback for `next dev`.
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 let jwksTeamDomain: string | null = null;
@@ -18,38 +21,52 @@ function getJwks(teamDomain: string) {
   return jwks;
 }
 
-export interface AccessResult {
-  ok: boolean;
-  email?: string;
+function readEnv(name: string): string | undefined {
+  try {
+    const value = (getRequestContext().env as Record<string, unknown>)[name];
+    if (typeof value === 'string' && value) return value;
+  } catch {
+    // Not running on Cloudflare (next dev, tests) — fall through to process.env.
+  }
+  return process.env[name] || undefined;
 }
 
-// Cloudflare Access is configured (production, once Julio finishes dashboard
-// setup) when both env vars are present. Local dev without them is left open
-// so `npm run dev` keeps working without Access — mirrors scripts/admin-server.mjs,
-// which is explicitly LAN/local-trust-only today.
-export function isAccessConfigured(): boolean {
-  return Boolean(process.env.CF_ACCESS_TEAM_DOMAIN && process.env.CF_ACCESS_AUD);
+export interface AccessConfig {
+  teamDomain: string;
+  aud: string;
 }
+
+export function getAccessConfig(): AccessConfig | null {
+  const teamDomain = readEnv('CF_ACCESS_TEAM_DOMAIN');
+  const aud = readEnv('CF_ACCESS_AUD');
+  return teamDomain && aud ? { teamDomain, aud } : null;
+}
+
+export type AccessResult =
+  | { ok: true; email?: string }
+  | { ok: false; reason: 'not-configured' | 'no-assertion' | 'invalid-assertion' };
 
 export async function verifyAccessRequest(request: Request): Promise<AccessResult> {
-  const teamDomain = process.env.CF_ACCESS_TEAM_DOMAIN;
-  const aud = process.env.CF_ACCESS_AUD;
+  const config = getAccessConfig();
 
-  if (!teamDomain || !aud) {
-    // Not configured yet — fail closed in production, open in dev.
-    return { ok: process.env.NODE_ENV !== 'production' };
+  if (!config) {
+    // Fail closed in production; stay open for local `npm run dev`, matching the
+    // trust model of the LAN-only scripts/admin-server.mjs.
+    return process.env.NODE_ENV === 'production'
+      ? { ok: false, reason: 'not-configured' }
+      : { ok: true };
   }
 
   const token = request.headers.get('Cf-Access-Jwt-Assertion');
-  if (!token) return { ok: false };
+  if (!token) return { ok: false, reason: 'no-assertion' };
 
   try {
-    const { payload } = await jwtVerify(token, getJwks(teamDomain), {
-      issuer: `https://${teamDomain}`,
-      audience: aud,
+    const { payload } = await jwtVerify(token, getJwks(config.teamDomain), {
+      issuer: `https://${config.teamDomain}`,
+      audience: config.aud,
     });
     return { ok: true, email: typeof payload.email === 'string' ? payload.email : undefined };
   } catch {
-    return { ok: false };
+    return { ok: false, reason: 'invalid-assertion' };
   }
 }

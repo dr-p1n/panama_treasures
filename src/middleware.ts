@@ -1,19 +1,25 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { isAccessConfigured, verifyAccessRequest } from '@/lib/access-auth';
+import { verifyAccessRequest } from '@/lib/access-auth';
+
+// Cloudflare Access handles the login redirect itself, upstream of this app, for
+// any hostname its application covers. This middleware therefore only ever
+// verifies — it never redirects to the login page. Redirecting here would loop
+// forever on a hostname Access does not cover (the request would come back with
+// no assertion, redirect again, and so on).
+const MESSAGES: Record<string, string> = {
+  'not-configured': 'Admin access not configured: CF_ACCESS_TEAM_DOMAIN / CF_ACCESS_AUD are not set on this deployment.',
+  'no-assertion': 'Admin access denied: no Cloudflare Access assertion on this request. This hostname is not covered by the Access application — use the hostname the Access app protects.',
+  'invalid-assertion': 'Admin access denied: the Cloudflare Access assertion failed verification (wrong team domain or AUD tag).',
+};
 
 export async function middleware(request: NextRequest) {
-  const { ok } = await verifyAccessRequest(request);
-  if (ok) return NextResponse.next();
+  const result = await verifyAccessRequest(request);
+  if (result.ok) return NextResponse.next();
 
-  if (isAccessConfigured()) {
-    // Access is set up but this request didn't carry a valid assertion —
-    // bounce to the Access login for this app.
-    return NextResponse.redirect(
-      `https://${process.env.CF_ACCESS_TEAM_DOMAIN}/cdn-cgi/access/login/${request.nextUrl.hostname}${request.nextUrl.pathname}`
-    );
-  }
-
-  return new NextResponse('Admin access not configured', { status: 403 });
+  return new NextResponse(MESSAGES[result.reason], {
+    status: 403,
+    headers: { 'content-type': 'text/plain; charset=utf-8' },
+  });
 }
 
 export const config = {
