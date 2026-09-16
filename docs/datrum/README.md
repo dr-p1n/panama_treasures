@@ -8,6 +8,9 @@ into any project, or keep it here and treat this repo as the reference build.
   pre-flight checklist.
 - **`admin-demo.html`** — standalone clickable demo. No build, no backend, no
   network. Edit the `CONFIG` block at the top to re-skin it for a prospect.
+- **`portal-template.md`** — file index for `src/app/portal/` (the richer,
+  in-app demo): which file holds what, which lines change per prospect, and the
+  rules that survive the swap.
 - **`datrum-admin-kit.md`** — both of the above in one file, with the demo HTML
   fenced in an appendix. Generated; for uploading somewhere that takes a single
   document (a Claude project's knowledge, a client handover). Regenerate it
