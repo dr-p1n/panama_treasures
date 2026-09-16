@@ -1,6 +1,7 @@
 'use client';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import AppImage from '@/components/ui/AppImage';
 import CompareTable from '@/components/CompareTable';
 import { useCompare } from '@/context/CompareContext';
@@ -27,6 +28,7 @@ function maxPanel() {
 export default function CompareTray() {
   const { slugs, remove, clear, href } = useCompare();
   const { t } = useLanguage();
+  const pathname = usePathname();
 
   const [expanded, setExpanded] = useState(false);
   const [height, setHeight] = useState(DEFAULT_PANEL);
@@ -133,7 +135,17 @@ export default function CompareTray() {
                 title={t('Minimizar', 'Minimize')}
                 className="w-7 h-7 flex items-center justify-center text-offwhite/60 hover:text-gold transition-colors"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
               </button>
@@ -144,8 +156,18 @@ export default function CompareTray() {
                 title={t('Cerrar', 'Close')}
                 className="w-7 h-7 flex items-center justify-center text-offwhite/60 hover:text-gold transition-colors"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
             </div>
@@ -167,28 +189,58 @@ export default function CompareTray() {
         </p>
 
         <div className="flex items-center gap-2 flex-1 min-w-0 overflow-x-auto">
-          {picked.map((w) => (
-            <div
-              key={w.slug}
-              className="relative flex-shrink-0 w-12 h-12 border border-gold/20 bg-navy-light"
-            >
-              <AppImage
-                src={w.images[0]}
-                alt={`${w.brand} ${w.model}`}
-                fill
-                sizes="48px"
-                className="object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => remove(w.slug)}
-                aria-label={t(`Quitar ${w.brand} ${w.model}`, `Remove ${w.brand} ${w.model}`)}
-                className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-navy border border-gold/40 text-offwhite/80 text-[10px] leading-none flex items-center justify-center hover:bg-gold hover:text-navy transition-colors"
-              >
-                ×
-              </button>
-            </div>
-          ))}
+          {picked.map((w) => {
+            // The shortlist is the natural way to move between the watches you
+            // are actually choosing between, so each thumbnail opens that
+            // watch's page — full-size photo and specs — instead of being a
+            // picture you cannot click. The one you are already looking at is
+            // marked rather than linked to itself.
+            const label = `${w.brand} ${w.model}`;
+            const isCurrent = pathname === `/product/${w.slug}`;
+
+            return (
+              <div key={w.slug} className="relative flex-shrink-0">
+                {isCurrent ? (
+                  <span
+                    aria-current="page"
+                    title={t(`Viendo ${label}`, `Viewing ${label}`)}
+                    className="block relative w-12 h-12 border-2 border-gold bg-navy-light"
+                  >
+                    <AppImage
+                      src={w.images[0]}
+                      alt={label}
+                      fill
+                      sizes="48px"
+                      className="object-cover"
+                    />
+                  </span>
+                ) : (
+                  <Link
+                    href={`/product/${w.slug}`}
+                    title={t(`Ver ${label}`, `View ${label}`)}
+                    aria-label={t(`Ver ${label}`, `View ${label}`)}
+                    className="block relative w-12 h-12 border border-gold/20 bg-navy-light hover:border-gold focus-visible:border-gold transition-colors"
+                  >
+                    <AppImage
+                      src={w.images[0]}
+                      alt={label}
+                      fill
+                      sizes="48px"
+                      className="object-cover"
+                    />
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => remove(w.slug)}
+                  aria-label={t(`Quitar ${label}`, `Remove ${label}`)}
+                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-navy border border-gold/40 text-offwhite/80 text-[10px] leading-none flex items-center justify-center hover:bg-gold hover:text-navy transition-colors"
+                >
+                  ×
+                </button>
+              </div>
+            );
+          })}
         </div>
 
         <button
@@ -210,8 +262,18 @@ export default function CompareTray() {
           title={t('Cerrar', 'Close')}
           className="w-7 h-7 flex-shrink-0 flex items-center justify-center text-offwhite/50 hover:text-gold transition-colors"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
         </button>
       </div>
