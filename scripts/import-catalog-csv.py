@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_CSV = REPO / 'catalogo mayo' / 'CATALOGO RELOJES(Hoja1)Abril29'
+CATALOG_SOURCE_PATH = REPO / 'scripts' / '_catalog-source.json'
 OUTPUT_PATH = REPO / 'src' / 'data' / 'watches.ts'
 CATALOG_PHOTO_DIR = REPO / 'public' / 'images' / 'watches' / 'catalog'
 STATUS_OVERRIDES_PATH = REPO / 'scripts' / '_status-overrides.json'
@@ -528,8 +528,24 @@ def emit_ts(watches) -> str:
     return '\n'.join(lines)
 
 
+def default_csv() -> Path:
+    """The catalog CSV declared in scripts/_catalog-source.json.
+
+    Kept in one file because watches.ts, the local edit tool and the hosted
+    admin must all point at the same CSV: when they drifted apart, rerunning
+    the importer silently dropped every listing whose photo slug the stale CSV
+    could no longer produce.
+    """
+    if not CATALOG_SOURCE_PATH.exists():
+        sys.exit(f'ERROR: {CATALOG_SOURCE_PATH} missing — it declares which CSV the catalog is built from')
+    csv_rel = json.loads(CATALOG_SOURCE_PATH.read_text(encoding='utf-8')).get('csv')
+    if not csv_rel:
+        sys.exit(f'ERROR: {CATALOG_SOURCE_PATH} has no "csv" key')
+    return REPO / csv_rel
+
+
 def main():
-    csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_CSV
+    csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else default_csv()
     print(f'Reading {csv_path}')
     existing = load_existing_images(OUTPUT_PATH)
     existing_brands = load_existing_brands(OUTPUT_PATH)

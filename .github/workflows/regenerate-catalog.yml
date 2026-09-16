@@ -1,0 +1,63 @@
+name: Regenerate catalog data (staging)
+
+# The hosted admin (/admin) edits only the two *source* files the catalog is
+# built from — the CSV and the status overrides — because Cloudflare's edge
+# runtime cannot run scripts/import-catalog-csv.py. This workflow is the
+# importer: it reruns it on catalog-staging and commits the regenerated data
+# back, exactly as `npm run admin` does locally via a subprocess.
+#
+# The regenerated files are deliberately NOT in the paths filter, so the bot's
+# own commit cannot retrigger this workflow.
+#
+# Manual run: Actions tab -> "Regenerate catalog data (staging)" -> "Run workflow".
+on:
+  push:
+    branches: [catalog-staging]
+    paths:
+      # Folders rather than one dated filename: scripts/_catalog-source.json
+      # decides which CSV is live, and it changes with every monthly catalog.
+      - "catalogo*/**"
+      - "scripts/_catalog-source.json"
+      - "scripts/_status-overrides.json"
+      - "scripts/import-catalog-csv.py"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+# Two admin edits in quick succession must regenerate in order, not race.
+concurrency:
+  group: regenerate-catalog
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout catalog-staging
+        uses: actions/checkout@v5
+        with:
+          ref: catalog-staging
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run catalog importer
+        run: python3 scripts/import-catalog-csv.py
+
+      # The importer also maintains the product-slug tombstones in
+      # public/_redirects and mirrors them into next.config.mjs, so those two
+      # are part of its output and have to be committed with the data.
+      - name: Commit regenerated catalog
+        run: |
+          FILES="src/data/watches.ts src/data/watches.json public/_redirects next.config.mjs"
+          if [ -n "$(git status --porcelain -- $FILES)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -- $FILES
+            git commit -m "chore(catalog): regenerate data from catalog sources"
+            git push
+          else
+            echo "Catalog sources changed but generated data did not — nothing to commit."
+          fi

@@ -2,6 +2,27 @@
 
 Self-contained build spec for whoever/whatever implements this next (written to hand off without back-and-forth). Repo: `github.com/dr-p1n/panama_treasures`. Default branch: `main`.
 
+> **Status: Phase 2 is built.** See "Phase 2 — as built" below for what shipped and the two corrections this spec needed. Phases 3 and 4 are still open; read the corrections before starting Phase 3, because one of them (which CSV is live) applies there too.
+
+## Phase 2 — as built
+
+Shipped:
+
+- `src/lib/csv.ts` — CSV reader/writer that round-trips byte-identically with Python's `csv` module. Verified against all four catalog files in the repo and against Python itself: `npm run test:csv`.
+- `src/lib/github-catalog.ts` — Contents API client: `getFile` / `putFile` / `ensureStagingBranch` / `getStagingStatus` / `promoteStaging`. Stale-SHA writes surface as 409.
+- `src/lib/runtime-env.ts` — the `getRequestContext().env` → `process.env` fallback, extracted from `access-auth.ts` so every consumer reads config the same way.
+- `src/lib/admin-api.ts` — `requireAdmin()` (Access check + config check) and the error→status mapping shared by all `/admin/api/*` routes.
+- `src/app/admin/api/watches/[id]/route.ts`, `src/app/admin/api/promote/route.ts` — the edit and promote endpoints.
+- `src/app/admin/AdminCatalog.tsx` — inline editing, pending-changes banner, Promote button.
+- `.github/workflows/regenerate-catalog.yml` — reruns the importer on `catalog-staging`.
+- `scripts/mock-github.mjs`, `scripts/test-admin-api.mjs`, `scripts/dev-admin-mock.mjs` — an in-memory GitHub so the endpoints and UI can be exercised end to end without a token (`npm run test:admin-api`, `npm run admin:mock`).
+
+**Correction 1 — the CSV this spec names is not the live one.** This document (and `scripts/edit-catalog-row.py`, and the importer's default) pointed at `catalogo mayo/CATALOGO RELOJES(Hoja1)Abril29`. The live `src/data/watches.ts` is generated from `catalogo junio/CATALOGO RELOJES 6.10.2026` — that file reproduces it byte-identically; the April file regenerates to 42 watches instead of 77, silently deleting every listing whose photo filename the April slugs can no longer produce. The live CSV is now declared once in `scripts/_catalog-source.json`, which the importer, the local edit tool and the hosted admin all read. **Phase 3 must read it from there too** rather than hardcoding a path.
+
+**Correction 2 — price cells have no single house format.** The April CSV wrote `" $1,700.00 "`; the June one writes `$1700`. `formatPriceCell` in the edit route reproduces the style of the cell it replaces instead of imposing one. `scripts/edit-catalog-row.py` still hardcodes the April format — harmless today only because the importer strips punctuation before parsing.
+
+Also settled: the Pages project name (Open Question 2 below) is `panamatreasures-ecommerce`, on account `33dbf148af67da679f786bb131f21914`, which also owns the `panamatreasures.com` zone. `docs/hosted-admin-setup.md` has the corrected Access instructions.
+
 ## What already exists (Phase 1 — done, do not rebuild)
 
 - `src/middleware.ts` — gates `/admin/*` via Cloudflare Access. Fails closed in production (403) when `CF_ACCESS_TEAM_DOMAIN`/`CF_ACCESS_AUD` env vars are unset; open in dev.
@@ -16,7 +37,7 @@ Original architecture reference: `docs/hosted-admin-plan.md`. **One correction t
 
 `docs/hosted-admin-plan.md` proposed reimplementing CSV parsing inside a Cloudflare Pages Function (Workers runtime — no Python). **Don't do that.** Here's why and what to do instead:
 
-- The live site renders from `src/data/watches.ts`, which is **auto-generated** by `scripts/import-catalog-csv.py` from two sources: `catalogo mayo/CATALOGO RELOJES(Hoja1)Abril29` (a plain CSV — columns `Marca,Referencia,Modelo,Size (MM),Movement,Caja,Papeles,Precio`) and `scripts/_status-overrides.json` (a slug→status map, used only for `Sold`/`Reserved`, because status isn't a CSV column).
+- The live site renders from `src/data/watches.ts`, which is **auto-generated** by `scripts/import-catalog-csv.py` from two sources: the CSV named in `scripts/_catalog-source.json` (columns `Marca,Referencia,Modelo,Size (MM),Movement,Caja,Papeles,Precio`; currently `catalogo junio/CATALOGO RELOJES 6.10.2026` — this spec originally named the stale April file, see Correction 1) and `scripts/_status-overrides.json` (a slug→status map, used only for `Sold`/`Reserved`, because status isn't a CSV column).
 - The existing local tool (`scripts/edit-catalog-row.py`, called by `scripts/admin-server.mjs`) edits one of those two source files, then **shells out to rerun the importer** (`subprocess.run(['python3', 'scripts/import-catalog-csv.py'])`) to regenerate `watches.ts`/`watches.json`. Study `scripts/edit-catalog-row.py` in full — it's the exact behavior to replicate, just over the network instead of the filesystem:
   - `price`/`hasBox`/`hasPapers` → find the CSV row by `(Marca, Referencia)` matching the watch's `brand`/`reference` (case-insensitive on Marca), rewrite that one cell, rewrite the whole CSV file.
   - `status` → update `scripts/_status-overrides.json`'s `overrides[slug]` (delete the key entirely if setting back to `Available` — that's the default).

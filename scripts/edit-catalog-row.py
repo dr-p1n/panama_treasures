@@ -23,7 +23,8 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-CSV_PATH = REPO / 'catalogo mayo' / 'CATALOGO RELOJES(Hoja1)Abril29'
+CATALOG_SOURCE = REPO / 'scripts' / '_catalog-source.json'
+CSV_PATH = REPO / json.loads(CATALOG_SOURCE.read_text(encoding='utf-8'))['csv']
 WATCHES_JSON = REPO / 'src' / 'data' / 'watches.json'
 STATUS_OVERRIDES = REPO / 'scripts' / '_status-overrides.json'
 IMPORTER = REPO / 'scripts' / 'import-catalog-csv.py'

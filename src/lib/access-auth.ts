@@ -1,14 +1,11 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { getRequestContext } from '@cloudflare/next-on-pages';
+import { readEnv } from './runtime-env';
 
 // Verifies the Cf-Access-Jwt-Assertion header Cloudflare Access injects once an
 // Access application sits in front of this hostname + path.
 //
-// Config comes from CF_ACCESS_TEAM_DOMAIN + CF_ACCESS_AUD. Those are read from
-// the Cloudflare request context first, NOT process.env: this project builds in
-// GitHub Actions and ships via `wrangler pages deploy`, so variables set in the
-// Pages dashboard only ever exist as runtime bindings — they are never inlined
-// into process.env at build time. process.env remains a fallback for `next dev`.
+// Config comes from CF_ACCESS_TEAM_DOMAIN + CF_ACCESS_AUD, read via readEnv()
+// (see src/lib/runtime-env.ts for why process.env alone is not enough here).
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 let jwksTeamDomain: string | null = null;
@@ -19,16 +16,6 @@ function getJwks(teamDomain: string) {
     jwksTeamDomain = teamDomain;
   }
   return jwks;
-}
-
-function readEnv(name: string): string | undefined {
-  try {
-    const value = (getRequestContext().env as Record<string, unknown>)[name];
-    if (typeof value === 'string' && value) return value;
-  } catch {
-    // Not running on Cloudflare (next dev, tests) — fall through to process.env.
-  }
-  return process.env[name] || undefined;
 }
 
 export interface AccessConfig {

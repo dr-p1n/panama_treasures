@@ -50,7 +50,10 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css,md,json}\"",
     "serve": "next start",
     "type-check": "tsc --noEmit",
-    "admin": "node scripts/admin-server.mjs"
+    "admin": "node scripts/admin-server.mjs",
+    "admin:mock": "node scripts/dev-admin-mock.mjs",
+    "test:csv": "node scripts/test-csv-roundtrip.mjs",
+    "test:admin-api": "node scripts/test-admin-api.mjs"
   },
   "dependencies": {
     "@dhiwise/component-tagger": "^1.0.14",
