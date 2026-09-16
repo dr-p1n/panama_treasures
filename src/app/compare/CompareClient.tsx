@@ -1,0 +1,177 @@
+'use client';
+import React, { Suspense, useMemo } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
+import CookieBanner from '@/components/CookieBanner';
+import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
+import { CompareProvider, useCompare, MAX_COMPARE } from '@/context/CompareContext';
+import { Watch, getWatchBySlug, formatPrice } from '@/data/watches';
+import { trackedWhatsAppHref } from '@/lib/tracking';
+import CompareTable from '@/components/CompareTable';
+
+function CompareBody() {
+  const { t } = useLanguage();
+  const { slugs: stored, remove, clear } = useCompare();
+  const params = useSearchParams();
+
+  // The URL wins, so a link pasted into WhatsApp shows the sender's comparison
+  // rather than whatever the recipient last looked at. Fall back to the stored
+  // selection when someone lands on /compare bare.
+  const fromUrl = (params.get('w') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const slugs = (fromUrl.length ? fromUrl : stored).slice(0, MAX_COMPARE);
+
+  const watches = useMemo(
+    () =>
+      slugs
+        .map((s) => getWatchBySlug(s))
+        .filter((w): w is Watch => Boolean(w)),
+    [slugs]
+  );
+
+  if (watches.length === 0) {
+    return (
+      <div className="page-enter min-h-screen bg-navy">
+        <Header />
+        <section className="pt-32 pb-24 px-6">
+          <div className="max-w-3xl mx-auto text-center">
+            <p className="text-2xs text-gold tracking-ultra uppercase mb-5">
+              {t('Comparar', 'Compare')}
+            </p>
+            <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light mb-5">
+              {t('Nada que comparar todavía', 'Nothing to compare yet')}
+            </h1>
+            <p className="text-offwhite/60 leading-relaxed mb-10 max-w-xl mx-auto">
+              {t(
+                'Elija hasta cuatro relojes en la colección y véalos lado a lado: precio, tamaño, movimiento, caja y papeles.',
+                'Pick up to four watches in the collection and see them side by side: price, case size, movement, box and papers.'
+              )}
+            </p>
+            <Link href="/collection" className="btn-primary">
+              {t('Ver la colección', 'Browse the collection')}
+            </Link>
+          </div>
+        </section>
+        <Footer />
+        <CookieBanner />
+      </div>
+    );
+  }
+
+  // A shortlist enquiry is about several watches at once, so there is no single
+  // item_id to attribute it to — the slugs go in item_slug instead, the same way
+  // the schema already treats non-item CTAs.
+  const waHref = trackedWhatsAppHref({
+    itemSlug: watches.map((w) => w.slug).join(','),
+    channel: 'compare',
+    message:
+      t('Hola, me interesan estos relojes:', 'Hello, I am interested in these watches:') +
+      '\n' +
+      watches
+        .map((w) => `• ${w.brand} ${w.model}${w.reference ? ` (${w.reference})` : ''} — ${formatPrice(w.priceUsd)}`)
+        .join('\n'),
+  });
+
+  return (
+    <div className="page-enter min-h-screen bg-navy">
+      <Header />
+
+      <section className="pt-32 pb-10 px-6">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-2xs text-gold tracking-ultra uppercase mb-5">
+            {t('Comparar', 'Compare')}
+          </p>
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight">
+              {watches.length}{' '}
+              <span className="italic text-gold-gradient">
+                {watches.length === 1 ? t('reloj', 'watch') : t('relojes', 'watches')}
+              </span>
+            </h1>
+            {watches.length > 1 && (
+              <button
+                type="button"
+                onClick={clear}
+                className="text-2xs text-offwhite/40 tracking-wide-lg uppercase hover:text-offwhite transition-colors"
+              >
+                {t('Limpiar selección', 'Clear selection')}
+              </button>
+            )}
+          </div>
+          <p className="text-offwhite/50 text-sm mt-4 max-w-2xl">
+            {t(
+              'Las filas idénticas aparecen atenuadas, para que solo resalte lo que realmente los diferencia.',
+              'Rows where they match are dimmed, so only the real differences stand out.'
+            )}
+          </p>
+        </div>
+      </section>
+
+      {/* Table */}
+      <section className="px-6 pb-16">
+        <div className="max-w-7xl mx-auto">
+          {watches.length > 1 && (
+            <p className="lg:hidden text-2xs text-offwhite/40 tracking-wide uppercase mb-3 flex items-center gap-2">
+              <span aria-hidden="true">→</span>
+              {t('Desliza para ver los demás', 'Swipe to see the rest')}
+            </p>
+          )}
+          <div className="relative">
+            {/* The columns scroll; without an edge fade the cut-off watch reads
+                as a layout bug rather than as more content. */}
+            {watches.length > 1 && (
+              <div
+                aria-hidden="true"
+                className="lg:hidden pointer-events-none absolute top-0 right-0 bottom-0 w-12 z-20 bg-gradient-to-l from-navy to-transparent"
+              />
+            )}
+          <CompareTable watches={watches} onRemove={remove} />
+          </div>
+
+          {/* One enquiry for the whole shortlist */}
+          <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-3 bg-[#25D366] text-white px-8 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-[#1fb55a] transition-colors w-full sm:w-auto"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L.057 23.985l6.304-1.65A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.032-1.385l-.36-.214-3.742.98 1-3.644-.235-.374A9.818 9.818 0 1112 21.818z" />
+              </svg>
+              {watches.length === 1
+                ? t('Consultar por este reloj', 'Ask about this watch')
+                : t(`Consultar por estos ${watches.length}`, `Ask about these ${watches.length}`)}
+            </a>
+            <Link
+              href="/collection"
+              className="text-2xs text-offwhite/50 tracking-wide-lg uppercase hover:text-gold transition-colors"
+            >
+              {t('Añadir otro reloj', 'Add another watch')}
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <Footer />
+      <CookieBanner />
+    </div>
+  );
+}
+
+export default function CompareClient() {
+  return (
+    <LanguageProvider>
+      <CompareProvider>
+        {/* useSearchParams needs a boundary on a statically rendered route. */}
+        <Suspense fallback={<div className="min-h-screen bg-navy" />}>
+          <CompareBody />
+        </Suspense>
+      </CompareProvider>
+    </LanguageProvider>
+  );
+}

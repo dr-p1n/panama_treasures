@@ -2,6 +2,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
+import { CompareProvider } from '@/context/CompareContext';
+import CompareTray from '@/components/CompareTray';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
@@ -127,7 +129,10 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
 export default function BrandClient(props: BrandClientProps) {
   return (
     <LanguageProvider>
-      <BrandContent {...props} />
+      <CompareProvider>
+        <BrandContent {...props} />
+        <CompareTray />
+      </CompareProvider>
     </LanguageProvider>
   );
 }

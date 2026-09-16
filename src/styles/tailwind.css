@@ -130,6 +130,7 @@ body {
 
 /* Catalog filter boxes */
 .filter-box {
+  position: relative;
   border: 1px solid var(--border);
   border-radius: 2px;
   background: var(--navy-mid);
@@ -147,45 +148,51 @@ body {
   margin-bottom: 0.3rem;
 }
 
-.filter-box-select {
+/* The native select is stretched invisibly over the whole box, so a click
+   anywhere in it opens the dropdown — not only on the value text. */
+.filter-box-native {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  background: transparent;
-  border: none;
-  color: var(--offwhite);
-  font-family: 'DM Sans', sans-serif;
-  font-size: 0.85rem;
+  height: 100%;
+  opacity: 0;
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
+  border: none;
+  background: transparent;
 }
 
-.filter-box-select:focus {
-  outline: none;
-}
-
-.filter-box-select option {
+.filter-box-native option {
   background: var(--navy-mid);
   color: var(--offwhite);
 }
 
-.filter-box.active {
+.filter-box:focus-within {
   border-color: var(--gold);
 }
 
-.filter-box-toggle {
-  width: 100%;
-  background: transparent;
-  border: none;
+.filter-box-value {
+  display: block;
   color: var(--offwhite);
   font-family: 'DM Sans', sans-serif;
   font-size: 0.85rem;
-  text-align: left;
-  cursor: pointer;
-  padding: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.filter-box-toggle.is-on {
-  color: var(--gold);
+/* The box+papers filter is a toggle rather than a dropdown, but has to look
+   and click like the other three. */
+.filter-box-button {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.filter-box.active {
+  border-color: var(--gold);
 }
 
 /* Stripe button */
@@ -392,10 +399,14 @@ body {
   border: 0;
 }
 
-/* Page transition */
+/* Page transition.
+   Deliberately opacity-only: a `transform` here persists because the animation
+   fills forwards, and any transform other than `none` makes this element the
+   containing block for its `position: fixed` descendants — which pinned the
+   header to the page wrapper instead of the viewport, so it scrolled away. */
 @keyframes pageIn {
-  0% { opacity: 0; transform: translateY(8px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
 .page-enter {
@@ -425,3 +436,15 @@ body {
   font-size: 0.8rem;
 }
 
+
+/* Compare tray docks to the bottom edge; lift the WhatsApp button clear of it
+   so the two fixed elements never overlap. */
+body.compare-tray-open .whatsapp-float {
+  bottom: 7rem;
+}
+
+/* The docked strip would otherwise sit on top of the last row of cards, so the
+   page keeps scrolling but the final watches can never be reached. */
+body.compare-tray-open {
+  padding-bottom: 5.5rem;
+}

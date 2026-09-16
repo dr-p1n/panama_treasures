@@ -2,6 +2,8 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
+import { CompareProvider } from '@/context/CompareContext';
+import CompareTray from '@/components/CompareTray';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
@@ -23,6 +25,24 @@ type BrandFilter = 'All' | string;
 type PriceFilter = 'All' | 'under500' | '500-1499' | '1500-4999' | '5000-14999' | '15000+';
 type MovementFilter = 'All' | 'Automatic' | 'Quartz' | 'Mechanic';
 type SortOption = 'price-high' | 'price-low' | 'brand';
+
+type T = (es: string, en: string) => string;
+
+const PRICE_OPTIONS: { val: PriceFilter; label: (t: T) => string }[] = [
+  { val: 'All', label: (t) => t('Todos', 'All') },
+  { val: 'under500', label: () => '< $500' },
+  { val: '500-1499', label: () => '$500–$1.5K' },
+  { val: '1500-4999', label: () => '$1.5K–$5K' },
+  { val: '5000-14999', label: () => '$5K–$15K' },
+  { val: '15000+', label: () => '$15K+' },
+];
+
+const MOVEMENT_OPTIONS: { val: MovementFilter; label: (t: T) => string }[] = [
+  { val: 'All', label: (t) => t('Todos', 'All') },
+  { val: 'Automatic', label: (t) => t('Automático', 'Automatic') },
+  { val: 'Quartz', label: (t) => t('Cuarzo', 'Quartz') },
+  { val: 'Mechanic', label: (t) => t('Mecánico', 'Mechanic') },
+];
 
 const availableWatches = watches.filter(w => w.status === 'Available');
 
@@ -131,16 +151,22 @@ function CollectionContent() {
       </div>
 
       {/* Sticky filter bar */}
-      <div className="sticky top-[60px] z-40 bg-navy-mid/95 backdrop-blur-sm border-b border-gold/10 shadow-sm">
+      {/* 88px clears the fixed header at its scrolled height — at 60px the
+          header sat over the top of the filter boxes and swallowed clicks. */}
+      <div className="sticky top-[88px] z-40 bg-navy-mid/95 backdrop-blur-sm border-b border-gold/10 shadow-sm">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {/* Brand */}
             <div className={`filter-box ${brand !== 'All' ? 'active' : ''}`}>
-              <label className="filter-box-label">{t('Marca', 'Brand')}</label>
+              <span className="filter-box-label">{t('Marca', 'Brand')}</span>
+              <span className="filter-box-value">
+                {brand === 'All' ? t('Todas', 'All') : brand}
+              </span>
               <select
                 value={brand}
                 onChange={e => setBrand(e.target.value)}
-                className="filter-box-select"
+                aria-label={t('Marca', 'Brand')}
+                className="filter-box-native"
               >
                 <option value="All">{t('Todas', 'All')}</option>
                 {ALL_BRANDS.map(b => (
@@ -151,46 +177,52 @@ function CollectionContent() {
 
             {/* Price */}
             <div className={`filter-box ${price !== 'All' ? 'active' : ''}`}>
-              <label className="filter-box-label">{t('Precio', 'Price')}</label>
+              <span className="filter-box-label">{t('Precio', 'Price')}</span>
+              <span className="filter-box-value">
+                {PRICE_OPTIONS.find(o => o.val === price)?.label(t)}
+              </span>
               <select
                 value={price}
                 onChange={e => setPrice(e.target.value as PriceFilter)}
-                className="filter-box-select"
+                aria-label={t('Precio', 'Price')}
+                className="filter-box-native"
               >
-                <option value="All">{t('Todos', 'All')}</option>
-                <option value="under500">{'< $500'}</option>
-                <option value="500-1499">{'$500–$1.5K'}</option>
-                <option value="1500-4999">{'$1.5K–$5K'}</option>
-                <option value="5000-14999">{'$5K–$15K'}</option>
-                <option value="15000+">{'$15K+'}</option>
+                {PRICE_OPTIONS.map(o => (
+                  <option key={o.val} value={o.val}>{o.label(t)}</option>
+                ))}
               </select>
             </div>
 
             {/* Movement */}
             <div className={`filter-box ${movement !== 'All' ? 'active' : ''}`}>
-              <label className="filter-box-label">{t('Movimiento', 'Movement')}</label>
+              <span className="filter-box-label">{t('Movimiento', 'Movement')}</span>
+              <span className="filter-box-value">
+                {MOVEMENT_OPTIONS.find(o => o.val === movement)?.label(t)}
+              </span>
               <select
                 value={movement}
                 onChange={e => setMovement(e.target.value as MovementFilter)}
-                className="filter-box-select"
+                aria-label={t('Movimiento', 'Movement')}
+                className="filter-box-native"
               >
-                <option value="All">{t('Todos', 'All')}</option>
-                <option value="Automatic">{t('Automático', 'Automatic')}</option>
-                <option value="Quartz">{t('Cuarzo', 'Quartz')}</option>
-                <option value="Mechanic">{t('Mecánico', 'Mechanic')}</option>
+                {MOVEMENT_OPTIONS.map(o => (
+                  <option key={o.val} value={o.val}>{o.label(t)}</option>
+                ))}
               </select>
             </div>
 
             {/* Box + Papers */}
-            <div className={`filter-box ${boxPapersOnly ? 'active' : ''}`}>
-              <label className="filter-box-label">{t('Caja + Papeles', 'Box + Papers')}</label>
-              <button
-                onClick={() => setBoxPapersOnly(v => !v)}
-                className={`filter-box-toggle ${boxPapersOnly ? 'is-on' : ''}`}
-              >
+            <button
+              type="button"
+              onClick={() => setBoxPapersOnly(v => !v)}
+              aria-pressed={boxPapersOnly}
+              className={`filter-box filter-box-button ${boxPapersOnly ? 'active' : ''}`}
+            >
+              <span className="filter-box-label">{t('Caja + Papeles', 'Box + Papers')}</span>
+              <span className={`filter-box-value ${boxPapersOnly ? 'text-gold' : ''}`}>
                 {boxPapersOnly ? t('Solo con caja + papeles', 'Box + papers only') : t('Todos', 'All')}
-              </button>
-            </div>
+              </span>
+            </button>
           </div>
 
           <div className="flex items-center justify-between gap-3 mt-3">
@@ -290,7 +322,10 @@ function CollectionContent() {
 export default function Collection() {
   return (
     <LanguageProvider>
-      <CollectionContent />
+      <CompareProvider>
+        <CollectionContent />
+        <CompareTray />
+      </CompareProvider>
     </LanguageProvider>
   );
 }
