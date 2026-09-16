@@ -1,33 +1,74 @@
 'use client';
-import React, { Suspense, useMemo } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CookieBanner from '@/components/CookieBanner';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
-import { CompareProvider, useCompare, MAX_COMPARE } from '@/context/CompareContext';
+import { CompareProvider, useCompare, MAX_COMPARE, compareHref } from '@/context/CompareContext';
 import { Watch, getWatchBySlug, formatPrice } from '@/data/watches';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 import CompareTable from '@/components/CompareTable';
 
+const PHOTO_KEY = 'pt-compare-photo';
+
 function CompareBody() {
   const { t } = useLanguage();
-  const { slugs: stored, remove, clear } = useCompare();
+  const { slugs, remove, clear, replaceAll, loaded } = useCompare();
   const params = useSearchParams();
+  const router = useRouter();
 
-  // The URL wins, so a link pasted into WhatsApp shows the sender's comparison
-  // rather than whatever the recipient last looked at. Fall back to the stored
-  // selection when someone lands on /compare bare.
-  const fromUrl = (params.get('w') || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const slugs = (fromUrl.length ? fromUrl : stored).slice(0, MAX_COMPARE);
+  // A shared link must show the sender's comparison rather than whatever the
+  // recipient last looked at — but the selection then has to become *theirs*,
+  // editable like any other. Adopting the URL into state once, and rendering
+  // only from state afterwards, is what makes Remove and Clear work here: while
+  // the URL was the source of truth they emptied the store and changed nothing
+  // on screen.
+  const adopted = useRef(false);
+  useEffect(() => {
+    if (adopted.current || !loaded) return; // wait, or the provider's own load clobbers this
+    adopted.current = true;
+    const fromUrl = (params.get('w') || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (fromUrl.length) replaceAll(fromUrl);
+  }, [loaded, params, replaceAll]);
+
+  // Keep the address bar in step so the link stays shareable after an edit, and
+  // a reload doesn't resurrect watches that were just removed.
+  useEffect(() => {
+    if (!adopted.current) return;
+    const next = compareHref(slugs);
+    if (next !== window.location.pathname + window.location.search) {
+      router.replace(next, { scroll: false });
+    }
+  }, [slugs, router]);
+
+  // Photo size is a preference, not a mode — remember it, default to the
+  // comfortable one.
+  const [enlarged, setEnlarged] = useState(false);
+  useEffect(() => {
+    try {
+      setEnlarged(localStorage.getItem(PHOTO_KEY) === 'large');
+    } catch {
+      // Storage blocked — the default is fine.
+    }
+  }, []);
+  const choosePhotoSize = (large: boolean) => {
+    setEnlarged(large);
+    try {
+      localStorage.setItem(PHOTO_KEY, large ? 'large' : 'comfortable');
+    } catch {
+      // Preference just won't persist.
+    }
+  };
 
   const watches = useMemo(
     () =>
       slugs
+        .slice(0, MAX_COMPARE)
         .map((s) => getWatchBySlug(s))
         .filter((w): w is Watch => Boolean(w)),
     [slugs]
@@ -72,7 +113,10 @@ function CompareBody() {
       t('Hola, me interesan estos relojes:', 'Hello, I am interested in these watches:') +
       '\n' +
       watches
-        .map((w) => `• ${w.brand} ${w.model}${w.reference ? ` (${w.reference})` : ''} — ${formatPrice(w.priceUsd)}`)
+        .map(
+          (w) =>
+            `• ${w.brand} ${w.model}${w.reference ? ` (${w.reference})` : ''} — ${formatPrice(w.priceUsd)}`
+        )
         .join('\n'),
   });
 
@@ -92,15 +136,52 @@ function CompareBody() {
                 {watches.length === 1 ? t('reloj', 'watch') : t('relojes', 'watches')}
               </span>
             </h1>
-            {watches.length > 1 && (
-              <button
-                type="button"
-                onClick={clear}
-                className="text-2xs text-offwhite/40 tracking-wide-lg uppercase hover:text-offwhite transition-colors"
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <Link
+                href="/collection"
+                className="text-2xs text-gold tracking-wide-lg uppercase hover:text-offwhite transition-colors flex items-center gap-2"
               >
-                {t('Limpiar selección', 'Clear selection')}
-              </button>
-            )}
+                <span aria-hidden="true">←</span>
+                {t('Seguir viendo', 'Continue looking')}
+              </Link>
+
+              {/* Bigger photos stay one click away rather than being the
+                  opening impression. */}
+              <div
+                className="flex items-center border border-gold/20"
+                role="group"
+                aria-label={t('Tamaño de las fotos', 'Photo size')}
+              >
+                {[
+                  { large: false, es: 'Cómodo', en: 'Comfortable' },
+                  { large: true, es: 'Grande', en: 'Large' },
+                ].map((opt) => (
+                  <button
+                    key={opt.en}
+                    type="button"
+                    onClick={() => choosePhotoSize(opt.large)}
+                    aria-pressed={enlarged === opt.large}
+                    className={`px-3 py-1.5 text-2xs tracking-wide-lg uppercase transition-colors ${
+                      enlarged === opt.large
+                        ? 'bg-gold/15 text-gold'
+                        : 'text-offwhite/40 hover:text-offwhite'
+                    }`}
+                  >
+                    {t(opt.es, opt.en)}
+                  </button>
+                ))}
+              </div>
+
+              {watches.length > 1 && (
+                <button
+                  type="button"
+                  onClick={clear}
+                  className="text-2xs text-offwhite/40 tracking-wide-lg uppercase hover:text-offwhite transition-colors"
+                >
+                  {t('Limpiar selección', 'Clear selection')}
+                </button>
+              )}
+            </div>
           </div>
           <p className="text-offwhite/50 text-sm mt-4 max-w-2xl">
             {t(
@@ -129,7 +210,7 @@ function CompareBody() {
                 className="lg:hidden pointer-events-none absolute top-0 right-0 bottom-0 w-12 z-20 bg-gradient-to-l from-navy to-transparent"
               />
             )}
-          <CompareTable watches={watches} onRemove={remove} />
+            <CompareTable watches={watches} onRemove={remove} enlarged={enlarged} />
           </div>
 
           {/* One enquiry for the whole shortlist */}
@@ -140,7 +221,13 @@ function CompareBody() {
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-3 bg-[#25D366] text-white px-8 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-[#1fb55a] transition-colors w-full sm:w-auto"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
                 <path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L.057 23.985l6.304-1.65A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.032-1.385l-.36-.214-3.742.98 1-3.644-.235-.374A9.818 9.818 0 1112 21.818z" />
               </svg>
               {watches.length === 1
@@ -151,7 +238,7 @@ function CompareBody() {
               href="/collection"
               className="text-2xs text-offwhite/50 tracking-wide-lg uppercase hover:text-gold transition-colors"
             >
-              {t('Añadir otro reloj', 'Add another watch')}
+              {t('Seguir viendo y añadir otro', 'Continue looking — add another')}
             </Link>
           </div>
         </div>

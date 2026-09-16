@@ -20,6 +20,11 @@ interface CompareContextType {
   toggle: (slug: string) => void;
   remove: (slug: string) => void;
   clear: () => void;
+  /** Adopt a selection wholesale — used by /compare to take over the one in the URL. */
+  replaceAll: (slugs: string[]) => void;
+  /** False until localStorage has been read. Anything that writes the selection
+   *  on mount must wait for this, or the provider's own load will clobber it. */
+  loaded: boolean;
   isFull: boolean;
   /** Shareable link for the current selection — the point of the whole feature. */
   href: string;
@@ -31,6 +36,8 @@ const CompareContext = createContext<CompareContextType>({
   toggle: () => {},
   remove: () => {},
   clear: () => {},
+  replaceAll: () => {},
+  loaded: false,
   isFull: false,
   href: '/compare',
 });
@@ -86,6 +93,11 @@ export function CompareProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => setSlugs([]), []);
 
+  const replaceAll = useCallback(
+    (next: string[]) => setSlugs(next.filter((s) => typeof s === 'string').slice(0, MAX_COMPARE)),
+    []
+  );
+
   return (
     <CompareContext.Provider
       value={{
@@ -94,6 +106,8 @@ export function CompareProvider({ children }: { children: ReactNode }) {
         toggle,
         remove,
         clear,
+        replaceAll,
+        loaded,
         isFull: slugs.length >= MAX_COMPARE,
         href: compareHref(slugs),
       }}

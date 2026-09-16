@@ -20,9 +20,20 @@ interface CompareTableProps {
   onRemove: (slug: string) => void;
   /** Tray variant: smaller photos and tighter rows so it fits in a docked panel. */
   compact?: boolean;
+  /** Opt-in bigger photos on the full page. Off by default: the columns are
+   *  fluid, so an uncapped square photo grows to the column width — with two
+   *  watches on a laptop that is a ~570px image and the table below it is
+   *  pushed off-screen. The comparison, not the photograph, is the point of
+   *  this page on first glance. */
+  enlarged?: boolean;
 }
 
-export default function CompareTable({ watches, onRemove, compact = false }: CompareTableProps) {
+export default function CompareTable({
+  watches,
+  onRemove,
+  compact = false,
+  enlarged = false,
+}: CompareTableProps) {
   const { t } = useLanguage();
 
   const rows: Row[] = useMemo(
@@ -87,11 +98,13 @@ export default function CompareTable({ watches, onRemove, compact = false }: Com
         label: t('Condición', 'Condition'),
         value: (w) =>
           w.condition ? (
-            w.condition === 'Mint'
-              ? t('Como nuevo', 'Mint')
-              : w.condition === 'Excellent'
-                ? t('Excelente', 'Excellent')
-                : t('Bueno', 'Good')
+            w.condition === 'Mint' ? (
+              t('Como nuevo', 'Mint')
+            ) : w.condition === 'Excellent' ? (
+              t('Excelente', 'Excellent')
+            ) : (
+              t('Bueno', 'Good')
+            )
           ) : (
             <span className="text-offwhite/40">—</span>
           ),
@@ -130,14 +143,24 @@ export default function CompareTable({ watches, onRemove, compact = false }: Com
               </button>
               <Link href={`/product/${w.slug}`} className="block">
                 <div
-                  className={`relative bg-navy-light ${compact ? 'h-16 mb-2' : 'aspect-square mb-3'}`}
+                  className={`relative bg-navy-light ${
+                    compact ? 'h-16 mb-2' : enlarged ? 'h-80 mb-3' : 'h-44 mb-3'
+                  }`}
                 >
                   <AppImage
                     src={w.images[0]}
                     alt={`${w.brand} ${w.model} ${w.reference}`}
                     fill
-                    sizes={compact ? '132px' : '(max-width: 640px) 50vw, 220px'}
-                    className="object-cover"
+                    sizes={
+                      compact
+                        ? '132px'
+                        : enlarged
+                          ? '(max-width: 640px) 70vw, 340px'
+                          : '(max-width: 640px) 50vw, 220px'
+                    }
+                    /* contain, not cover: the box is wider than it is tall now,
+                       and cover would crop the top and bottom off the watch. */
+                    className="object-contain"
                   />
                 </div>
                 <h2
