@@ -122,3 +122,25 @@ When those three pointers drifted apart, rerunning the importer silently dropped
 ### Staging preview (optional)
 
 Cloudflare Pages can build `catalog-staging` to a preview URL, letting an edit be seen before promoting. That is a dashboard setting on the Pages project (Settings → Builds & deployments → preview branches), not code. Without it the flow still works; you just promote without a visual preview.
+
+## `/portal` — the internal demo, and why it is not gated
+
+`/portal` is a sales/demo surface, not part of the product: it runs the real
+admin component (`src/app/admin/AdminCatalog.tsx`) against an in-memory store,
+plus mock-ups of the reporting, photo and audit-log phases. It exists so the
+panel can be shown before the Access application is created — gating it would
+make it 403 exactly like `/admin` does today, which is the problem it was built
+to work around.
+
+What keeps it safe to leave open:
+
+- No write path. Every "save", "promote", "undo" and photo commit is browser
+  state that dies with the tab; nothing calls `/admin/api/*` or GitHub.
+- No real data beyond the public catalog. The enquiry figures are generated
+  (`src/app/portal/enquiries.ts`) and labelled as generated on the page.
+- Unlisted: nothing links to it, `robots.ts` disallows `/portal/`, and the route
+  sets `robots: { index: false, follow: false }`.
+
+If it ever needs to be closed off, add `/portal/:path*` to the matcher in
+`src/middleware.ts` — but only after the Access application exists, or it will
+fail closed and the demo goes with it.

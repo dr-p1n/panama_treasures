@@ -15,3 +15,20 @@ into any project, or keep it here and treat this repo as the reference build.
 
 Reference implementation of everything described here: `/admin` in this repo
 (`src/app/admin/`, `src/lib/github-catalog.ts`, `src/middleware.ts`).
+
+## Live demo vs. the standalone file
+
+`admin-demo.html` stays the portable artefact — one file, no build, re-skinnable
+from its `CONFIG` block, right for a cold prospect.
+
+For Panama Treasures itself there is now a richer one at **`/portal`**
+(`src/app/portal/`): the real admin component driven by an in-memory store,
+against the real 77-piece catalog, with the deploy pipeline, the reporting
+tables, the photo pipeline and the audit log as separate tabs. It shares the
+client's session state across all four, so an edit made in one shows up in the
+others. Bilingual, and unlisted rather than Access-gated — see
+`docs/hosted-admin-setup.md` for why that is safe here.
+
+Porting it to another client is the same job as re-skinning the HTML file, with
+one extra step: the demo store mirrors the edit rules of the real API route, so
+those have to be kept in step.
