@@ -9,7 +9,6 @@ import CompareToggle from '@/components/CompareToggle';
 import BackToCollection from '@/components/BackToCollection';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import WatchCard from '@/components/WatchCard';
 import AppImage from '@/components/ui/AppImage';
@@ -40,7 +39,9 @@ function ProductDetailContent({ watch, related }: Props) {
     if (!lightboxOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setLightboxOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxOpen(false);
+    };
     window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = prev;
@@ -56,7 +57,9 @@ function ProductDetailContent({ watch, related }: Props) {
   });
 
   const conditionLabel = watch.condition
-    ? { Mint: t('Mint', 'Mint'), Excellent: t('Excelente', 'Excellent'), Good: t('Bueno', 'Good') }[watch.condition]
+    ? { Mint: t('Mint', 'Mint'), Excellent: t('Excelente', 'Excellent'), Good: t('Bueno', 'Good') }[
+        watch.condition
+      ]
     : '';
 
   const conditionClass = watch.condition
@@ -88,14 +91,15 @@ function ProductDetailContent({ watch, related }: Props) {
             {t('Colección', 'Collection')}
           </Link>
           <span>/</span>
-          <span className="text-offwhite/90">{watch.brand} {watch.model}</span>
+          <span className="text-offwhite/90">
+            {watch.brand} {watch.model}
+          </span>
         </div>
       </div>
 
       {/* Product layout */}
       <div className="max-w-7xl mx-auto px-6 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-
           {/* Left: Gallery */}
           <div className="lg:sticky lg:top-24">
             <div
@@ -111,13 +115,27 @@ function ProductDetailContent({ watch, related }: Props) {
                 className="object-cover"
               />
               {watch.condition && (
-                <span className={`absolute top-4 left-4 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${conditionClass}`}>
+                <span
+                  className={`absolute top-4 left-4 text-2xs px-2 py-1 font-semibold tracking-wide rounded-sm ${conditionClass}`}
+                >
                   {conditionLabel}
                 </span>
               )}
               <span className="absolute bottom-3 right-3 lg:hidden bg-navy/70 backdrop-blur-sm text-offwhite/60 text-2xs tracking-wide uppercase px-2 py-1 flex items-center gap-1">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" />
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <line x1="21" y1="3" x2="14" y2="10" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
                 </svg>
                 {t('Ampliar', 'Enlarge')}
               </span>
@@ -127,10 +145,15 @@ function ProductDetailContent({ watch, related }: Props) {
               {watch.images.map((img, i) => (
                 <button
                   key={i}
-                  onClick={() => { setActiveImage(i); setLightboxOpen(true); }}
+                  onClick={() => {
+                    setActiveImage(i);
+                    setLightboxOpen(true);
+                  }}
                   aria-label={t(`Ampliar imagen ${i + 1}`, `Enlarge image ${i + 1}`)}
                   className={`relative overflow-hidden flex-1 aspect-square border-2 transition-all duration-300 cursor-zoom-in ${
-                    activeImage === i ? 'border-gold' : 'border-transparent opacity-60 hover:opacity-100'
+                    activeImage === i
+                      ? 'border-gold'
+                      : 'border-transparent opacity-60 hover:opacity-100'
                   }`}
                 >
                   <AppImage
@@ -144,32 +167,44 @@ function ProductDetailContent({ watch, related }: Props) {
               ))}
             </div>
 
-            {lightboxOpen && mounted && createPortal(
-              <div
-                className="fixed inset-0 z-[100] bg-navy/95 flex items-center justify-center p-2 sm:p-6"
-                onClick={() => setLightboxOpen(false)}
-                role="dialog"
-                aria-modal="true"
-              >
-                <button
-                  className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 text-offwhite/80 hover:text-offwhite transition-colors bg-navy/70 rounded-full p-2"
+            {lightboxOpen &&
+              mounted &&
+              createPortal(
+                <div
+                  className="fixed inset-0 z-[100] bg-navy/95 flex items-center justify-center p-2 sm:p-6"
                   onClick={() => setLightboxOpen(false)}
-                  aria-label={t('Cerrar', 'Close')}
+                  role="dialog"
+                  aria-modal="true"
                 >
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={watch.images[activeImage]}
-                  alt={`${watch.brand} ${watch.model} ${watch.reference} — fullscreen`}
-                  className="max-w-[96vw] max-h-[94vh] w-auto h-auto object-contain"
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </div>,
-              document.body
-            )}
+                  <button
+                    className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 text-offwhite/80 hover:text-offwhite transition-colors bg-navy/70 rounded-full p-2"
+                    onClick={() => setLightboxOpen(false)}
+                    aria-label={t('Cerrar', 'Close')}
+                  >
+                    <svg
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={watch.images[activeImage]}
+                    alt={`${watch.brand} ${watch.model} ${watch.reference} — fullscreen`}
+                    className="max-w-[96vw] max-h-[94vh] w-auto h-auto object-contain"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>,
+                document.body
+              )}
           </div>
 
           {/* Right: Product info — H1 = full product name (focus of this page).
@@ -182,11 +217,14 @@ function ProductDetailContent({ watch, related }: Props) {
                 <h1 className="font-display text-offwhite leading-tight mb-2">
                   <span className="block text-5xl md:text-6xl">{watch.brand}</span>
                   <span className="block text-2xl md:text-3xl text-offwhite/80 mt-1">
-                    {watch.model}{watch.reference ? ` ${watch.reference}` : ''}{watch.year ? ` (${watch.year})` : ''}
+                    {watch.model}
+                    {watch.reference ? ` ${watch.reference}` : ''}
+                    {watch.year ? ` (${watch.year})` : ''}
                   </span>
                 </h1>
                 <p className="text-offwhite/50 text-sm">
-                  {t('Referencia', 'Reference')} {watch.reference}{watch.year ? ` · ${watch.year}` : ''}
+                  {t('Referencia', 'Reference')} {watch.reference}
+                  {watch.year ? ` · ${watch.year}` : ''}
                 </p>
               </div>
             </div>
@@ -210,16 +248,28 @@ function ProductDetailContent({ watch, related }: Props) {
                   watch.year ? { label: t('Año', 'Year'), value: watch.year.toString() } : null,
                   { label: t('Movimiento', 'Movement'), value: watch.movement },
                   { label: t('Caja', 'Case size'), value: `${watch.caseSizeMm}mm` },
-                  watch.condition ? { label: t('Estado', 'Condition'), value: conditionLabel } : null,
-                  watch.category ? { label: t('Categoría', 'Category'), value: watch.category } : null,
-                  { label: t('Caja original', 'Original box'), value: watch.hasBox ? t('Sí', 'Yes') : t('No', 'No') },
-                  { label: t('Papeles', 'Papers'), value: watch.hasPapers ? t('Sí', 'Yes') : t('No', 'No') },
-                ].filter((spec): spec is { label: string; value: string } => spec !== null).map((spec, i) => (
-                  <div key={i} className="spec-row">
-                    <span className="spec-label">{spec.label}</span>
-                    <span className="text-offwhite/90 text-sm font-medium">{spec.value}</span>
-                  </div>
-                ))}
+                  watch.condition
+                    ? { label: t('Estado', 'Condition'), value: conditionLabel }
+                    : null,
+                  watch.category
+                    ? { label: t('Categoría', 'Category'), value: watch.category }
+                    : null,
+                  {
+                    label: t('Caja original', 'Original box'),
+                    value: watch.hasBox ? t('Sí', 'Yes') : t('No', 'No'),
+                  },
+                  {
+                    label: t('Papeles', 'Papers'),
+                    value: watch.hasPapers ? t('Sí', 'Yes') : t('No', 'No'),
+                  },
+                ]
+                  .filter((spec): spec is { label: string; value: string } => spec !== null)
+                  .map((spec, i) => (
+                    <div key={i} className="spec-row">
+                      <span className="spec-label">{spec.label}</span>
+                      <span className="text-offwhite/90 text-sm font-medium">{spec.value}</span>
+                    </div>
+                  ))}
               </div>
             </div>
 
@@ -236,16 +286,42 @@ function ProductDetailContent({ watch, related }: Props) {
 
             <div className="bg-white/5 border border-gold/10 p-5 mb-8 space-y-3">
               <div className="flex items-center gap-3">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/80 flex-shrink-0">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" />
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-gold/80 flex-shrink-0"
+                >
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <polyline points="9 12 11 14 15 10" />
                 </svg>
-                <span className="text-2xs text-offwhite/90 tracking-wide uppercase">{t('Verificado por Panama Treasures', 'Verified by Panama Treasures')}</span>
+                <span className="text-2xs text-offwhite/90 tracking-wide uppercase">
+                  {t('Verificado por Panama Treasures', 'Verified by Panama Treasures')}
+                </span>
               </div>
               <div className="flex items-center gap-3">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/80 flex-shrink-0">
-                  <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-gold/80 flex-shrink-0"
+                >
+                  <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+                  <polyline points="9 22 9 12 15 12 15 22" />
                 </svg>
-                <span className="text-2xs text-offwhite/90 tracking-wide uppercase">{t('Tienda física en Ciudad de Panamá', 'Physical store in Panama City')}</span>
+                <span className="text-2xs text-offwhite/90 tracking-wide uppercase">
+                  {t('Tienda física en Ciudad de Panamá', 'Physical store in Panama City')}
+                </span>
               </div>
             </div>
 
@@ -294,13 +370,17 @@ function ProductDetailContent({ watch, related }: Props) {
               </h2>
             </div>
             <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {related.map(w => (
+              {related.map((w) => (
                 <WatchCard key={w.id} watch={w} />
               ))}
             </div>
             <div className="flex sm:hidden gap-4 overflow-x-auto pb-4 -mx-2 px-2 snap-x snap-mandatory">
-              {related.map(w => (
-                <Link key={w.id} href={`/product/${w.slug}`} className="flex-shrink-0 w-36 snap-start">
+              {related.map((w) => (
+                <Link
+                  key={w.id}
+                  href={`/product/${w.slug}`}
+                  className="flex-shrink-0 w-36 snap-start"
+                >
                   <div className="relative overflow-hidden aspect-square bg-navy-light mb-2">
                     <AppImage
                       src={w.images[0]}
@@ -311,7 +391,9 @@ function ProductDetailContent({ watch, related }: Props) {
                     />
                   </div>
                   <p className="text-sm text-offwhite font-display leading-tight">{w.brand}</p>
-                  <p className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-0.5">{w.model}</p>
+                  <p className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-0.5">
+                    {w.model}
+                  </p>
                   <p className="text-xs text-gold/70 mt-1">${w.priceUsd.toLocaleString()} USD</p>
                 </Link>
               ))}
@@ -321,7 +403,6 @@ function ProductDetailContent({ watch, related }: Props) {
       )}
 
       <Footer />
-      <WhatsAppFloat message={`Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference}`} />
       <CookieBanner />
     </div>
   );
