@@ -123,37 +123,25 @@ function AboutContent() {
             </div>
           </div>
 
-          {/* Images */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-organic overflow-hidden aspect-[3/4]">
-              <AppImage
-                src="https://img.rocket.new/generatedImages/rocket_gen_img_16a8190cf-1774313515321.png"
-                alt="Panama Treasures luxury showroom storefront"
-                fill
-                sizes="(max-width: 1024px) 50vw, 25vw"
-                className="object-cover" />
-              
-            </div>
-            <div className="flex flex-col gap-4 pt-8">
-              <div className="overflow-hidden rounded-[30px] aspect-square">
-                <AppImage
-                  src="https://img.rocket.new/generatedImages/rocket_gen_img_117bec204-1767542679993.png"
-                  alt="Panama Treasures verification process"
-                  fill
-                  sizes="(max-width: 1024px) 25vw, 15vw"
-                  className="object-cover" />
-                
-              </div>
-              <div className="overflow-hidden rounded-[30px] aspect-square">
-                <AppImage
-                  src="https://img.rocket.new/generatedImages/rocket_gen_img_1217e6d9f-1774313514594.png"
-                  alt="Panama Treasures expert team"
-                  fill
-                  sizes="(max-width: 1024px) 25vw, 15vw"
-                  className="object-cover" />
-                
-              </div>
-            </div>
+          {/* Image — the real shopfront.
+              This was a three-image collage of AI-generated template art: an
+              invented storefront, a fabricated "International Luxury Board"
+              authentication seal, and a stock photo of a boardroom. The seal in
+              particular claimed a credential that does not exist. One true
+              photograph of the actual store carries the "we have a physical
+              store" argument the surrounding copy is making; three convincing
+              fakes actively undermine it. */}
+          <div className="rounded-organic overflow-hidden aspect-[3/2] relative">
+            <AppImage
+              src="/images/store-front.jpg"
+              alt={t(
+                'Fachada de la tienda Panama Treasures en Ciudad de Panamá',
+                'The Panama Treasures storefront in Panama City'
+              )}
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover object-bottom" />
+
           </div>
         </div>
       </section>
