@@ -431,3 +431,9 @@ body {
 body.compare-tray-open .whatsapp-float {
   bottom: 7rem;
 }
+
+/* The docked strip would otherwise sit on top of the last row of cards, so the
+   page keeps scrolling but the final watches can never be reached. */
+body.compare-tray-open {
+  padding-bottom: 5.5rem;
+}
