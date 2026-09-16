@@ -50,14 +50,6 @@ export default function CompareTray() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // The WhatsApp button is fixed to the same corner; lift it while the tray is
-  // docked so the two never sit on top of each other.
-  useEffect(() => {
-    const cls = 'compare-tray-open';
-    document.body.classList.toggle(cls, slugs.length > 0);
-    return () => document.body.classList.remove(cls);
-  }, [slugs.length]);
-
   // Drag the top edge to resize. Pointer events so it works with touch too.
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
@@ -103,7 +95,7 @@ export default function CompareTray() {
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[1000] bg-navy-mid/95 backdrop-blur border-t border-gold/20">
+    <div className="compare-tray fixed bottom-0 left-0 right-0 z-[1000] bg-navy-mid/95 backdrop-blur border-t border-gold/20">
       {expanded && (
         <>
           {/* Resize handle */}

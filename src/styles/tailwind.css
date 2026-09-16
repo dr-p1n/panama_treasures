@@ -512,14 +512,21 @@ body {
   font-size: 0.8rem;
 }
 
-/* Compare tray docks to the bottom edge; lift the WhatsApp button clear of it
-   so the two fixed elements never overlap. */
-body.compare-tray-open .whatsapp-float {
+/* Both rules key off the tray simply being in the DOM.
+   They used to key off a `compare-tray-open` class that an effect toggled on
+   <body>. The layout renders <body> with no className, so React owns that
+   attribute — mutating it from an effect raced hydration and threw
+   "Hydration failed because the server rendered HTML didn't match the client"
+   on every page that mounts the tray. CSS reading the DOM cannot race it. */
+
+/* The tray docks to the bottom edge; lift the WhatsApp button clear of it so
+   the two fixed elements never overlap. */
+body:has(.compare-tray) .whatsapp-float {
   bottom: 7rem;
 }
 
 /* The docked strip would otherwise sit on top of the last row of cards, so the
    page keeps scrolling but the final watches can never be reached. */
-body.compare-tray-open {
+body:has(.compare-tray) {
   padding-bottom: 5.5rem;
 }

@@ -31,7 +31,7 @@ export default function Footer() {
           {/* Right: links */}
           <nav className="flex flex-wrap items-center gap-8">
             <Link href="/collection" className="nav-link text-xs">
-              {t('Colección', 'Collection')}
+              {t('Colección de Relojes', 'Watch Collection')}
             </Link>
             <Link href="/sell-to-us" className="nav-link text-xs">
               {t('Véndenos', 'Sell To Us')}

@@ -31,7 +31,7 @@ export default function Header() {
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-10">
           <Link href="/collection" className="nav-link">
-            {t('Colección', 'Collection')}
+            {t('Colección de Relojes', 'Watch Collection')}
           </Link>
           <Link href="/sell-to-us" className="nav-link">
             {t('Véndenos', 'Sell To Us')}
@@ -83,7 +83,7 @@ export default function Header() {
             className="nav-link text-base"
             onClick={() => setMenuOpen(false)}
           >
-            {t('Colección', 'Collection')}
+            {t('Colección de Relojes', 'Watch Collection')}
           </Link>
           <Link
             href="/sell-to-us"
