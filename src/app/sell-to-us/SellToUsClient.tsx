@@ -96,28 +96,24 @@ function SellToUsContent() {
 
   const steps = [
     {
-      num: '01',
       titleEs: 'Envíe su solicitud',
       titleEn: 'Submit your request',
       descEs: 'Complete el formulario con los detalles de su pieza y fotos.',
       descEn: 'Fill out the form with your piece details and photos.',
     },
     {
-      num: '02',
       titleEs: 'Tasación gratuita',
       titleEn: 'Free appraisal',
       descEs: 'Nuestros expertos evaluarán su pieza y le enviarán una oferta.',
       descEn: 'Our experts will evaluate your piece and send you an offer.',
     },
     {
-      num: '03',
       titleEs: 'Verificación',
       titleEn: 'Verification',
       descEs: 'Verificamos la condición de su pieza en persona en nuestra tienda.',
       descEn: 'We verify the condition of your piece in person at our store.',
     },
     {
-      num: '04',
       titleEs: 'Pago inmediato',
       titleEn: 'Immediate payment',
       descEs: 'Una vez acordado, recibe su pago de forma segura y rápida.',
@@ -172,10 +168,7 @@ function SellToUsContent() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {steps.map((step, i) => (
               <div key={i} className="bg-navy-mid border border-gold/10 p-8 hover:border-gold/30 transition-all duration-300 group">
-                <span className="font-display text-4xl text-gold/30 group-hover:text-gold/60 transition-colors duration-300">
-                  {step.num}
-                </span>
-                <h3 className="font-display text-xl text-offwhite mt-4 mb-3 group-hover:text-gold transition-colors duration-300">
+                <h3 className="font-display text-xl text-offwhite mb-3 group-hover:text-gold transition-colors duration-300">
                   {t(step.titleEs, step.titleEn)}
                 </h3>
                 <p className="text-offwhite/60 text-sm leading-relaxed">

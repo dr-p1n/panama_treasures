@@ -16,8 +16,12 @@ const HEIGHT_KEY = 'pt-compare-height';
  *  no way left to drag the panel back down. */
 const CHROME = 150;
 
+/** The site header is fixed at the top, so the panel stops short of it rather
+ *  than growing over the navigation. */
+const NAV_CLEARANCE = 88;
+
 function maxPanel() {
-  return Math.max(MIN_PANEL, window.innerHeight - CHROME);
+  return Math.max(MIN_PANEL, window.innerHeight - CHROME - NAV_CLEARANCE);
 }
 
 export default function CompareTray() {

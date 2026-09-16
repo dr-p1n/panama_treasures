@@ -41,28 +41,24 @@ function PreciousMetalsContent() {
 
   const steps = [
     {
-      n: '01',
       titleEs: 'Tráenos tu pieza',
       titleEn: 'Bring in your piece',
       descEs: 'Visítanos en nuestra tienda en Ciudad de Panamá o escríbenos por WhatsApp para coordinar.',
       descEn: 'Visit our store in Panama City, or message us on WhatsApp to arrange a visit.',
     },
     {
-      n: '02',
       titleEs: 'Valoración gratuita',
       titleEn: 'Free valuation',
       descEs: 'Probamos y pesamos cada pieza frente a ti, con equipos profesionales y total transparencia.',
       descEn: 'We test and weigh each piece in front of you, with professional equipment and full transparency.',
     },
     {
-      n: '03',
       titleEs: 'Oferta justa',
       titleEn: 'Fair offer',
       descEs: 'Te hacemos una oferta basada en el precio real del mercado, sin compromiso.',
       descEn: 'We make you an offer based on the real market price, with no obligation.',
     },
     {
-      n: '04',
       titleEs: 'Pago inmediato',
       titleEn: 'Immediate payment',
       descEs: 'Si aceptas, te pagamos en el momento. Sencillo, seguro y discreto.',
@@ -141,7 +137,6 @@ function PreciousMetalsContent() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {steps.map((step, i) => (
               <div key={i}>
-                <p className="font-display text-4xl text-gold/40 mb-4">{step.n}</p>
                 <h3 className="font-display text-xl text-offwhite mb-2">
                   {t(step.titleEs, step.titleEn)}
                 </h3>

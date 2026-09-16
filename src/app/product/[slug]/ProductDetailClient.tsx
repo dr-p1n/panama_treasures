@@ -6,6 +6,7 @@ import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { CompareProvider } from '@/context/CompareContext';
 import CompareTray from '@/components/CompareTray';
 import CompareToggle from '@/components/CompareToggle';
+import BackToCollection from '@/components/BackToCollection';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
@@ -175,16 +176,19 @@ function ProductDetailContent({ watch, related }: Props) {
               Brand visually prominent via the leading line; combined as a single H1
               for one strong, keyword-rich heading per page. */}
           <div>
-            <div className="mb-6">
-              <h1 className="font-display text-offwhite leading-tight mb-2">
-                <span className="block text-5xl md:text-6xl">{watch.brand}</span>
-                <span className="block text-2xl md:text-3xl text-offwhite/80 mt-1">
-                  {watch.model}{watch.reference ? ` ${watch.reference}` : ''}{watch.year ? ` (${watch.year})` : ''}
-                </span>
-              </h1>
-              <p className="text-offwhite/50 text-sm">
-                {t('Referencia', 'Reference')} {watch.reference}{watch.year ? ` · ${watch.year}` : ''}
-              </p>
+            <div className="mb-6 flex items-start gap-3">
+              <BackToCollection />
+              <div className="min-w-0">
+                <h1 className="font-display text-offwhite leading-tight mb-2">
+                  <span className="block text-5xl md:text-6xl">{watch.brand}</span>
+                  <span className="block text-2xl md:text-3xl text-offwhite/80 mt-1">
+                    {watch.model}{watch.reference ? ` ${watch.reference}` : ''}{watch.year ? ` (${watch.year})` : ''}
+                  </span>
+                </h1>
+                <p className="text-offwhite/50 text-sm">
+                  {t('Referencia', 'Reference')} {watch.reference}{watch.year ? ` · ${watch.year}` : ''}
+                </p>
+              </div>
             </div>
 
             <div className="mb-8 pb-8 border-b border-gold/10">
