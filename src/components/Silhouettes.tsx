@@ -11,9 +11,20 @@
 // wrapper hides them from assistive tech.
 import React from 'react';
 
-export const Silhouette = ({ children }: { children: React.ReactNode }) => (
-  <div className="w-11 h-11 mb-5 text-gold/70" aria-hidden="true">
-    <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor">
+// Defaults to the 44px step size; the buy/sell table on the homepage passes a
+// smaller one. Filled shapes survive going small better than the stroked icons
+// they replaced there, but keep any new shape simple enough to read at 20px.
+export const Silhouette = ({
+  children,
+  size = 44,
+  className = 'w-11 h-11 mb-5 text-gold/70',
+}: {
+  children: React.ReactNode;
+  size?: number;
+  className?: string;
+}) => (
+  <div className={className} aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
       {children}
     </svg>
   </div>
@@ -26,7 +37,11 @@ export type SilhouetteName =
   | 'coins'
   | 'necklace'
   | 'envelope'
-  | 'loupe';
+  | 'loupe'
+  | 'bullion'
+  | 'flatware'
+  | 'watch'
+  | 'gem';
 
 export const SILHOUETTES: Record<SilhouetteName, React.ReactNode> = {
   // A signed ring: crown-cut stone above a band drawn as a filled donut.
@@ -87,6 +102,33 @@ export const SILHOUETTES: Record<SilhouetteName, React.ReactNode> = {
       d="M2.4 5.6h19.2a1 1 0 011 1v10.8a1 1 0 01-1 1H2.4a1 1 0 01-1-1V6.6a1 1 0 011-1zM4.2 8L12 14l7.8-6z"
     />
   ),
+  // A cast bar. The top face is a separate shape at lower opacity — it sits
+  // beside the body rather than on top of it, so the opacity actually reads as
+  // a second face instead of disappearing into gold-on-gold.
+  bullion: (
+    <>
+      <path d="M7.4 6.4h9.2l1.4 2.6H6z" opacity="0.55" />
+      <path d="M6 9h12l4 7.4H2z" />
+    </>
+  ),
+  // Flatware for silver — the shop's silver comes in as cutlery as often as
+  // bullion, and a second bar would be indistinguishable from the gold one.
+  flatware: (
+    <>
+      <ellipse cx="12" cy="7" rx="4.4" ry="5.4" />
+      <path d="M10.2 12.2h3.6v8.2a1.8 1.8 0 01-3.6 0z" />
+    </>
+  ),
+  // A watch on a strap: case and two lugs, kept blunt so it survives at 20px.
+  watch: (
+    <>
+      <path d="M9 1.8h6v4.6H9z" />
+      <path d="M9 17.6h6v4.6H9z" />
+      <circle cx="12" cy="12" r="6.6" />
+    </>
+  ),
+  // A brilliant cut, seen face on.
+  gem: <path d="M7 3h10l4 5.4-9 12.6-9-12.6z" />,
   // A loupe — what in-person verification actually looks like across the
   // counter. Lens as a filled donut so the glass stays open.
   loupe: (

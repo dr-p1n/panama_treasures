@@ -8,6 +8,7 @@ import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import AppImage from '@/components/ui/AppImage';
+import { Silhouette, SILHOUETTES, type SilhouetteName } from '@/components/Silhouettes';
 import { getFeaturedWatches } from '@/data/watches';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 import { STOREFRONT_IMAGE, brandEntity, watchImage, webPage } from '@/lib/schema';
@@ -237,23 +238,44 @@ function HomepageContent() {
                   <span className="text-2xs text-gold tracking-ultra uppercase text-center">↑ {t('Compramos', 'We Buy')}</span>
                   <span className="text-2xs text-gold tracking-ultra uppercase text-center">↓ {t('Vendemos', 'We Sell')}</span>
                 </div>
-                {/* Table rows */}
-                {[
-                  { icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/60"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>, name: t('Plata', 'Silver') },
-                  { icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/60"><rect x="2" y="10" width="20" height="8" rx="1" /><rect x="5" y="4" width="14" height="8" rx="1" /></svg>, name: t('Oro', 'Gold') },
-                  { icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/60"><circle cx="12" cy="12" r="7" /><polyline points="12 9 12 12 13.5 13.5" /><path d="M16.51 17.35l-.35 3.83a2 2 0 01-2 1.82H9.83a2 2 0 01-2-1.82l-.35-3.83m.01-10.7l.35-3.83A2 2 0 019.83 1h4.35a2 2 0 012 1.82l.35 3.83" /></svg>, name: t('Relojes de lujo', 'Luxury Watches') },
-                  { icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="text-gold/60"><circle cx="12" cy="12" r="10" /><path d="M8 12h8M12 8v8" /><circle cx="12" cy="12" r="6" /></svg>, name: t('Monedas antiguas', 'Antique Coins') },
-                ].map((item, i) => (
+                {/* Table rows.
+                    Category names follow /precious-metals so the site calls the
+                    same thing by the same name, but keep the words the homepage
+                    already ranked on — "antique coins" and "fine jewelry" are
+                    both tracked, so they are widened rather than replaced.
+                    The four rows that were already here keep the buy/sell
+                    claim they shipped with. Jewelry is new, so it follows the
+                    site description, which says this shop buys fine jewelry
+                    and sells watches and gemstones. Dario needs to confirm
+                    that column — the hero sentence reads as if jewelry and
+                    gold are sold too, and both cannot be right. */}
+                {([
+                  { silhouette: 'bullion', name: t('Oro', 'Gold'), sells: true },
+                  { silhouette: 'flatware', name: t('Plata', 'Silver'), sells: true },
+                  { silhouette: 'watch', name: t('Relojes de lujo', 'Luxury watches'), sells: true },
+                  { silhouette: 'gem', name: t('Diamantes y piedras preciosas', 'Diamonds & gemstones'), sells: true },
+                  // A ring, not the necklace used on /precious-metals: the
+                  // necklace's hairline chain disappears at this size and ends
+                  // up looking like the watch two rows up.
+                  { silhouette: 'ring', name: t('Joyería fina y de diseñador', 'Fine & designer jewelry'), sells: false },
+                  { silhouette: 'coins', name: t('Monedas antiguas y lingotes', 'Antique coins & bullion'), sells: true },
+                ] as { silhouette: SilhouetteName; name: string; sells: boolean }[]).map((item, i) => (
                   <div key={i} className="grid grid-cols-3 items-center px-6 py-5 border-b border-gold/5 last:border-b-0 hover:bg-white/5 transition-colors">
                     <div className="flex items-center gap-3">
-                      {item.icon}
+                      <Silhouette size={26} className="w-[26px] h-[26px] shrink-0 text-gold/60">
+                        {SILHOUETTES[item.silhouette]}
+                      </Silhouette>
                       <span className="text-offwhite/80 text-sm">{item.name}</span>
                     </div>
                     <div className="text-center">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gold inline-block"><polyline points="20 6 9 17 4 12" /></svg>
                     </div>
                     <div className="text-center">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gold inline-block"><polyline points="20 6 9 17 4 12" /></svg>
+                      {item.sells ? (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gold inline-block"><polyline points="20 6 9 17 4 12" /></svg>
+                      ) : (
+                        <span className="text-offwhite/25 text-sm" aria-label={t('No', 'No')}>—</span>
+                      )}
                     </div>
                   </div>
                 ))}
