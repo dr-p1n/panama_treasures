@@ -7,14 +7,21 @@ Reads .next/server/app/**/*.html, parses each application/ld+json block and
 checks the fields Google requires for the types this site emits. Exits non-zero
 on the first set of problems, so it can gate a deploy.
 
-Two rules are deliberate, not generic:
+Four rules are deliberate, not generic:
   - Offers inside a business's service catalogue (makesOffer / OfferCatalog)
     are exempt from price checks. "We buy gold" is not a priced listing.
   - Review and AggregateRating are treated as failures. The only review this
     shop can write about its own stock is its own, Google disallows that, and
     it was removed from every product page on 2026-09-22.
+  - Every own-domain image URL must exist in public/. The JewelryStore schema
+    pointed at /storefront.jpg for months; the file has never existed.
+  - Every indexable page must carry a page-level entity (WebPage or a subtype).
+    Pages that set robots noindex are skipped — structured data on a page
+    Google will not index is decoration.
 """
 import json, pathlib, re, sys, html, collections
+
+SITE_URL = 'https://panamatreasures.com'
 
 root = pathlib.Path('.next/server/app')
 BLOCK = re.compile(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', re.S)
@@ -33,7 +40,14 @@ REQUIRED = {
 }
 SKIP_REF = lambda node: set(node.keys()) <= {'@id', '@type'}
 
+PAGE_TYPES = {
+    'WebPage', 'ItemPage', 'CollectionPage', 'AboutPage', 'ContactPage',
+    'ProfilePage', 'SearchResultsPage', 'CheckoutPage', 'FAQPage',
+}
+PUBLIC = pathlib.Path('public')
+
 problems = []
+missing_images = set()
 counts = collections.Counter()
 pages = 0
 
@@ -57,8 +71,36 @@ def walk(node, page, path='$', parent_types=()):
                     problems.append(f'{page}: {t} at {path} missing "{field}"')
         if t in ('Review', 'AggregateRating'):
             problems.append(f'{page}: {t} at {path} — self-authored review markup is back')
+    # Any own-domain asset named in the graph has to be a file that exists.
+    for key in ('url', 'contentUrl', 'image', 'logo'):
+        value = node.get(key)
+        for candidate in (value if isinstance(value, list) else [value]):
+            if not isinstance(candidate, str):
+                continue
+            if not candidate.startswith(SITE_URL):
+                continue
+            rel = candidate[len(SITE_URL):].split('?')[0].lstrip('/')
+            if not rel or '.' not in rel.rsplit('/', 1)[-1]:
+                continue  # a page URL, not an asset
+            if not (PUBLIC / rel).exists():
+                missing_images.add(f'{page}: {key} -> /{rel} does not exist in public/')
+
     for k, v in node.items():
         walk(v, page, f'{path}.{k}', parent_types + ((t,) if isinstance(t, str) else ()))
+
+def collect_types(node, acc=None):
+    acc = set() if acc is None else acc
+    if isinstance(node, list):
+        for item in node:
+            collect_types(item, acc)
+    elif isinstance(node, dict):
+        t = node.get('@type')
+        if isinstance(t, str):
+            acc.add(t)
+        for v in node.values():
+            collect_types(v, acc)
+    return acc
+
 
 for f in sorted(root.rglob('*.html')):
     page = str(f.relative_to(root))
@@ -66,9 +108,13 @@ for f in sorted(root.rglob('*.html')):
         continue
     text = f.read_text(errors='ignore')
     blocks = BLOCK.findall(text)
+    noindex = 'name="robots" content="noindex' in text
     if not blocks:
+        if not noindex:
+            problems.append(f'{page}: indexable page with no JSON-LD at all')
         continue
     pages += 1
+    page_types = set()
     for raw in blocks:
         raw = html.unescape(raw)
         try:
@@ -77,10 +123,16 @@ for f in sorted(root.rglob('*.html')):
             problems.append(f'{page}: unparseable JSON-LD ({e})')
             continue
         walk(data, page)
+        page_types |= collect_types(data)
 
+    if not noindex and not (page_types & PAGE_TYPES):
+        problems.append(f'{page}: no page-level entity ({", ".join(sorted(page_types)) or "nothing"})')
+
+SITE_URL_NOTE = SITE_URL
 print(f'pages with JSON-LD: {pages}')
 print('types emitted:', ', '.join(f'{t}×{n}' for t, n in counts.most_common(12)))
 print()
+problems.extend(sorted(missing_images))
 if problems:
     print(f'PROBLEMS ({len(problems)}):')
     for p in problems[:40]:

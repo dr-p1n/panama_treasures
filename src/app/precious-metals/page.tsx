@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import PreciousMetalsClient from './PreciousMetalsClient';
+import { webPage } from '@/lib/schema';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com';
 const TITLE = 'Sell Your Gold, Silver & Gemstones — Panama Treasures, Panama City';
@@ -31,13 +32,26 @@ const serviceSchema = {
   url: `${SITE_URL}/precious-metals`,
 };
 
+const BREADCRUMB_ID = `${SITE_URL}/precious-metals#breadcrumb`;
+
 const breadcrumbSchema = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
+  '@id': BREADCRUMB_ID,
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
     { '@type': 'ListItem', position: 2, name: 'Precious Metals', item: `${SITE_URL}/precious-metals` },
   ],
+};
+
+const pageSchema = {
+  '@context': 'https://schema.org',
+  ...webPage({
+    path: '/precious-metals',
+    name: TITLE,
+    description: DESCRIPTION,
+    breadcrumbId: BREADCRUMB_ID,
+  }),
 };
 
 export default function Page() {
@@ -45,6 +59,7 @@ export default function Page() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }} />
       <PreciousMetalsClient />
     </>
   );

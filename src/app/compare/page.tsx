@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import CompareClient from './CompareClient';
+import { webPage } from '@/lib/schema';
 
 const TITLE = 'Compare Watches — Panama Treasures';
 const DESCRIPTION =
@@ -21,6 +22,25 @@ export const metadata: Metadata = {
   },
 };
 
+// Noindex, so no search engine will read this — but an assistant handed the URL
+// directly still gets a straight answer about what the page is.
+const pageSchema = {
+  '@context': 'https://schema.org',
+  ...webPage({
+    path: '/compare',
+    name: TITLE,
+    description: DESCRIPTION,
+  }),
+};
+
 export default function ComparePage() {
-  return <CompareClient />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }}
+      />
+      <CompareClient />
+    </>
+  );
 }

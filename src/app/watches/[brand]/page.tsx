@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { watches } from '@/data/watches';
 import BrandClient from './BrandClient';
+import { brandEntity, simpleImageObject, webPage } from '@/lib/schema';
 
 export const dynamicParams = false;
 
@@ -89,10 +90,10 @@ export default async function Page({ params }: { params: Promise<{ brand: string
       item: {
         '@type': 'Product',
         name: `${w.brand} ${w.model} ${w.reference}`,
-        brand: { '@type': 'Brand', name: w.brand },
+        brand: brandEntity(w.brand),
         sku: w.id,
         description: `Pre-owned ${w.brand} ${w.model}, ref. ${w.reference}. Available at Panama Treasures, Panama City.`,
-        image: w.images[0]?.startsWith('http') ? w.images[0] : `${SITE_URL}${w.images[0]}`,
+        image: simpleImageObject(w.images[0], `${w.brand} ${w.model} ${w.reference}`),
         offers: {
           '@type': 'Offer',
           price: w.priceUsd.toFixed(2),
@@ -106,9 +107,12 @@ export default async function Page({ params }: { params: Promise<{ brand: string
     })),
   };
 
+  const breadcrumbId = `${SITE_URL}/watches/${brandSlug}#breadcrumb`;
+
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    '@id': breadcrumbId,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
       { '@type': 'ListItem', position: 2, name: 'Collection', item: `${SITE_URL}/collection` },
@@ -116,11 +120,27 @@ export default async function Page({ params }: { params: Promise<{ brand: string
     ],
   };
 
+  const pageSchema = {
+    '@context': 'https://schema.org',
+    ...webPage({
+      path: `/watches/${brandSlug}`,
+      name: `${brand} watches in Panama City — Panama Treasures`,
+      description: `Pre-owned ${brand} watches available at Panama Treasures, Vía Belisario Porras, Panama City. Authenticated, with international shipping.`,
+      type: 'CollectionPage',
+      breadcrumbId,
+    }),
+    about: brandEntity(brand),
+  };
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }}
       />
       <script
         type="application/ld+json"

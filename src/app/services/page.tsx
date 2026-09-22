@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { webPage } from '@/lib/schema';
 import ServicesClient from './ServicesClient';
 
 const TITLE = 'Watch Authentication, Consignment & Sourcing in Panama City — Panama Treasures';
@@ -21,13 +22,27 @@ export const metadata: Metadata = {
   },
 };
 
+const BREADCRUMB_ID = 'https://panamatreasures.com/services#breadcrumb';
+
 const breadcrumbSchema = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
+  '@id': BREADCRUMB_ID,
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://panamatreasures.com/' },
     { '@type': 'ListItem', position: 2, name: 'Services', item: 'https://panamatreasures.com/services' },
   ],
+};
+
+const pageSchema = {
+  '@context': 'https://schema.org',
+  ...webPage({
+    path: '/services',
+    name: TITLE,
+    description: DESCRIPTION,
+    type: 'WebPage',
+    breadcrumbId: BREADCRUMB_ID,
+  }),
 };
 
 export default function Page() {
@@ -36,6 +51,10 @@ export default function Page() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }}
       />
       <ServicesClient />
     </>

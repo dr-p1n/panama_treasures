@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getArticle, getArticlesWithPages } from '@/data/articles';
 import ArticleClient from './ArticleClient';
+import { webPage } from '@/lib/schema';
 
 export const dynamicParams = false;
 
@@ -52,13 +53,17 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     inLanguage: ['es', 'en'],
     author: { '@type': 'Organization', name: 'Panama Treasures', '@id': `${SITE_URL}/#organization` },
     publisher: { '@id': `${SITE_URL}/#organization` },
-    mainEntityOfPage: `${SITE_URL}/resources/${slug}`,
+    '@id': `${SITE_URL}/resources/${slug}#article`,
+    mainEntityOfPage: { '@id': `${SITE_URL}/resources/${slug}#webpage` },
     keywords: article.tag,
   };
+
+  const breadcrumbId = `${SITE_URL}/resources/${slug}#breadcrumb`;
 
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    '@id': breadcrumbId,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
       { '@type': 'ListItem', position: 2, name: 'Resources', item: `${SITE_URL}/resources` },
@@ -66,9 +71,21 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     ],
   };
 
+  const pageSchema = {
+    '@context': 'https://schema.org',
+    ...webPage({
+      path: `/resources/${slug}`,
+      name: article.titleEn,
+      description: article.excerptEn,
+      breadcrumbId,
+    }),
+    mainEntity: { '@id': `${SITE_URL}/resources/${slug}#article` },
+  };
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <ArticleClient article={article} />
     </>

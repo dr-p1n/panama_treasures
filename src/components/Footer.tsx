@@ -45,6 +45,9 @@ export default function Footer() {
             <Link href="/about" className="nav-link text-xs">
               {t('Nosotros', 'About')}
             </Link>
+            <Link href="/faq" className="nav-link text-xs">
+              {t('Preguntas', 'FAQ')}
+            </Link>
             <Link href="/privacy-policy" className="nav-link text-xs">
               {t('Privacidad', 'Privacy')}
             </Link>

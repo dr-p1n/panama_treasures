@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { watches, getWatchBySlug, getRelatedWatches } from '@/data/watches';
 import ProductDetailClient from './ProductDetailClient';
+import { brandEntity, simpleImageObject, webPage } from '@/lib/schema';
 
 export const dynamicParams = false;
 
@@ -80,12 +81,15 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    '@id': `${SITE_URL}/product/${watch.slug}#product`,
     name: `${watch.brand} ${watch.model} ${watch.reference}`,
-    brand: { '@type': 'Brand', name: watch.brand },
+    brand: brandEntity(watch.brand),
     model: watch.model,
     mpn: watch.reference,
     description: descriptionEn,
-    image: watch.images.map(img => img.startsWith('http') ? img : `${SITE_URL}${img}`),
+    image: watch.images.map((img) =>
+      simpleImageObject(img, `${watch.brand} ${watch.model} ${watch.reference}`)
+    ),
     sku: watch.id,
     itemCondition: 'https://schema.org/UsedCondition',
     category: 'Luxury Watches',
@@ -141,9 +145,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   // write about its own watch is its own, and Google disallows self-serving
   // review markup (it risks a manual action across every product page). Real
   // customer reviews, collected somewhere verifiable, are the way to get stars.
+  const breadcrumbId = `${SITE_URL}/product/${watch.slug}#breadcrumb`;
+
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    '@id': breadcrumbId,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
       { '@type': 'ListItem', position: 2, name: 'Collection', item: `${SITE_URL}/collection` },
@@ -151,11 +158,28 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     ],
   };
 
+  // ItemPage says what the page is; the Product above says what is on it.
+  const pageSchema = {
+    '@context': 'https://schema.org',
+    ...webPage({
+      path: `/product/${watch.slug}`,
+      name: `${watch.brand} ${watch.model} ${watch.reference}`,
+      description: descriptionEn,
+      type: 'ItemPage',
+      breadcrumbId,
+    }),
+    mainEntity: { '@id': `${SITE_URL}/product/${watch.slug}#product` },
+  };
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }}
       />
       <script
         type="application/ld+json"
