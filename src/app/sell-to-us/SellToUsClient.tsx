@@ -11,6 +11,7 @@ import { trackedWhatsAppHref } from '@/lib/tracking';
 const sellToUsSchema = {
   '@context': 'https://schema.org',
   '@type': 'HowTo',
+  '@id': 'https://panamatreasures.com/sell-to-us#howto',
   name: 'How to Sell Your Luxury Watch or Precious Metal to Panama Treasures',
   description: 'Get the best price for your luxury watches, fine jewelry, and precious metals. Free and confidential appraisal in Panama City.',
   url: 'https://panamatreasures.com/sell-to-us',

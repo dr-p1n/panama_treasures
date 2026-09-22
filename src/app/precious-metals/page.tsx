@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import PreciousMetalsClient from './PreciousMetalsClient';
 import { webPage } from '@/lib/schema';
+import { WHAT_WE_BUY, BUY_STEPS } from '@/data/precious-metals';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com';
 const TITLE = 'Sell Your Gold, Silver & Gemstones — Panama Treasures, Panama City';
@@ -44,6 +45,46 @@ const breadcrumbSchema = {
   ],
 };
 
+// What the counter actually buys, and the four steps it takes — the page's
+// own content, addressable as data.
+const catalogSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'OfferCatalog',
+  '@id': `${SITE_URL}/precious-metals#catalog`,
+  name: 'What Panama Treasures buys',
+  url: `${SITE_URL}/precious-metals`,
+  provider: { '@id': `${SITE_URL}/#organization` },
+  itemListElement: WHAT_WE_BUY.map((category, index) => ({
+    '@type': 'Offer',
+    position: index + 1,
+    itemOffered: {
+      '@type': 'Service',
+      name: category.titleEn,
+      description: category.descEn,
+      serviceType: 'Precious metals and gemstone purchasing',
+      provider: { '@id': `${SITE_URL}/#organization` },
+      areaServed: { '@type': 'City', name: 'Panama City' },
+    },
+  })),
+};
+
+const howToSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  '@id': `${SITE_URL}/precious-metals#howto`,
+  name: 'How to sell gold, silver or gemstones at Panama Treasures',
+  description: DESCRIPTION,
+  totalTime: 'PT1H',
+  estimatedCost: { '@type': 'MonetaryAmount', currency: 'USD', value: '0' },
+  step: BUY_STEPS.map((step, index) => ({
+    '@type': 'HowToStep',
+    position: index + 1,
+    name: step.titleEn,
+    text: step.descEn,
+    url: `${SITE_URL}/precious-metals#step-${index + 1}`,
+  })),
+};
+
 const pageSchema = {
   '@context': 'https://schema.org',
   ...webPage({
@@ -52,6 +93,11 @@ const pageSchema = {
     description: DESCRIPTION,
     breadcrumbId: BREADCRUMB_ID,
   }),
+  mainEntity: { '@id': `${SITE_URL}/precious-metals#catalog` },
+  hasPart: [
+    { '@id': `${SITE_URL}/precious-metals#catalog` },
+    { '@id': `${SITE_URL}/precious-metals#howto` },
+  ],
 };
 
 export default function Page() {
@@ -60,6 +106,8 @@ export default function Page() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchema) }} />
       <PreciousMetalsClient />
     </>
   );

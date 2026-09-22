@@ -52,6 +52,7 @@ const services: Service[] = [
 const servicesSchema = {
   '@context': 'https://schema.org',
   '@type': 'OfferCatalog',
+  '@id': 'https://panamatreasures.com/services#catalog',
   name: 'Panama Treasures — Services',
   description: 'Comprehensive services for collectors and investors of luxury watches, precious metals, fine jewelry, and antique coins.',
   url: 'https://panamatreasures.com/services',

@@ -42,6 +42,8 @@ const pageSchema = {
     description: DESCRIPTION,
     breadcrumbId: BREADCRUMB_ID,
   }),
+  // How selling actually works, step by step, is the HowTo the client emits.
+  mainEntity: { '@id': 'https://panamatreasures.com/sell-to-us#howto' },
 };
 
 export default function Page() {

@@ -43,6 +43,9 @@ const pageSchema = {
     type: 'WebPage',
     breadcrumbId: BREADCRUMB_ID,
   }),
+  // The three services themselves are the OfferCatalog emitted by the client
+  // component; this is the link between the page and what is on it.
+  mainEntity: { '@id': 'https://panamatreasures.com/services#catalog' },
 };
 
 export default function Page() {

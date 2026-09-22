@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata, Viewport } from 'next';
 import '../styles/tailwind.css';
+import { CONTACT_POINTS, siteNavigationSchema } from '@/lib/schema';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -84,11 +85,24 @@ const organizationSchema = {
     addressCountry: 'PA',
   },
   sameAs: ['https://instagram.com/panama.treasures'],
+  contactPoint: CONTACT_POINTS,
+  areaServed: [
+    { '@type': 'Country', name: 'Panama' },
+    { '@type': 'Country', name: 'United States' },
+    { '@type': 'Country', name: 'Canada' },
+    { '@type': 'Country', name: 'Mexico' },
+  ],
+  knowsLanguage: ['es', 'en'],
+  slogan: 'Compra y venta de relojes de alta gama, joyas, piedras preciosas y oro.',
   availableLanguage: [
     { '@type': 'Language', name: 'Spanish' },
     { '@type': 'Language', name: 'English' },
   ],
 };
+
+// Emitted on every page: the shape of the site, stated rather than inferred
+// from crawling the header.
+const navigationSchema = siteNavigationSchema();
 
 export default function RootLayout({
   children,
@@ -105,6 +119,10 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(navigationSchema) }}
         />
         {children}
       </body>

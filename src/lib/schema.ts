@@ -138,3 +138,82 @@ export function webPage({
 export function graph(...nodes: unknown[]) {
   return { '@context': 'https://schema.org', '@graph': nodes.filter(Boolean) };
 }
+
+// ---------------------------------------------------------------------------
+// Content mirroring
+//
+// The point of the helpers below is that a page's *text* — the sections a
+// person reads — is available as structured data, not only its identity. An
+// assistant asked "what does Panama Treasures do about authenticity" should be
+// able to answer from the graph without parsing the markup.
+
+export interface ContentSection {
+  name: string;
+  text: string;
+  /** CSS selector, when the section is worth reading aloud. */
+  cssSelector?: string;
+}
+
+/**
+ * Mirrors a page's readable sections as WebPageElements hanging off the page
+ * entity. `pageId` is the owning page's @id, so each part is addressable.
+ */
+export function contentParts(pageId: string, sections: ContentSection[]) {
+  return sections.map((section, index) => ({
+    '@type': 'WebPageElement',
+    '@id': `${pageId}-part-${index + 1}`,
+    name: section.name,
+    text: section.text,
+    isPartOf: { '@id': pageId },
+    isAccessibleForFree: true,
+    ...(section.cssSelector
+      ? { speakable: { '@type': 'SpeakableSpecification', cssSelector: [section.cssSelector] } }
+      : {}),
+  }));
+}
+
+/** The main navigation, so the site's shape is stated rather than crawled. */
+export const SITE_NAVIGATION = [
+  { name: 'Watch Collection', path: '/collection' },
+  { name: 'Schedule a Session', path: '/sell-to-us' },
+  { name: 'Precious Metals', path: '/precious-metals' },
+  { name: 'Services', path: '/services' },
+  { name: 'Resources', path: '/resources' },
+  { name: 'About', path: '/about' },
+  { name: 'FAQ', path: '/faq' },
+];
+
+export function siteNavigationSchema() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    '@id': `${SITE_URL}/#navigation`,
+    name: 'Panama Treasures — main navigation',
+    itemListElement: SITE_NAVIGATION.map((item, index) => ({
+      '@type': 'SiteNavigationElement',
+      position: index + 1,
+      name: item.name,
+      url: absolute(item.path),
+    })),
+  };
+}
+
+/** How to reach a human, in the shape assistants look for. */
+export const CONTACT_POINTS = [
+  {
+    '@type': 'ContactPoint',
+    contactType: 'customer service',
+    telephone: '+507-6731-3004',
+    email: 'info@panamatreasures.com',
+    availableLanguage: ['es', 'en'],
+    areaServed: ['PA', 'US', 'CA', 'MX'],
+    contactOption: 'TollFree',
+  },
+  {
+    '@type': 'ContactPoint',
+    contactType: 'sales',
+    telephone: '+507-6731-3004',
+    availableLanguage: ['es', 'en'],
+    areaServed: 'PA',
+  },
+];
