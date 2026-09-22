@@ -1,0 +1,5 @@
+Contact: mailto:info@panamatreasures.com
+Expires: 2027-09-22T09:55:31Z
+Preferred-Languages: es, en
+Canonical: https://panamatreasures.com/.well-known/security.txt
+Policy: https://panamatreasures.com/privacy-policy

@@ -25,7 +25,38 @@ const resourcesSchema = {
   inLanguage: ['es', 'en'],
   isPartOf: { '@id': 'https://panamatreasures.com/#website' },
   publisher: { '@id': 'https://panamatreasures.com/#organization' },
-  hasPart: allArticles.map((article) => ({
+  // One list per tab, so the page's own structure — which section an article
+  // sits under — survives into the data instead of collapsing into one pile.
+  hasPart: tabs.map((tab) => ({
+    '@type': 'ItemList',
+    '@id': `https://panamatreasures.com/resources#${tab.id}`,
+    name: tab.labelEn,
+    numberOfItems: allArticles.filter((a) => a.tab === tab.id).length,
+    itemListElement: allArticles
+      .filter((a) => a.tab === tab.id)
+      .map((article, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        item: {
+          '@type': 'Article',
+          headline: article.titleEn,
+          description: article.excerptEn,
+          datePublished: article.date,
+          image: ['https://panamatreasures.com/og-default.jpg'],
+          author: {
+            '@type': 'Organization',
+            '@id': 'https://panamatreasures.com/#organization',
+            name: 'Panama Treasures',
+          },
+          publisher: { '@id': 'https://panamatreasures.com/#organization' },
+          keywords: article.tag,
+          ...(article.slug
+            ? { url: `https://panamatreasures.com/resources/${article.slug}` }
+            : {}),
+        },
+      })),
+  })),
+  mainEntity: allArticles.map((article) => ({
     '@type': 'Article',
     headline: article.titleEn,
     description: article.excerptEn,

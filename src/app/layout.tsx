@@ -185,6 +185,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        {/* One fetch for the whole inventory, discoverable without crawling. */}
+        <link rel="alternate" type="application/ld+json" href="/catalog.json" title="Panama Treasures — available inventory" />
+        <link rel="alternate" type="text/plain" href="/llms.txt" title="Panama Treasures — site index for language models" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}

@@ -5,6 +5,8 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
+import { COMMITMENTS } from '@/data/about';
+import { STOREFRONT_IMAGE, contentParts, imageObject } from '@/lib/schema';
 import AppImage from '@/components/ui/AppImage';
 
 const aboutSchema = {
@@ -17,6 +19,15 @@ const aboutSchema = {
   inLanguage: ['es', 'en'],
   isPartOf: { '@id': 'https://panamatreasures.com/#website' },
   about: { '@id': 'https://panamatreasures.com/#organization' },
+  primaryImageOfPage: imageObject(STOREFRONT_IMAGE),
+  // The three commitments this page makes, as text rather than only as markup.
+  hasPart: contentParts(
+    'https://panamatreasures.com/about#webpage',
+    COMMITMENTS.map((c) => ({ name: c.titleEn, text: c.descEn }))
+  ),
+  // Opening hours, address and geo live on the store node, which every page
+  // carries; this is the link rather than a second copy of them.
+  mainEntity: { '@id': 'https://panamatreasures.com/#jewelrystore' },
   breadcrumb: {
     '@type': 'BreadcrumbList',
     itemListElement: [
@@ -157,44 +168,33 @@ function AboutContent() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
             {
+              id: 'verified' as const,
               icon:
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                     <polyline points="9 12 11 14 15 10" />
                   </svg>,
-
-              title: t('Piezas verificadas', 'Verified pieces'),
-              desc: t(
-                'Cada pieza es cuidadosamente seleccionada y verificada antes de ser listada. Garantizamos la calidad de cada artículo.',
-                'Every piece is carefully selected and verified before being listed. We guarantee the quality of each item.'
-              )
             },
             {
+              id: 'store' as const,
               icon:
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
                     <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
                     <polyline points="9 22 9 12 15 12 15 22" />
                   </svg>,
-
-              title: t('Tienda física', 'Physical store'),
-              desc: t(
-                'Nuestra tienda en Ciudad de Panamá está abierta al público. Puede visitar y ver las piezas en persona antes de comprar.',
-                'Our store in Panama City is open to the public. You can visit and see the pieces in person before buying.'
-              )
             },
             {
+              id: 'satisfaction' as const,
               icon:
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
                     <circle cx="12" cy="12" r="10" />
                     <polyline points="12 6 12 12 16 14" />
                   </svg>,
-
-              title: t('Garantía de satisfacción', 'Satisfaction guarantee'),
-              desc: t(
-                'Si no está completamente satisfecho con su compra, trabajamos con usted para encontrar una solución. Su confianza es nuestra prioridad.',
-                'If you are not completely satisfied with your purchase, we work with you to find a solution. Your trust is our priority.'
-              )
-            }].
+            },
+          ].map((entry) => {
+            const copy = COMMITMENTS.find((c) => c.id === entry.id)!;
+            return { icon: entry.icon, title: t(copy.titleEs, copy.titleEn), desc: t(copy.descEs, copy.descEn) };
+          }).
             map((item, i) =>
             <div key={i} className="bg-navy-mid p-8 border border-gold/10 hover:shadow-luxury transition-shadow duration-500">
                 <span className="text-gold mb-5 block">{item.icon}</span>
