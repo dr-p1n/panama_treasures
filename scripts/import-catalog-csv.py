@@ -12,6 +12,7 @@ Usage:
 import csv
 import json
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -103,6 +104,41 @@ def parse_price(s: str) -> float:
         return float(cleaned)
     except ValueError:
         return 0.0
+
+
+def image_size(path: Path):
+    """(width, height) of a PNG or JPEG, or None.
+
+    Read from the file header rather than guessed: the catalog photos are
+    bbox-trimmed per piece, so they have 62 distinct sizes across 77 files and
+    no single constant would be true. Schema.org ImageObject carries these, and
+    a wrong number there is worse than a missing one. No Pillow dependency —
+    the importer has to run in CI with nothing but stdlib.
+    """
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+
+    if data[:8] == b'\x89PNG\r\n\x1a\n':
+        width, height = struct.unpack('>II', data[16:24])
+        return int(width), int(height)
+
+    if data[:2] == b'\xff\xd8':  # JPEG: walk the segments to the frame header
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            marker = data[i + 1]
+            if marker in (0xD8, 0xD9, 0x01) or 0xD0 <= marker <= 0xD7:
+                i += 2
+                continue
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB):
+                height, width = struct.unpack('>HH', data[i + 5:i + 9])
+                return int(width), int(height)
+            i += 2 + struct.unpack('>H', data[i + 2:i + 4])[0]
+    return None
 
 
 def load_existing_images(ts_path: Path) -> dict:
@@ -423,6 +459,13 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
             'hasBox': has_box,
             'hasPapers': has_papers,
             'images': images,
+            # Measured, not assumed; omitted for SVG placeholders, which have no
+            # intrinsic pixel size.
+            'imageSizes': [
+                list(size)
+                for size in (image_size(REPO / 'public' / img.lstrip('/')) for img in images)
+                if size
+            ],
             'status': status,
             'featured': featured,
         })
@@ -467,6 +510,8 @@ def emit_ts(watches) -> str:
     lines.append('  descriptionEs?: string;')
     lines.append('  descriptionEn?: string;')
     lines.append('  images: string[];')
+    lines.append('  /** [width, height] per entry in `images`, measured from the file. */')
+    lines.append('  imageSizes?: [number, number][];')
     lines.append("  category?: 'Sport' | 'Dress' | 'Vintage' | 'Complication';")
     lines.append("  status: 'Available' | 'Sold' | 'Reserved';")
     lines.append('  featured?: boolean;')
@@ -476,7 +521,7 @@ def emit_ts(watches) -> str:
 
     key_order = [
         'id', 'slug', 'brand', 'model', 'reference', 'movement', 'caseSizeMm',
-        'priceUsd', 'hasBox', 'hasPapers', 'images', 'status', 'featured',
+        'priceUsd', 'hasBox', 'hasPapers', 'images', 'imageSizes', 'status', 'featured',
     ]
     for w in watches:
         lines.append('  {')
@@ -516,9 +561,28 @@ def emit_ts(watches) -> str:
     lines.append('}')
     lines.append('')
     lines.append('export function getRelatedWatches(watch: Watch, count = 3): Watch[] {')
-    lines.append('  return watches')
-    lines.append("    .filter(w => w.id !== watch.id && w.status === 'Available' && (w.brand === watch.brand || w.category === watch.category))")
-    lines.append('    .slice(0, count);')
+    lines.append('  // Most pieces carry no category, so an unguarded')
+    lines.append('  // `w.category === watch.category` matched undefined to undefined and')
+    lines.append('  // made every watch "related" to every other — a Rolex page recommending')
+    lines.append("  // whatever sorted first. Same brand wins, then same category when both")
+    lines.append('  // actually have one, then the closest price.')
+    lines.append("  const pool = watches.filter(w => w.id !== watch.id && w.status === 'Available');")
+    lines.append('  const sameBrand = pool.filter(w => w.brand === watch.brand);')
+    lines.append('  const sameCategory = watch.category')
+    lines.append('    ? pool.filter(w => w.category === watch.category && w.brand !== watch.brand)')
+    lines.append('    : [];')
+    lines.append('  const byPrice = [...pool].sort(')
+    lines.append('    (a, b) => Math.abs(a.priceUsd - watch.priceUsd) - Math.abs(b.priceUsd - watch.priceUsd)')
+    lines.append('  );')
+    lines.append('  const seen = new Set<string>();')
+    lines.append('  const out: Watch[] = [];')
+    lines.append('  for (const candidate of [...sameBrand, ...sameCategory, ...byPrice]) {')
+    lines.append('    if (out.length >= count) break;')
+    lines.append('    if (seen.has(candidate.id)) continue;')
+    lines.append('    seen.add(candidate.id);')
+    lines.append('    out.push(candidate);')
+    lines.append('  }')
+    lines.append('  return out;')
     lines.append('}')
     lines.append('')
     lines.append('export function formatPrice(usd: number): string {')

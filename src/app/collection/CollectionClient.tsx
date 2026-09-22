@@ -10,6 +10,7 @@ import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import WatchCard from '@/components/WatchCard';
 import { watches } from '@/data/watches';
+import { brandEntity, watchImage } from '@/lib/schema';
 
 function brandToSlug(brand: string): string {
   return brand
@@ -59,10 +60,10 @@ const collectionSchema = {
     item: {
       '@type': 'Product',
       name: `${w.brand} ${w.model} ${w.reference}`,
-      brand: { '@type': 'Brand', name: w.brand },
+      brand: brandEntity(w.brand),
       sku: w.id,
       description: w.descriptionEn || `${w.brand} ${w.model} ref. ${w.reference}. Pre-owned luxury watch available at Panama Treasures, Panama City.`,
-      image: w.images[0],
+      image: watchImage(w),
       offers: {
         '@type': 'Offer',
         price: w.priceUsd.toFixed(2),

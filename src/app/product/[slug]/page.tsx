@@ -2,7 +2,13 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { watches, getWatchBySlug, getRelatedWatches } from '@/data/watches';
 import ProductDetailClient from './ProductDetailClient';
-import { brandEntity, simpleImageObject, webPage } from '@/lib/schema';
+import {
+  MERCHANT_RETURN_POLICY,
+  brandEntity,
+  watchImage,
+  watchImages,
+  webPage,
+} from '@/lib/schema';
 
 export const dynamicParams = false;
 
@@ -87,12 +93,35 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     model: watch.model,
     mpn: watch.reference,
     description: descriptionEn,
-    image: watch.images.map((img) =>
-      simpleImageObject(img, `${watch.brand} ${watch.model} ${watch.reference}`)
-    ),
+    image: watchImages(watch),
     sku: watch.id,
     itemCondition: 'https://schema.org/UsedCondition',
     category: 'Luxury Watches',
+    ...(watch.year ? { productionDate: String(watch.year) } : {}),
+    size: {
+      '@type': 'QuantitativeValue',
+      name: 'Case diameter',
+      value: watch.caseSizeMm,
+      unitCode: 'MMT',
+    },
+    // The pieces shown as "related" on the page. Each carries enough to be
+    // useful without a second fetch — name, photo, price — and an @id that
+    // resolves to the full Product on its own page.
+    isRelatedTo: related.map((other) => ({
+      '@type': 'Product',
+      '@id': `${SITE_URL}/product/${other.slug}#product`,
+      name: `${other.brand} ${other.model} ${other.reference}`,
+      url: `${SITE_URL}/product/${other.slug}`,
+      image: watchImage(other),
+      brand: brandEntity(other.brand),
+      offers: {
+        '@type': 'Offer',
+        price: other.priceUsd.toFixed(2),
+        priceCurrency: 'USD',
+        availability: 'https://schema.org/InStock',
+        url: `${SITE_URL}/product/${other.slug}`,
+      },
+    })),
     additionalProperty: [
       { '@type': 'PropertyValue', name: 'Movement', value: watch.movement },
       { '@type': 'PropertyValue', name: 'Case Size', value: `${watch.caseSizeMm}mm`, unitCode: 'MMT' },
@@ -119,6 +148,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       description: descriptionEn,
       seller: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Panama Treasures' },
       areaServed: 'Worldwide',
+      // The real terms from /return-policy, not a generic stub.
+      hasMerchantReturnPolicy: MERCHANT_RETURN_POLICY,
       shippingDetails: {
         '@type': 'OfferShippingDetails',
         shippingRate: {

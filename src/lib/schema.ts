@@ -217,3 +217,54 @@ export const CONTACT_POINTS = [
     areaServed: 'PA',
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Catalog
+
+import type { Watch } from '@/data/watches';
+
+/**
+ * A catalog photo with the dimensions the importer measured off the file.
+ * scripts/import-catalog-csv.py writes `imageSizes` alongside `images`; the
+ * photos are bbox-trimmed per piece, so there is no constant to assume.
+ */
+export function watchImage(watch: Watch, index = 0) {
+  const url = watch.images[index];
+  if (!url) return undefined;
+  const size = watch.imageSizes?.[index];
+  return {
+    '@type': 'ImageObject',
+    url: absolute(url),
+    contentUrl: absolute(url),
+    caption: `${watch.brand} ${watch.model} ${watch.reference}`.trim(),
+    ...(size ? { width: size[0], height: size[1] } : {}),
+    representativeOfPage: index === 0,
+  };
+}
+
+export function watchImages(watch: Watch) {
+  return watch.images.map((_, index) => watchImage(watch, index)).filter(Boolean);
+}
+
+/**
+ * The return terms exactly as /return-policy states them: seven calendar days
+ * from delivery, 30% restocking fee on change of mind, free prepaid label,
+ * Panama deliveries. Returns for an undisclosed defect or a failure of
+ * authenticity are refunded in full and carry no fee — schema.org has no way to
+ * express that second track, so the name says which one this node describes.
+ */
+export const MERCHANT_RETURN_POLICY = {
+  '@type': 'MerchantReturnPolicy',
+  '@id': `${SITE_URL}/#returnpolicy`,
+  name: 'Change-of-mind returns (defect and authenticity returns are refunded in full)',
+  url: `${SITE_URL}/return-policy`,
+  applicableCountry: 'PA',
+  returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+  merchantReturnDays: 7,
+  returnMethod: ['https://schema.org/ReturnByMail', 'https://schema.org/ReturnInStore'],
+  returnFees: 'https://schema.org/RestockingFees',
+  restockingFee: { '@type': 'MonetaryAmount', currency: 'USD', minValue: 0, value: 30 },
+  returnShippingFeesAmount: { '@type': 'MonetaryAmount', currency: 'USD', value: 0 },
+  refundType: 'https://schema.org/FullRefund',
+  inStoreReturnsOffered: true,
+};

@@ -10,14 +10,7 @@ import CookieBanner from '@/components/CookieBanner';
 import AppImage from '@/components/ui/AppImage';
 import { getFeaturedWatches } from '@/data/watches';
 import { trackedWhatsAppHref } from '@/lib/tracking';
-import {
-  STOREFRONT_IMAGE,
-  STORE_ID,
-  brandEntity,
-  imageObject,
-  simpleImageObject,
-  webPage,
-} from '@/lib/schema';
+import { STOREFRONT_IMAGE, brandEntity, watchImage, webPage } from '@/lib/schema';
 
 function HomepageContent() {
   const { t, lang } = useLanguage();
@@ -37,66 +30,6 @@ function HomepageContent() {
   }, []);
 
   // Structured data
-  const jewelryStoreSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'JewelryStore',
-    '@id': 'https://panamatreasures.com/#jewelrystore',
-    name: 'Panama Treasures',
-    description: 'We buy and sell luxury watches and gemstones, and buy gold, silver, precious metals, fine jewelry and antique coins in Panama City.',
-    url: 'https://panamatreasures.com',
-    foundingDate: '2024-02',
-    telephone: '+507-6731-3004',
-    email: 'info@panamatreasures.com',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: 'Al lado de Repostería Aida, Casa.97, Vía Belisario Porras, Frente a, C. Belén',
-      addressLocality: 'Panamá',
-      addressRegion: 'Provincia de Panamá',
-      addressCountry: 'PA',
-    },
-    geo: {
-      '@type': 'GeoCoordinates',
-      // Vía Porras at Calle Belén, San Francisco. Approximate to ~100m: good
-      // enough to place the shop in the right district, worth replacing with
-      // the exact pin from Google Maps when someone is standing in the door.
-      latitude: 8.985,
-      longitude: -79.508,
-    },
-    hasMap: 'https://maps.google.com/maps?q=8.985,-79.508&z=17',
-    openingHoursSpecification: [
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-        opens: '10:00',
-        closes: '17:00',
-      },
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: ['Saturday'],
-        opens: '10:00',
-        closes: '15:00',
-      },
-    ],
-    priceRange: '$$$',
-    paymentAccepted: ['Credit Card', 'Debit Card'],
-    currenciesAccepted: 'USD',
-    image: imageObject(STOREFRONT_IMAGE, `${STORE_ID}-image`),
-    sameAs: ['https://instagram.com/panama.treasures'],
-    availableLanguage: [
-      { '@type': 'Language', name: 'English' },
-      { '@type': 'Language', name: 'Spanish' },
-    ],
-    makesOffer: [
-      { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Pre-owned luxury watches' } },
-      { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Gold and precious metals' } },
-      { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Fine jewelry' } },
-      { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Antique coins' } },
-    ],
-    knowsAbout: [
-      'Luxury watches', 'Rolex', 'Cartier', 'Omega', 'TAG Heuer', 'Longines', 'Tudor',
-      'Precious metals', 'Gold', 'Silver', 'Fine jewelry', 'Antique coins', 'Watch authentication',
-    ],
-  };
 
   // The page entity itself: what this page is, what it is part of, what an
   // assistant should read out. Without it a crawler has to infer the page from
@@ -129,7 +62,7 @@ function HomepageContent() {
         brand: brandEntity(w.brand),
         sku: w.id,
         description: w.descriptionEn || `${w.brand} ${w.model} ref. ${w.reference}. Pre-owned luxury watch available at Panama Treasures, Panama City.`,
-        image: simpleImageObject(w.images[0], `${w.brand} ${w.model} ${w.reference}`),
+        image: watchImage(w),
         offers: {
           '@type': 'Offer',
           price: w.priceUsd.toFixed(2),
@@ -146,9 +79,6 @@ function HomepageContent() {
   return (
     <>
       {/* Structured Data */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jewelryStoreSchema) }} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homePageSchema) }} />

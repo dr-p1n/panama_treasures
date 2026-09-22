@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { watches } from '@/data/watches';
 import BrandClient from './BrandClient';
-import { brandEntity, simpleImageObject, webPage } from '@/lib/schema';
+import { brandEntity, watchImage, webPage } from '@/lib/schema';
 
 export const dynamicParams = false;
 
@@ -93,7 +93,7 @@ export default async function Page({ params }: { params: Promise<{ brand: string
         brand: brandEntity(w.brand),
         sku: w.id,
         description: `Pre-owned ${w.brand} ${w.model}, ref. ${w.reference}. Available at Panama Treasures, Panama City.`,
-        image: simpleImageObject(w.images[0], `${w.brand} ${w.model} ${w.reference}`),
+        image: watchImage(w),
         offers: {
           '@type': 'Offer',
           price: w.priceUsd.toFixed(2),
