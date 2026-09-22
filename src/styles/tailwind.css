@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap');
 
 :root {
   --navy: #0f0e0c;
@@ -30,7 +30,7 @@ html {
 }
 
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Space Grotesk', sans-serif;
   background-color: var(--navy);
   color: var(--charcoal);
   -webkit-font-smoothing: antialiased;
@@ -154,7 +154,7 @@ body {
   background: var(--navy-mid);
   transition: all 0.2s ease;
   cursor: pointer;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Space Grotesk', sans-serif;
   font-size: 0.75rem;
   letter-spacing: 0.05em;
   padding: 0.4rem 0.9rem;
@@ -179,7 +179,7 @@ body {
 
 .filter-box-label {
   display: block;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Space Grotesk', sans-serif;
   font-size: 0.65rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -215,7 +215,7 @@ body {
 .filter-box-value {
   display: block;
   color: var(--offwhite);
-  font-family: 'Inter', sans-serif;
+  font-family: 'Space Grotesk', sans-serif;
   font-size: 0.85rem;
   white-space: nowrap;
   overflow: hidden;
@@ -240,7 +240,7 @@ body {
   background: var(--gold);
   color: var(--navy);
   border: 1px solid var(--gold);
-  font-family: 'Inter', sans-serif;
+  font-family: 'Space Grotesk', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -258,7 +258,7 @@ body {
   background: transparent;
   color: var(--offwhite);
   border: 1px solid rgba(255, 255, 255, 0.3);
-  font-family: 'Inter', sans-serif;
+  font-family: 'Space Grotesk', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -397,7 +397,7 @@ body {
   color: var(--offwhite);
   opacity: 1;
   transition: opacity 0.3s ease;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Space Grotesk', sans-serif;
 }
 
 .nav-link:hover {
@@ -408,7 +408,7 @@ body {
 .lang-toggle {
   font-size: 0.6rem;
   letter-spacing: 0.2em;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Space Grotesk', sans-serif;
 }
 
 /* Product spec row */
@@ -496,7 +496,7 @@ body {
   border: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   padding: 0.75rem 0;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Space Grotesk', sans-serif;
   font-size: 0.875rem;
   color: var(--offwhite);
   outline: none;

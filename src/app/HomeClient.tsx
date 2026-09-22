@@ -10,6 +10,14 @@ import CookieBanner from '@/components/CookieBanner';
 import AppImage from '@/components/ui/AppImage';
 import { getFeaturedWatches } from '@/data/watches';
 import { trackedWhatsAppHref } from '@/lib/tracking';
+import {
+  STOREFRONT_IMAGE,
+  STORE_ID,
+  brandEntity,
+  imageObject,
+  simpleImageObject,
+  webPage,
+} from '@/lib/schema';
 
 function HomepageContent() {
   const { t, lang } = useLanguage();
@@ -48,10 +56,13 @@ function HomepageContent() {
     },
     geo: {
       '@type': 'GeoCoordinates',
-      latitude: 9.0,
-      longitude: -79.5,
+      // Vía Porras at Calle Belén, San Francisco. Approximate to ~100m: good
+      // enough to place the shop in the right district, worth replacing with
+      // the exact pin from Google Maps when someone is standing in the door.
+      latitude: 8.985,
+      longitude: -79.508,
     },
-    hasMap: 'https://maps.google.com/maps?q=9.0,-79.5&z=13',
+    hasMap: 'https://maps.google.com/maps?q=8.985,-79.508&z=17',
     openingHoursSpecification: [
       {
         '@type': 'OpeningHoursSpecification',
@@ -69,7 +80,7 @@ function HomepageContent() {
     priceRange: '$$$',
     paymentAccepted: ['Credit Card', 'Debit Card'],
     currenciesAccepted: 'USD',
-    image: 'https://panamatreasures.com/storefront.jpg',
+    image: imageObject(STOREFRONT_IMAGE, `${STORE_ID}-image`),
     sameAs: ['https://instagram.com/panama.treasures'],
     availableLanguage: [
       { '@type': 'Language', name: 'English' },
@@ -87,6 +98,21 @@ function HomepageContent() {
     ],
   };
 
+  // The page entity itself: what this page is, what it is part of, what an
+  // assistant should read out. Without it a crawler has to infer the page from
+  // the markup; with it, the answer is stated.
+  const homePageSchema = {
+    '@context': 'https://schema.org',
+    ...webPage({
+      path: '/',
+      name: 'Panama Treasures — luxury watches, gold and precious stones in Panama City',
+      description:
+        'Buy and sell pre-owned luxury watches, gold, fine jewelry and precious stones at Panama Treasures, Vía Belisario Porras, Panama City.',
+      image: STOREFRONT_IMAGE,
+      speakable: ['h1', '[data-speakable]'],
+    }),
+  };
+
   const featuredWatchesSchema = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -100,10 +126,10 @@ function HomepageContent() {
       item: {
         '@type': 'Product',
         name: `${w.brand} ${w.model} ${w.reference}`,
-        brand: { '@type': 'Brand', name: w.brand },
+        brand: brandEntity(w.brand),
         sku: w.id,
         description: w.descriptionEn || `${w.brand} ${w.model} ref. ${w.reference}. Pre-owned luxury watch available at Panama Treasures, Panama City.`,
-        image: w.images[0],
+        image: simpleImageObject(w.images[0], `${w.brand} ${w.model} ${w.reference}`),
         offers: {
           '@type': 'Offer',
           price: w.priceUsd.toFixed(2),
@@ -123,6 +149,9 @@ function HomepageContent() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jewelryStoreSchema) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homePageSchema) }} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(featuredWatchesSchema) }} />
@@ -147,41 +176,30 @@ function HomepageContent() {
           {/* Hero content — bottom left */}
           <div className="relative z-10 max-w-7xl mx-auto px-6 pb-24 pt-40 w-full">
             <div className={`transition-all duration-1000 ${heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-              {/* Eyebrow */}
-              <div className="flex items-center gap-4 mb-8">
-
-                <p className="text-2xs text-gold tracking-ultra uppercase">
-                  {t('Ciudad de Panamá, Panamá', 'Panamá City, Panamá')}
-                </p>
-              </div>
-
-              {/* Main headline — Massive typography (Template 1 pattern) */}
-              {/* aria-label sets the explicit accessible name so screen readers + crawlers
-                  read "We buy and sell luxury watches — gold buyers, gemstone buyers and sellers in Panama City"
-                  instead of concatenating spans without spaces. */}
+              {/* Main headline — what the shop is, in one line */}
               <h1
-                className="font-display text-offwhite leading-none mb-6"
-                style={{ fontFamily: 'Syne, sans-serif' }}
-                aria-label={t(
-                  'Compramos y vendemos relojes de lujo — compradores de oro, compra y venta de piedras preciosas en Ciudad de Panamá',
-                  'We buy and sell luxury watches — gold buyers, gemstone buyers and sellers in Panama City'
-                )}>
-                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight">
-                  {t('Compramos y vendemos ', 'We buy & sell ')}
-                </span>
-                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight text-offwhite">
-                  {t('relojes de lujo', 'luxury watches')}
-                </span>
-                <span className="block text-xl md:text-2xl lg:text-3xl font-normal tracking-widest mt-6 text-offwhite" style={{ fontFamily: 'Inter, sans-serif', fontWeight: 300 }}>
-                  {t(' Compradores de oro · Compra y venta de piedras preciosas · Ciudad de Panamá', ' Gold buyers · Gemstone buyers & sellers · Panama City')}
-                </span>
+                className="font-display text-offwhite leading-[1.05] tracking-tight text-balance text-4xl md:text-6xl lg:text-7xl xl:text-[5.25rem] font-light mb-8 max-w-5xl"
+                style={{ fontFamily: 'Syne, sans-serif' }}>
+                {t(
+                  'Bienvenidos a la bóveda de relojes de alta gama, joyas, piedras preciosas y oro.',
+                  'Welcome to the vault of designer watches, jewelry, precious stones and gold.'
+                )}
               </h1>
 
-              {/* Subheadline */}
-              <p className="text-offwhite/60 text-sm md:text-base max-w-lg leading-relaxed mb-10 font-light">
+              {/* One subtext: what we do, where we are, and that this is us */}
+              <p
+                data-speakable
+                className="text-offwhite/75 text-base md:text-lg lg:text-xl font-light tracking-wide max-w-3xl leading-relaxed mb-4"
+                style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
                 {t(
-                  'Compradores de oro y plata. Compramos y vendemos relojes de lujo y piedras preciosas. Visítanos en nuestra tienda en Ciudad de Panamá.',
-                  'Gold & silver buyers. We buy and sell luxury watches and gemstones. Visit our store in Panama City.'
+                  'Compramos y vendemos relojes de lujo · Compradores de oro · Compra y venta de piedras preciosas',
+                  'We buy and sell luxury watches · Gold buyers · Gemstone buyers and sellers'
+                )}
+              </p>
+              <p className="text-offwhite/50 text-xs md:text-sm tracking-wide-md uppercase mb-10 font-light">
+                {t(
+                  'Avenida Belisario Porras · Visto en línea — sitio oficial',
+                  'Avenida Belisario Porras · As seen online — official site'
                 )}
               </p>
 
