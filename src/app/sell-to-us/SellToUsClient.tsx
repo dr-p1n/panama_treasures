@@ -146,12 +146,12 @@ function SellToUsContent() {
           </div>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">
             {t('Vende tus', 'Sell your')}{' '}
-            <span className="italic text-gold-gradient">{t('artículos', 'items')}</span>
+            {t('artículos', 'items')}
           </h1>
           <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
             {t(
-              'Obtenga el mejor precio por sus relojes de lujo, joyas y metales preciosos. Tasación gratuita y confidencial.',
-              'Get the best price for your luxury watches, jewelry, and precious metals. Free and confidential appraisal.'
+              'Obtenga el mejor precio por sus relojes de lujo, joyas y metales preciosos. Venga al local, hablamos con la pieza en la mano: tasación confidencial, sin costo.',
+              'Get the best price for your luxury watches, jewelry and precious metals. Come to the store and we will talk with the piece in hand: a confidential appraisal, free of charge.'
             )}
           </p>
         </div>

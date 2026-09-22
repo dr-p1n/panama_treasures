@@ -30,7 +30,9 @@ const resourcesSchema = {
     headline: article.titleEn,
     description: article.excerptEn,
     datePublished: article.date,
+    image: ['https://panamatreasures.com/og-default.jpg'],
     inLanguage: ['es', 'en'],
+    author: { '@type': 'Organization', '@id': 'https://panamatreasures.com/#organization', name: 'Panama Treasures' },
     publisher: { '@id': 'https://panamatreasures.com/#organization' },
     keywords: article.tag,
     ...(article.slug ? { url: `https://panamatreasures.com/resources/${article.slug}` } : {}),
@@ -70,7 +72,7 @@ function ResourcesContent() {
           </div>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">
             {t('Recursos y', 'Resources &')}{' '}
-            <span className="italic text-gold-gradient">{t('Conocimiento', 'Knowledge')}</span>
+            {t('Conocimiento', 'Knowledge')}
           </h1>
           <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
             {t(

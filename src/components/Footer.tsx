@@ -34,7 +34,7 @@ export default function Footer() {
               {t('Colección de Relojes', 'Watch Collection')}
             </Link>
             <Link href="/sell-to-us" className="nav-link text-xs">
-              {t('Véndenos', 'Sell To Us')}
+              {t('Agenda una sesión', 'Schedule a Session')}
             </Link>
             <Link href="/services" className="nav-link text-xs">
               {t('Servicios', 'Services')}

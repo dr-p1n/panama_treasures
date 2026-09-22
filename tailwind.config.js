@@ -32,8 +32,8 @@ module.exports = {
         },
       },
       fontFamily: {
-        display: ['Cormorant Garamond', 'serif'],
-        sans: ['DM Sans', 'sans-serif'],
+        display: ['Syne', 'sans-serif'],
+        sans: ['Inter', 'sans-serif'],
       },
       fontSize: {
         '2xs': ['0.625rem', { lineHeight: '1rem', letterSpacing: '0.15em' }],

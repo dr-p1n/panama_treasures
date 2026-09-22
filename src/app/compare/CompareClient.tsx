@@ -132,9 +132,7 @@ function CompareBody() {
           <div className="flex flex-wrap items-end justify-between gap-5">
             <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight">
               {watches.length}{' '}
-              <span className="italic text-gold-gradient">
-                {watches.length === 1 ? t('reloj', 'watch') : t('relojes', 'watches')}
-              </span>
+              {watches.length === 1 ? t('reloj', 'watch') : t('relojes', 'watches')}
             </h1>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link

@@ -36,7 +36,7 @@
       "serve",
       "type-check"
     ],
-    "warning": "🚨 CRITICAL: DO NOT REMOVE OR MODIFY ABOVE DEPENDENCIES - Required for Next.js 15 TypeScript app functionality"
+    "warning": "\ud83d\udea8 CRITICAL: DO NOT REMOVE OR MODIFY ABOVE DEPENDENCIES - Required for Next.js 15 TypeScript app functionality"
   },
   "scripts": {
     "dev": "next dev",
@@ -53,7 +53,8 @@
     "admin": "node scripts/admin-server.mjs",
     "admin:mock": "node scripts/dev-admin-mock.mjs",
     "test:csv": "node scripts/test-csv-roundtrip.mjs",
-    "test:admin-api": "node scripts/test-admin-api.mjs"
+    "test:admin-api": "node scripts/test-admin-api.mjs",
+    "test:jsonld": "python3 scripts/validate-jsonld.py"
   },
   "dependencies": {
     "@dhiwise/component-tagger": "^1.0.14",

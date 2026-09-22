@@ -116,7 +116,7 @@ function ServicesContent() {
           </div>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">
             {t('Nuestros', 'Our')}{' '}
-            <span className="italic text-gold-gradient">{t('Servicios', 'Services')}</span>
+            {t('Servicios', 'Services')}
           </h1>
           <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
             {t(
@@ -160,7 +160,7 @@ function ServicesContent() {
 
           </div>
           <h2 className="font-display text-4xl md:text-5xl text-offwhite font-light mb-6">
-            {t('¿Listo para comenzar?', 'Ready to get started?')}
+            {t('Agenda una sesión gratuita', 'Schedule a free session')}
           </h2>
           <p className="text-offwhite/60 text-sm leading-relaxed mb-10">
             {t(

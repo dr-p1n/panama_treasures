@@ -81,7 +81,7 @@ function AboutContent() {
           </div>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight">
             {t('Sobre', 'About')}{' '}
-            <span className="italic text-gold-gradient">Panama Treasures</span>
+            Panama Treasures
           </h1>
         </div>
       </div>
@@ -99,7 +99,7 @@ function AboutContent() {
             <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight mb-6">
               {t('El coleccionismo como', 'Collecting as')}
               <br />
-              <span className="italic">{t('arte y patrimonio', 'art and heritage')}</span>
+              {t('arte y patrimonio', 'art and heritage')}
             </h2>
             <div className="space-y-4 text-offwhite/60 text-sm leading-relaxed">
               <p>

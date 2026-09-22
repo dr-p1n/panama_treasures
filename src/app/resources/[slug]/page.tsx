@@ -46,6 +46,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     description: article.excerptEn,
     datePublished: article.date,
     dateModified: article.date,
+    // Article rich results require an image. These pieces carry no art of their
+    // own, so the site's own OG image stands in rather than inventing one.
+    image: [`${SITE_URL}/og-default.jpg`],
     inLanguage: ['es', 'en'],
     author: { '@type': 'Organization', name: 'Panama Treasures', '@id': `${SITE_URL}/#organization` },
     publisher: { '@id': `${SITE_URL}/#organization` },

@@ -34,7 +34,7 @@ export default function Header() {
             {t('Colección de Relojes', 'Watch Collection')}
           </Link>
           <Link href="/sell-to-us" className="nav-link">
-            {t('Véndenos', 'Sell To Us')}
+            {t('Agenda una sesión', 'Schedule a Session')}
           </Link>
           <Link href="/precious-metals" className="nav-link">
             {t('Metales Preciosos', 'Precious Metals')}
@@ -90,7 +90,7 @@ export default function Header() {
             className="nav-link text-base"
             onClick={() => setMenuOpen(false)}
           >
-            {t('Véndenos', 'Sell To Us')}
+            {t('Agenda una sesión', 'Schedule a Session')}
           </Link>
           <Link
             href="/precious-metals"

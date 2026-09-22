@@ -103,6 +103,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       '@type': 'Offer',
       price: watch.priceUsd.toFixed(2),
       priceCurrency: 'USD',
+      // Google flags an offer with no expiry. The catalog is re-imported and
+      // redeployed far more often than yearly, so a year out is never stale.
+      priceValidUntil: new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10),
+      // Unconditionally InStock is correct here: generateStaticParams only
+      // builds Available slugs and dynamicParams is false, so a Sold piece has
+      // no page to mislabel.
       availability: 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/UsedCondition',
       url: `${SITE_URL}/product/${watch.slug}`,
@@ -129,21 +135,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         },
       },
     },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '5',
-      reviewCount: '1',
-      bestRating: '5',
-      worstRating: '1',
-    },
-    review: {
-      '@type': 'Review',
-      reviewRating: { '@type': 'Rating', ratingValue: '5', bestRating: '5' },
-      author: { '@type': 'Organization', name: 'Panama Treasures' },
-      reviewBody: 'Authenticated pre-owned luxury timepiece, carefully selected and inspected by our experts.',
-    },
   };
 
+  // No aggregateRating/review here on purpose: the only review this shop could
+  // write about its own watch is its own, and Google disallows self-serving
+  // review markup (it risks a manual action across every product page). Real
+  // customer reviews, collected somewhere verifiable, are the way to get stars.
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',

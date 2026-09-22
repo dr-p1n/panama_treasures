@@ -79,7 +79,7 @@ function PreciousMetalsContent() {
           </p>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">
             {t('Oro, plata y', 'Gold, silver &')}{' '}
-            <span className="italic text-gold-gradient">{t('piedras preciosas', 'precious gemstones')}</span>
+            {t('piedras preciosas', 'precious gemstones')}
           </h1>
           <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
             {t(

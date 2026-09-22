@@ -161,18 +161,18 @@ function HomepageContent() {
                   instead of concatenating spans without spaces. */}
               <h1
                 className="font-display text-offwhite leading-none mb-6"
-                style={{ fontFamily: 'Cormorant Garamond, serif' }}
+                style={{ fontFamily: 'Syne, sans-serif' }}
                 aria-label={t(
                   'Compramos y vendemos relojes de lujo — compradores de oro, compra y venta de piedras preciosas en Ciudad de Panamá',
                   'We buy and sell luxury watches — gold buyers, gemstone buyers and sellers in Panama City'
                 )}>
-                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight italic">
+                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight">
                   {t('Compramos y vendemos ', 'We buy & sell ')}
                 </span>
-                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight text-offwhite italic">
+                <span className="block text-5xl md:text-7xl lg:text-[7rem] xl:text-[8.5rem] font-light tracking-tight text-offwhite">
                   {t('relojes de lujo', 'luxury watches')}
                 </span>
-                <span className="block text-xl md:text-2xl lg:text-3xl font-normal tracking-widest mt-6 text-offwhite" style={{ fontFamily: 'DM Sans, sans-serif', fontWeight: 300 }}>
+                <span className="block text-xl md:text-2xl lg:text-3xl font-normal tracking-widest mt-6 text-offwhite" style={{ fontFamily: 'Inter, sans-serif', fontWeight: 300 }}>
                   {t(' Compradores de oro · Compra y venta de piedras preciosas · Ciudad de Panamá', ' Gold buyers · Gemstone buyers & sellers · Panama City')}
                 </span>
               </h1>
@@ -269,7 +269,7 @@ function HomepageContent() {
               </div>
               <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight">
                 {t('Compra y ', 'Buy & ')}
-                <span className="italic text-gold-gradient">{t('venta', 'Trade-In')}</span>{' '}
+                {t('venta', 'Trade-In')}{' '}
                 {t('en Ciudad de Panamá', 'in Panama City')}
               </h2>
               <p className="text-offwhite/60 text-sm md:text-base mt-5 max-w-2xl mx-auto leading-relaxed">
@@ -320,13 +320,12 @@ function HomepageContent() {
                   </p>
                 </div>
                 <h3 className="font-display text-3xl text-offwhite leading-tight mb-4">
-                  {t('¿Listo para', 'Ready to')}{' '}
-                  <span className="italic text-gold-gradient">{t('empezar?', 'get started?')}</span>
+                  {t('Agenda una sesión gratuita', 'Schedule a free session')}
                 </h3>
                 <p className="text-offwhite/50 text-sm leading-relaxed mb-8">
                   {t(
-                    'Programe una consulta gratuita con nuestros expertos. Le asesoramos en compra, venta y valoración.',
-                    'Schedule a free consultation with our experts. We advise you on buying, selling, and valuation.'
+                    'Siéntese con nuestros expertos en el local. Le asesoramos en compra, venta y valoración de relojes, oro y piedras preciosas.',
+                    'Sit down with our experts at the store. We advise on buying, selling and valuing watches, gold and gemstones.'
                   )}
                 </p>
                 <a
@@ -341,7 +340,7 @@ function HomepageContent() {
                     <line x1="8" y1="2" x2="8" y2="6" />
                     <line x1="3" y1="10" x2="21" y2="10" />
                   </svg>
-                  {t('Reservar consulta', 'Book a Consultation')}
+                  {t('Agendar sesión', 'Schedule a Session')}
                 </a>
               </div>
             </div>
