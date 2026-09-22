@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import PreciousMetalsClient from './PreciousMetalsClient';
 import { webPage } from '@/lib/schema';
-import { WHAT_WE_BUY, BUY_STEPS } from '@/data/precious-metals';
+import { WHAT_WE_BUY, BUY_STEPS, DESIGNER_JEWELRY } from '@/data/precious-metals';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com';
 const TITLE = 'Sell Your Gold, Silver & Gemstones — Panama Treasures, Panama City';
@@ -54,7 +54,9 @@ const catalogSchema = {
   name: 'What Panama Treasures buys',
   url: `${SITE_URL}/precious-metals`,
   provider: { '@id': `${SITE_URL}/#organization` },
-  itemListElement: WHAT_WE_BUY.map((category, index) => ({
+  // The designer-jewelry premium is rendered as its own band on the page, so it
+  // belongs in the catalog too — same words, last position.
+  itemListElement: [...WHAT_WE_BUY, DESIGNER_JEWELRY].map((category, index) => ({
     '@type': 'Offer',
     position: index + 1,
     itemOffered: {

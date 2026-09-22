@@ -6,9 +6,19 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
-import { WHAT_WE_BUY, BUY_STEPS } from '@/data/precious-metals';
+import { Silhouette, SILHOUETTES, type SilhouetteName } from '@/components/Silhouettes';
+import { WHAT_WE_BUY, BUY_STEPS, DESIGNER_JEWELRY, type BuyStep } from '@/data/precious-metals';
 
 const WHATSAPP = 'https://wa.me/50767313004';
+
+// Keyed by slug, not by position, so reordering BUY_STEPS cannot silently
+// pair a step with the wrong picture.
+const STEP_SILHOUETTES: Record<BuyStep['slug'], SilhouetteName> = {
+  'bring-in': 'ring',
+  valuation: 'scale',
+  offer: 'quote',
+  payment: 'coins',
+};
 
 function PreciousMetalsContent() {
   const { t } = useLanguage();
@@ -76,6 +86,24 @@ function PreciousMetalsContent() {
               </div>
             ))}
           </div>
+
+          {/* Designer jewelry — a premium above melt value. Stated on its own
+              because it is a claim about the piece, not about the material. */}
+          <div className="mt-px bg-gold/10 p-px">
+            <div className="bg-navy p-8 md:p-10 flex flex-col md:flex-row md:items-start gap-6">
+              <div className="shrink-0">
+                <Silhouette>{SILHOUETTES.necklace}</Silhouette>
+              </div>
+              <div>
+                <h3 className="font-display text-2xl text-offwhite mb-3">
+                  {t(DESIGNER_JEWELRY.titleEs, DESIGNER_JEWELRY.titleEn)}
+                </h3>
+                <p className="text-offwhite/60 text-sm leading-relaxed max-w-3xl">
+                  {t(DESIGNER_JEWELRY.descEs, DESIGNER_JEWELRY.descEn)}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -87,7 +115,10 @@ function PreciousMetalsContent() {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {steps.map((step, i) => (
-              <div key={i}>
+              // id matches the HowToStep url in page.tsx, which pointed at
+              // anchors that did not exist on the page until now.
+              <div key={step.slug} id={`step-${i + 1}`} className="scroll-mt-28">
+                <Silhouette>{SILHOUETTES[STEP_SILHOUETTES[step.slug]]}</Silhouette>
                 <h3 className="font-display text-xl text-offwhite mb-2">
                   {t(step.titleEs, step.titleEn)}
                 </h3>

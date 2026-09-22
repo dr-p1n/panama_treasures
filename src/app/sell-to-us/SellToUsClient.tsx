@@ -6,6 +6,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
+import { Silhouette, SILHOUETTES, type SilhouetteName } from '@/components/Silhouettes';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
 const sellToUsSchema = {
@@ -95,30 +96,42 @@ function SellToUsContent() {
     setSubmitted(true);
   };
 
-  const steps = [
+  // The two steps this page shares with /precious-metals — the appraisal and
+  // the payment — deliberately carry the same silhouette there and here.
+  const steps: {
+    titleEs: string;
+    titleEn: string;
+    descEs: string;
+    descEn: string;
+    silhouette: SilhouetteName;
+  }[] = [
     {
       titleEs: 'Envíe su solicitud',
       titleEn: 'Submit your request',
       descEs: 'Complete el formulario con los detalles de su pieza y fotos.',
       descEn: 'Fill out the form with your piece details and photos.',
+      silhouette: 'envelope',
     },
     {
       titleEs: 'Tasación gratuita',
       titleEn: 'Free appraisal',
       descEs: 'Nuestros expertos evaluarán su pieza y le enviarán una oferta.',
       descEn: 'Our experts will evaluate your piece and send you an offer.',
+      silhouette: 'scale',
     },
     {
       titleEs: 'Verificación',
       titleEn: 'Verification',
       descEs: 'Verificamos la condición de su pieza en persona en nuestra tienda.',
       descEn: 'We verify the condition of your piece in person at our store.',
+      silhouette: 'loupe',
     },
     {
       titleEs: 'Pago inmediato',
       titleEn: 'Immediate payment',
       descEs: 'Una vez acordado, recibe su pago de forma segura y rápida.',
       descEn: 'Once agreed, receive your payment securely and promptly.',
+      silhouette: 'coins',
     },
   ];
 
@@ -169,6 +182,7 @@ function SellToUsContent() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {steps.map((step, i) => (
               <div key={i} className="bg-navy-mid border border-gold/10 p-8 hover:border-gold/30 transition-all duration-300 group">
+                <Silhouette>{SILHOUETTES[step.silhouette]}</Silhouette>
                 <h3 className="font-display text-xl text-offwhite mb-3 group-hover:text-gold transition-colors duration-300">
                   {t(step.titleEs, step.titleEn)}
                 </h3>
