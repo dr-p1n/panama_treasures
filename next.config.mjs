@@ -90,14 +90,24 @@ const nextConfig = {
     ];
   },
 
-  webpack(config) {
-    config.module.rules.push({
-      test: /\.(jsx|tsx)$/,
-      exclude: [/node_modules/],
-      use: [{
-        loader: '@dhiwise/component-tagger/nextLoader',
-      }],
-    });
+  webpack(config, { dev }) {
+    // The component tagger stamps every element with data-component-* attributes
+    // that map it back to its source file. That is useful in the editor and dead
+    // weight on the wire: in production it was 53-62% of the HTML of every page
+    // — 544KB of the collection page's 878KB. Dev only.
+    //
+    // The dependency stays installed and keeps working in `npm run dev`; if
+    // something turns out to need the attributes on the deployed site, drop the
+    // `if (dev)` and they come back.
+    if (dev) {
+      config.module.rules.push({
+        test: /\.(jsx|tsx)$/,
+        exclude: [/node_modules/],
+        use: [{
+          loader: '@dhiwise/component-tagger/nextLoader',
+        }],
+      });
+    }
     return config;
   },
 };
