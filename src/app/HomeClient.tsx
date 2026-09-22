@@ -111,8 +111,8 @@ function HomepageContent() {
                 className="font-display text-offwhite leading-[1.05] tracking-tight text-balance text-4xl md:text-6xl lg:text-7xl xl:text-[5.25rem] font-light mb-8 max-w-5xl"
                 style={{ fontFamily: 'Syne, sans-serif' }}>
                 {t(
-                  'Bienvenidos a la bóveda de relojes de alta gama, joyas, piedras preciosas y oro.',
-                  'Welcome to the vault of designer watches, jewelry, precious stones and gold.'
+                  'La bóveda de relojes de alta gama, joyas, piedras preciosas y oro.',
+                  'The vault of designer watches, jewelry, precious stones and gold.'
                 )}
               </h1>
 
@@ -324,14 +324,12 @@ function HomepageContent() {
                     {t('Nuestra historia', 'Our story')}
                   </p>
                 </div>
-                <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight mb-6">
-                  {t('Un boutique de coleccionistas & ', 'A collectors\' boutique & ')}
-                  <br />
-                  <span>{t('guardianes de tesoros', 'treasure keepers')}</span>
+                <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight mb-6 text-balance">
+                  {t('Una boutique de coleccionistas y tesoros', 'A boutique of collectors and treasures')}
                 </h2>
                 <p className="text-offwhite/60 leading-relaxed mb-6 text-sm">
                   {t(
-                    'Panama Treasures fue fundada en febrero de 2024 como un boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, monedas antiguas y relojes de lujo — no somos fabricantes, somos curadores.',
+                    'Panama Treasures fue fundada en febrero de 2024 como una boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, monedas antiguas y relojes de lujo — no somos fabricantes, somos curadores.',
                     'Panama Treasures was founded in February 2024 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, antique coins, and luxury watches — we are not manufacturers, we are curators.'
                   )}
                 </p>
