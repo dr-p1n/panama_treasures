@@ -29,9 +29,18 @@ export interface ImageSpec {
 /** The two images that stand for the business itself. Dimensions are the files'. */
 export const STOREFRONT_IMAGE: ImageSpec = {
   path: '/images/store-front.jpg',
-  width: 4032,
-  height: 3024,
+  width: 2000,
+  height: 1500,
   caption: 'The Panama Treasures storefront on Vía Belisario Porras, Panama City',
+};
+
+/** The wider street view: the whole shopfront, its sign, and the block it is on. */
+export const STREET_IMAGE: ImageSpec = {
+  path: '/images/store-front-street.jpg',
+  width: 1600,
+  height: 1200,
+  caption:
+    'Panama Treasures seen from Vía Belisario Porras, San Francisco, Panama City',
 };
 
 export const OG_IMAGE: ImageSpec = {

@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import { COMMITMENTS } from '@/data/about';
-import { STOREFRONT_IMAGE, contentParts, imageObject } from '@/lib/schema';
+import { STREET_IMAGE, contentParts, imageObject } from '@/lib/schema';
 import AppImage from '@/components/ui/AppImage';
 
 const aboutSchema = {
@@ -19,7 +19,7 @@ const aboutSchema = {
   inLanguage: ['es', 'en'],
   isPartOf: { '@id': 'https://panamatreasures.com/#website' },
   about: { '@id': 'https://panamatreasures.com/#organization' },
-  primaryImageOfPage: imageObject(STOREFRONT_IMAGE),
+  primaryImageOfPage: imageObject(STREET_IMAGE),
   // The three commitments this page makes, as text rather than only as markup.
   hasPart: contentParts(
     'https://panamatreasures.com/about#webpage',
@@ -144,14 +144,14 @@ function AboutContent() {
               fakes actively undermine it. */}
           <div className="rounded-organic overflow-hidden aspect-[3/2] relative">
             <AppImage
-              src="/images/store-front.jpg"
+              src="/images/store-front-street.jpg"
               alt={t(
-                'Fachada de la tienda Panama Treasures en Ciudad de Panamá',
-                'The Panama Treasures storefront in Panama City'
+                'La tienda Panama Treasures vista desde la Vía Belisario Porras, Ciudad de Panamá',
+                'Panama Treasures seen from Vía Belisario Porras, Panama City'
               )}
               fill
               sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover object-bottom" />
+              className="object-cover object-center" />
 
           </div>
         </div>

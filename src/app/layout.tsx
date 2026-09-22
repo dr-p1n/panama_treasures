@@ -5,6 +5,7 @@ import {
   CONTACT_POINTS,
   STORE_ID,
   STOREFRONT_IMAGE,
+  STREET_IMAGE,
   imageObject,
   siteNavigationSchema,
 } from '@/lib/schema';
@@ -155,7 +156,7 @@ const jewelryStoreSchema = {
   priceRange: '$$$',
   paymentAccepted: ['Credit Card', 'Debit Card'],
   currenciesAccepted: 'USD',
-  image: imageObject(STOREFRONT_IMAGE, `${STORE_ID}-image`),
+  image: [imageObject(STOREFRONT_IMAGE, `${STORE_ID}-image`), imageObject(STREET_IMAGE)],
   sameAs: ['https://instagram.com/panama.treasures'],
   availableLanguage: [
     { '@type': 'Language', name: 'English' },
