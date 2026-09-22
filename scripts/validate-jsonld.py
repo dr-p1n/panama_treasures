@@ -24,7 +24,9 @@ import json, pathlib, re, sys, html, collections
 SITE_URL = 'https://panamatreasures.com'
 
 root = pathlib.Path('.next/server/app')
-BLOCK = re.compile(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', re.S)
+# Attribute order differs between the local build output and the minified
+# production HTML, so match the type anywhere in the tag rather than first.
+BLOCK = re.compile(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', re.S)
 
 REQUIRED = {
     'Product': ['name', 'image'],
