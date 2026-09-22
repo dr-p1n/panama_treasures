@@ -183,7 +183,7 @@ function SellToUsContent() {
             {steps.map((step, i) => (
               <div key={i} className="bg-navy-mid border border-gold/10 p-8 hover:border-gold/30 transition-all duration-300 group">
                 <Silhouette>{SILHOUETTES[step.silhouette]}</Silhouette>
-                <h3 className="font-display text-xl text-offwhite mb-3 group-hover:text-gold transition-colors duration-300">
+                <h3 className="font-subhead text-xl text-offwhite mb-3 group-hover:text-gold transition-colors duration-300">
                   {t(step.titleEs, step.titleEn)}
                 </h3>
                 <p className="text-offwhite/60 text-sm leading-relaxed">
@@ -316,7 +316,7 @@ function SellToUsContent() {
 
                   {/* Contact Details */}
                   <div className="pt-4 border-t border-gold/10">
-                    <h3 className="font-display text-xl text-offwhite mb-6">
+                    <h3 className="font-subhead text-xl text-offwhite mb-6">
                       {t('Datos de contacto', 'Contact details')}
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -379,7 +379,7 @@ function SellToUsContent() {
             <div className="space-y-8">
               {/* Turnaround Time */}
               <div className="bg-navy border border-gold/10 p-8">
-                <h3 className="font-display text-xl text-offwhite mb-4">
+                <h3 className="font-subhead text-xl text-offwhite mb-4">
                   {t('Tiempo de respuesta', 'Turnaround time')}
                 </h3>
                 <div className="space-y-4">
@@ -427,7 +427,7 @@ function SellToUsContent() {
 
               {/* We Buy */}
               <div className="bg-navy p-8">
-                <h3 className="font-display text-xl text-offwhite mb-4">
+                <h3 className="font-subhead text-xl text-offwhite mb-4">
                   {t('Compramos', 'We buy')}
                 </h3>
                 <ul className="space-y-3">

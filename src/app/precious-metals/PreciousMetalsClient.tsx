@@ -77,7 +77,7 @@ function PreciousMetalsContent() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-gold/10">
             {whatWeBuy.map((item, i) => (
               <div key={i} className="bg-navy p-8">
-                <h3 className="font-display text-2xl text-offwhite mb-3">
+                <h3 className="font-subhead text-2xl text-offwhite mb-3">
                   {t(item.titleEs, item.titleEn)}
                 </h3>
                 <p className="text-offwhite/60 text-sm leading-relaxed">
@@ -95,7 +95,7 @@ function PreciousMetalsContent() {
                 <Silhouette>{SILHOUETTES.necklace}</Silhouette>
               </div>
               <div>
-                <h3 className="font-display text-2xl text-offwhite mb-3">
+                <h3 className="font-subhead text-2xl text-offwhite mb-3">
                   {t(DESIGNER_JEWELRY.titleEs, DESIGNER_JEWELRY.titleEn)}
                 </h3>
                 <p className="text-offwhite/60 text-sm leading-relaxed max-w-3xl">
@@ -119,7 +119,7 @@ function PreciousMetalsContent() {
               // anchors that did not exist on the page until now.
               <div key={step.slug} id={`step-${i + 1}`} className="scroll-mt-28">
                 <Silhouette>{SILHOUETTES[STEP_SILHOUETTES[step.slug]]}</Silhouette>
-                <h3 className="font-display text-xl text-offwhite mb-2">
+                <h3 className="font-subhead text-xl text-offwhite mb-2">
                   {t(step.titleEs, step.titleEn)}
                 </h3>
                 <p className="text-offwhite/60 text-sm leading-relaxed">

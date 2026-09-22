@@ -110,21 +110,27 @@ function HomepageContent() {
               {/* Main headline — what the shop is, in one line */}
               <h1
                 className="font-display text-offwhite leading-[1.05] tracking-tight text-balance text-4xl md:text-6xl lg:text-7xl xl:text-[5.25rem] font-light mb-8 max-w-5xl"
-                style={{ fontFamily: 'Syne, sans-serif' }}>
+                style={{ fontFamily: 'Barlow Semi Condensed, sans-serif' }}>
                 {t(
-                  'La bóveda de relojes de alta gama, joyas, piedras preciosas y oro.',
-                  'The vault of designer watches, jewelry, precious stones and gold.'
+                  'Casa de relojes de colección, oro y piedras preciosas.',
+                  'A house of collector watches, gold and precious stones.'
                 )}
               </h1>
 
-              {/* One subtext: what we do, where we are, and that this is us */}
+              {/* One subtext: what we do, where we are, and that this is us.
+                  Verbs rather than stock — the H1 above already names the
+                  watches, the gold and the stones, and repeating them here
+                  spent the line twice on the same words. "Tasamos" is a
+                  service the shop already advertises on /services, /sell-to-us
+                  and the FAQ; it is free and attached to buying or consigning,
+                  not a standalone insurance appraisal. */}
               <p
                 data-speakable
                 className="text-offwhite/75 text-base md:text-lg lg:text-xl font-light tracking-wide max-w-3xl leading-relaxed mb-4"
-                style={{ fontFamily: 'Space Grotesk, sans-serif' }}>
+                style={{ fontFamily: 'Roboto, sans-serif' }}>
                 {t(
-                  'Compramos y vendemos relojes de lujo · Compradores de oro · Compra y venta de piedras preciosas',
-                  'We buy and sell luxury watches · Gold buyers · Gemstone buyers and sellers'
+                  'Compramos · Vendemos · Tasamos · Brokers de lujo',
+                  'We buy · We sell · We appraise · Estate buyers'
                 )}
               </p>
               <p className="text-offwhite/50 text-xs md:text-sm tracking-wide-md uppercase mb-10 font-light">
@@ -289,7 +295,7 @@ function HomepageContent() {
                     {t('Asesoría personalizada', 'Personalized Advisory')}
                   </p>
                 </div>
-                <h3 className="font-display text-3xl text-offwhite leading-tight mb-4">
+                <h3 className="font-subhead text-3xl text-offwhite leading-tight mb-4">
                   {t('Agenda una sesión gratuita', 'Schedule a free session')}
                 </h3>
                 <p className="text-offwhite/50 text-sm leading-relaxed mb-8">

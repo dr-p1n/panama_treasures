@@ -198,7 +198,7 @@ function AboutContent() {
             map((item, i) =>
             <div key={i} className="bg-navy-mid p-8 border border-gold/10 hover:shadow-luxury transition-shadow duration-500">
                 <span className="text-gold mb-5 block">{item.icon}</span>
-                <h3 className="font-display text-2xl text-offwhite mb-3">{item.title}</h3>
+                <h3 className="font-subhead text-2xl text-offwhite mb-3">{item.title}</h3>
                 <p className="text-offwhite/50 text-sm leading-relaxed">{item.desc}</p>
               </div>
             )}

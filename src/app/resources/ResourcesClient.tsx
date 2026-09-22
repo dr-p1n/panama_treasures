@@ -146,7 +146,7 @@ function ResourcesContent() {
                     </span>
                     <span className="text-2xs text-offwhite/50">{article.date}</span>
                   </div>
-                  <h3 className="font-display text-2xl text-offwhite mb-3 group-hover:text-gold transition-colors duration-300">
+                  <h3 className="font-subhead text-2xl text-offwhite mb-3 group-hover:text-gold transition-colors duration-300">
                     {t(article.titleEs, article.titleEn)}
                   </h3>
                   <p className="text-offwhite/60 text-sm leading-relaxed">

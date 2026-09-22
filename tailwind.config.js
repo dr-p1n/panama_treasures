@@ -15,8 +15,8 @@ module.exports = {
           lighter: '#222222',
         },
         gold: {
-          DEFAULT: '#C9A96E',
-          light: '#D4B483',
+          DEFAULT: '#D4B483',
+          light: '#DCC088',
           dark: '#A8864A',
           pale: '#E8D9B8',
         },
@@ -26,14 +26,17 @@ module.exports = {
           deeper: '#333333',
         },
         charcoal: {
-          DEFAULT: '#E8E8E8',
-          light: '#CCCCCC',
+          DEFAULT: '#A8A5A0',
+          light: '#97948F',
           muted: '#999999',
         },
       },
       fontFamily: {
-        display: ['Syne', 'sans-serif'],
-        sans: ['Space Grotesk', 'sans-serif'],
+        display: ['Barlow Semi Condensed', 'sans-serif'],
+        // Noticia Text has 400 and 700 only — never pair font-subhead with
+        // font-light, font-medium or font-semibold.
+        subhead: ['Noticia Text', 'serif'],
+        sans: ['Roboto', 'sans-serif'],
       },
       fontSize: {
         '2xs': ['0.625rem', { lineHeight: '1rem', letterSpacing: '0.15em' }],

@@ -71,7 +71,7 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
         <div className="flex justify-between items-start gap-2 mb-1">
           <div>
             <Link href={`/product/${watch.slug}`}>
-              <h4 className="font-display text-xl text-offwhite leading-tight hover:text-gold/80 transition-colors">
+              <h4 className="font-subhead text-xl text-offwhite leading-tight hover:text-gold/80 transition-colors">
                 {watch.brand}
               </h4>
             </Link>

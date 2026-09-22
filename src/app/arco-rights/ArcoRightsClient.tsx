@@ -144,7 +144,7 @@ function ArcoContent() {
                   <div className="w-10 h-10 bg-navy flex items-center justify-center flex-shrink-0">
                     <span className="font-display text-xl text-gold">{right.letter}</span>
                   </div>
-                  <h3 className="font-display text-xl text-offwhite pt-1">{right.title}</h3>
+                  <h3 className="font-subhead text-xl text-offwhite pt-1">{right.title}</h3>
                 </div>
                 <p className="text-offwhite/50 text-sm leading-relaxed">{right.desc}</p>
               </div>
