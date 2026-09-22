@@ -39,7 +39,7 @@ export type SilhouetteName =
   | 'envelope'
   | 'loupe'
   | 'bullion'
-  | 'flatware'
+  | 'coin'
   | 'watch'
   | 'gem';
 
@@ -102,22 +102,30 @@ export const SILHOUETTES: Record<SilhouetteName, React.ReactNode> = {
       d="M2.4 5.6h19.2a1 1 0 011 1v10.8a1 1 0 01-1 1H2.4a1 1 0 01-1-1V6.6a1 1 0 011-1zM4.2 8L12 14l7.8-6z"
     />
   ),
-  // A cast bar. The top face is a separate shape at lower opacity — it sits
-  // beside the body rather than on top of it, so the opacity actually reads as
-  // a second face instead of disappearing into gold-on-gold.
+  // Three cast bars stacked two-and-one. Each body carries a top face at half
+  // opacity: the faces sit beside the bodies rather than on top of them, so the
+  // opacity reads as a second plane instead of disappearing into gold-on-gold,
+  // and the 1-unit band between the top bar and the row below keeps the three
+  // from merging into one silhouette at 26px.
   bullion: (
     <>
-      <path d="M7.4 6.4h9.2l1.4 2.6H6z" opacity="0.55" />
-      <path d="M6 9h12l4 7.4H2z" />
+      <path d="M10 6.2h4l1.2 1.6H8.8z" opacity="0.5" />
+      <path d="M8.8 7.8h6.4l1.4 6.2H7.4z" />
+      <path d="M3.6 13.4h4l1.2 1.6H2.4z" opacity="0.5" />
+      <path d="M2.4 15h6.4l1.4 6.2H1z" />
+      <path d="M16.4 13.4h4l1.2 1.6h-6.4z" opacity="0.5" />
+      <path d="M15.2 15h6.4l1.4 6.2h-9.2z" />
     </>
   ),
-  // Flatware for silver — the shop's silver comes in as cutlery as often as
-  // bullion, and a second bar would be indistinguishable from the gold one.
-  flatware: (
-    <>
-      <ellipse cx="12" cy="7" rx="4.4" ry="5.4" />
-      <path d="M10.2 12.2h3.6v8.2a1.8 1.8 0 01-3.6 0z" />
-    </>
+  // A single struck coin, face on. The rim is a thin ring punched with evenodd
+  // — a plain disc reads as a dot at this size. One coin against the stack of
+  // three used for the coins row, so the two are still told apart.
+  coin: (
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M12 2.4a9.6 9.6 0 100 19.2 9.6 9.6 0 000-19.2zm0 2a7.6 7.6 0 110 15.2 7.6 7.6 0 010-15.2zm0 1.6a6 6 0 100 12 6 6 0 000-12z"
+    />
   ),
   // A watch on a strap: case and two lugs, kept blunt so it survives at 20px.
   watch: (

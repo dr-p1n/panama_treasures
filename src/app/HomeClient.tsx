@@ -251,7 +251,7 @@ function HomepageContent() {
                     gold are sold too, and both cannot be right. */}
                 {([
                   { silhouette: 'bullion', name: t('Oro', 'Gold'), sells: true },
-                  { silhouette: 'flatware', name: t('Plata', 'Silver'), sells: true },
+                  { silhouette: 'coin', name: t('Plata', 'Silver'), sells: true },
                   { silhouette: 'watch', name: t('Relojes de lujo', 'Luxury watches'), sells: true },
                   { silhouette: 'gem', name: t('Diamantes y piedras preciosas', 'Diamonds & gemstones'), sells: true },
                   // A ring, not the necklace used on /precious-metals: the
