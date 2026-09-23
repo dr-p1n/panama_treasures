@@ -95,7 +95,7 @@ function HomepageContent() {
           ═══════════════════════════════════════ */}
         <section
           ref={heroRef}
-          className="relative min-h-screen overflow-hidden bg-navy flex items-end">
+          className="relative min-h-screen overflow-hidden bg-navy flex items-center">
           
           {/* Clean dark background — no image, luxury simplicity */}
           <div className="absolute inset-0 bg-navy" />
@@ -104,7 +104,10 @@ function HomepageContent() {
           <div className="grid-overlay-subtle" />
 
           {/* Hero content — bottom left */}
-          <div className="relative z-10 max-w-7xl mx-auto px-6 pb-24 pt-40 w-full">
+          {/* Symmetric padding now that the block is centred rather than
+              bottom-aligned. pt clears the fixed header, which is 144px tall
+              at rest with the larger logo. */}
+          <div className="relative z-10 max-w-7xl mx-auto px-6 py-40 w-full">
             <div className={`transition-all duration-1000 ${heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
               {/* Main headline — what the shop is, in one line */}
               <h1
