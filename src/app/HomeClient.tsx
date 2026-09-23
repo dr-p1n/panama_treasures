@@ -7,7 +7,6 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
-import AppImage from '@/components/ui/AppImage';
 import { Silhouette, SILHOUETTES, type SilhouetteName } from '@/components/Silhouettes';
 import { getFeaturedWatches } from '@/data/watches';
 import { trackedWhatsAppHref } from '@/lib/tracking';
@@ -110,27 +109,27 @@ function HomepageContent() {
               {/* Main headline — what the shop is, in one line */}
               <h1
                 className="font-display text-offwhite leading-[1.05] tracking-tight text-balance text-4xl md:text-6xl lg:text-7xl xl:text-[5.25rem] font-light mb-8 max-w-5xl"
-                style={{ fontFamily: 'Barlow Semi Condensed, sans-serif' }}>
+                style={{ fontFamily: 'Nunito, sans-serif' }}>
                 {t(
                   'Casa de relojes de colección, oro y piedras preciosas.',
                   'A house of collector watches, gold and precious stones.'
                 )}
               </h1>
 
-              {/* One subtext: what we do, where we are, and that this is us.
-                  Verbs rather than stock — the H1 above already names the
-                  watches, the gold and the stones, and repeating them here
-                  spent the line twice on the same words. "Tasamos" is a
-                  service the shop already advertises on /services, /sell-to-us
-                  and the FAQ; it is free and attached to buying or consigning,
-                  not a standalone insurance appraisal. */}
+              {/* One subtext: the four things the shop does, then the four
+                  things it does them to. The categories carry "joyería" and
+                  "relojes de alta gama", which left the H1 when it changed and
+                  are tracked keywords. "Tasamos" is a service the shop already
+                  advertises on /services, /sell-to-us and the FAQ; it is free
+                  and attached to buying or consigning, not a standalone
+                  insurance appraisal. */}
               <p
                 data-speakable
                 className="text-offwhite/75 text-base md:text-lg lg:text-xl font-light tracking-wide max-w-3xl leading-relaxed mb-4"
                 style={{ fontFamily: 'Roboto, sans-serif' }}>
                 {t(
-                  'Compramos · Vendemos · Tasamos · Brokers de lujo',
-                  'We buy · We sell · We appraise · Estate buyers'
+                  'Compramos · Vendemos · Tasamos · Brokers de lujo — relojes de alta gama · oro · joyería · piedras preciosas',
+                  'We buy · We sell · We appraise · Estate buyers — designer watches · gold · jewelry · precious stones'
                 )}
               </p>
               <p className="text-offwhite/50 text-xs md:text-sm tracking-wide-md uppercase mb-10 font-light">
@@ -325,51 +324,13 @@ function HomepageContent() {
 
 
         {/* ═══════════════════════════════════════
-             ABOUT PREVIEW — Split layout (Template 1 craftsmanship)
-          ═══════════════════════════════════════ */}
-        <section className="py-24 bg-navy-mid px-6">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-              {/* Image block */}
-              <div className="relative">
-                <div className="rounded-organic overflow-hidden aspect-[4/3]">
-                  <AppImage
-                    src="/images/store-front.jpg"
-                    alt="Panama Treasures store front in Panama City"
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover" />
-
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy/30 to-transparent" />
-                </div>
-              </div>
-
-              {/* Text block */}
-              <div className="lg:pl-8">
-                <div className="flex items-center gap-4 mb-6">
-
-                  <p className="text-2xs text-gold tracking-ultra uppercase">
-                    {t('Nuestra historia', 'Our story')}
-                  </p>
-                </div>
-                <h2 className="font-display text-4xl md:text-5xl text-offwhite leading-tight mb-6 text-balance">
-                  {t('Una boutique de coleccionistas y tesoros', 'A boutique of collectors and treasures')}
-                </h2>
-                <p className="text-offwhite/60 leading-relaxed mb-6 text-sm">
-                  {t(
-                    'Panama Treasures fue fundada en febrero de 2024 como una boutique de coleccionistas y guardianes de tesoros en el corazón de la Ciudad de Panamá. Nos especializamos en metales preciosos, joyería fina, monedas antiguas y relojes de lujo — no somos fabricantes, somos curadores.',
-                    'Panama Treasures was founded in February 2024 as a collectors\' boutique and treasure keepers in the heart of Panama City. We specialize in precious metals, fine jewelry, antique coins, and luxury watches — we are not manufacturers, we are curators.'
-                  )}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════
              DARK CTA BANNER (Template 2 pattern)
+             Sits where the "Our story" preview used to. That block moved off
+             the homepage entirely — the same founding paragraph and the
+             storefront photo still open /about, which is where someone
+             reading the history is going anyway.
           ═══════════════════════════════════════ */}
-        <section className="px-6 py-12 bg-navy">
+        <section className="px-6 py-12 bg-navy-mid">
           <div className="max-w-7xl mx-auto">
             <div className="bg-navy rounded-none md:rounded-[40px] overflow-hidden relative min-h-[400px] flex items-center">
               {/* Content left */}

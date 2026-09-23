@@ -21,7 +21,7 @@ export default function Footer() {
           {/* Left: Logo + tagline */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center">
-              <AppLogo size={56} className="opacity-80" />
+              <AppLogo size={76} className="opacity-80" />
             </div>
             <p className="text-offwhite/40 text-xs tracking-widest uppercase font-light">
               {t('Metales preciosos · Joyería · Relojes · Monedas Antiguas', 'Precious Metals · Jewelry · Watches · Antique Coins')}

@@ -25,7 +25,9 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center">
-          <AppLogo size={64} className="opacity-90" />
+          {/* Full size at rest, smaller once the header condenses on scroll.
+              The source is 1080x1080, so there is resolution to spare. */}
+          <AppLogo size={scrolled ? 72 : 96} className="opacity-90" />
         </Link>
 
         {/* Desktop Nav */}

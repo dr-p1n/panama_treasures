@@ -31,11 +31,12 @@ module.exports = {
           muted: '#999999',
         },
       },
+      // Two families site-wide. font-subhead is kept as its own token so the
+      // h3 tier can be re-pointed later without touching 11 files again; it
+      // sits on Nunito for now, separated from h1/h2 by size and weight.
       fontFamily: {
-        display: ['Barlow Semi Condensed', 'sans-serif'],
-        // Noticia Text has 400 and 700 only — never pair font-subhead with
-        // font-light, font-medium or font-semibold.
-        subhead: ['Noticia Text', 'serif'],
+        display: ['Nunito', 'sans-serif'],
+        subhead: ['Nunito', 'sans-serif'],
         sans: ['Roboto', 'sans-serif'],
       },
       fontSize: {

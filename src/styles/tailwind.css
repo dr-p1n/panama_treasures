@@ -2,11 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Barlow Semi Condensed — h1/h2. Noticia Text — h3 and catalog items; it
-   ships only 400 and 700, so nothing wearing it may carry font-light,
-   font-medium or font-semibold or the browser will synthesize the weight.
-   Roboto — body. */
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@300;400;500;600;700&family=Noticia+Text:wght@400;700&family=Roboto:wght@300;400;500;700&display=swap');
+/* Two families across the whole site: Nunito for headings, Roboto for
+   body and the hero subtext. */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap');
 
 :root {
   --navy: #0f0e0c;
@@ -43,7 +41,7 @@ body {
 }
 
 .font-display {
-  font-family: 'Barlow Semi Condensed', sans-serif;
+  font-family: 'Nunito', sans-serif;
 }
 
 /* Gold gradient text */
