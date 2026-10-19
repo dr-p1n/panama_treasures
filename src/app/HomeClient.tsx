@@ -95,20 +95,27 @@ function HomepageContent() {
           ═══════════════════════════════════════ */}
         <section
           ref={heroRef}
-          className="relative min-h-screen overflow-hidden bg-navy flex items-center">
-          
+          className="relative min-h-screen overflow-hidden bg-navy flex flex-col">
+
           {/* Clean dark background — no image, luxury simplicity */}
           <div className="absolute inset-0 bg-navy" />
 
           {/* Subtle grid overlay */}
           <div className="grid-overlay-subtle" />
 
-          {/* Hero content — bottom left */}
-          {/* Symmetric padding now that the block is centred rather than
-              bottom-aligned. pt clears the fixed header, which is 144px tall
-              at rest with the larger logo. */}
-          <div className="relative z-10 max-w-7xl mx-auto px-6 py-40 w-full">
-            <div className={`transition-all duration-1000 ${heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+          {/* Spacer matching the fixed header's height (144px at rest). The
+              header is transparent and overlaps the section rather than
+              reserving space, so centering the content block against the
+              full viewport left it reading top-light with dead air below
+              the CTAs. Centering it against the space beneath the header
+              instead balances it against what's actually visible. */}
+          <div className="shrink-0 h-36" aria-hidden="true" />
+
+          {/* Hero content — centered as a symmetrical block, not pinned to
+              the left third of the frame */}
+          <div className="relative z-10 flex-1 flex items-center">
+          <div className="max-w-7xl mx-auto px-6 w-full">
+            <div className={`flex flex-col items-center text-center transition-all duration-1000 ${heroVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
               {/* Main headline — what the shop is, in one line */}
               <h1
                 className="font-display text-offwhite leading-[1.05] tracking-tight text-balance text-4xl md:text-6xl lg:text-7xl xl:text-[5.25rem] font-light mb-8 max-w-5xl"
@@ -143,7 +150,7 @@ function HomepageContent() {
               </p>
 
               {/* CTAs */}
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center justify-center gap-4">
                 <Link href="/collection" className="btn-primary inline-block">
                   {t('Ver Colección', 'View Collection')}
                 </Link>
@@ -152,11 +159,12 @@ function HomepageContent() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-outline inline-block">
-                  
+
                   {t('Consultar ahora', 'Inquire now')}
                 </a>
               </div>
             </div>
+          </div>
           </div>
 
           {/* Scroll indicator */}
@@ -231,8 +239,8 @@ function HomepageContent() {
               </h2>
               <p className="text-offwhite/60 text-sm md:text-base mt-5 max-w-2xl mx-auto leading-relaxed">
                 {t(
-                  'Compramos y vendemos relojes de lujo y piedras preciosas, y compramos oro, plata, joyería fina y monedas antiguas. Valoración gratuita por nuestros expertos en Ciudad de Panamá.',
-                  'We buy and sell luxury watches and gemstones, and buy gold, silver, fine jewelry, and antique coins. Free expert valuation in Panama City.'
+                  'Compramos oro. Compramos y vendemos relojes de alta gama, joyas, monedas antiguas y piedras preciosas. Asesórate gratis con nosotros.',
+                  'We buy gold. We buy and sell high-end watches, jewelry, antique coins and precious stones. Get free advice from our experts.'
                 )}
               </p>
             </div>
