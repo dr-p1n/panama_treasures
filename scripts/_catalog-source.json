@@ -1,4 +1,4 @@
 {
   "_doc": "Repo-relative path of the CSV that src/data/watches.ts is generated from. Single source of truth: scripts/import-catalog-csv.py, scripts/edit-catalog-row.py and the hosted admin (src/lib/github-catalog.ts) all read this, so a new monthly catalog is a one-line change here instead of three constants drifting apart. Verify a change with: python3 scripts/import-catalog-csv.py && git diff --stat src/data",
-  "csv": "catalogo junio/CATALOGO RELOJES 6.10.2026"
+  "csv": "catalogo octubre 19/CATALOGO RELOJES 19.10.2026"
 }
