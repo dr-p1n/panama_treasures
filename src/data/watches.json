@@ -15,8 +15,8 @@
     ],
     "imageSizes": [
       [
-        768,
-        768
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -38,8 +38,8 @@
     ],
     "imageSizes": [
       [
-        360,
-        360
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -61,8 +61,8 @@
     ],
     "imageSizes": [
       [
-        768,
-        768
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -84,8 +84,8 @@
     ],
     "imageSizes": [
       [
-        864,
-        1080
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -107,8 +107,8 @@
     ],
     "imageSizes": [
       [
-        720,
-        720
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -130,8 +130,8 @@
     ],
     "imageSizes": [
       [
-        880,
-        880
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -153,8 +153,8 @@
     ],
     "imageSizes": [
       [
-        480,
-        480
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -176,8 +176,8 @@
     ],
     "imageSizes": [
       [
-        615,
-        615
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -199,8 +199,8 @@
     ],
     "imageSizes": [
       [
-        1080,
-        567
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -222,8 +222,8 @@
     ],
     "imageSizes": [
       [
-        768,
-        768
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -245,8 +245,8 @@
     ],
     "imageSizes": [
       [
-        674,
-        674
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -291,8 +291,8 @@
     ],
     "imageSizes": [
       [
-        803,
-        803
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -314,8 +314,8 @@
     ],
     "imageSizes": [
       [
-        380,
-        663
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -360,8 +360,8 @@
     ],
     "imageSizes": [
       [
-        490,
-        490
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -369,8 +369,8 @@
   },
   {
     "id": "pt-017",
-    "slug": "charriol-happy-sport-28-8950",
-    "brand": "Charriol",
+    "slug": "chopard-happy-sport-28-8950",
+    "brand": "Chopard",
     "model": "happy sport",
     "reference": "28/8950",
     "movement": "Quartz",
@@ -379,7 +379,7 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/charriol-happy-sport-28-8950.png"
+      "/images/watches/catalog/chopard-happy-sport-28-8950.png"
     ],
     "imageSizes": [
       [
@@ -392,8 +392,8 @@
   },
   {
     "id": "pt-018",
-    "slug": "chopard-celtica-c46",
-    "brand": "Chopard",
+    "slug": "charriol-celtica-c46",
+    "brand": "Charriol",
     "model": "celtica",
     "reference": "C46",
     "movement": "Automatic",
@@ -402,7 +402,7 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/chopard-celtica-c46.png"
+      "/images/watches/catalog/charriol-celtica-c46.png"
     ],
     "imageSizes": [
       [
@@ -429,8 +429,8 @@
     ],
     "imageSizes": [
       [
-        605,
-        605
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -452,8 +452,8 @@
     ],
     "imageSizes": [
       [
-        311,
-        468
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -475,8 +475,8 @@
     ],
     "imageSizes": [
       [
-        908,
-        1210
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -498,8 +498,8 @@
     ],
     "imageSizes": [
       [
-        461,
-        514
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -521,8 +521,8 @@
     ],
     "imageSizes": [
       [
-        378,
-        576
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -544,8 +544,8 @@
     ],
     "imageSizes": [
       [
-        327,
-        600
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -567,8 +567,8 @@
     ],
     "imageSizes": [
       [
-        240,
-        360
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -613,8 +613,8 @@
     ],
     "imageSizes": [
       [
-        499,
-        499
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -636,8 +636,8 @@
     ],
     "imageSizes": [
       [
-        480,
-        480
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -659,8 +659,8 @@
     ],
     "imageSizes": [
       [
-        307,
-        509
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -682,8 +682,8 @@
     ],
     "imageSizes": [
       [
-        265,
-        461
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -705,8 +705,8 @@
     ],
     "imageSizes": [
       [
-        512,
-        640
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -728,8 +728,8 @@
     ],
     "imageSizes": [
       [
-        518,
-        768
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -751,8 +751,8 @@
     ],
     "imageSizes": [
       [
-        576,
-        576
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -774,8 +774,8 @@
     ],
     "imageSizes": [
       [
-        211,
-        500
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -797,8 +797,8 @@
     ],
     "imageSizes": [
       [
-        560,
-        560
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -820,8 +820,8 @@
     ],
     "imageSizes": [
       [
-        630,
-        630
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -843,8 +843,8 @@
     ],
     "imageSizes": [
       [
-        530,
-        530
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -866,8 +866,8 @@
     ],
     "imageSizes": [
       [
-        476,
-        1210
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -889,8 +889,8 @@
     ],
     "imageSizes": [
       [
-        480,
-        750
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -912,8 +912,8 @@
     ],
     "imageSizes": [
       [
-        600,
-        535
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -935,8 +935,8 @@
     ],
     "imageSizes": [
       [
-        560,
-        560
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -958,8 +958,8 @@
     ],
     "imageSizes": [
       [
-        1369,
-        1826
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -981,8 +981,8 @@
     ],
     "imageSizes": [
       [
-        480,
-        480
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1004,8 +1004,8 @@
     ],
     "imageSizes": [
       [
-        560,
-        560
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1027,8 +1027,8 @@
     ],
     "imageSizes": [
       [
-        750,
-        750
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1050,8 +1050,8 @@
     ],
     "imageSizes": [
       [
-        908,
-        1210
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1073,8 +1073,8 @@
     ],
     "imageSizes": [
       [
-        519,
-        1209
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1096,8 +1096,8 @@
     ],
     "imageSizes": [
       [
-        400,
-        400
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1119,8 +1119,8 @@
     ],
     "imageSizes": [
       [
-        219,
-        913
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1142,8 +1142,8 @@
     ],
     "imageSizes": [
       [
-        560,
-        560
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1165,8 +1165,8 @@
     ],
     "imageSizes": [
       [
-        333,
-        525
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1188,8 +1188,8 @@
     ],
     "imageSizes": [
       [
-        400,
-        611
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1234,8 +1234,8 @@
     ],
     "imageSizes": [
       [
-        400,
-        550
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1257,8 +1257,8 @@
     ],
     "imageSizes": [
       [
-        384,
-        722
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1280,8 +1280,8 @@
     ],
     "imageSizes": [
       [
-        864,
-        864
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1303,8 +1303,8 @@
     ],
     "imageSizes": [
       [
-        318,
-        600
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1326,8 +1326,8 @@
     ],
     "imageSizes": [
       [
-        272,
-        465
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1349,8 +1349,8 @@
     ],
     "imageSizes": [
       [
-        245,
-        448
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1372,8 +1372,8 @@
     ],
     "imageSizes": [
       [
-        347,
-        477
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1395,8 +1395,8 @@
     ],
     "imageSizes": [
       [
-        399,
-        576
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1418,8 +1418,8 @@
     ],
     "imageSizes": [
       [
-        621,
-        621
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1441,8 +1441,8 @@
     ],
     "imageSizes": [
       [
-        357,
-        512
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1464,8 +1464,8 @@
     ],
     "imageSizes": [
       [
-        272,
-        410
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1488,7 +1488,7 @@
     "imageSizes": [
       [
         800,
-        400
+        800
       ]
     ],
     "status": "Available",
@@ -1510,8 +1510,8 @@
     ],
     "imageSizes": [
       [
-        538,
-        672
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1533,8 +1533,8 @@
     ],
     "imageSizes": [
       [
-        560,
-        560
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1556,8 +1556,8 @@
     ],
     "imageSizes": [
       [
-        450,
-        600
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1579,8 +1579,8 @@
     ],
     "imageSizes": [
       [
-        640,
-        640
+        800,
+        800
       ]
     ],
     "status": "Available",
@@ -1602,8 +1602,8 @@
     ],
     "imageSizes": [
       [
-        320,
-        320
+        800,
+        800
       ]
     ],
     "status": "Available",

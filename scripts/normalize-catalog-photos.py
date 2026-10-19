@@ -30,7 +30,7 @@ FILL_OVERRIDE = {
     'omega-de-ville-vintage': 0.66,
     'omega-de-ville-jeux-d-argent-8332': 0.66,
     'cartier-tank-francaise-2465': 0.66,
-    'charriol-happy-sport-28-8950': 0.66,
+    'chopard-happy-sport-28-8950': 0.66,
     'tag-heuer-carrera-cv2a1ac': 0.66,
     'tag-heuer-carrera-war5013': 0.66,
     'omega-seasmaster-120m-2511-21': 0.66,
@@ -39,7 +39,7 @@ FILL_OVERRIDE = {
 # Degrees counter-clockwise, plus the share of height trimmed off each end to
 # drop the diagonal cut the rotation leaves on a strap that was clipped by the
 # source canvas.
-ROTATE = {'chopard-celtica-c46': (20, 0.10)}
+ROTATE = {'charriol-celtica-c46': (16, 0.10)}
 
 
 def normalise(path: Path) -> tuple:

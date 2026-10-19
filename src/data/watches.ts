@@ -38,7 +38,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/bvlgari-diagono-titanium-1170902.png"],
-    imageSizes: [[768, 768]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -53,7 +53,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-santos-1170902.png"],
-    imageSizes: [[360, 360]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -68,7 +68,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-santos-1057930.png"],
-    imageSizes: [[768, 768]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -83,7 +83,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-santos-galbee-887901.png"],
-    imageSizes: [[864, 1080]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -98,7 +98,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-santos-demoiselle-2701.png"],
-    imageSizes: [[720, 720]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -113,7 +113,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-santos-ronde-19201.png"],
-    imageSizes: [[880, 880]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -128,7 +128,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-must-21-901172732.png"],
-    imageSizes: [[480, 480]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -143,7 +143,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-santos-large-4072.png"],
-    imageSizes: [[615, 615]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -158,7 +158,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-santos-octagon-187903.png"],
-    imageSizes: [[1080, 567]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -173,7 +173,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-pasha-2324.png"],
-    imageSizes: [[768, 768]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -188,7 +188,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-pasha-2378.png"],
-    imageSizes: [[674, 674]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -218,7 +218,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-tank-solo-3170.png"],
-    imageSizes: [[803, 803]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -233,7 +233,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-tank-francaise-2465.png"],
-    imageSizes: [[380, 663]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -263,13 +263,13 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-tank-590004.png"],
-    imageSizes: [[490, 490]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
     id: "pt-017",
-    slug: "charriol-happy-sport-28-8950",
-    brand: "Charriol",
+    slug: "chopard-happy-sport-28-8950",
+    brand: "Chopard",
     model: "happy sport",
     reference: "28/8950",
     movement: 'Quartz',
@@ -277,14 +277,14 @@ export const watches: Watch[] = [
     priceUsd: 2600,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/charriol-happy-sport-28-8950.png"],
+    images: ["/images/watches/catalog/chopard-happy-sport-28-8950.png"],
     imageSizes: [[371, 479]],
     status: 'Available',
   },
   {
     id: "pt-018",
-    slug: "chopard-celtica-c46",
-    brand: "Chopard",
+    slug: "charriol-celtica-c46",
+    brand: "Charriol",
     model: "celtica",
     reference: "C46",
     movement: 'Automatic',
@@ -292,7 +292,7 @@ export const watches: Watch[] = [
     priceUsd: 1000,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/chopard-celtica-c46.png"],
+    images: ["/images/watches/catalog/charriol-celtica-c46.png"],
     imageSizes: [[400, 400]],
     status: 'Available',
   },
@@ -308,7 +308,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/concord-san-remo-collection-1781629.png"],
-    imageSizes: [[605, 605]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -323,7 +323,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/frederique-constant-slimline-fc-306g4s6b3.png"],
-    imageSizes: [[311, 468]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -338,7 +338,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/frederique-constant-double-heart-beat-fc-303-310x2p4-5-6.png"],
-    imageSizes: [[908, 1210]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -353,7 +353,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/frederique-constant-heart-beat-moonphase-fc-330-335x4p4-5-6.png"],
-    imageSizes: [[461, 514]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -368,7 +368,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/hamilton-jazzmaster-h425350.png"],
-    imageSizes: [[378, 576]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -383,7 +383,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/hamilton-khaki-h706050.png"],
-    imageSizes: [[327, 600]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -398,7 +398,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/hamilton-khaki-x-wind-h776860.png"],
-    imageSizes: [[240, 360]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -428,7 +428,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/hublot-big-bang-301rx612895.png"],
-    imageSizes: [[499, 499]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -443,7 +443,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-conquest-l3-659-4.png"],
-    imageSizes: [[480, 480]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -458,7 +458,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-conquest-gmt-l3-687-4.png"],
-    imageSizes: [[307, 509]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -473,7 +473,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-conquest-l3-659-4-2.png"],
-    imageSizes: [[265, 461]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -488,7 +488,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-master-collection-l2-793-4-51-7.png"],
-    imageSizes: [[512, 640]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -503,7 +503,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-hydro-conquest-l3-696-4-13-6.png"],
-    imageSizes: [[518, 768]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -518,7 +518,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-hydro-conquest-l3-643-4.png"],
-    imageSizes: [[576, 576]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -533,7 +533,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-la-grande-classique-women-l4-241-0.png"],
-    imageSizes: [[211, 500]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -548,7 +548,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-la-grand-classique-l4-918-1.png"],
-    imageSizes: [[560, 560]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -563,7 +563,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-dolce-vita-l5-158-4-84-6.png"],
-    imageSizes: [[630, 630]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -578,7 +578,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-master-collection-l2-673-4.png"],
-    imageSizes: [[530, 530]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -593,7 +593,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-seamaster-cosmic-160-022.png"],
-    imageSizes: [[476, 1210]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -608,7 +608,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-speedmaster-3820-53.png"],
-    imageSizes: [[480, 750]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -623,7 +623,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-de-ville-vintage.png"],
-    imageSizes: [[600, 535]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -638,7 +638,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-seamaster-planet-ocean-2208-50-00.png"],
-    imageSizes: [[560, 560]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -653,7 +653,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-constellation-1466-36-00.png"],
-    imageSizes: [[1369, 1826]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -668,7 +668,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-constellation-1503-30-00.png"],
-    imageSizes: [[480, 480]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -683,7 +683,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-constellation-1212-10-00.png"],
-    imageSizes: [[560, 560]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -698,7 +698,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-constellation-1362-70-00.png"],
-    imageSizes: [[750, 750]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -713,7 +713,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-lady-seamaster-st796-0811.png"],
-    imageSizes: [[908, 1210]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -728,7 +728,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-seamaster-bumper-2577.png"],
-    imageSizes: [[519, 1209]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -743,7 +743,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-seasmaster-120m-2511-21.png"],
-    imageSizes: [[400, 400]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -758,7 +758,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/omega-de-ville-jeux-d-argent-8332.png"],
-    imageSizes: [[219, 913]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -773,7 +773,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/raymond-weil-millesime-2925.png"],
-    imageSizes: [[560, 560]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -788,7 +788,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/rolex-datejust-116200.png"],
-    imageSizes: [[333, 525]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -803,7 +803,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/rolex-yachtmaster-116655.png"],
-    imageSizes: [[400, 611]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -833,7 +833,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/rolex-yachtmaster-126300.png"],
-    imageSizes: [[400, 550]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -848,7 +848,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/rolex-submariner-116200.png"],
-    imageSizes: [[384, 722]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -863,7 +863,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/rolex-yachtmaster-116655-2.png"],
-    imageSizes: [[864, 864]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -878,7 +878,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-formula-1-cau1116.png"],
-    imageSizes: [[318, 600]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -893,7 +893,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-aquaracer-wak2122.png"],
-    imageSizes: [[272, 465]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -908,7 +908,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-link-wcb2111.png"],
-    imageSizes: [[245, 448]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -923,7 +923,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-carrera-cv2a1ac.png"],
-    imageSizes: [[347, 477]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -938,7 +938,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-formula-1-wah110.png"],
-    imageSizes: [[399, 576]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -953,7 +953,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-carrera-wv2115-0.png"],
-    imageSizes: [[621, 621]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -968,7 +968,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-carrera-war5013.png"],
-    imageSizes: [[357, 512]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -983,7 +983,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-formula-1-cau2012.png"],
-    imageSizes: [[272, 410]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -998,7 +998,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-formula-1-cac1111-0.png"],
-    imageSizes: [[800, 400]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -1013,7 +1013,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-formula-1-caz101p.png"],
-    imageSizes: [[538, 672]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -1028,7 +1028,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-carrera-cv2010-3.png"],
-    imageSizes: [[560, 560]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -1043,7 +1043,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tudor-style-12710.png"],
-    imageSizes: [[450, 600]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -1058,7 +1058,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tudor-hydronaut-20020.png"],
-    imageSizes: [[640, 640]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -1073,7 +1073,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/tudor-princess-oysterdate-9321-0.png"],
-    imageSizes: [[320, 320]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
 ];
