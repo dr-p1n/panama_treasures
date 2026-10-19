@@ -4,6 +4,12 @@ import Link from 'next/link';
 import AppLogo from '@/components/ui/AppLogo';
 import { useLanguage } from '@/context/LanguageContext';
 import { trackedWhatsAppHref } from '@/lib/tracking';
+import { googleReviews } from '@/data/google-reviews';
+
+// Read from the Google Business listing on 2026-10-19. Update by hand.
+const GOOGLE_RATING = '4.4';
+const GOOGLE_REVIEW_COUNT = 27;
+const GOOGLE_REVIEWS_URL = 'https://share.google/rDS0vx1t6VhPrlMOM';
 
 export default function Footer() {
   const { t } = useLanguage();
@@ -90,6 +96,58 @@ export default function Footer() {
               </svg>
             </a>
           </nav>
+        </div>
+
+        {/* Google reviews — visible text only. No Review/AggregateRating markup:
+            Google disallows a business marking up reviews of itself. */}
+        <div className="border-t border-gold/10 py-10 mb-8">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-x-6 gap-y-3 mb-8">
+          <div className="flex items-center gap-3">
+            <span className="text-gold text-2xl font-light leading-none">{GOOGLE_RATING}</span>
+            <span className="flex gap-0.5 text-gold" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <svg key={i} width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className={i === 4 ? 'opacity-40' : undefined}>
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
+                </svg>
+              ))}
+            </span>
+            <span className="text-offwhite/70 text-xs tracking-wide">
+              {t(`${GOOGLE_REVIEW_COUNT} reseñas en Google`, `${GOOGLE_REVIEW_COUNT} Google reviews`)}
+            </span>
+          </div>
+          <div className="flex items-center gap-6">
+            <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="nav-link text-xs">
+              {t('Leer reseñas', 'Read reviews')}
+            </a>
+            <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="nav-link text-xs">
+              {t('Escribe una reseña', 'Write a review')}
+            </a>
+          </div>
+        </div>
+
+        <ul className="grid grid-cols-1 md:grid-cols-3 gap-4 list-none p-0 m-0">
+          {googleReviews.map((r) => (
+            <li key={r.name} className="flex flex-col justify-between gap-5 border border-gold/10 bg-navy-mid p-6">
+              <div>
+                <span className="flex gap-0.5 text-gold mb-4" role="img" aria-label={t(`${r.stars} de 5 estrellas`, `${r.stars} out of 5 stars`)}>
+                  {Array.from({ length: r.stars }).map((_, i) => (
+                    <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
+                    </svg>
+                  ))}
+                </span>
+                <p className="text-offwhite/75 text-sm leading-relaxed font-light" lang={t('es', 'en')}>
+                  “{t(r.es, r.en)}”
+                </p>
+              </div>
+              <p className="text-offwhite/60 text-2xs tracking-wide-md uppercase">
+                {r.name}
+                <span className="text-offwhite/40"> · {t('Reseña de Google', 'Google review')}</span>
+                <span className="text-offwhite/40">{t('', ' · translated from Spanish')}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
         </div>
 
         {/* Bottom row */}
