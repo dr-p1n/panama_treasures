@@ -126,26 +126,20 @@ function HomepageContent() {
                 )}
               </h1>
 
-              {/* One subtext: the four things the shop does, then the four
-                  things it does them to. The categories carry "joyería" and
-                  "relojes de alta gama", which left the H1 when it changed and
-                  are tracked keywords. "Tasamos" is a service the shop already
+              {/* One subtext: what the shop does, to what, then the sourcing
+                  angle. "joyería" and "relojes de alta gama" are tracked
+                  keywords that left the H1 when it changed, so the Spanish
+                  keeps them. "Tasamos" is a service the shop already
                   advertises on /services, /sell-to-us and the FAQ; it is free
                   and attached to buying or consigning, not a standalone
                   insurance appraisal. */}
               <p
                 data-speakable
-                className="text-offwhite/75 text-base md:text-lg lg:text-xl font-light tracking-wide max-w-3xl leading-relaxed mb-4"
+                className="text-offwhite/75 text-base md:text-lg lg:text-xl font-light tracking-wide max-w-3xl leading-relaxed mb-10"
                 style={{ fontFamily: 'Roboto, sans-serif' }}>
                 {t(
-                  'Compramos · Vendemos · Tasamos · Brokers de lujo — relojes de alta gama · oro · joyería · piedras preciosas',
-                  'We buy · We sell · We appraise · Estate buyers — designer watches · gold · jewelry · precious stones'
-                )}
-              </p>
-              <p className="text-offwhite/50 text-xs md:text-sm tracking-wide-md uppercase mb-10 font-light">
-                {t(
-                  'Avenida Belisario Porras · Visto en línea — sitio oficial',
-                  'Avenida Belisario Porras · As seen online — official site'
+                  'Compramos, vendemos y tasamos relojes de alta gama · oro · joyería · piedras preciosas — Compra de herencias y artículos de colección',
+                  'We buy, sell and appraise designer watches · gold · jewelry · precious stones — Estate buyers and collector items'
                 )}
               </p>
 
