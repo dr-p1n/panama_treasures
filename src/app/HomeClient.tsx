@@ -254,11 +254,9 @@ function HomepageContent() {
                     already ranked on — "antique coins" and "fine jewelry" are
                     both tracked, so they are widened rather than replaced.
                     The four rows that were already here keep the buy/sell
-                    claim they shipped with. Jewelry is new, so it follows the
-                    site description, which says this shop buys fine jewelry
-                    and sells watches and gemstones. Dario needs to confirm
-                    that column — the hero sentence reads as if jewelry and
-                    gold are sold too, and both cannot be right. */}
+                    claim they shipped with. Julio confirmed (2026-11-12) that
+                    the shop sells fine jewelry and gemstones as well as
+                    buying them. */}
                 {([
                   { silhouette: 'bullion', name: t('Oro', 'Gold'), sells: true },
                   { silhouette: 'coin', name: t('Plata', 'Silver'), sells: true },
@@ -267,7 +265,7 @@ function HomepageContent() {
                   // A ring, not the necklace used on /precious-metals: the
                   // necklace's hairline chain disappears at this size and ends
                   // up looking like the watch two rows up.
-                  { silhouette: 'ring', name: t('Joyería fina y de diseñador', 'Fine & designer jewelry'), sells: false },
+                  { silhouette: 'ring', name: t('Joyería fina', 'Fine jewelry'), sells: true },
                   { silhouette: 'coins', name: t('Monedas antiguas y lingotes', 'Antique coins & bullion'), sells: true },
                 ] as { silhouette: SilhouetteName; name: string; sells: boolean }[]).map((item, i) => (
                   <div key={i} className="grid grid-cols-3 items-center px-6 py-5 border-b border-gold/5 last:border-b-0 hover:bg-white/5 transition-colors">
