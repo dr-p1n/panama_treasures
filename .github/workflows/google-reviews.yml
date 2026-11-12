@@ -1,0 +1,59 @@
+name: Weekly Google reviews sync
+
+# Runs every Monday at 14:00 UTC (an hour after the rank tracker). Calls the
+# Places API (New) with the GOOGLE_PLACES_API_KEY repo secret, rewrites
+# src/data/google-reviews.json (rating, review count, newest written 5-star
+# reviews) and, only if it changed, commits to main and triggers a deploy.
+#
+# The Place ID comes from scripts/_google-place.json or a GOOGLE_PLACE_ID repo
+# variable. Find it once with:
+#   GOOGLE_PLACES_API_KEY=... node scripts/fetch-google-reviews.mjs --find "Panama Treasures Panama City"
+#
+# Manual run: Actions tab -> "Weekly Google reviews sync" -> "Run workflow".
+on:
+  schedule:
+    - cron: "0 14 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  # Needed to dispatch the deploy: a push made with GITHUB_TOKEN does not
+  # trigger deploy.yml's `push` event, but workflow_dispatch is allowed.
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Self-test the parser
+        run: node scripts/fetch-google-reviews.mjs --selftest
+
+      - name: Fetch reviews
+        env:
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          GOOGLE_PLACE_ID: ${{ vars.GOOGLE_PLACE_ID }}
+        run: node scripts/fetch-google-reviews.mjs
+        timeout-minutes: 5
+
+      - name: Commit and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$(git status --porcelain src/data/google-reviews.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add src/data/google-reviews.json
+            git commit -m "chore(reviews): weekly Google reviews sync $(date -u +%Y-%m-%d)"
+            git push
+            gh workflow run deploy.yml --ref main
+          else
+            echo "Reviews unchanged; no commit, no deploy."
+          fi

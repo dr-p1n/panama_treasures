@@ -4,12 +4,7 @@ import Link from 'next/link';
 import AppLogo from '@/components/ui/AppLogo';
 import { useLanguage } from '@/context/LanguageContext';
 import { trackedWhatsAppHref } from '@/lib/tracking';
-import { googleReviews } from '@/data/google-reviews';
-
-// Read from the Google Business listing on 2026-10-19. Update by hand.
-const GOOGLE_RATING = '4.4';
-const GOOGLE_REVIEW_COUNT = 27;
-const GOOGLE_REVIEWS_URL = 'https://share.google/rDS0vx1t6VhPrlMOM';
+import { googleReviews, GOOGLE_RATING, GOOGLE_REVIEW_COUNT, GOOGLE_REVIEWS_URL } from '@/data/google-reviews';
 
 export default function Footer() {
   const { t } = useLanguage();
@@ -143,7 +138,13 @@ export default function Footer() {
               <p className="text-offwhite/60 text-2xs tracking-wide-md uppercase">
                 {r.name}
                 <span className="text-offwhite/40"> · {t('Reseña de Google', 'Google review')}</span>
-                <span className="text-offwhite/40">{t('', ' · translated from Spanish')}</span>
+                <span className="text-offwhite/40">
+                  {r.originalLanguage === 'es'
+                    ? t('', ' · translated from Spanish')
+                    : r.originalLanguage === 'en'
+                      ? t(' · traducida del inglés', '')
+                      : t(' · traducida', ' · translated')}
+                </span>
               </p>
             </li>
           ))}
