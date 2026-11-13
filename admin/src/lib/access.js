@@ -50,7 +50,8 @@ export async function verifyJwt(token, { jwks, audience, issuer, now = Math.floo
 
   const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
   if (!audience || !aud.includes(audience)) return fail('aud');
-  if (payload.iss !== issuer) return fail('iss');
+  // A validly signed token from the wrong issuer (a renamed team): say which one, for the operator's log.
+  if (payload.iss !== issuer) return { ok: false, reason: 'iss', iss: typeof payload.iss === 'string' ? payload.iss.slice(0, 120) : null };
   if (typeof payload.exp !== 'number' || payload.exp + skew < now) return fail('expired');
   if (typeof payload.nbf === 'number' && payload.nbf - skew > now) return fail('nbf');
   if (typeof payload.email !== 'string' || !payload.email.includes('@')) return fail('email');
@@ -104,7 +105,10 @@ export async function authenticate(request, env) {
         jwks = await loadJwks(team, true);
         res = await verifyJwt(token, { jwks, audience: aud, issuer: `https://${team}` });
       }
-      if (!res.ok) return { ok: false, status: 403, message: `access_denied:${res.reason}` };
+      if (!res.ok) {
+        if (res.reason === 'iss') console.error(JSON.stringify({ msg: 'access.iss_mismatch', got: res.iss, expected: `https://${team}` }));
+        return { ok: false, status: 403, message: `access_denied:${res.reason}` };
+      }
       return { ok: true, email: res.email };
     } catch (err) {
       console.error(JSON.stringify({ msg: 'access.jwks_failed', err: String(err?.message || err) }));

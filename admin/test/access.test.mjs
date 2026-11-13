@@ -198,3 +198,11 @@ test('a key rotation (unknown kid) triggers one JWKS refresh', async () => {
     assert.equal(early.ok, false);
   } finally { globalThis.fetch = real; }
 });
+
+test('an issuer mismatch still fails, and says which issuer the signed token named', async () => {
+  const { priv, jwks } = await keypair('k1');
+  const r = await verifyJwt(await sign(priv, H, claims({ iss: 'https://old-team.cloudflareaccess.com' })), opts(jwks));
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'iss');
+  assert.equal(r.iss, 'https://old-team.cloudflareaccess.com');
+});

@@ -4,10 +4,34 @@ The Panama Treasures admin: one Cloudflare Worker at `admin.panamatreasures.com`
 no npm runtime dependencies (`wrangler` is the only tool). It is a separate deployment from the Next site
 on Pages and never touches it. Same D1 (`pt-inventory`); migrations stay in the repo's root `migrations/`.
 
-Status: **Steps 1 to 3 built, not deployed**. Access verification, roles, headers, shell, and the inventory
+Status: **Steps 1 to 3 built; deployed to production on 2026-11-13** (see Environments for what was and was not verified).
+Access verification, roles, headers, shell, and the inventory
 editor (list, one-tap Disponible / Reservado / Vendido with undo, price, box, papers, specs for editors,
 history, Publicar) and the content editor (Contenido: FAQs, About commitments, what the counter buys, buying steps,
 articles, Spanish and English side by side). Catálogo (photos) and Consultas y VIP group (leads) are still "en construcción". There is no Usuarios screen: people are added through `admin_users` and `OWNER_EMAILS`.
+
+## Environments
+
+| | Production | Testing / staging |
+|---|---|---|
+| Git branch | `main` (a push deploys the public site) | `staging`; `feat/*` branches start from it and PR into it |
+| Cloudflare account | Dario's `33dbf148af67da679f786bb131f21914` | dev account `183b9a43d519556ac6cf31da8f58da77` (`panamatreasurestech@gmail.com`) |
+| D1 | `pt-inventory` `ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1` (an empty `pt_admin` `5087bc63…` is unused) | none yet (an empty `pt_admin` `ff4c49fc…` and `panama-treasures-enquiries` `4564ff83…` exist; do not reuse without Julio) |
+| R2 | `pt-photos`, served at `media.panamatreasures.com` | not enabled |
+| Admin | Worker `pt-admin` at `https://admin.panamatreasures.com`, behind Access (team `panamatreasures-staff`, app `admin`) | the static demo Workers on workers.dev (assets only, no D1) |
+| Public site | Pages project `panamatreasures-ecommerce` | a Pages project `panamatreasures` builds PR previews |
+| Publish workflow | runs on `main`, token `CLOUDFLARE_API_TOKEN`, variable `D1_DATABASE_ID` | runs with `--ref staging`; needs `STAGING_CLOUDFLARE_ACCOUNT_ID`, `STAGING_D1_DATABASE_ID`, secret `STAGING_CLOUDFLARE_API_TOKEN` (none set yet) |
+
+Rules: one D1 and one token per environment; a staging token must not be able to touch production; never run `wrangler deploy` for a
+production resource from a feature branch without Julio's word; pin `CLOUDFLARE_ACCOUNT_ID` (or `account_id`) on every command, because
+the wrangler login sees both accounts.
+
+**Verified on production, 2026-11-13:** migrations 0001 to 0005 applied; seeds read back (70 pieces `pt-001`..`pt-070`, 26 content records,
+no admin users); Access redirects every unauthenticated request (shell, API, asset) to the team login and the redirect carries the AUD in
+the secret; a real sign-in from a phone as owner shows the Spanish shell and all 70 pieces; the media domain is connected with minimum TLS 1.2.
+**Not verified yet:** saving an edit and its history on the real D1, Contenido on real data, an editor or sales login, Publicar (no
+`GITHUB_DISPATCH_TOKEN`), any `publish-inventory.yml` run on GitHub, the Pages `DB` binding (the enquiries log still no-ops). People
+sign in with Cloudflare or a one-time PIN on the Access app (Dario's usual way); the Worker still needs an `OWNER_EMAILS` or `admin_users` entry.
 
 ## Inventory and publishing
 
@@ -53,11 +77,11 @@ npm test                                            # node --test, no dependenci
 
 The dev bypass is ignored as soon as `ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` are set.
 
-## Deploy (not yet)
+## Deploy
 
-Needs Step 0: the real `database_id` in `wrangler.toml`, the Access application for
-`admin.panamatreasures.com`, the secrets `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `OWNER_EMAILS`, and the
-custom-domain `routes` line uncommented (it creates a DNS record, so it is a deliberate step).
+Done for production on 2026-11-13: `database_id` in `wrangler.toml`, the Access application for `admin.panamatreasures.com`, the
+secrets `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `OWNER_EMAILS` (`wrangler secret put`, piped, never echoed), and the custom-domain `routes` line
+on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f21914 npx wrangler deploy`; it is a production change.
 
 ## Content (site copy)
 
