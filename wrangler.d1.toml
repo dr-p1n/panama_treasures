@@ -1,0 +1,16 @@
+# Used ONLY for D1 migrations from a terminal or CI, always with
+#   npx wrangler d1 migrations apply pt-inventory --remote --config wrangler.d1.toml
+# It is deliberately not named wrangler.toml: `wrangler pages deploy` discovers
+# that name, and a wrangler config can take over the Pages project's bindings and
+# compatibility flags from the dashboard. The runtime `DB` binding is set in the
+# Pages dashboard (docs/gameplan-cloudflare-apps.md, Phase 0).
+name = "pt-inventory-migrations"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pt-inventory"
+# Printed by `wrangler d1 create pt-inventory` (account 33dbf148…). An identifier,
+# not a secret. Fill in during Phase 0.
+database_id = "REPLACE_WITH_DATABASE_ID"
+migrations_dir = "migrations"

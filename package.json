@@ -55,7 +55,8 @@
     "admin:mock": "node scripts/dev-admin-mock.mjs",
     "test:csv": "node scripts/test-csv-roundtrip.mjs",
     "test:admin-api": "node scripts/test-admin-api.mjs",
-    "test:jsonld": "python3 scripts/validate-jsonld.py"
+    "test:jsonld": "python3 scripts/validate-jsonld.py",
+    "test:d1-roundtrip": "python3 scripts/test-d1-roundtrip.py"
   },
   "dependencies": {
     "@dhiwise/component-tagger": "^1.0.14",

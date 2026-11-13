@@ -346,6 +346,10 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         return watches
 
     # Header row 0: Marca, Referencia, Modelo, Size (MM), Movement, Caja, Papeles, Precio
+    # Optional 9th/10th columns (written by scripts/export-d1-to-csv.py): Id and
+    # Slug. When present they win, because D1 assigns ids and slugs once and never
+    # reuses them; the legacy 8-column CSV still gets positional ids and
+    # collision-suffixed slugs exactly as before.
     for row in rows[1:]:
         if len(row) < 8:
             continue
@@ -385,19 +389,29 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         has_papers = (row[6] or '').strip().upper() == 'SI'
 
         # Slug
-        parts = [kebab(brand), kebab(model)]
-        if reference:
-            parts.append(kebab(reference))
-        slug = '-'.join(p for p in parts if p)
-        base_slug = slug
-        counter = 2
-        while slug in used_slugs:
-            slug = f'{base_slug}-{counter}'
-            counter += 1
+        fixed_slug = (row[9] or '').strip() if len(row) > 9 else ''
+        if fixed_slug:
+            slug = fixed_slug
+            if slug in used_slugs:
+                raise SystemExit(f'Duplicate Slug in CSV: {slug}')
+        else:
+            parts = [kebab(brand), kebab(model)]
+            if reference:
+                parts.append(kebab(reference))
+            slug = '-'.join(p for p in parts if p)
+            base_slug = slug
+            counter = 2
+            while slug in used_slugs:
+                slug = f'{base_slug}-{counter}'
+                counter += 1
         used_slugs.add(slug)
 
-        idx = len(watches) + 1
-        watch_id = f'pt-{idx:03d}'
+        fixed_id = (row[8] or '').strip() if len(row) > 8 else ''
+        if fixed_id:
+            watch_id = fixed_id
+        else:
+            idx = len(watches) + 1
+            watch_id = f'pt-{idx:03d}'
 
         # Photo selection priority:
         #   1. /public/images/watches/catalog/<slug>.png exists on disk (real photo)
