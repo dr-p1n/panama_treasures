@@ -23,16 +23,16 @@ I write in Spanish or English; answer in the language I used. Be terse.
 Branch **`feat/pt-admin-worker`**, worktree `.claude/worktrees/pt-admin-worker`
 (own `npm install` needed). **Pushed to `origin/feat/pt-admin-worker`; PR #10 targets `staging`, not `main`**
 (`https://github.com/dr-p1n/panama_treasures/pull/10`). The branch no longer tracks `origin/main`.
-It carries 11 commits (+ this file's commit); last code commit `099844e`. In order: `f8c60ee` Step 1 skeleton · `1d1ffd6` Step 2 inventory ·
+It carries 13 commits; the last two are this kickoff (`d0db3f2`) and the workflow fix (`5b8595f`). In order: `f8c60ee` Step 1 skeleton · `1d1ffd6` Step 2 inventory ·
 `d7e11f0` prettier-normalise two data files · `27c2159` content pipeline + copy lint ·
 `7c0304c` Contenido editor · `4f206f3` v16 kickoff · `8c036e1` static admin demo ·
 `292f94d` silver palette, Catálogo tab, inventory number · `2f08b89` four demo sites ·
-`27ff509` Usuarios tab dropped, Consultas renamed · `099844e` graphic Quilate/Buril.
+`27ff509` Usuarios tab dropped, Consultas renamed · `099844e` graphic Quilate/Buril · `d0db3f2` this kickoff · `5b8595f` publish workflow follows its branch.
 **Push to `main` = production deploy. Never push to `main` from this work; never force-push.** See "Environments and branches" below.
 
 Gates (re-run before trusting): `npm run test:admin-worker` (109 at the end of v16),
 `npm run test:content-roundtrip` (9), `npm run test:d1-roundtrip` (A–D),
-`npm run test:record-publish`. Node 22.18+.
+`npm run test:record-publish`, `npm run test:publish-workflow` (6). Node 22.18+.
 
 ## What v16 changed (all local, none of it on a real Cloudflare service except the demos)
 - **Admin tabs** (`admin/public/admin/admin.js`, `admin/src/lib/roles.js`): Inventario, Contenido, **Catálogo** (internal key `photos`, "en construcción" in the real panel), **Consultas y VIP group** (internal key `leads`, "en construcción"). **The Usuarios tab is gone**: people are added in `admin_users` or `OWNER_EMAILS`. Owner sees all four, editor three (no leads), sales two (Inventario + leads).
@@ -48,7 +48,7 @@ Gates (re-run before trusting): `npm run test:admin-worker` (109 at the end of v
 - **This private repo cannot protect `main` in GitHub** (the API answers "Upgrade to GitHub Pro or make this repository public"). I chose to keep it by discipline: no assistant or script pushes to `main` without my explicit word, and a branch never tracks `origin/main` (do `git branch --unset-upstream` on any new one). If I later say production deploys should be manual-only, change `deploy.yml` to `workflow_dispatch`.
 - **Fixed on this branch (PR #10), not yet on `main`:** `publish-inventory.yml` used to be hardcoded to production (checkout `main`, `git push origin HEAD:main`, `gh workflow run deploy.yml --ref main`, the production account). It now follows `github.ref_name`: a guard step runs first (only `main` and `staging`; staging needs `STAGING_CLOUDFLARE_ACCOUNT_ID`, `STAGING_D1_DATABASE_ID`, the secret `STAGING_CLOUDFLARE_API_TOKEN`, and refuses the production account), the production deploy is dispatched only when the branch is `main`, and account/token/database are chosen per branch. `npm run test:publish-workflow` (6 checks, also in `admin-tests.yml`) fails on any change that would let a staging run push to `main` or dispatch the production deploy. **It has never run on GitHub Actions**; the guard logic was only simulated locally. The staging admin Worker must set `GITHUB_REF=staging`. Until PR #10 reaches `main` through `staging`, production still runs the old workflow.
 - **Cloudflare mapping:** production = Dario's account `33dbf148…` (Pages project, the real `pt-admin` at `admin.panamatreasures.com`, the production D1). Testing = the dev account `183b9a43…` (demo Workers on workers.dev, a separate D1 and, once it exists, R2). Use **separate D1 databases and separate tokens per environment**; a staging token must not be able to touch production. Do not reuse the stray empty D1 `ff4c49fc-…` without telling me.
-- **Other workflows to keep in mind:** `admin-tests.yml` runs on pushes to `main` and on any PR touching `admin/**`, `migrations/**`, `scripts/*content*`, `src/data/**`; extend it to `staging`. `regenerate-catalog.yml` runs on the old `catalog-staging` branch (the legacy admin's staging flow, to be retired with it). Scheduled jobs (`google-reviews`, `rank-tracker`) and `publish-inventory` run from `main`.
+- **Other workflows to keep in mind:** `admin-tests.yml` runs on pushes to `main` and `staging` and on any PR touching `admin/**`, `migrations/**`, `scripts/*content*`, `src/data/**`, `publish-inventory.yml`. `regenerate-catalog.yml` runs on the old `catalog-staging` branch (the legacy admin's staging flow, to be retired with it). Scheduled jobs (`google-reviews`, `rank-tracker`) and `publish-inventory` run from `main`.
 - **Rules for assistants:** open PRs against `staging`, never `main`; say which environment every command touches; never run `wrangler deploy` of a production resource from a feature branch.
 
 ## Cloudflare, as verified (do not re-derive; re-check before relying on it)
@@ -110,5 +110,5 @@ The tab is **Consultas y VIP group** (leads board for owner and sales). Build it
 Everything under "Still open" in v15 and v16, plus: v16 task **B** (a short Spanish list of decisions for Dario: the About "Garantizamos la calidad / We guarantee the quality…", "Garantía de satisfacción", the FAQ about sourcing a piece not in stock, sales role access to specs and Publicar, the Bvlgari diagono and Cartier santos sharing reference 1170902) was **never produced**; v16 task **C** (real photo upload to R2 by raw body with magic-byte type detection, `media.panamatreasures.com`, `AI` binding for `@cf/briaai/RMBG-1.4`) and the old Next `/admin` retirement, the `docs/hosted-admin-setup.md` rewrite and the `/portal` overview update are **not done**. A Sold piece's URL still 404s. `src/data/{faqs,about,precious-metals,articles}.ts` must not be hand-edited after the first publish.
 
 ## Start now
-1. Read the files above, `git log feat/pt-admin-worker -12`, and re-run the four gates.
+1. Read the files above, `git log feat/pt-admin-worker -14`, and re-run the four gates.
 2. Reply with: the gate results; what you propose to build first given the card is still pending; the questions you need answered for steps 1–4 (YouTube channel and key, the current watches Excel and the jewelry source, what to do with pieces missing from a sheet, the catalog's access and price decisions, the returning-client rules), grouped so I can answer in one message. No pushes, no deploys, no code until I confirm the order.
