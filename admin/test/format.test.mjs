@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatMoney, onSiteBadge, warningText, filterItems, eventLine, publishBanner, itemTitle, reasonLabel, fieldErrors } from '../public/admin/format.js';
+import { itemNo, formatMoney, onSiteBadge, warningText, filterItems, eventLine, publishBanner, itemTitle, reasonLabel, fieldErrors } from '../public/admin/format.js';
 
 const items = [
   { id: 'a', status: 'Available', brand: 'Rolex', model: 'Datejust', reference: '116200', slug: 'rolex-datejust-116200', onSite: { state: 'live' } },
@@ -84,4 +84,12 @@ test('content history lines name the field, the language and a shortened before/
   const edited = contentEventLine({ field: 'descEn', old: `${base}We guarantee the quality of each item.`, new: `${base}We check the quality of each item.`, actor: 'a@b.c', at });
   assert.match(edited, /«…[^»]*We guarantee[^»]*» → «…[^»]*We check[^»]*»/);
   assert.match(contentEventLine({ field: 'bodyEs', old: ['a', 'b'], new: ['a'], actor: 'a@b.c', at }), /Texto del artículo \(ES\): «a ¶ b» → «a»/);
+});
+
+test('our own inventory number is the piece id, upper-cased, and is searchable', () => {
+  assert.equal(itemNo({ id: 'pt-001' }), 'PT-001');
+  assert.equal(itemNo({}), '');
+  const rows = [{ id: 'pt-001', brand: 'Bvlgari', model: 'diagono', reference: '1170902', slug: 'bvlgari-diagono-1170902' }, { id: 'pt-002', brand: 'Cartier', model: 'santos', reference: '1170902', slug: 'cartier-santos-1170902' }];
+  assert.deepEqual(filterItems(rows, { q: 'PT-002' }).map((i) => i.id), ['pt-002']);
+  assert.equal(filterItems(rows, { q: '1170902' }).length, 2); // a shared reference no longer identifies a piece; the number does
 });

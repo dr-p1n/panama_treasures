@@ -2,7 +2,7 @@
 import { api, el, toast } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
 import {
-  fieldErrors, MOVEMENT_LABEL, STATUS_LABEL, STATUSES, eventLine, filterItems, formatMoney, itemTitle,
+  fieldErrors, MOVEMENT_LABEL, STATUS_LABEL, STATUSES, eventLine, filterItems, formatMoney, itemNo, itemTitle,
   onSiteBadge, warningText,
 } from './format.js';
 
@@ -64,6 +64,7 @@ export async function renderInventory(root, me) {
     const node = el('article', { class: 'item', 'data-id': item.id },
       el('div', { class: 'item-head' },
         el('div', {},
+          el('p', { class: 'item-no' }, `N.º ${itemNo(item)}`),
           el('h3', { class: 'item-title' }, itemTitle(item)),
           el('p', { class: 'muted small' }, [item.movement && MOVEMENT_LABEL[item.movement], item.caseSizeMm ? `${item.caseSizeMm} mm` : null, item.hasBox ? 'caja' : null, item.hasPapers ? 'papeles' : null].filter(Boolean).join(' · '))),
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
@@ -149,7 +150,7 @@ export async function renderInventory(root, me) {
     drawCount();
   }
 
-  const search = el('input', { type: 'search', class: 'search', placeholder: 'Buscar marca, modelo o referencia', 'aria-label': 'Buscar', oninput: (e) => { state.q = e.target.value; drawList(); } });
+  const search = el('input', { type: 'search', class: 'search', placeholder: 'Buscar número, marca, modelo o referencia', 'aria-label': 'Buscar', oninput: (e) => { state.q = e.target.value; drawList(); } });
   const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar por estado' },
     FILTERS.map(([v, l]) => el('button', { type: 'button', class: 'chip', 'data-v': v, 'aria-pressed': String(v === 'all'), onclick: (e) => {
       state.status = v;

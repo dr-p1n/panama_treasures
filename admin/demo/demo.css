@@ -1,7 +1,31 @@
 .demo-bar { max-width: 960px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-left, 0px)) 0 max(16px, env(safe-area-inset-right, 0px)); }
 .demo-bar > * { margin: 0 0 6px; }
-.demo-title { font-weight: 600; color: var(--gold); letter-spacing: 0.02em; }
+.demo-title { font-weight: 600; color: var(--accent); letter-spacing: 0.02em; }
 .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .demo-roles { display: flex; flex-wrap: wrap; gap: 6px; }
 .demo-note { color: var(--muted); }
 .small { font-size: 0.85rem; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.step { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.step-state { font-size: 0.8rem; color: var(--muted); }
+.step.s-done .step-state { color: var(--white); }
+.step.s-blocked .step-state { color: var(--danger); }
+.step-note { grid-column: 1 / -1; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.compare-fig { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.compare-cell { aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: #1f2022; overflow: hidden; }
+.compare-cell img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+.cat-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+.cat-card { display: grid; align-content: start; gap: 8px; padding: 12px; }
+.cat-card.open { grid-column: 1 / -1; }
+.cat-photo { margin: 0; aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; background: #1f2022; border: 1px solid var(--line); overflow: hidden; }
+.cat-photo img { width: 100%; height: 100%; object-fit: contain; }
+.cat-body { display: grid; gap: 2px; min-width: 0; }
+.cat-body > p, .cat-body h3 { margin: 0; }
+.cat-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cat-body .badge { margin: 4px 0; justify-self: start; }
+.cat-body .link { min-height: 36px; }
+.cat-panel { grid-column: 1 / -1; }
+@media (min-width: 520px) { .cat-card.open { grid-template-columns: 200px 1fr; column-gap: 16px; } }

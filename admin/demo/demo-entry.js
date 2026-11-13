@@ -2,13 +2,16 @@
 import { installDemo, getRole, setRole, resetDemo } from './fake-backend.js';
 import { boot } from '../public/admin/admin.js';
 import { el } from '../public/admin/dom.js';
+import { renderCatalog } from './catalog-tab.js';
+
+globalThis.__PT_PREVIEW_TABS__ = { photos: renderCatalog };
 
 installDemo(window.__PT_DEMO_DATA__);
 
 const ROLES = [['owner', 'Propietario'], ['editor', 'Editor'], ['sales', 'Ventas']];
 const NOTE = {
-  owner: 'Ve todo: inventario, contenido, fotos, consultas y usuarios.',
-  editor: 'Inventario, contenido y fotos. No ve consultas ni usuarios.',
+  owner: 'Ve todo: inventario, contenido, catálogo, consultas y usuarios.',
+  editor: 'Inventario, contenido y catálogo. No ve consultas ni usuarios.',
   sales: 'Inventario (estado, precio, caja, papeles) y consultas. No edita textos ni fichas técnicas.',
 };
 
@@ -25,7 +28,7 @@ function pick(r) {
 
 const bar = el('aside', { class: 'demo-bar', 'aria-label': 'Vista previa' },
   el('p', { class: 'demo-title' }, 'Vista previa interactiva'),
-  el('p', { class: 'small muted' }, 'Datos de muestra del catálogo. Los cambios viven solo en esta pestaña: nada se guarda ni se publica en el sitio. Fotos, consultas y usuarios todavía no están construidos.'),
+  el('p', { class: 'small muted' }, 'Datos de muestra del catálogo. Los cambios viven solo en esta pestaña: nada se guarda ni se publica en el sitio. Catálogo (fotos) es una vista previa parcial; consultas y usuarios todavía no están construidos.'),
   el('div', { class: 'demo-row' },
     el('span', { class: 'small muted' }, 'Ver como:'),
     group,

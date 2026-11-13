@@ -32,12 +32,15 @@ export function warningText(code) {
   return kind === 'off_site' ? `Guardado, pero no saldrá en el sitio: ${reasonLabel(reason)}.` : String(code);
 }
 
-/** Search text (brand, model, reference, slug) and a status or "off-site" filter. */
+/** Our own inventory number, shown on every piece: the id assigned once and never reused ("pt-001" -> "PT-001"). */
+export const itemNo = (i) => String(i.id || '').toUpperCase();
+
+/** Search text (inventory number, brand, model, reference, slug) and a status or "off-site" filter. */
 export function filterItems(items, { q = '', status = 'all' } = {}) {
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
   return items.filter((i) => {
     if (status === 'off' ? i.onSite?.state !== 'off' : status !== 'all' && i.status !== status) return false;
-    const hay = `${i.brand} ${i.model} ${i.reference} ${i.slug}`.toLowerCase();
+    const hay = `${i.id} ${i.brand} ${i.model} ${i.reference} ${i.slug}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
 }
