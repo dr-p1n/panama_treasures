@@ -18,9 +18,9 @@ account_id = "33dbf148af67da679f786bb131f21914"
 workers_dev = false
 preview_urls = false
 
-# Attaching a custom domain creates a DNS record in the zone, so it is switched on by hand once the
-# Access application for admin.panamatreasures.com exists. Until then the Worker has no public address.
-# routes = [{ pattern = "admin.panamatreasures.com", custom_domain = true }]
+# The custom domain creates the DNS record in the zone. It was switched on 2026-11-13, after the Access
+# application for admin.panamatreasures.com existed; comment it out to take the Worker off the internet.
+routes = [{ pattern = "admin.panamatreasures.com", custom_domain = true }]
 
 [assets]
 directory = "./public"
@@ -32,7 +32,7 @@ run_worker_first = true
 binding = "DB"
 database_name = "pt-inventory"
 # Printed by `wrangler d1 create pt-inventory` (Step 0). An identifier, not a secret.
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1"
 # One migration path for the whole database: the repo's root migrations/ folder.
 migrations_dir = "../migrations"
 
