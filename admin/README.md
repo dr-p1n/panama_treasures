@@ -22,6 +22,10 @@ articles, Spanish and English side by side). Catálogo (photos) and Consultas y 
 - **Publicar** = `POST /admin/api/publish` dispatches `publish-inventory.yml` through the GitHub API. Needs the secret
   `GITHUB_DISPATCH_TOKEN` (fine-grained PAT, Actions: read & write on this repo, nothing else); without it the button is
   disabled and the API answers 503. One dispatch a minute. Optional vars: `GITHUB_REPO`, `GITHUB_WORKFLOW`, `GITHUB_REF`, `GITHUB_API_BASE`.
+  **Environments:** `GITHUB_REF` decides which branch the workflow runs on (default `main` = production). A testing admin sets
+  `GITHUB_REF=staging`; `publish-inventory.yml` then commits to `staging`, never dispatches the production deploy, and needs its own
+  `STAGING_CLOUDFLARE_ACCOUNT_ID`, `STAGING_D1_DATABASE_ID` and `STAGING_CLOUDFLARE_API_TOKEN` (it refuses the production account).
+  `npm run test:publish-workflow` fails if a change would let a staging run reach `main`.
 
 ## How a request is decided
 

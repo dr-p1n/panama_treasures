@@ -5,10 +5,10 @@ name: Admin Worker tests
 
 on:
   push:
-    branches: [main]
-    paths: ['admin/**', 'migrations/**', 'scripts/*content*', 'src/data/**', '.github/workflows/admin-tests.yml']
+    branches: [main, staging]
+    paths: ['admin/**', 'migrations/**', 'scripts/*content*', 'src/data/**', '.github/workflows/admin-tests.yml', '.github/workflows/publish-inventory.yml', 'scripts/test-publish-workflow.mjs']
   pull_request:
-    paths: ['admin/**', 'migrations/**', 'scripts/*content*', 'src/data/**', '.github/workflows/admin-tests.yml']
+    paths: ['admin/**', 'migrations/**', 'scripts/*content*', 'src/data/**', '.github/workflows/admin-tests.yml', '.github/workflows/publish-inventory.yml', 'scripts/test-publish-workflow.mjs']
 
 jobs:
   test:
@@ -23,3 +23,4 @@ jobs:
       - run: node --test admin/test/*.test.mjs
       - run: node --test scripts/test-content-roundtrip.mjs
       - run: python3 scripts/test-record-publish.py
+      - run: node --test scripts/test-publish-workflow.mjs

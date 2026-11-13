@@ -2,7 +2,12 @@ name: Publish inventory (D1 to site)
 
 # D1 is the source of truth for the catalog; the public pages are a prerendered
 # snapshot. This workflow exports D1, regenerates the snapshot with the existing
-# importer, commits the result to main and dispatches the production deploy.
+# importer and commits the result to the branch the workflow was run on:
+#   main     production. Commits to main and dispatches the production deploy.
+#   staging  testing. Commits to staging and deploys nothing. It must use its OWN Cloudflare account,
+#            D1 database and token (variables STAGING_CLOUDFLARE_ACCOUNT_ID, STAGING_D1_DATABASE_ID and
+#            the secret STAGING_CLOUDFLARE_API_TOKEN); it refuses to run against the production account.
+# Any other branch is refused. scripts/test-publish-workflow.mjs fails if a staging run could reach main.
 # Several quick edits collapse into one run: the concurrency group keeps at most
 # one run pending behind the one in flight.
 #
@@ -10,8 +15,8 @@ name: Publish inventory (D1 to site)
 #   secret   CLOUDFLARE_API_TOKEN  (already used by deploy.yml; must also allow D1)
 #   variable D1_DATABASE_ID        (printed by `wrangler d1 create pt-inventory`)
 #
-# Manual run: Actions tab -> "Publish inventory (D1 to site)" -> "Run workflow".
-# The admin (Phase 2) will dispatch this same workflow through the API.
+# Manual run: Actions tab -> "Publish inventory (D1 to site)" -> "Run workflow" (pick the branch).
+# The admin dispatches this same workflow through the API, on the ref set in its GITHUB_REF variable.
 on:
   workflow_dispatch: {}
 
@@ -22,16 +27,36 @@ permissions:
   actions: write
 
 concurrency:
-  group: inventory-publish
+  group: inventory-publish-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      # Fail closed before anything is checked out: only main and staging, and staging never on production resources.
+      - name: Refuse unknown branches and an unconfigured or production-pointed staging
+        env:
+          BRANCH: ${{ github.ref_name }}
+          STG_ACCOUNT: ${{ vars.STAGING_CLOUDFLARE_ACCOUNT_ID }}
+          STG_D1: ${{ vars.STAGING_D1_DATABASE_ID }}
+          STG_TOKEN: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+        run: |
+          case "$BRANCH" in
+            main) exit 0 ;;
+            staging) ;;
+            *) echo "::error::Publish runs only on main or staging (this is $BRANCH)."; exit 1 ;;
+          esac
+          if [ -z "$STG_ACCOUNT" ] || [ -z "$STG_D1" ] || [ -z "$STG_TOKEN" ]; then
+            echo "::error::Staging is not configured: set STAGING_CLOUDFLARE_ACCOUNT_ID, STAGING_D1_DATABASE_ID and the secret STAGING_CLOUDFLARE_API_TOKEN."; exit 1
+          fi
+          if [ "$STG_ACCOUNT" = "33dbf148af67da679f786bb131f21914" ]; then
+            echo "::error::Staging must not use the production Cloudflare account."; exit 1
+          fi
+
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
@@ -42,7 +67,7 @@ jobs:
         with:
           node-version: 22
 
-      # The pipeline must reproduce the snapshot already on main byte-for-byte
+      # The pipeline must reproduce the snapshot already on this branch byte-for-byte
       # from a seeded throwaway database before it is trusted with the real one.
       - name: Pipeline self-test
         run: |
@@ -56,9 +81,9 @@ jobs:
 
       - name: Export D1 and regenerate the snapshot
         env:
-          CLOUDFLARE_ACCOUNT_ID: 33dbf148af67da679f786bb131f21914
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ github.ref_name == 'main' && '33dbf148af67da679f786bb131f21914' || vars.STAGING_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ github.ref_name == 'main' && secrets.CLOUDFLARE_API_TOKEN || secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+          D1_DATABASE_ID: ${{ github.ref_name == 'main' && vars.D1_DATABASE_ID || vars.STAGING_D1_DATABASE_ID }}
         run: |
           python3 scripts/export-d1-to-csv.py --out "$RUNNER_TEMP/d1-catalog.csv"
           python3 scripts/import-catalog-csv.py "$RUNNER_TEMP/d1-catalog.csv"
@@ -67,9 +92,9 @@ jobs:
       # of src/data/*.ts are regenerated from content_records and formatted with prettier.
       - name: Export site copy from D1
         env:
-          CLOUDFLARE_ACCOUNT_ID: 33dbf148af67da679f786bb131f21914
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ github.ref_name == 'main' && '33dbf148af67da679f786bb131f21914' || vars.STAGING_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ github.ref_name == 'main' && secrets.CLOUDFLARE_API_TOKEN || secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+          D1_DATABASE_ID: ${{ github.ref_name == 'main' && vars.D1_DATABASE_ID || vars.STAGING_D1_DATABASE_ID }}
         run: node scripts/export-content-from-d1.mjs
 
       # The importer diffs against the committed watches.ts to decide which pages
@@ -78,6 +103,7 @@ jobs:
       - name: Commit the snapshot and deploy
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           SITE_FILES="src/data/watches.ts src/data/watches.json public/_redirects next.config.mjs src/data/faqs.ts src/data/about.ts src/data/precious-metals.ts src/data/articles.ts"
           ALL_FILES="$SITE_FILES scripts/_status-overrides.json"
@@ -90,19 +116,21 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -- $ALL_FILES
           git commit -m "chore(inventory): publish D1 snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase origin main
-          git push origin HEAD:main
-          if [ -n "$SITE_CHANGED" ]; then
+          git pull --rebase origin "$BRANCH"
+          git push origin "HEAD:$BRANCH"
+          if [ -z "$SITE_CHANGED" ]; then
+            echo "Only the overrides file changed; no deploy needed."
+          elif [ "$BRANCH" = "main" ]; then
             gh workflow run deploy.yml --ref main
           else
-            echo "Only the overrides file changed; no deploy needed."
+            echo "Committed to $BRANCH. No production deploy from a non-main branch."
           fi
 
       # Runs on every publish, changed or not, so the admin's "unpublished changes" banner clears and
       # its "not on site" badges know which pieces the importer kept.
       - name: Record the publish in D1
         env:
-          CLOUDFLARE_ACCOUNT_ID: 33dbf148af67da679f786bb131f21914
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ github.ref_name == 'main' && '33dbf148af67da679f786bb131f21914' || vars.STAGING_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ github.ref_name == 'main' && secrets.CLOUDFLARE_API_TOKEN || secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+          D1_DATABASE_ID: ${{ github.ref_name == 'main' && vars.D1_DATABASE_ID || vars.STAGING_D1_DATABASE_ID }}
         run: python3 scripts/record-publish-to-d1.py --at "$PUBLISH_STARTED_AT"
