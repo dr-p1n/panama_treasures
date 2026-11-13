@@ -37,12 +37,18 @@ jobs:
         with:
           python-version: "3.11"
 
+      # The content export reads .ts files and node:sqlite without flags: Node 22.18 or newer.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
       # The pipeline must reproduce the snapshot already on main byte-for-byte
       # from a seeded throwaway database before it is trusted with the real one.
       - name: Pipeline self-test
         run: |
           python3 scripts/test-d1-roundtrip.py
           python3 scripts/test-record-publish.py
+          node --test scripts/test-content-roundtrip.mjs
 
       # Edits made while this job runs are newer than this stamp, so they stay "unpublished".
       - name: Note when this publish started
@@ -57,6 +63,15 @@ jobs:
           python3 scripts/export-d1-to-csv.py --out "$RUNNER_TEMP/d1-catalog.csv"
           python3 scripts/import-catalog-csv.py "$RUNNER_TEMP/d1-catalog.csv"
 
+      # Site copy (FAQs, About, what the counter buys, articles) is owned by D1 too: the managed literals
+      # of src/data/*.ts are regenerated from content_records and formatted with prettier.
+      - name: Export site copy from D1
+        env:
+          CLOUDFLARE_ACCOUNT_ID: 33dbf148af67da679f786bb131f21914
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+        run: node scripts/export-content-from-d1.mjs
+
       # The importer diffs against the committed watches.ts to decide which pages
       # were removed (and so need a 301), so its output has to be committed or
       # older tombstones are lost on the next run.
@@ -64,7 +79,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          SITE_FILES="src/data/watches.ts src/data/watches.json public/_redirects next.config.mjs"
+          SITE_FILES="src/data/watches.ts src/data/watches.json public/_redirects next.config.mjs src/data/faqs.ts src/data/about.ts src/data/precious-metals.ts src/data/articles.ts"
           ALL_FILES="$SITE_FILES scripts/_status-overrides.json"
           if [ -z "$(git status --porcelain -- $ALL_FILES)" ]; then
             echo "Snapshot unchanged; nothing to publish."
