@@ -19,19 +19,27 @@ const LanguageContext = createContext<LanguageContextType>({
 // language. The internal admin and portal pass their own `defaultLang` and
 // `storageKey` so they open in Spanish for the owner regardless of the browser's
 // language or a visitor's earlier choice on the public site, while still
-// remembering an explicit EN/ES toggle.
+// remembering an explicit EN/ES toggle. `forceLang` goes further: the language is
+// fixed, any saved choice is ignored and `setLang` does nothing (the admin and
+// portal are Spanish only).
 export function LanguageProvider({
   children,
   defaultLang,
+  forceLang,
   storageKey = 'pt-lang',
 }: {
   children: ReactNode;
   defaultLang?: Lang;
+  forceLang?: Lang;
   storageKey?: string;
 }) {
-  const [lang, setLangState] = useState<Lang>(defaultLang ?? 'en');
+  const [lang, setLangState] = useState<Lang>(forceLang ?? defaultLang ?? 'en');
 
   useEffect(() => {
+    if (forceLang) {
+      setLangState(forceLang);
+      return;
+    }
     let saved: Lang | null = null;
     try {
       saved = localStorage.getItem(storageKey) as Lang | null;
@@ -46,9 +54,10 @@ export function LanguageProvider({
       const browserLang = navigator.language || '';
       setLangState(browserLang.startsWith('es') ? 'es' : 'en');
     }
-  }, [defaultLang, storageKey]);
+  }, [defaultLang, forceLang, storageKey]);
 
   const setLang = (l: Lang) => {
+    if (forceLang) return;
     setLangState(l);
     try {
       localStorage.setItem(storageKey, l);

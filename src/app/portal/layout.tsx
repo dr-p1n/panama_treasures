@@ -11,7 +11,7 @@ import PortalShell from './PortalShell';
 // It is therefore demo data only: no customer records, no credentials, and no
 // write path to the live site.
 export const metadata: Metadata = {
-  title: 'Internal portal — demo',
+  title: 'Portal interno — vista previa',
   robots: { index: false, follow: false, nocache: true },
 };
 

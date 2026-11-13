@@ -12,7 +12,7 @@ export default function AdminPage() {
   // The panel's own copy is bilingual and follows the browser, the way the
   // public site does — the person running the shop reads Spanish.
   return (
-    <LanguageProvider defaultLang="es" storageKey="pt-admin-lang">
+    <LanguageProvider forceLang="es">
       <AdminCatalog watches={watches} />
     </LanguageProvider>
   );

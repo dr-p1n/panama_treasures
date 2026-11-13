@@ -10,7 +10,7 @@ import { C } from './ui';
 
 export default function PortalShell({ watches, children }: { watches: Watch[]; children: React.ReactNode }) {
   return (
-    <LanguageProvider defaultLang="es" storageKey="pt-admin-lang">
+    <LanguageProvider forceLang="es">
       <DemoProvider watches={watches}>
         <Chrome>{children}</Chrome>
       </DemoProvider>
@@ -19,7 +19,7 @@ export default function PortalShell({ watches, children }: { watches: Watch[]; c
 }
 
 function Chrome({ children }: { children: React.ReactNode }) {
-  const { t, lang, setLang } = useLanguage();
+  const { t } = useLanguage();
   const { staged, reset } = useDemo();
   const pathname = usePathname();
 
@@ -27,7 +27,7 @@ function Chrome({ children }: { children: React.ReactNode }) {
     { href: '/portal', label: t('Resumen', 'Overview') },
     { href: '/portal/catalog', label: t('Catálogo', 'Catalog'), badge: staged.length || undefined },
     { href: '/portal/jewelry', label: t('Joyería', 'Jewelry') },
-    { href: '/portal/insights', label: t('Insights', 'Insights') },
+    { href: '/portal/insights', label: t('Indicadores', 'Indicators') },
     { href: '/portal/photos', label: t('Fotos', 'Photos') },
     { href: '/portal/audit', label: t('Historial', 'Audit log') },
   ];
@@ -48,26 +48,14 @@ function Chrome({ children }: { children: React.ReactNode }) {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div className="pt-lang">
-              {(['es', 'en'] as const).map((code) => (
-                <button
-                  key={code}
-                  onClick={() => setLang(code)}
-                  className={lang === code ? 'on' : ''}
-                  type="button"
-                >
-                  {code.toUpperCase()}
-                </button>
-              ))}
-            </div>
             <button type="button" className="pt-reset" onClick={reset}>
-              {t('Reiniciar demo', 'Reset demo')}
+              {t('Reiniciar', 'Reset')}
             </button>
           </div>
         </div>
 
         <p className="pt-ribbon">
-          <strong>{t('DEMO', 'DEMO')}</strong>{' '}
+          <strong>{t('VISTA PREVIA', 'PREVIEW')}</strong>{' '}
           {t(
             'Datos y ediciones simulados en el navegador. Nada se escribe en el sitio en vivo ni en el repositorio.',
             'Data and edits are simulated in the browser. Nothing is written to the live site or to the repository.'
