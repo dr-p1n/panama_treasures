@@ -55,3 +55,6 @@ admin/.dev.vars
 
 # pt-admin static demo build
 admin/demo/dist/
+
+# demo sites build output
+demos/dist/

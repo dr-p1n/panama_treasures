@@ -1,0 +1,70 @@
+/* Client-facing demos (Quilate, Buril, Clientes): black and gold, as on panamatreasures.com. */
+:root {
+  --bg: #0a0a0a; --panel: #111111; --panel2: #1a1a1a; --line: #2a2a2a;
+  --text: #f8f6f1; --muted: #a8a5a0; --gold: #d4b483; --gold-dark: #a8864a; --on-gold: #0a0a0a; --danger: #e0826f;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
+h1, h2, h3 { font-family: Nunito, system-ui, sans-serif; font-weight: 300; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.1; }
+h2 { font-size: 1.6rem; } h3 { font-size: 1.15rem; font-weight: 400; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--gold); }
+
+.ribbon { position: sticky; top: 0; z-index: 5; padding: 8px max(16px, env(safe-area-inset-left, 0px)); background: #15120d; border-bottom: 1px solid var(--gold-dark); color: var(--gold); font-size: 0.8rem; letter-spacing: 0.04em; text-align: center; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left, 0px)) 64px max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+.wrap.wide { max-width: 1040px; }
+.eyebrow { font-size: 0.7rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); }
+.lede { color: var(--muted); max-width: 60ch; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 16px; min-width: 0; }
+.field { display: grid; gap: 8px; }
+.field > label, .field > .label { font-size: 0.9rem; color: var(--muted); }
+.hint { font-size: 0.82rem; color: var(--muted); }
+input[type=text], input[type=search], select, textarea { width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.choices { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.choice { position: relative; }
+.choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.choice span { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--muted); }
+.choice input:checked + span { border-color: var(--gold); color: var(--gold); }
+.choice input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.btn { min-height: 48px; padding: 0 24px; border-radius: 999px; border: 1px solid var(--gold); background: transparent; color: var(--gold); cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.85rem; }
+.btn.primary { background: var(--gold); color: var(--on-gold); font-weight: 600; }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+.error { color: var(--danger); font-size: 0.9rem; }
+.pill { display: inline-block; width: fit-content; border: 1px solid var(--gold); color: var(--gold); padding: 2px 12px; border-radius: 999px; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.pill.solid { background: var(--gold); color: var(--on-gold); }
+.pill.dim { border-color: var(--line); color: var(--muted); }
+.result { border-top: 2px solid var(--gold); padding-top: 24px; display: grid; gap: 20px; }
+.result ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: #dedad2; }
+.result h3 { font-size: 1rem; color: var(--gold); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+.quote { border-left: 2px solid var(--gold); padding-left: 16px; }
+.small { font-size: 0.8rem; color: var(--muted); }
+.meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.meter div { height: 10px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line); }
+.meter div.on { background: var(--gold); border-color: var(--gold); }
+.meter-labels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 0.7rem; color: var(--muted); text-align: center; }
+.meter-labels span.on { color: var(--gold); }
+.anchors { display: grid; gap: 6px; }
+.anchor { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); cursor: pointer; }
+.anchor input { margin-top: 5px; accent-color: var(--gold); }
+.anchor:has(input:checked) { border-color: var(--gold); }
+.checks { display: grid; gap: 8px; }
+.checkrow { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; }
+.checkrow input { margin-top: 5px; width: 18px; height: 18px; accent-color: var(--gold); }
+.tabs { display: flex; gap: 6px; overflow-x: auto; }
+.tab { flex: none; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.tab[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.piece { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: grid; align-content: start; }
+.piece figure { margin: 0; aspect-ratio: 1; display: grid; place-items: center; background: #151515; }
+.piece img { width: 100%; height: 100%; object-fit: contain; }
+.piece .body { padding: 14px 16px 16px; display: grid; gap: 6px; }
+.price { color: var(--gold); font-family: Nunito, system-ui, sans-serif; font-size: 1.2rem; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
+.gate { min-height: 70vh; display: grid; place-content: center; gap: 20px; text-align: center; }
+.gate .card { text-align: left; max-width: 420px; margin: 0 auto; width: 100%; }
+@media (prefers-reduced-motion: no-preference) { .result { animation: rise 0.35s ease-out; } @keyframes rise { from { opacity: 0; transform: translateY(6px); } } }
