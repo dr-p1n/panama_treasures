@@ -70,18 +70,31 @@ Everything a shop owner can see is Spanish first; the English `code` in an error
 cd admin
 cp .dev.vars.example .dev.vars                      # DEV_ADMIN_EMAIL=dev@localhost (localhost only)
 npx --yes wrangler@4.69.0 d1 migrations apply DB --local
-npx --yes wrangler@4.69.0 dev --port 8788           # http://admin.localhost:8788/admin/
+npx --yes wrangler@4.69.0 dev --port 8788 --local-upstream localhost   # http://localhost:8788/admin/
 curl -H 'X-Dev-Email: someone@x.com' localhost:8788/admin/api/me   # act as another user (needs an admin_users row)
 npm test                                            # node --test, no dependencies
 ```
 
-The dev bypass is ignored as soon as `ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` are set.
+The dev bypass is ignored as soon as `ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` are set. `--local-upstream localhost` is needed because the
+`routes` line makes `wrangler dev` present requests as `admin.panamatreasures.com`, which the dev bypass (localhost only) refuses. Do not
+add an `[ai]` binding to this file until the photo step: it is remote-only and makes `wrangler dev` need a Cloudflare session.
 
 ## Deploy
 
 Done for production on 2026-11-13: `database_id` in `wrangler.toml`, the Access application for `admin.panamatreasures.com`, the
 secrets `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `OWNER_EMAILS` (`wrangler secret put`, piped, never echoed), and the custom-domain `routes` line
 on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f21914 npx wrangler deploy`; it is a production change.
+
+## Campañas (seasonal landing pages)
+
+- Migration `0006_campaigns.sql`: `campaigns`, `campaign_items`, `campaign_events`. Ids `cmp-001`, `cmp-002`... are never reused; slugs never change.
+  **Apply it to a D1 before its first publish**: `publish-inventory.yml` now runs `scripts/export-campaigns-from-d1.mjs`, which fails if the table is missing.
+- `GET|POST /admin/api/campaigns`, `GET|PATCH /admin/api/campaigns/<id>`, `PUT /admin/api/campaigns/<id>/items`. Owner and editor only; same guard,
+  history and 409 rules as the rest. Dates are typed in Panama time (UTC-5, no DST); `phase` (upcoming / live / ended) is computed from them.
+- Warnings never block: the shared copy lint, no window, no terms, no hero image, no pieces, a sold piece, a piece not on the site, a campaign price
+  above the catalog price, and every previous price ("confirm it was a real price"). Nothing here invents a price, a date or a term.
+- The publish job writes `src/data/campaigns.json` from `ready` campaigns only; one that still holds a `[[CONFIRM]]` is held back.
+  `npm run test:campaigns-export` is the gate. **The public page (`/campaigns/<slug>`) is not built yet.**
 
 ## Content (site copy)
 

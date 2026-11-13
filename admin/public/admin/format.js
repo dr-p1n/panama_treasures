@@ -84,12 +84,24 @@ export const FIELD_ERROR = {
   required: 'Obligatorio',
   forbidden: 'Su rol no puede cambiar este campo',
   unknown: 'Campo desconocido',
+  taken: 'Ya existe una campaña con esa dirección',
+  reserved: 'Esa dirección no se puede usar',
+  immutable: 'La dirección no se cambia una vez creada',
+  too_many: 'Demasiados elementos',
+  too_long: 'Demasiado largo',
+  duplicate: 'La pieza está repetida',
+  invalid_item: 'Número de pieza no válido',
+  unknown_item: 'La pieza no existe en el inventario',
+  invalid_price: 'Precio no válido',
+  invalid_was_price: 'Precio anterior no válido',
 };
 
 /** Request field names as the shop owner knows them. */
 export const FIELD_NAME = {
   status: 'Estado', priceUsd: 'Precio', hasBox: 'Caja', hasPapers: 'Papeles', brand: 'Marca', model: 'Modelo',
   reference: 'Referencia', movement: 'Movimiento', caseSizeMm: 'Tamaño de caja', body: 'Solicitud', expectedUpdatedAt: 'Versión',
+  slug: 'Dirección', titleEs: 'Título (español)', titleEn: 'Título (inglés)', heroImage: 'Imagen principal', startsAt: 'Inicio', endsAt: 'Cierre',
+  introEs: 'Introducción (español)', introEn: 'Introducción (inglés)', termsEs: 'Términos (español)', termsEn: 'Términos (inglés)', items: 'Piezas',
 };
 
 /** "Precio: Valor no válido · Modelo: Obligatorio" from the server's `fields` map. */

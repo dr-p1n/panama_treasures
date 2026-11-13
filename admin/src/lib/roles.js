@@ -1,6 +1,6 @@
 // Admin roles (who may do what). Pure functions, so the rules are tested without a server.
 //   owner  = Propietario: everything, including users
-//   editor = Editor: inventory, copy and photos; never leads, never users
+//   editor = Editor: inventory, copy, campaign pages and photos; never leads, never users
 //   sales  = Ventas: inventory (Sold / Reserved / price) and leads; never copy, never photos, never users
 // Deny by default: a route that is not listed here needs an owner.
 export const ROLES = ['owner', 'editor', 'sales'];
@@ -21,6 +21,7 @@ const AREAS = [
   ['inventory', ALL],   // Sold/Reserved from a phone is the point; field-level limits arrive with the editor
   ['publish', ALL],
   ['content', ['owner', 'editor']],
+  ['campaigns', ['owner', 'editor']],
   ['photos', ['owner', 'editor']],
   ['upload', ['owner', 'editor']],
   ['leads', ['owner', 'sales']],
@@ -43,7 +44,7 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
   if (role === 'sales') return ['inventory', 'leads'];
-  if (role === 'editor') return ['inventory', 'content', 'photos'];
-  if (role === 'owner') return ['inventory', 'content', 'photos', 'leads']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'editor') return ['inventory', 'content', 'campaigns', 'photos'];
+  if (role === 'owner') return ['inventory', 'content', 'campaigns', 'photos', 'leads']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

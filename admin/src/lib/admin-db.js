@@ -91,3 +91,100 @@ export async function applyContentChange(db, { file, name, key, seenUpdatedAt, n
   const results = await db.batch(stmts);
   return results[results.length - 2].meta.changes === 1;
 }
+
+// ── Campaigns (seasonal landing pages) ──
+export const listCampaignRows = async (db) =>
+  (await db.prepare(
+    `SELECT c.*, (SELECT COUNT(*) FROM campaign_items i WHERE i.campaign_id = c.id) AS piece_count FROM campaigns c ORDER BY c.id DESC`,
+  ).all()).results;
+
+export const getCampaignRow = (db, id) => db.prepare(`SELECT * FROM campaigns WHERE id = ?`).bind(id).first();
+
+export const listCampaignItemRows = async (db, id) =>
+  (await db.prepare(
+    `SELECT ci.item_id, ci.position, ci.price_usd, ci.was_price_usd FROM campaign_items ci WHERE ci.campaign_id = ? ORDER BY ci.position, ci.item_id`,
+  ).bind(id).all()).results;
+
+export const listCampaignEvents = async (db, id, limit = 25) =>
+  (await db.prepare(`SELECT field, old_value, new_value, actor, at FROM campaign_events WHERE campaign_id = ? ORDER BY at DESC, id DESC LIMIT ?`).bind(id, limit).all()).results;
+
+/** Watches by id with what a campaign needs to judge them: current price, status and the joined spec row. */
+export async function getWatchRowsByIds(db, ids) {
+  if (!ids.length) return [];
+  return (await db.prepare(`${ITEM_SELECT} WHERE i.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results;
+}
+
+// camelCase field -> D1 column. Paragraph arrays are stored as JSON text.
+export const CAMPAIGN_COLUMN = {
+  slug: 'slug', status: 'status', titleEs: 'title_es', titleEn: 'title_en', subtitleEs: 'subtitle_es', subtitleEn: 'subtitle_en',
+  introEs: 'intro_es', introEn: 'intro_en', termsEs: 'terms_es', termsEn: 'terms_en',
+  ctaLabelEs: 'cta_label_es', ctaLabelEn: 'cta_label_en', ctaMessageEs: 'cta_message_es', ctaMessageEn: 'cta_message_en',
+  heroImage: 'hero_image', startsAt: 'starts_at', endsAt: 'ends_at',
+};
+const JSON_FIELDS = new Set(['introEs', 'introEn', 'termsEs', 'termsEn']);
+const dbValue = (field, v) => (JSON_FIELDS.has(field) ? JSON.stringify(v) : v);
+
+/**
+ * Create a campaign. The id is the next free `cmp-NNN` (campaigns are archived, never deleted, so an id is
+ * never reused), taken inside the insert so two creators cannot get the same one. Returns the new id, or
+ * null when the slug is already taken.
+ */
+export async function createCampaign(db, { d, now, actor }) {
+  const fields = Object.keys(d);
+  const cols = fields.map((f) => CAMPAIGN_COLUMN[f]);
+  try {
+    await db.batch([
+      db.prepare(
+        `INSERT INTO campaigns (id, ${cols.join(', ')}, created_at, updated_at, updated_by)
+         SELECT 'cmp-' || printf('%03d', COALESCE(MAX(CAST(substr(id, 5) AS INTEGER)), 0) + 1), ${fields.map(() => '?').join(', ')}, ?, ?, ?
+         FROM campaigns`,
+      ).bind(...fields.map((f) => dbValue(f, d[f])), now, now, actor),
+      db.prepare(
+        `INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at)
+         SELECT id, 'created', NULL, json_quote(slug), ?, ? FROM campaigns WHERE slug = ?`,
+      ).bind(actor, now, d.slug),
+      db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
+    ]);
+  } catch (err) {
+    if (/UNIQUE/i.test(String(err?.message || err))) return null;
+    throw err;
+  }
+  return (await db.prepare(`SELECT id FROM campaigns WHERE slug = ?`).bind(d.slug).first()).id;
+}
+
+/** Apply changed campaign fields atomically, guarded by the updated_at the caller read. `changes` is [{ field, old, new }]. */
+export async function applyCampaignChange(db, { id, seenUpdatedAt, now, changes, actor }) {
+  const guard = `EXISTS (SELECT 1 FROM campaigns WHERE id = ? AND updated_at = ?)`;
+  const stmts = changes.map((c) => db.prepare(
+    `INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}`,
+  ).bind(id, c.field, JSON.stringify(c.old ?? null), JSON.stringify(c.new ?? null), actor, now, id, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `UPDATE campaigns SET ${changes.map((c) => `${CAMPAIGN_COLUMN[c.field]} = ?`).join(', ')}, updated_at = ?, updated_by = ? WHERE id = ? AND updated_at = ?`,
+  ).bind(...changes.map((c) => dbValue(c.field, c.new)), now, actor, id, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE EXISTS (SELECT 1 FROM campaigns WHERE id = ? AND updated_at = ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  ).bind(String(now), id, now));
+  const results = await db.batch(stmts);
+  return results[results.length - 2].meta.changes === 1;
+}
+
+/** Replace a campaign's piece list (order = array order), logging one `pieces` event; guarded like the others. */
+export async function replaceCampaignItems(db, { id, seenUpdatedAt, now, items, before, actor }) {
+  const guard = `EXISTS (SELECT 1 FROM campaigns WHERE id = ? AND updated_at = ?)`;
+  const stmts = [
+    db.prepare(`INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) SELECT ?, 'pieces', ?, ?, ?, ? WHERE ${guard}`)
+      .bind(id, JSON.stringify(before), JSON.stringify(items), actor, now, id, seenUpdatedAt),
+    db.prepare(`DELETE FROM campaign_items WHERE campaign_id = ? AND ${guard}`).bind(id, id, seenUpdatedAt),
+    ...items.map((it, i) => db.prepare(
+      `INSERT INTO campaign_items (campaign_id, item_id, position, price_usd, was_price_usd) SELECT ?, ?, ?, ?, ? WHERE ${guard}`,
+    ).bind(id, it.itemId, i + 1, it.priceUsd, it.wasPriceUsd, id, seenUpdatedAt)),
+    db.prepare(`UPDATE campaigns SET updated_at = ?, updated_by = ? WHERE id = ? AND updated_at = ?`).bind(now, actor, id, seenUpdatedAt),
+    db.prepare(
+      `INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE EXISTS (SELECT 1 FROM campaigns WHERE id = ? AND updated_at = ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    ).bind(String(now), id, now),
+  ];
+  const results = await db.batch(stmts);
+  return results[results.length - 2].meta.changes === 1;
+}

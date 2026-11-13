@@ -1,7 +1,9 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
-  applyChanges, applyContentChange, getContentRow, getMeta, getWatchRow, listContentEvents, listContentRows, listEvents, listWatchRows,
+  applyCampaignChange, applyChanges, applyContentChange, createCampaign, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
+  listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents, listWatchRows, replaceCampaignItems,
 } from '../lib/admin-db.js';
+import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
 import { diff, eventValue, onSite, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
 import { dispatchPublish, publishState } from '../lib/publish.js';
@@ -132,6 +134,108 @@ async function patchContent(request, env, [file, name, key], user) {
   return json({ record: presentRecord(await getContentRow(env.DB, file, name, key)), changed: changes.map((c) => c.field) });
 }
 
+// ── Campañas (seasonal landing pages) ──
+const campaignOf = (r) => ({
+  id: r.id, slug: r.slug, status: r.status,
+  titleEs: r.title_es, titleEn: r.title_en, subtitleEs: r.subtitle_es, subtitleEn: r.subtitle_en,
+  introEs: JSON.parse(r.intro_es), introEn: JSON.parse(r.intro_en), termsEs: JSON.parse(r.terms_es), termsEn: JSON.parse(r.terms_en),
+  ctaLabelEs: r.cta_label_es, ctaLabelEn: r.cta_label_en, ctaMessageEs: r.cta_message_es, ctaMessageEn: r.cta_message_en,
+  heroImage: r.hero_image, startsAt: r.starts_at ?? null, endsAt: r.ends_at ?? null,
+  createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by,
+});
+
+/** Current price, status and on-site state of the listed watches, for the warnings and the piece rows. */
+async function catalogFor(env, ids) {
+  const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
+  const rows = await getWatchRowsByIds(env.DB, ids);
+  return Object.fromEntries(rows.map((r) => {
+    const item = toItem(r);
+    return [item.id, { label: `${item.brand} ${item.model}`.trim(), priceUsd: item.priceUsd, status: item.status, onSite: onSite(item, ctx.published, ctx.lastPublishedAt).state !== 'off' }];
+  }));
+}
+
+async function presentCampaign(env, row) {
+  const campaign = campaignOf(row);
+  const rows = await listCampaignItemRows(env.DB, row.id);
+  const items = rows.map((r) => ({ itemId: r.item_id, priceUsd: r.price_usd, wasPriceUsd: r.was_price_usd }));
+  const catalog = await catalogFor(env, items.map((i) => i.itemId));
+  return {
+    campaign, phase: phaseOf(campaign),
+    items: items.map((i) => ({ ...i, label: catalog[i.itemId]?.label ?? i.itemId, catalogPriceUsd: catalog[i.itemId]?.priceUsd ?? null, status: catalog[i.itemId]?.status ?? null, onSite: catalog[i.itemId]?.onSite ?? null })),
+    warnings: campaignWarnings(campaign, items, catalog),
+  };
+}
+
+async function listCampaigns(request, env) {
+  const rows = await listCampaignRows(env.DB);
+  return json({
+    campaigns: rows.map((r) => {
+      const c = campaignOf(r);
+      return { id: c.id, slug: c.slug, status: c.status, phase: phaseOf(c), titleEs: c.titleEs, titleEn: c.titleEn, startsAt: c.startsAt, endsAt: c.endsAt, pieces: r.piece_count, updatedAt: c.updatedAt };
+    }),
+    publish: await publishState(env.DB, env),
+  });
+}
+
+async function getCampaign(request, env, id) {
+  const row = await getCampaignRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  const events = (await listCampaignEvents(env.DB, id)).map((e) => ({ field: e.field, old: e.old_value && JSON.parse(e.old_value), new: e.new_value && JSON.parse(e.new_value), actor: e.actor, at: e.at }));
+  return json({ ...(await presentCampaign(env, row)), events });
+}
+
+async function postCampaign(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseCampaign(parsed.body, { creating: true });
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const id = await createCampaign(env.DB, { d: p.d, now: Date.now(), actor: user.email });
+  if (!id) return fail(409, 'slug_taken', { fields: { slug: 'taken' } });
+  return json(await presentCampaign(env, await getCampaignRow(env.DB, id)), 201);
+}
+
+async function patchCampaign(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseCampaign(parsed.body);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const row = await getCampaignRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  const existing = campaignOf(row);
+  if (p.expectedUpdatedAt != null && p.expectedUpdatedAt !== row.updated_at) return fail(409, 'conflict', { campaign: existing });
+  const changes = Object.entries(p.d).filter(([k, v]) => JSON.stringify(existing[k]) !== JSON.stringify(v)).map(([k, v]) => ({ field: k, old: existing[k], new: v }));
+  if (!changes.length) return json({ ...(await presentCampaign(env, row)), changed: [] });
+  const now = Math.max(Date.now(), row.updated_at + 1);
+  if (!(await applyCampaignChange(env.DB, { id, seenUpdatedAt: row.updated_at, now, changes, actor: user.email }))) {
+    const fresh = await getCampaignRow(env.DB, id);
+    return fail(409, 'conflict', { campaign: fresh ? campaignOf(fresh) : null });
+  }
+  return json({ ...(await presentCampaign(env, await getCampaignRow(env.DB, id))), changed: changes.map((c) => c.field) });
+}
+
+async function putCampaignItems(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseCampaignItems(parsed.body);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const expected = parsed.body.expectedUpdatedAt;
+  if (expected != null && !(Number.isInteger(expected) && expected >= 0)) return fail(400, 'invalid', { fields: { expectedUpdatedAt: 'invalid' } });
+  const row = await getCampaignRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  if (expected != null && expected !== row.updated_at) return fail(409, 'conflict', { campaign: campaignOf(row) });
+  const known = await catalogFor(env, p.items.map((i) => i.itemId));
+  const missing = p.items.filter((i) => !known[i.itemId]);
+  if (missing.length) return fail(400, 'invalid', { fields: Object.fromEntries(missing.map((i) => [i.itemId, 'unknown_item'])) });
+  const before = (await listCampaignItemRows(env.DB, id)).map((r) => ({ itemId: r.item_id, priceUsd: r.price_usd, wasPriceUsd: r.was_price_usd }));
+  if (JSON.stringify(before) === JSON.stringify(p.items)) return json({ ...(await presentCampaign(env, row)), changed: [] });
+  const now = Math.max(Date.now(), row.updated_at + 1);
+  if (!(await replaceCampaignItems(env.DB, { id, seenUpdatedAt: row.updated_at, now, items: p.items, before, actor: user.email }))) {
+    const fresh = await getCampaignRow(env.DB, id);
+    return fail(409, 'conflict', { campaign: fresh ? campaignOf(fresh) : null });
+  }
+  return json({ ...(await presentCampaign(env, await getCampaignRow(env.DB, id))), changed: ['pieces'] });
+}
+
 async function publishNow(request, env, user) {
   const r = await dispatchPublish(env.DB, env);
   if (!r.ok) return fail(r.status, r.code, r.githubStatus ? { githubStatus: r.githubStatus } : {});
@@ -164,6 +268,16 @@ export async function handleApi(request, env, user, url) {
     const ref = [c[1], c[2], c[3]];
     if (GET) return getContent(request, env, ref);
     if (method === 'PATCH') return patchContent(request, env, ref, user);
+    return fail(405, 'method_not_allowed');
+  }
+  if (path === '/admin/api/campaigns' && GET) return listCampaigns(request, env);
+  if (path === '/admin/api/campaigns' && method === 'POST') return postCampaign(request, env, user);
+  const cm = path.match(/^\/admin\/api\/campaigns\/([^/]+)(\/items)?$/);
+  if (cm) {
+    if (!CAMPAIGN_ID_RE.test(cm[1])) return fail(404, 'not_found');
+    if (cm[2]) return method === 'PUT' ? putCampaignItems(request, env, cm[1], user) : fail(405, 'method_not_allowed');
+    if (GET) return getCampaign(request, env, cm[1]);
+    if (method === 'PATCH') return patchCampaign(request, env, cm[1], user);
     return fail(405, 'method_not_allowed');
   }
   if (path === '/admin/api/publish' && GET) return json(await publishState(env.DB, env));

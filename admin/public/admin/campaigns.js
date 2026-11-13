@@ -1,0 +1,214 @@
+// Campañas: seasonal landing pages (the first is Black Friday). The list, then one campaign: its dates, the copy in Spanish
+// and English side by side, its pieces with optional campaign prices. Saving never blocks on a warning.
+import { api, el, toast } from './dom.js';
+import { fieldErrors, formatMoney, formatWhen, itemNo, STATUS_LABEL } from './format.js';
+import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, PHASE_TONE, campaignPath, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
+import { lintPair } from './lint.js';
+import { msToPanama } from './dates.js';
+import { createPublishBar } from './publish-bar.js';
+
+const path = (id) => `/admin/api/campaigns/${encodeURIComponent(id)}`;
+
+export async function renderCampaigns(root) {
+  const bar = createPublishBar();
+  const body = el('div', {});
+  root.replaceChildren(bar.node, body);
+
+  async function showList() {
+    body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
+    try {
+      const data = await api('/admin/api/campaigns');
+      bar.set(data.publish);
+      body.replaceChildren(
+        el('p', { class: 'muted small' }, 'Páginas de campaña de temporada. Una campaña se publica cuando está "Lista" y se pulsa Publicar; no inventamos precios ni condiciones: todo lo escribe usted.'),
+        el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: showNew }, 'Nueva campaña')),
+        data.campaigns.length
+          ? el('ul', { class: 'records' }, data.campaigns.map((c) => el('li', {}, el('button', { type: 'button', class: 'record', onclick: () => showOne(c.id) },
+            el('span', { class: 'record-label' }, c.titleEs || c.titleEn || c.slug, el('span', { class: 'muted small' }, ` · ${c.pieces} pieza(s) · ${whenPanama(c.startsAt)} a ${whenPanama(c.endsAt)}`)),
+            el('span', { class: `badge ${PHASE_TONE[c.phase] === 'ok' ? 'ok' : PHASE_TONE[c.phase] === 'warn' ? 'warn' : ''}` }, PHASE_LABEL[c.phase])))))
+          : el('p', { class: 'muted' }, 'Todavía no hay campañas.'));
+    } catch (err) {
+      body.replaceChildren(el('p', { class: 'notice error' }, err.message));
+    }
+  }
+
+  function showNew() {
+    const slug = el('input', { type: 'text', name: 'slug', maxlength: '60', placeholder: 'black-friday-2026', autocomplete: 'off', autocapitalize: 'none' });
+    const es = el('input', { type: 'text', maxlength: '300', placeholder: 'Black Friday' });
+    const en = el('input', { type: 'text', maxlength: '300', placeholder: 'Black Friday' });
+    const errors = el('p', { class: 'field-error', role: 'alert' });
+    body.replaceChildren(el('form', { class: 'editor', novalidate: true, onsubmit: async (ev) => {
+      ev.preventDefault();
+      errors.textContent = '';
+      try {
+        const out = await api('/admin/api/campaigns', { method: 'POST', body: { slug: slug.value, titleEs: es.value, titleEn: en.value } });
+        bar.markChanged();
+        toast('Campaña creada como borrador.');
+        draw(out, []);
+      } catch (err) {
+        errors.textContent = err.data?.fields ? fieldErrors(err.data.fields) : err.message;
+      }
+    } },
+    el('h2', {}, 'Nueva campaña'),
+    el('p', { class: 'muted small' }, 'La dirección no se puede cambiar después: es el enlace que se comparte. Solo letras minúsculas, números y guiones.'),
+    el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Dirección (después de /campaigns/)'), slug),
+    el('div', { class: 'cols' }, el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Título en español'), es), el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Title in English'), en)),
+    errors,
+    el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Crear borrador'), el('button', { type: 'button', class: 'btn', onclick: showList }, 'Cancelar'))));
+  }
+
+  async function showOne(id) {
+    body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
+    try {
+      const out = await api(path(id));
+      draw(out, out.events || []);
+    } catch (err) {
+      body.replaceChildren(el('p', { class: 'notice error' }, err.message), backLink());
+    }
+  }
+  const backLink = () => el('button', { type: 'button', class: 'link', onclick: showList }, '← Volver a las campañas');
+
+  function draw(out, events) {
+    const { campaign: c, items, warnings, phase } = out;
+    const f = {}; // field -> () => value
+    const text = (value, rows = 2) => { const t = el('textarea', { rows: String(rows), maxlength: '8000' }); t.value = value ?? ''; return t; };
+    const line = (value) => { const i = el('input', { type: 'text', maxlength: '300' }); i.value = value ?? ''; return i; };
+    const col = (lang, input) => el('label', { class: 'col' }, el('span', { class: 'lang' }, lang), input);
+
+    const pair = (label, base, kind, rows) => {
+      const make = kind === 'paras' ? text : (v) => line(v);
+      const a = kind === 'paras' ? make(paragraphsToText(c[`${base}Es`]), rows) : make(c[`${base}Es`]);
+      const b = kind === 'paras' ? make(paragraphsToText(c[`${base}En`]), rows) : make(c[`${base}En`]);
+      f[`${base}Es`] = kind === 'paras' ? () => textToParagraphs(a.value) : () => a.value;
+      f[`${base}En`] = kind === 'paras' ? () => textToParagraphs(b.value) : () => b.value;
+      const warn = el('ul', { class: 'warns', 'aria-live': 'polite' });
+      const check = () => warn.replaceChildren(...lintPair(a.value, b.value).map((w) => el('li', { class: 'warn-line' }, `⚠ ${w.message}`)));
+      a.addEventListener('input', check); b.addEventListener('input', check); check();
+      return el('fieldset', { class: 'pair' }, el('legend', {}, label), el('div', { class: 'cols' }, col('Español', a), col('English', b)), warn);
+    };
+
+    const status = el('select', {}, Object.entries(CAMPAIGN_STATUS_LABEL).map(([v, l]) => el('option', { value: v, selected: v === c.status }, l)));
+    const starts = el('input', { type: 'datetime-local' }); starts.value = msToPanama(c.startsAt);
+    const ends = el('input', { type: 'datetime-local' }); ends.value = msToPanama(c.endsAt);
+    const hero = el('input', { type: 'text', maxlength: '120', placeholder: '/images/campaigns/black-friday.jpg' }); hero.value = c.heroImage;
+    const errors = el('p', { class: 'field-error', role: 'alert' });
+
+    async function save(ev) {
+      ev.preventDefault();
+      const next = { status: status.value, startsAt: starts.value || null, endsAt: ends.value || null, heroImage: hero.value };
+      for (const [k, read] of Object.entries(f)) next[k] = read();
+      const patch = { expectedUpdatedAt: c.updatedAt };
+      const same = { status: c.status, startsAt: msToPanama(c.startsAt) || null, endsAt: msToPanama(c.endsAt) || null, heroImage: c.heroImage };
+      for (const [k, v] of Object.entries(next)) {
+        const before = k in same ? same[k] : c[k];
+        if (JSON.stringify(v) !== JSON.stringify(before)) patch[k] = v;
+      }
+      if (Object.keys(patch).length === 1) { errors.textContent = 'No hay cambios que guardar.'; return; }
+      errors.textContent = '';
+      try {
+        const res = await api(path(c.id), { method: 'PATCH', body: patch });
+        bar.markChanged();
+        toast(res.warnings.length ? `Guardado, con ${res.warnings.length} aviso(s).` : 'Guardado.', { tone: res.warnings.length ? 'warn' : 'ok' });
+        showOne(c.id);
+      } catch (err) {
+        if (err.code === 'conflict') { toast(err.message, { tone: 'error' }); return showOne(c.id); }
+        errors.textContent = err.data?.fields ? fieldErrors(err.data.fields) : err.message;
+      }
+    }
+
+    const form = el('form', { class: 'editor', novalidate: true, onsubmit: save },
+      el('h2', {}, c.titleEs || c.titleEn || c.slug),
+      el('p', { class: 'muted small' }, `${campaignPath(c.slug)} · ${PHASE_LABEL[phase]} · actualizada ${formatWhen(c.updatedAt)} por ${c.updatedBy}`),
+      status.value === 'ready' ? el('p', { class: 'notice' }, 'Está "Lista": la próxima publicación la sube al sitio. El estado "En curso" o "Finalizada" se calcula solo con las fechas.') : null,
+      el('fieldset', { class: 'pair' }, el('legend', {}, 'Estado y fechas (hora de Panamá)'),
+        el('div', { class: 'cols' }, col('Estado', status), col('Imagen principal (ruta)', hero)),
+        el('div', { class: 'cols' }, col('Inicio', starts), col('Cierre', ends))),
+      pair('Título', 'title', 'line'),
+      pair('Subtítulo', 'subtitle', 'line'),
+      pair('Introducción', 'intro', 'paras', 6),
+      pair('Términos y condiciones', 'terms', 'paras', 5),
+      pair('Texto del botón', 'ctaLabel', 'line'),
+      pair('Mensaje de WhatsApp (precargado)', 'ctaMessage', 'line'),
+      el('p', { class: 'muted small' }, 'Párrafos: separe con una línea en blanco.'),
+      errors,
+      el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Guardar campaña'), el('button', { type: 'button', class: 'btn', onclick: showList }, 'Volver')));
+
+    body.replaceChildren(backLink(), form, piecesCard(out), warningsCard(warnings), historyCard(events));
+  }
+
+  function piecesCard(out) {
+    const c = out.campaign;
+    let rows = out.items.map((i) => ({ ...i }));
+    const saved = out.items.map((i) => ({ itemId: i.itemId, priceUsd: i.priceUsd, wasPriceUsd: i.wasPriceUsd }));
+    const list = el('div', { class: 'collections' });
+    const err = el('p', { class: 'field-error', role: 'alert' });
+    const saveBtn = el('button', { type: 'button', class: 'btn primary', onclick: save }, 'Guardar piezas');
+    const picker = el('input', { type: 'search', placeholder: 'Buscar por N.º, marca o modelo para añadir…', autocomplete: 'off' });
+    const results = el('ul', { class: 'records' });
+    let inventory = null;
+
+    const current = () => rows.map((r) => ({ itemId: r.itemId, priceUsd: r.priceUsd ?? null, wasPriceUsd: r.wasPriceUsd ?? null }));
+    const dirty = () => { saveBtn.disabled = sameItems(current(), saved); };
+
+    function draw() {
+      list.replaceChildren(...(rows.length ? rows.map(row) : [el('p', { class: 'muted small' }, 'Sin piezas todavía.')]));
+      dirty();
+    }
+    function row(r, i) {
+      const price = el('input', { type: 'text', inputmode: 'numeric', placeholder: r.catalogPriceUsd != null ? `catálogo ${formatMoney(r.catalogPriceUsd)}` : 'catálogo', 'aria-label': 'Precio de campaña' });
+      price.value = r.priceUsd ?? '';
+      const was = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'precio anterior (opcional)', 'aria-label': 'Precio anterior' });
+      was.value = r.wasPriceUsd ?? '';
+      const take = () => { r.priceUsd = priceFromText(price.value); r.wasPriceUsd = priceFromText(was.value); dirty(); };
+      price.addEventListener('input', take); was.addEventListener('input', take);
+      return el('div', { class: 'para' },
+        el('strong', {}, `${itemNo({ id: r.itemId })} · ${r.label}`),
+        el('span', { class: 'muted small' }, ` ${r.status ? STATUS_LABEL[r.status] : ''}${r.onSite === false ? ' · no está en el sitio' : ''}`),
+        el('div', { class: 'cols' }, col2('Precio de campaña', price), col2('Precio anterior', was)),
+        el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'link small', disabled: i === 0, onclick: () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); } }, 'Subir'),
+          el('button', { type: 'button', class: 'link small', disabled: i === rows.length - 1, onclick: () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); } }, 'Bajar'),
+          el('button', { type: 'button', class: 'link small', onclick: () => { rows.splice(i, 1); draw(); } }, 'Quitar')));
+    }
+    const col2 = (label, input) => el('label', { class: 'col' }, el('span', { class: 'lang' }, label), input);
+
+    async function search() {
+      const q = picker.value.trim().toLowerCase();
+      if (!q) { results.replaceChildren(); return; }
+      if (!inventory) inventory = (await api('/admin/api/inventory')).items;
+      const have = new Set(rows.map((r) => r.itemId));
+      const hits = inventory.filter((i) => !have.has(i.id) && `${i.id} ${i.brand} ${i.model} ${i.reference}`.toLowerCase().includes(q)).slice(0, 8);
+      results.replaceChildren(...(hits.length ? hits.map((i) => el('li', {}, el('button', { type: 'button', class: 'record', onclick: () => {
+        rows.push({ itemId: i.id, priceUsd: null, wasPriceUsd: null, label: `${i.brand} ${i.model}`, catalogPriceUsd: i.priceUsd, status: i.status, onSite: i.onSite?.state === 'off' ? false : null });
+        picker.value = ''; results.replaceChildren(); draw();
+      } }, el('span', { class: 'record-label' }, `${itemNo(i)} · ${i.brand} ${i.model}`), el('span', { class: 'muted small' }, formatMoney(i.priceUsd))))) : [el('li', { class: 'muted small' }, 'Sin resultados.')]));
+    }
+    picker.addEventListener('input', () => { search().catch((e) => { err.textContent = e.message; }); });
+
+    async function save() {
+      const items = current();
+      if (items.some((i) => Number.isNaN(i.priceUsd) || Number.isNaN(i.wasPriceUsd))) { err.textContent = 'Hay un precio que no es un número.'; return; }
+      err.textContent = '';
+      try {
+        await api(`${path(c.id)}/items`, { method: 'PUT', body: { items, expectedUpdatedAt: c.updatedAt } });
+        bar.markChanged();
+        toast('Piezas guardadas.');
+        showOne(c.id);
+      } catch (e) {
+        if (e.code === 'conflict') { toast(e.message, { tone: 'error' }); return showOne(c.id); }
+        err.textContent = e.data?.fields ? fieldErrors(e.data.fields) : e.message;
+      }
+    }
+    draw();
+    return el('section', { class: 'card' }, el('h3', {}, 'Piezas de la campaña'),
+      el('p', { class: 'muted small' }, 'El precio de campaña se deja vacío para usar el del catálogo. Solo escriba un precio anterior si fue un precio real publicado antes.'),
+      list, picker, results, err, el('div', { class: 'row' }, saveBtn));
+  }
+
+  const warningsCard = (w) => el('section', { class: 'card' }, el('h3', {}, 'Avisos'),
+    w.length ? el('ul', { class: 'warns' }, w.map((x) => el('li', { class: 'warn-line' }, `⚠ ${x.message}`))) : el('p', { class: 'muted small' }, 'Sin avisos.'));
+  const historyCard = (events) => el('section', { class: 'card' }, el('h3', {}, 'Historial'),
+    el('ul', { class: 'history' }, events.length ? events.map((e) => el('li', {}, `${formatWhen(e.at)} · ${e.actor} · ${e.field === 'pieces' ? 'cambió las piezas' : e.field === 'created' ? 'creó la campaña' : `cambió ${e.field}`}`)) : [el('li', { class: 'muted' }, 'Sin cambios registrados.')]));
+
+  await showList();
+}

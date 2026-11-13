@@ -1,10 +1,11 @@
 // Panama Treasures admin shell. Vanilla JS, no build. Everything shown is Spanish.
 import { api, el } from './dom.js';
+import { renderCampaigns } from './campaigns.js';
 import { renderContent } from './content.js';
 import { renderInventory } from './inventory.js';
 
-const TAB_LABEL = { inventory: 'Inventario', content: 'Contenido', photos: 'Catálogo', leads: 'Consultas y VIP group' };
-const BUILT = new Set(['inventory', 'content']); // every other tab says "en construcción" instead of pretending
+const TAB_LABEL = { inventory: 'Inventario', content: 'Contenido', campaigns: 'Campañas', photos: 'Catálogo', leads: 'Consultas y VIP group' };
+const BUILT = new Set(['inventory', 'content', 'campaigns']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -19,6 +20,7 @@ function render(me) {
     for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
     if (tab === 'inventory') return renderInventory(body, me);
     if (tab === 'content') return renderContent(body);
+    if (tab === 'campaigns') return renderCampaigns(body);
     if (PREVIEW[tab]) return PREVIEW[tab](body, me); // only the static demo registers any (see admin/demo)
     body.replaceChildren(el('section', { class: 'card' },
       el('h2', {}, 'En construcción'),

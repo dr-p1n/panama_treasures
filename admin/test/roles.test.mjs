@@ -58,8 +58,8 @@ test('prefix matching is by path segment: "/admin/api/users-x" is not "/admin/ap
 
 test('tabs follow the same rules', () => {
   assert.deepEqual(tabsFor('sales'), ['inventory', 'leads']);
-  assert.deepEqual(tabsFor('editor'), ['inventory', 'content', 'photos']);
-  assert.deepEqual(tabsFor('owner'), ['inventory', 'content', 'photos', 'leads']);
+  assert.deepEqual(tabsFor('editor'), ['inventory', 'content', 'campaigns', 'photos']);
+  assert.deepEqual(tabsFor('owner'), ['inventory', 'content', 'campaigns', 'photos', 'leads']);
   assert.deepEqual(tabsFor('nobody'), []);
 });
 
@@ -68,4 +68,12 @@ test('OWNER_EMAILS: comma, space or semicolon separated, lower-cased, junk dropp
   assert.deepEqual([...s].sort(), ['dario@example.com', 'julio@example.com']);
   assert.equal(parseOwnerEmails(undefined).size, 0);
   assert.equal(normEmail('  A@B.Com '), 'a@b.com');
+});
+
+test('campaigns: owner and editor only; sales never', () => {
+  for (const [m, p] of [['GET', '/admin/api/campaigns'], ['POST', '/admin/api/campaigns'], ['PATCH', '/admin/api/campaigns/cmp-001'], ['PUT', '/admin/api/campaigns/cmp-001/items']]) {
+    assert.equal(can('owner', m, p), true, p);
+    assert.equal(can('editor', m, p), true, p);
+    assert.equal(can('sales', m, p), false, p);
+  }
 });

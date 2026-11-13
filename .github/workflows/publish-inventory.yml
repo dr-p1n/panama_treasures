@@ -74,6 +74,7 @@ jobs:
           python3 scripts/test-d1-roundtrip.py
           python3 scripts/test-record-publish.py
           node --test scripts/test-content-roundtrip.mjs
+          node --test scripts/test-campaigns-export.mjs
 
       # Edits made while this job runs are newer than this stamp, so they stay "unpublished".
       - name: Note when this publish started
@@ -97,6 +98,14 @@ jobs:
           D1_DATABASE_ID: ${{ github.ref_name == 'main' && vars.D1_DATABASE_ID || vars.STAGING_D1_DATABASE_ID }}
         run: node scripts/export-content-from-d1.mjs
 
+      # Seasonal campaign pages (ready ones only) become src/data/campaigns.json. Needs migration 0006 applied.
+      - name: Export campaigns from D1
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ github.ref_name == 'main' && '33dbf148af67da679f786bb131f21914' || vars.STAGING_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ github.ref_name == 'main' && secrets.CLOUDFLARE_API_TOKEN || secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+          D1_DATABASE_ID: ${{ github.ref_name == 'main' && vars.D1_DATABASE_ID || vars.STAGING_D1_DATABASE_ID }}
+        run: node scripts/export-campaigns-from-d1.mjs
+
       # The importer diffs against the committed watches.ts to decide which pages
       # were removed (and so need a 301), so its output has to be committed or
       # older tombstones are lost on the next run.
@@ -105,7 +114,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          SITE_FILES="src/data/watches.ts src/data/watches.json public/_redirects next.config.mjs src/data/faqs.ts src/data/about.ts src/data/precious-metals.ts src/data/articles.ts"
+          SITE_FILES="src/data/watches.ts src/data/watches.json public/_redirects next.config.mjs src/data/faqs.ts src/data/about.ts src/data/precious-metals.ts src/data/articles.ts src/data/campaigns.json"
           ALL_FILES="$SITE_FILES scripts/_status-overrides.json"
           if [ -z "$(git status --porcelain -- $ALL_FILES)" ]; then
             echo "Snapshot unchanged; nothing to publish."

@@ -36,14 +36,12 @@ database_id = "ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1"
 # One migration path for the whole database: the repo's root migrations/ folder.
 migrations_dir = "../migrations"
 
-# Photos (Step 4, not built yet): the bucket behind media.panamatreasures.com, and Workers AI for background removal
-# (@cf/briaai/RMBG-1.4). Declared here so the next deploy carries them; nothing in the Worker uses them yet.
+# Photos (Step 4, not built yet): the bucket behind media.panamatreasures.com. Nothing in the Worker uses it yet.
+# Workers AI (background removal, @cf/briaai/RMBG-1.4) is added with the photo step, not before: an `[ai]`
+# binding is remote-only, so with it in this file `wrangler dev` needs a Cloudflare session and local dev stops working offline.
 [[r2_buckets]]
 binding = "PHOTOS"
 bucket_name = "pt-photos"
-
-[ai]
-binding = "AI"
 
 [observability]
 enabled = true
