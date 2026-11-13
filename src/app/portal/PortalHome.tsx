@@ -37,6 +37,16 @@ export default function PortalHome() {
       ),
     },
     {
+      href: '/portal/jewelry',
+      title: t('Joyería y gemas', 'Jewelry & gemstones'),
+      state: 'mock' as const,
+      stateLabel: t('Maqueta', 'Placeholder'),
+      body: t(
+        'La misma estructura que el catálogo de relojes, con piezas de ejemplo inventadas. Todavía no hay inventario de joyería ni forma de publicarlo.',
+        'The same structure as the watch catalog, with invented sample pieces. There is no jewelry inventory yet and no way to publish it.'
+      ),
+    },
+    {
       href: '/portal/insights',
       title: t('Reportes e insights', 'Reports & insights'),
       state: 'spec' as const,
@@ -225,6 +235,7 @@ const HOME_CSS = `
   }
   .pt-chip.built { background: rgba(95,208,138,0.14); color: ${C.ok}; }
   .pt-chip.spec { background: rgba(138,180,248,0.14); color: ${C.info}; }
+  .pt-chip.mock { background: rgba(255,209,102,0.14); color: ${C.pending}; }
   .pt-chip.next { background: rgba(153,153,153,0.14); color: ${C.muted}; }
   .pt-panel { background: ${C.panel}; border: 1px solid ${C.border}; border-radius: 6px; padding: 16px 18px; }
   .pt-flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; counter-reset: step; }

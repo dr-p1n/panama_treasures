@@ -99,6 +99,8 @@ interface DemoContextValue {
   deploys: DeployRun[];
   /** Bumped whenever promoted edits land, so the catalog panel can remount clean. */
   generation: number;
+  /** Bumped only by "Reset demo", so modules with their own state (jewelry) can clear it too. */
+  resets: number;
   edit: (watch: Watch, field: EditField, value: string | boolean) => SaveOutcome;
   stagePhoto: (watch: Watch, detail: string) => void;
   promote: () => { ok: boolean; message: string };
@@ -135,6 +137,7 @@ export function DemoProvider({ watches, children }: { watches: Watch[]; children
   const [commits, setCommits] = useState<DemoCommit[]>([]);
   const [deploys, setDeploys] = useState<DeployRun[]>([]);
   const [generation, setGeneration] = useState(0);
+  const [resets, setResets] = useState(0);
   const [restored, setRestored] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -368,11 +371,12 @@ export function DemoProvider({ watches, children }: { watches: Watch[]; children
     setCommits([]);
     setDeploys([]);
     setGeneration((g) => g + 1);
+    setResets((n) => n + 1);
   }, []);
 
   const value = useMemo<DemoContextValue>(
-    () => ({ base: watches, live, commits, staged, deploys, generation, edit, stagePhoto, promote, revert, reset }),
-    [watches, live, commits, staged, deploys, generation, edit, stagePhoto, promote, revert, reset]
+    () => ({ base: watches, live, commits, staged, deploys, generation, resets, edit, stagePhoto, promote, revert, reset }),
+    [watches, live, commits, staged, deploys, generation, resets, edit, stagePhoto, promote, revert, reset]
   );
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;

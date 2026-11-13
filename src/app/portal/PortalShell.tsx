@@ -26,6 +26,7 @@ function Chrome({ children }: { children: React.ReactNode }) {
   const tabs = [
     { href: '/portal', label: t('Resumen', 'Overview') },
     { href: '/portal/catalog', label: t('Catálogo', 'Catalog'), badge: staged.length || undefined },
+    { href: '/portal/jewelry', label: t('Joyería', 'Jewelry') },
     { href: '/portal/insights', label: t('Insights', 'Insights') },
     { href: '/portal/photos', label: t('Fotos', 'Photos') },
     { href: '/portal/audit', label: t('Historial', 'Audit log') },
