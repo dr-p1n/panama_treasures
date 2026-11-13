@@ -1,0 +1,7 @@
+.demo-bar { max-width: 960px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-left, 0px)) 0 max(16px, env(safe-area-inset-right, 0px)); }
+.demo-bar > * { margin: 0 0 6px; }
+.demo-title { font-weight: 600; color: var(--gold); letter-spacing: 0.02em; }
+.demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.demo-roles { display: flex; flex-wrap: wrap; gap: 6px; }
+.demo-note { color: var(--muted); }
+.small { font-size: 0.85rem; }

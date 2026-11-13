@@ -49,4 +49,6 @@ async function boot() {
   }
 }
 
-boot();
+// `boot` is exported only so the static demo (admin/demo) can redraw after switching role; the Worker never imports it.
+export { boot };
+if (!globalThis.__PT_DEMO__) boot();

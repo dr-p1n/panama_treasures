@@ -52,3 +52,6 @@ scripts/__pycache__/
 # pt-admin Worker: local secrets
 .dev.vars
 admin/.dev.vars
+
+# pt-admin static demo build
+admin/demo/dist/
