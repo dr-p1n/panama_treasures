@@ -61,5 +61,40 @@ export function memoryDb() {
       return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
     },
   });
-  return { prepare: (sql) => stmt(sql), raw: db };
+  // D1's batch is one transaction: every statement applies, or none does.
+  const batch = async (stmts) => {
+    db.exec('BEGIN');
+    try {
+      const out = stmts.map((s) => {
+        const r = db.prepare(s.sql).run(...s.args);
+        return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
+      });
+      db.exec('COMMIT');
+      return out;
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  };
+  return { prepare: (sql) => stmt(sql), batch, raw: db };
+}
+
+/** Insert a few watches the way the seed script would (ids and slugs fixed, updated_at = t0). */
+export function seedWatches(db, t0 = 1_700_000_000_000) {
+  const rows = [
+    ['pt-001', 'rolex-datejust-116200', 'Available', 9000, 'Rolex', 'Datejust', '116200', 'Automatic', 36, 1, 1],
+    ['pt-002', 'omega-seamaster-1', 'Available', 3200, 'Omega', 'Seamaster', 'ST1', 'Quartz', 28, 0, 0],
+    ['pt-003', 'cartier-tank-3765', 'Sold', 4100, 'Cartier', 'Tank Solo', '3765', 'Quartz', 27, 1, 0],
+    ['pt-004', 'seiko-5-snk', 'Available', 150, 'Seiko', '5', 'SNK', 'Automatic', 37, 0, 0],
+    ['pt-005', 'tissot-cheap-1', 'Available', 20, 'Tissot', 'PRX', '1', 'Quartz', 40, 0, 0],
+    ['pt-006', 'hamilton-nophoto-1', 'Available', 900, 'Hamilton', 'Khaki', 'H1', 'Automatic', 38, 0, 0],
+  ];
+  rows.forEach(([id, slug, status, price, brand, model, ref, mov, size, box, papers], i) => {
+    db.raw.prepare(`INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at, sold_at) VALUES (?, 'watch', ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, slug, status, price, i + 1, t0, t0, status === 'Sold' ? t0 : null);
+    db.raw.prepare(`INSERT INTO watch_specs (item_id, brand, model, reference, movement, case_size_mm, has_box, has_papers) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, brand, model, ref, mov, size, box, papers);
+  });
+  db.raw.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?)`).run(String(t0));
+  return t0;
 }

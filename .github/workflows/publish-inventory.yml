@@ -40,7 +40,13 @@ jobs:
       # The pipeline must reproduce the snapshot already on main byte-for-byte
       # from a seeded throwaway database before it is trusted with the real one.
       - name: Pipeline self-test
-        run: python3 scripts/test-d1-roundtrip.py
+        run: |
+          python3 scripts/test-d1-roundtrip.py
+          python3 scripts/test-record-publish.py
+
+      # Edits made while this job runs are newer than this stamp, so they stay "unpublished".
+      - name: Note when this publish started
+        run: echo "PUBLISH_STARTED_AT=$(( $(date +%s) * 1000 ))" >> "$GITHUB_ENV"
 
       - name: Export D1 and regenerate the snapshot
         env:
@@ -76,3 +82,12 @@ jobs:
           else
             echo "Only the overrides file changed; no deploy needed."
           fi
+
+      # Runs on every publish, changed or not, so the admin's "unpublished changes" banner clears and
+      # its "not on site" badges know which pieces the importer kept.
+      - name: Record the publish in D1
+        env:
+          CLOUDFLARE_ACCOUNT_ID: 33dbf148af67da679f786bb131f21914
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+        run: python3 scripts/record-publish-to-d1.py --at "$PUBLISH_STARTED_AT"

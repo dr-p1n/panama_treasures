@@ -4,7 +4,23 @@ The Panama Treasures admin: one Cloudflare Worker at `admin.panamatreasures.com`
 no npm runtime dependencies (`wrangler` is the only tool). It is a separate deployment from the Next site
 on Pages and never touches it. Same D1 (`pt-inventory`); migrations stay in the repo's root `migrations/`.
 
-Status: **Step 1 (skeleton)**. Access verification, roles, headers, shell. Nothing is editable yet.
+Status: **Steps 1 and 2 built, not deployed**. Access verification, roles, headers, shell, and the inventory
+editor (list, one-tap Disponible / Reservado / Vendido with undo, price, box, papers, specs for editors,
+history, Publicar). Content, photos, leads and users are still "en construcción".
+
+## Inventory and publishing
+
+- `GET /admin/api/inventory`, `GET|PATCH /admin/api/inventory/<id>`: watches only; ids and slugs are never editable.
+  Sales may change status, price, box and papers; owner and editor also brand, model, reference, movement, case size.
+  Every changed field writes an `item_events` row (who, when, old, new) and bumps `meta.last_change_at`, in one guarded
+  batch: a concurrent edit makes the whole save a no-op (409), and `expectedUpdatedAt` catches a stale phone screen.
+- **"On the site" badges** come from `meta.published_state`, which `scripts/record-publish-to-d1.py` writes at the end of
+  every `publish-inventory.yml` run (slug -> status, price, box, papers of what the importer kept). A piece missing from it
+  that passes every local rule is shown as "sin foto". Local rules (price $50 to $50,000, excluded brands, no model) are
+  mirrored from the importer and a test fails if they drift.
+- **Publicar** = `POST /admin/api/publish` dispatches `publish-inventory.yml` through the GitHub API. Needs the secret
+  `GITHUB_DISPATCH_TOKEN` (fine-grained PAT, Actions: read & write on this repo, nothing else); without it the button is
+  disabled and the API answers 503. One dispatch a minute. Optional vars: `GITHUB_REPO`, `GITHUB_WORKFLOW`, `GITHUB_REF`, `GITHUB_API_BASE`.
 
 ## How a request is decided
 

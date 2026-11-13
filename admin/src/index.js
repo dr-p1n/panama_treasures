@@ -8,6 +8,7 @@ import { withSecurityHeaders } from './lib/security.js';
 import { getAdminUser } from './lib/admin-db.js';
 import { SHELL_HTML, denyPage } from './lib/shell.js';
 import { messageFor } from './lib/messages.js';
+import { handleApi } from './routes/api.js';
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
@@ -70,16 +71,12 @@ async function route(request, env) {
 
   if (path.startsWith('/admin/api/')) {
     if (!can(user.role, request.method, path)) return refuse(path, 403, 'forbidden_role');
-    if (path === '/admin/api/me' && READ.has(request.method)) {
-      return json({
-        email: user.email,
-        role: user.role,
-        roleLabel: ROLE_LABEL[user.role],
-        tabs: tabsFor(user.role),
-        dev: Boolean(auth.dev),
-      });
+    const res = await handleApi(request, env, { ...user, dev: auth.dev }, url);
+    if (res && res.__fail) {
+      const { __fail, status, error, ...extra } = res;
+      return json({ error, message: messageFor(error), ...extra }, status);
     }
-    return refuse(path, 404, 'not_found');
+    return res;
   }
 
   if (!READ.has(request.method)) return refuse(path, 405, 'method_not_allowed');
@@ -89,7 +86,8 @@ async function route(request, env) {
   }
   if (ASSET_RE.test(path) && env.ASSETS) {
     const res = await env.ASSETS.fetch(request);
-    if (res.status === 200) {
+    // 304 matters: the browser revalidates with If-None-Match, and the asset layer answers 304, not 200.
+    if (res.status === 200 || res.status === 304) {
       const out = new Response(res.body, res);
       out.headers.set('Cache-Control', 'private, no-cache'); // behind Access: never a shared cache
       return out;

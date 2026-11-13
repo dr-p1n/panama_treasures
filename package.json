@@ -57,6 +57,7 @@
     "test:admin-api": "node scripts/test-admin-api.mjs",
     "test:jsonld": "python3 scripts/validate-jsonld.py",
     "test:d1-roundtrip": "python3 scripts/test-d1-roundtrip.py",
+    "test:record-publish": "python3 scripts/test-record-publish.py",
     "test:admin-worker": "node --test admin/test/*.test.mjs"
   },
   "dependencies": {

@@ -122,7 +122,7 @@ test('no DB binding or an unmigrated DB: 503 for non-owners, never a pass', asyn
 
 test('writes need X-Requested-With: admin and a same-origin Origin', async () => {
   const s = await session('julio@example.com');
-  const env = withAccess({ OWNER_EMAILS: 'julio@example.com' });
+  const env = withAccess({ OWNER_EMAILS: 'julio@example.com', DB: memoryDb() });
   try {
     const post = (headers) => call(s.request('/admin/api/inventory', { method: 'POST', headers }), env);
     assert.equal((await post({})).status, 403);
@@ -130,7 +130,7 @@ test('writes need X-Requested-With: admin and a same-origin Origin', async () =>
     assert.equal((await post({ 'X-Requested-With': 'fetch' })).status, 403);
     assert.equal((await post({ 'X-Requested-With': 'admin', Origin: 'https://evil.example' })).status, 403);
     assert.equal((await post({ 'X-Requested-With': 'admin', 'Sec-Fetch-Site': 'cross-site' })).status, 403);
-    // Passes the CSRF gate (the route itself does not exist yet, so 404, not 403).
+    // Passes the CSRF gate (POST on the collection is not a route, so 404, not 403).
     assert.equal((await post({ 'X-Requested-With': 'admin', Origin: `https://${HOST}` })).status, 404);
     assert.equal((await post({ 'X-Requested-With': 'admin' })).status, 404);
   } finally { s.restore(); }
@@ -147,8 +147,8 @@ test('roles are enforced on the API: sales cannot reach users or content', async
     ['ed@example.com', '/admin/api/leads', 403],
     ['ed@example.com', '/admin/api/users', 403],
     ['ed@example.com', '/admin/api/mystery', 403], // unknown routes are owner-only
-    ['sa@example.com', '/admin/api/inventory', 404], // allowed, and not built yet
-    ['sa@example.com', '/admin/api/leads', 404],
+    ['sa@example.com', '/admin/api/inventory', 200], // sales may read the inventory
+    ['sa@example.com', '/admin/api/leads', 404], // allowed, and not built yet
   ]) {
     const s = await session(email);
     try {
@@ -243,4 +243,23 @@ test('an unexpected error becomes a 500 with Spanish text, headers intact', asyn
     assert.match((await res.text()), /Algo salió mal/);
     assert.match(res.headers.get('Content-Security-Policy'), /default-src/);
   } finally { console.error = quiet; }
+});
+
+test('a conditional asset request (If-None-Match) is passed through as 304, not turned into a 404', async () => {
+  const conditional = { fetch: async (req) => (req.headers.get('If-None-Match') === '"v1"'
+    ? new Response(null, { status: 304, headers: { ETag: '"v1"' } })
+    : new Response('x', { status: 200, headers: { ETag: '"v1"', 'content-type': 'text/javascript' } })) };
+  const s = await session('julio@example.com');
+  const env = withAccess({ OWNER_EMAILS: 'julio@example.com', ASSETS: conditional });
+  try {
+    const first = await call(s.request('/admin/dom.js'), env);
+    assert.equal(first.status, 200);
+    const again = await call(s.request('/admin/dom.js', { headers: { 'If-None-Match': '"v1"' } }), env);
+    assert.equal(again.status, 304);
+    assert.equal(again.headers.get('Cache-Control'), 'private, no-cache');
+    assert.match(again.headers.get('Content-Security-Policy'), /default-src 'none'/);
+    // A 404 from the asset layer stays a 404.
+    const missing = { fetch: async () => new Response('nope', { status: 404 }) };
+    assert.equal((await call(s.request('/admin/ghost.js'), { ...env, ASSETS: missing })).status, 404);
+  } finally { s.restore(); }
 });
