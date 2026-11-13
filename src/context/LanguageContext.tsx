@@ -15,22 +15,46 @@ const LanguageContext = createContext<LanguageContextType>({
   t: (_es, en) => en,
 });
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>('en');
+// Public site: English by default, then the visitor's saved choice or browser
+// language. The internal admin and portal pass their own `defaultLang` and
+// `storageKey` so they open in Spanish for the owner regardless of the browser's
+// language or a visitor's earlier choice on the public site, while still
+// remembering an explicit EN/ES toggle.
+export function LanguageProvider({
+  children,
+  defaultLang,
+  storageKey = 'pt-lang',
+}: {
+  children: ReactNode;
+  defaultLang?: Lang;
+  storageKey?: string;
+}) {
+  const [lang, setLangState] = useState<Lang>(defaultLang ?? 'en');
 
   useEffect(() => {
-    const saved = localStorage.getItem('pt-lang') as Lang | null;
+    let saved: Lang | null = null;
+    try {
+      saved = localStorage.getItem(storageKey) as Lang | null;
+    } catch {
+      // Blocked storage: fall through to the default.
+    }
     if (saved === 'es' || saved === 'en') {
       setLangState(saved);
+    } else if (defaultLang) {
+      setLangState(defaultLang);
     } else {
       const browserLang = navigator.language || '';
       setLangState(browserLang.startsWith('es') ? 'es' : 'en');
     }
-  }, []);
+  }, [defaultLang, storageKey]);
 
   const setLang = (l: Lang) => {
     setLangState(l);
-    localStorage.setItem('pt-lang', l);
+    try {
+      localStorage.setItem(storageKey, l);
+    } catch {
+      // Not persisting the choice is not worth breaking the toggle over.
+    }
   };
 
   const t = (es: string, en: string) => lang === 'es' ? es : en;

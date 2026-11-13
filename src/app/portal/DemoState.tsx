@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Watch } from '@/data/watches';
+import { useLanguage } from '@/context/LanguageContext';
 import catalogSource from '../../../scripts/_catalog-source.json';
 
 // One in-memory session shared by every portal module.
@@ -138,6 +139,12 @@ export function DemoProvider({ watches, children }: { watches: Watch[]; children
   const [deploys, setDeploys] = useState<DeployRun[]>([]);
   const [generation, setGeneration] = useState(0);
   const [resets, setResets] = useState(0);
+  // Messages shown to the user follow the portal language; read through a ref so
+  // the memoised callbacks below keep a stable identity.
+  const { lang } = useLanguage();
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const tr = (es: string, en: string) => (langRef.current === 'es' ? es : en);
   const [restored, setRestored] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -191,16 +198,19 @@ export function DemoProvider({ watches, children }: { watches: Watch[]; children
       const raw = String(value ?? '').replace(/[$,\s]/g, '');
       const amount = Number(raw);
       if (!raw || !Number.isFinite(amount)) {
-        return { ok: false, message: `Price must be numeric, got "${String(value)}".` };
+        return { ok: false, message: tr(`El precio debe ser numérico (recibido: "${String(value)}").`, `Price must be numeric, got "${String(value)}".`) };
       }
       if (amount < MIN_PRICE || amount > MAX_PRICE) {
         return {
           ok: false,
-          message: `Price must be between $${MIN_PRICE} and $${MAX_PRICE.toLocaleString('en-US')}. The catalog importer drops rows outside that range, so this piece would disappear from the site instead of being repriced.`,
+          message: tr(
+            `El precio debe estar entre $${MIN_PRICE} y $${MAX_PRICE.toLocaleString('en-US')}. El importador del catálogo descarta las filas fuera de ese rango, así que la pieza desaparecería del sitio en lugar de cambiar de precio.`,
+            `Price must be between $${MIN_PRICE} and $${MAX_PRICE.toLocaleString('en-US')}. The catalog importer drops rows outside that range, so this piece would disappear from the site instead of being repriced.`
+          ),
         };
       }
       if (amount === watch.priceUsd) {
-        return { ok: true, changed: false, value: priceCell(amount), message: 'Already set to that value.' };
+        return { ok: true, changed: false, value: priceCell(amount), message: tr('Ya tiene ese valor.', 'Already set to that value.') };
       }
       const from = priceCell(watch.priceUsd);
       const to = priceCell(amount);
@@ -227,7 +237,7 @@ export function DemoProvider({ watches, children }: { watches: Watch[]; children
     if (field === 'status') {
       const next = String(value);
       if (next === watch.status) {
-        return { ok: true, changed: false, value: next, message: `Already ${next}.` };
+        return { ok: true, changed: false, value: next, message: tr(`Ya está ${({ Available: 'Disponible', Reserved: 'Reservado', Sold: 'Vendido' } as Record<string, string>)[next] ?? next}.`, `Already ${next}.`) };
       }
       setCommits((prev) => [
         {
@@ -252,7 +262,7 @@ export function DemoProvider({ watches, children }: { watches: Watch[]; children
     const next = value === true || value === 'SI' || value === 'true';
     const current = field === 'hasBox' ? watch.hasBox : watch.hasPapers;
     if (next === current) {
-      return { ok: true, changed: false, value: siNo(next), message: 'Already set to that value.' };
+      return { ok: true, changed: false, value: siNo(next), message: tr('Ya tiene ese valor.', 'Already set to that value.') };
     }
     setCommits((prev) => [
       {
@@ -280,7 +290,7 @@ export function DemoProvider({ watches, children }: { watches: Watch[]; children
   const promote = useCallback<DemoContextValue['promote']>(() => {
     const pending = commits.filter((c) => c.state === 'staged');
     if (pending.length === 0) {
-      return { ok: false, message: 'Nothing to promote — staging matches live.' };
+      return { ok: false, message: tr('Nada que publicar: el sitio está al día.', 'Nothing to promote — staging matches live.') };
     }
 
     const run: DeployRun = {
@@ -328,7 +338,10 @@ export function DemoProvider({ watches, children }: { watches: Watch[]; children
 
     return {
       ok: true,
-      message: `Promoted ${pending.length} change${pending.length === 1 ? '' : 's'}. The site rebuilds automatically and is usually live within a few minutes.`,
+      message: tr(
+        `Publicado: ${pending.length} cambio${pending.length === 1 ? '' : 's'}. El sitio se reconstruye solo y suele estar en vivo en unos minutos.`,
+        `Promoted ${pending.length} change${pending.length === 1 ? '' : 's'}. The site rebuilds automatically and is usually live within a few minutes.`
+      ),
     };
   }, [commits]);
 

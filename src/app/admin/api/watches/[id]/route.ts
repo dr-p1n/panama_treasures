@@ -142,7 +142,7 @@ async function editCsvCell(
       changed: false,
       field,
       value: newCell.trim(),
-      message: 'Already set to that value.',
+      message: 'Ya tiene ese valor.',
     };
   }
   rows[rowIdx][colIdx] = newCell;
@@ -169,10 +169,10 @@ function parsePriceInput(rawValue: unknown): number {
   const raw = String(rawValue ?? '').replace(/[$,\s]/g, '');
   const amount = Number(raw);
   if (!raw || !Number.isFinite(amount))
-    throw new BadRequest(`Price must be numeric, got "${String(rawValue)}".`);
+    throw new BadRequest(`El precio debe ser numérico (recibido: "${String(rawValue)}").`);
   if (amount < MIN_PRICE || amount > MAX_PRICE) {
     throw new BadRequest(
-      `Price must be between $${MIN_PRICE} and $${MAX_PRICE.toLocaleString('en-US')}. The catalog importer drops rows outside that range, so this piece would disappear from the site instead of being repriced.`
+      `El precio debe estar entre $${MIN_PRICE} y $${MAX_PRICE.toLocaleString('en-US')}. El importador del catálogo descarta las filas fuera de ese rango, así que la pieza desaparecería del sitio en lugar de cambiar de precio.`
     );
   }
   return amount;
@@ -215,6 +215,9 @@ function formatSiNo(field: CsvField, rawValue: unknown): string {
 
 // --- status edits ------------------------------------------------------------
 
+// Spanish labels for the "already …" message; the stored values stay English.
+const STATUS_ES: Record<string, string> = { Available: 'Disponible', Reserved: 'Reservado', Sold: 'Vendido' };
+
 async function editStatus(
   config: CatalogRepoConfig,
   slug: string,
@@ -251,7 +254,7 @@ async function editStatus(
         changed: false,
         field: 'status' as const,
         value,
-        message: 'Already Available.',
+        message: 'Ya está Disponible.',
       };
     }
     delete overrides[slug];
@@ -262,7 +265,7 @@ async function editStatus(
         changed: false,
         field: 'status' as const,
         value,
-        message: `Already ${value}.`,
+        message: `Ya está ${STATUS_ES[value] ?? value}.`,
       };
     }
     overrides[slug] = value;

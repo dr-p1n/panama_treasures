@@ -10,7 +10,7 @@ import { C } from './ui';
 
 export default function PortalShell({ watches, children }: { watches: Watch[]; children: React.ReactNode }) {
   return (
-    <LanguageProvider>
+    <LanguageProvider defaultLang="es" storageKey="pt-admin-lang">
       <DemoProvider watches={watches}>
         <Chrome>{children}</Chrome>
       </DemoProvider>

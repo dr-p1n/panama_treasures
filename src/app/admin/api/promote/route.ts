@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       return json({
         ok: true,
         merged: false,
-        message: 'Nothing to promote — staging matches live.',
+        message: 'Nada que publicar: el sitio está al día.',
       });
     }
     return json({
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
       sha: result.sha,
       // The deploy workflow picks it up from here; there is no deploy call to make.
       message:
-        'Promoted. The site rebuilds automatically and is usually live within a few minutes.',
+        'Publicado. El sitio se reconstruye solo y suele estar en vivo en unos minutos.',
     });
   } catch (error) {
     return errorResponse(error);

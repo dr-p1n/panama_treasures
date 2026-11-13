@@ -29,7 +29,7 @@ function check(name, ok, detail = '') {
 }
 
 const watches = JSON.parse(readFileSync(join(REPO, 'src/data/watches.json'), 'utf8'));
-const target = watches.find((w) => w.brand === 'Baume & Mercier');
+const target = watches[0]; // first catalog row: the checks below read CSV line 1
 const CSV_REL = JSON.parse(readFileSync(join(REPO, 'scripts/_catalog-source.json'), 'utf8')).csv;
 const originalCsv = readFileSync(join(REPO, CSV_REL), 'utf8');
 
@@ -159,7 +159,7 @@ async function run() {
   const tinyPrice = await post(editUrl, { field: 'price', value: '10' });
   check(
     'price below the importer floor is rejected with 400',
-    tinyPrice.status === 400 && /disappear from the site/.test(tinyPrice.body?.message ?? ''),
+    tinyPrice.status === 400 && /desaparecería del sitio/.test(tinyPrice.body?.message ?? ''),
     JSON.stringify(tinyPrice.body)
   );
 
