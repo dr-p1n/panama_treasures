@@ -1,0 +1,22 @@
+// What a shop owner sees when the panel refuses a request: Spanish first.
+// The English `code` travels along for whoever has to diagnose a setup problem.
+export const MESSAGES = {
+  access_not_configured: 'El panel todavía no está configurado. Avise a quien lo administra.',
+  access_misconfigured: 'El panel está mal configurado. Avise a quien lo administra.',
+  access_unavailable: 'No pudimos verificar su sesión en este momento. Intente de nuevo en un minuto.',
+  access_required: 'Inicie sesión para continuar.',
+  access_denied: 'No pudimos verificar su sesión. Cierre la pestaña e ingrese de nuevo.',
+  not_registered: 'Su correo no tiene acceso a este panel. Pida a un propietario que lo agregue.',
+  forbidden_role: 'Su rol no permite esta acción.',
+  csrf: 'Solicitud rechazada. Recargue la página e intente de nuevo.',
+  wrong_host: 'No encontrado.',
+  not_found: 'No encontrado.',
+  method_not_allowed: 'Acción no permitida.',
+  db_not_configured: 'La base de datos todavía no está conectada. Avise a quien lo administra.',
+  db_error: 'No pudimos leer la base de datos. Avise a quien lo administra.',
+  internal_error: 'Algo salió mal. Intente de nuevo; si sigue igual, avise a quien lo administra.',
+  admin_host_not_configured: 'El panel todavía no está configurado. Avise a quien lo administra.',
+};
+
+/** `access_denied:aud` and friends share one message; the full code stays in the diagnostic. */
+export const messageFor = (code) => MESSAGES[String(code).split(':')[0]] || 'No se pudo completar la solicitud.';

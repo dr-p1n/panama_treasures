@@ -1,0 +1,49 @@
+# pt-admin: the Panama Treasures admin Worker. Its own deployment, separate from the Next site on
+# Pages (panamatreasures-ecommerce). Run from this directory:
+#   npx wrangler dev --port 8788            (local; put DEV_ADMIN_EMAIL in admin/.dev.vars, see .dev.vars.example)
+#   npx wrangler deploy                     (after Step 0: database_id, Access app, secrets)
+#
+# Account 33dbf148af67da679f786bb131f21914 (the production account, the one that holds the zone).
+# This file lives in admin/ on purpose: the repo root has no wrangler.toml, because one there would
+# take over the Pages project's bindings and compat flags. `wrangler pages deploy` runs from the root
+# and never looks in here.
+
+name = "pt-admin"
+main = "src/index.js"
+compatibility_date = "2026-03-05"
+account_id = "33dbf148af67da679f786bb131f21914"
+
+# The only way in is the custom domain below, behind Cloudflare Access. A workers.dev address or a
+# per-version preview URL would sit outside the Access app.
+workers_dev = false
+preview_urls = false
+
+# Attaching a custom domain creates a DNS record in the zone, so it is switched on by hand once the
+# Access application for admin.panamatreasures.com exists. Until then the Worker has no public address.
+# routes = [{ pattern = "admin.panamatreasures.com", custom_domain = true }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# Every asset request goes through the Worker first, so Access is verified before even the stylesheet.
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pt-inventory"
+# Printed by `wrangler d1 create pt-inventory` (Step 0). An identifier, not a secret.
+database_id = "REPLACE_WITH_DATABASE_ID"
+# One migration path for the whole database: the repo's root migrations/ folder.
+migrations_dir = "../migrations"
+
+[observability]
+enabled = true
+
+[vars]
+ADMIN_HOST = "admin.panamatreasures.com"
+
+# Secrets (`npx wrangler secret put <NAME>`, never committed, never pasted in a chat):
+#   ACCESS_AUD          the Access application's Audience (AUD) tag
+#   ACCESS_TEAM_DOMAIN  <team>.cloudflareaccess.com
+#   OWNER_EMAILS        first owners, comma separated; they cannot be lowered or removed from any screen
+# Never set DEV_ADMIN_EMAIL on a deployed Worker (it only works on localhost, but there is no reason to have it).

@@ -56,7 +56,8 @@
     "test:csv": "node scripts/test-csv-roundtrip.mjs",
     "test:admin-api": "node scripts/test-admin-api.mjs",
     "test:jsonld": "python3 scripts/validate-jsonld.py",
-    "test:d1-roundtrip": "python3 scripts/test-d1-roundtrip.py"
+    "test:d1-roundtrip": "python3 scripts/test-d1-roundtrip.py",
+    "test:admin-worker": "node --test admin/test/*.test.mjs"
   },
   "dependencies": {
     "@dhiwise/component-tagger": "^1.0.14",

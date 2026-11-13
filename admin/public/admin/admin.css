@@ -1,0 +1,39 @@
+/* Panama Treasures admin. Mobile first, system fonts (the CSP allows no third party), 44px touch targets. */
+:root {
+  --bg: #0f0e0c;
+  --panel: #1a1815;
+  --line: #2e2b26;
+  --text: #f2efe9;
+  --muted: #a8a5a0;
+  --gold: #d4b483;
+  --danger: #e0826f;
+  --gutter: 16px;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.app { max-width: 960px; margin: 0 auto; padding: var(--gutter); }
+h1 { font-size: 1.25rem; margin: 0; font-weight: 600; letter-spacing: 0.02em; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; color: var(--gold); font-weight: 600; }
+.muted { color: var(--muted); }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.who { color: var(--muted); font-size: 0.9rem; }
+.who strong { color: var(--text); font-weight: 600; }
+
+.tabs { display: flex; gap: 4px; overflow-x: auto; margin: 12px 0; padding: 0; list-style: none; }
+.tab { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; white-space: nowrap; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); font: inherit; }
+.tab[aria-current="page"] { color: var(--gold); border-color: var(--gold); }
+.tab[disabled] { cursor: not-allowed; opacity: 0.8; }
+.soon { margin-left: 8px; font-size: 0.75rem; color: var(--muted); }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: var(--gutter); margin-top: 12px; }
+.notice { border-left: 3px solid var(--gold); padding: 8px 12px; background: var(--panel); }
+.notice.error { border-left-color: var(--danger); }
+.deny { max-width: 32rem; margin: 20vh auto 0; padding: var(--gutter); }

@@ -1,0 +1,49 @@
+// Admin roles (who may do what). Pure functions, so the rules are tested without a server.
+//   owner  = Propietario: everything, including users
+//   editor = Editor: inventory, copy and photos; never leads, never users
+//   sales  = Ventas: inventory (Sold / Reserved / price) and leads; never copy, never photos, never users
+// Deny by default: a route that is not listed here needs an owner.
+export const ROLES = ['owner', 'editor', 'sales'];
+export const ROLE_LABEL = { owner: 'Propietario', editor: 'Editor', sales: 'Ventas' };
+
+export const EMAIL_RE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,255}\.[^\s@<>"',;]{2,}$/;
+export const normEmail = (v) => String(v || '').trim().toLowerCase();
+
+/** OWNER_EMAILS secret: comma, semicolon or space separated. These are owners whatever the table says. */
+export function parseOwnerEmails(raw) {
+  return new Set(String(raw || '').split(/[\s,;]+/).map(normEmail).filter((e) => EMAIL_RE.test(e)));
+}
+
+const ALL = ['owner', 'editor', 'sales'];
+// Areas by path segment: `/admin/api/<area>` and everything under it. First match wins.
+const AREAS = [
+  ['users', ['owner']],
+  ['inventory', ALL],   // Sold/Reserved from a phone is the point; field-level limits arrive with the editor
+  ['publish', ALL],
+  ['content', ['owner', 'editor']],
+  ['photos', ['owner', 'editor']],
+  ['upload', ['owner', 'editor']],
+  ['leads', ['owner', 'sales']],
+];
+
+/** Roles allowed for an admin API call. Unknown routes need an owner (deny by default). */
+export function allowedRoles(method, path) {
+  const p = String(path || '');
+  if (p.includes('..') || p.includes('//')) return ['owner']; // never a real route
+  if (p === '/admin/api/me') return ALL;
+  for (const [area, roles] of AREAS) {
+    const base = `/admin/api/${area}`;
+    if (p === base || p.startsWith(`${base}/`)) return roles;
+  }
+  return ['owner'];
+}
+
+export const can = (role, method, path) => allowedRoles(method, path).includes(role);
+
+/** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
+export function tabsFor(role) {
+  if (role === 'sales') return ['inventory', 'leads'];
+  if (role === 'editor') return ['inventory', 'content', 'photos'];
+  if (role === 'owner') return ['inventory', 'content', 'photos', 'leads', 'users'];
+  return [];
+}
