@@ -1,5 +1,8 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
-import { applyChanges, getMeta, getWatchRow, listEvents, listWatchRows } from '../lib/admin-db.js';
+import {
+  applyChanges, applyContentChange, getContentRow, getMeta, getWatchRow, listContentEvents, listContentRows, listEvents, listWatchRows,
+} from '../lib/admin-db.js';
+import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
 import { diff, eventValue, onSite, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
 import { dispatchPublish, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, tabsFor } from '../lib/roles.js';
@@ -80,6 +83,55 @@ async function patchInventory(request, env, id, user) {
   return json({ item: present(after, ctx), changed: changes.map((c) => c.field), warnings: warningsFor(updated) });
 }
 
+// ── Contenido ──
+async function listContent(request, env) {
+  const rows = await listContentRows(env.DB);
+  const collections = COLLECTIONS.map((c) => ({
+    file: c.file, name: c.name, kind: c.kind, label: c.label,
+    records: rows.filter((r) => r.file === c.file && r.export_name === c.name).map((r) => {
+      const data = JSON.parse(r.data);
+      return { key: r.key, position: r.position, label: recordLabel(data, r.key), warnings: warningsOf(data).length, updatedAt: r.updated_at };
+    }),
+  }));
+  return json({ collections, publish: await publishState(env.DB, env) });
+}
+
+const presentRecord = (row) => {
+  const data = JSON.parse(row.data);
+  return { file: row.file, name: row.export_name, key: row.key, data, updatedAt: row.updated_at, updatedBy: row.updated_by, warnings: warningsOf(data) };
+};
+
+async function getContent(request, env, [file, name, key]) {
+  if (!findCollection(file, name) || !KEY_RE.test(key)) return fail(404, 'not_found');
+  const row = await getContentRow(env.DB, file, name, key);
+  if (!row) return fail(404, 'not_found');
+  const events = (await listContentEvents(env.DB, file, name, key)).map((e) => ({ field: e.field, old: JSON.parse(e.old_value), new: JSON.parse(e.new_value), actor: e.actor, at: e.at }));
+  return json({ record: presentRecord(row), events });
+}
+
+async function patchContent(request, env, [file, name, key], user) {
+  if (!findCollection(file, name) || !KEY_RE.test(key)) return fail(404, 'not_found');
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const row = await getContentRow(env.DB, file, name, key);
+  if (!row) return fail(404, 'not_found');
+  const existing = JSON.parse(row.data);
+  const p = parseContentPatch(existing, parsed.body);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  if (p.expectedUpdatedAt != null && p.expectedUpdatedAt !== row.updated_at) return fail(409, 'conflict', { record: presentRecord(row) });
+
+  const changes = changedFields(existing, p.d);
+  if (!changes.length) return json({ record: presentRecord(row), changed: [] });
+  const data = { ...existing, ...p.d };
+  const now = Math.max(Date.now(), row.updated_at + 1);
+  const applied = await applyContentChange(env.DB, { file, name, key, seenUpdatedAt: row.updated_at, now, data, changes, actor: user.email });
+  if (!applied) {
+    const fresh = await getContentRow(env.DB, file, name, key);
+    return fail(409, 'conflict', { record: fresh ? presentRecord(fresh) : null });
+  }
+  return json({ record: presentRecord(await getContentRow(env.DB, file, name, key)), changed: changes.map((c) => c.field) });
+}
+
 async function publishNow(request, env, user) {
   const r = await dispatchPublish(env.DB, env);
   if (!r.ok) return fail(r.status, r.code, r.githubStatus ? { githubStatus: r.githubStatus } : {});
@@ -104,6 +156,14 @@ export async function handleApi(request, env, user, url) {
     if (!ITEM_ID_RE.test(m[1])) return fail(404, 'not_found');
     if (GET) return getInventory(request, env, m[1]);
     if (method === 'PATCH') return patchInventory(request, env, m[1], user);
+    return fail(405, 'method_not_allowed');
+  }
+  if (path === '/admin/api/content' && GET) return listContent(request, env);
+  const c = path.match(/^\/admin\/api\/content\/([^/]+)\/([^/]+)\/([^/]+)$/);
+  if (c) {
+    const ref = [c[1], c[2], c[3]];
+    if (GET) return getContent(request, env, ref);
+    if (method === 'PATCH') return patchContent(request, env, ref, user);
     return fail(405, 'method_not_allowed');
   }
   if (path === '/admin/api/publish' && GET) return json(await publishState(env.DB, env));

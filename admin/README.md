@@ -4,9 +4,10 @@ The Panama Treasures admin: one Cloudflare Worker at `admin.panamatreasures.com`
 no npm runtime dependencies (`wrangler` is the only tool). It is a separate deployment from the Next site
 on Pages and never touches it. Same D1 (`pt-inventory`); migrations stay in the repo's root `migrations/`.
 
-Status: **Steps 1 and 2 built, not deployed**. Access verification, roles, headers, shell, and the inventory
+Status: **Steps 1 to 3 built, not deployed**. Access verification, roles, headers, shell, and the inventory
 editor (list, one-tap Disponible / Reservado / Vendido with undo, price, box, papers, specs for editors,
-history, Publicar). Content, photos, leads and users are still "en construcción".
+history, Publicar) and the content editor (Contenido: FAQs, About commitments, what the counter buys, buying steps,
+articles, Spanish and English side by side). Photos, leads and users are still "en construcción".
 
 ## Inventory and publishing
 
@@ -53,3 +54,19 @@ The dev bypass is ignored as soon as `ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` are s
 Needs Step 0: the real `database_id` in `wrangler.toml`, the Access application for
 `admin.panamatreasures.com`, the secrets `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `OWNER_EMAILS`, and the
 custom-domain `routes` line uncommented (it creates a DNS record, so it is a deliberate step).
+
+## Content (site copy)
+
+- `src/data/{faqs,about,precious-metals,articles}.ts` keep their types, comments and helpers in git; **D1 owns the text of the
+  managed exports** (`scripts/content-modules.mjs` lists them). Once the first publish has run, do not hand-edit those literals:
+  the next publish regenerates them from `content_records` and your edit is lost.
+- `node scripts/seed-content-from-data.mjs --out seed.sql`, then `wrangler d1 execute pt-inventory --remote --config
+  wrangler.d1.toml --file seed.sql` (once; `INSERT OR IGNORE`, never overwrites an admin edit).
+- `node scripts/export-content-from-d1.mjs` (run by `publish-inventory.yml`) replaces just the exported literals and formats
+  with prettier 3.5.3. `npm run test:content-roundtrip` is the gate: unchanged D1 regenerates the files byte-for-byte, one edit
+  changes one line. Needs Node 22.18+ (reads `.ts` and `node:sqlite` without flags).
+- The editor changes only `xxxEs` / `xxxEn` fields. Ids, slugs, tags, dates and tabs are structure and cannot be edited here.
+  Saves are guarded like inventory (409 on a stale screen) and write `content_events`.
+- **Hard-rule warnings** (`public/admin/lint.js`, shared by the Worker and the browser, never blocking): guarantee or
+  certification wording (a negation in the same sentence is a disclaimer, not a claim), review markup, hype, a missing
+  Spanish or English half, mismatched paragraph counts, `[[CONFIRM]]` placeholders.

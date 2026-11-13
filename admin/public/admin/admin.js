@@ -1,9 +1,10 @@
 // Panama Treasures admin shell. Vanilla JS, no build. Everything shown is Spanish.
 import { api, el } from './dom.js';
+import { renderContent } from './content.js';
 import { renderInventory } from './inventory.js';
 
 const TAB_LABEL = { inventory: 'Inventario', content: 'Contenido', photos: 'Fotos', leads: 'Consultas', users: 'Usuarios' };
-const BUILT = new Set(['inventory']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['inventory', 'content']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 
@@ -16,6 +17,7 @@ function render(me) {
     current = tab;
     for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
     if (tab === 'inventory') return renderInventory(body, me);
+    if (tab === 'content') return renderContent(body);
     body.replaceChildren(el('section', { class: 'card' },
       el('h2', {}, 'En construcción'),
       el('p', { class: 'muted' }, `${TAB_LABEL[tab] || tab} todavía no se puede usar desde aquí.`)));

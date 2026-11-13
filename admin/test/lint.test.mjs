@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lintPair, lintRecord } from '../src/lib/lint.js';
+import { lintPair, lintRecord } from '../public/admin/lint.js';
 
 const codes = (w) => w.map((x) => x.code);
 

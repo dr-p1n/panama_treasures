@@ -92,3 +92,38 @@ export const FIELD_NAME = {
 /** "Precio: Valor no válido · Modelo: Obligatorio" from the server's `fields` map. */
 export const fieldErrors = (fields) =>
   Object.entries(fields || {}).map(([k, v]) => `${FIELD_NAME[k] || k}: ${FIELD_ERROR[v] || v}`).join(' · ');
+
+const CONTENT_FIELD = {
+  title: 'Título', question: 'Pregunta', answer: 'Respuesta', desc: 'Descripción', excerpt: 'Extracto', body: 'Texto del artículo',
+};
+/** Spanish label for a copy field's base name ("answer" for answerEs / answerEn). */
+export const contentFieldLabel = (base) => CONTENT_FIELD[base] || base;
+
+/** The text fields of a record as ordered pairs: [{ base, es, en, paragraphs }]. Structure fields (id, slug, tag, date, tab) are not copy. */
+export function contentPairs(data) {
+  const bases = [];
+  for (const k of Object.keys(data || {})) {
+    const m = k.match(/^(.*)(Es|En)$/);
+    if (m && !bases.includes(m[1])) bases.push(m[1]);
+  }
+  return bases.map((base) => ({ base, es: data[`${base}Es`], en: data[`${base}En`], paragraphs: Array.isArray(data[`${base}Es`]) || Array.isArray(data[`${base}En`]) }));
+}
+
+/** The non-copy fields of a record, for a read-only line: "slug: x · date: y". */
+export const structureLine = (data) =>
+  Object.entries(data || {}).filter(([k, v]) => !/(Es|En)$/.test(k) && typeof v === 'string').map(([k, v]) => `${k}: ${v}`).join(' · ');
+
+/** History line for a copy change. */
+export function contentEventLine(e) {
+  const base = String(e.field).replace(/(Es|En)$/, '');
+  const lang = /Es$/.test(e.field) ? 'ES' : 'EN';
+  const text = (v) => (Array.isArray(v) ? v.join(' ¶ ') : String(v ?? ''));
+  const [o, n] = [text(e.old), text(e.new)];
+  // Show the stretch around the first difference, not the start: that is where the edit is.
+  let p = 0;
+  while (p < o.length && p < n.length && o[p] === n[p]) p++;
+  const start = Math.max(0, p - 12);
+  const snip = (t) => `${start > 0 ? '…' : ''}${t.slice(start, start + 60)}${t.length > start + 60 ? '…' : ''}`;
+  const short = (t) => snip(t);
+  return `${when(e.at)} · ${e.actor} · ${contentFieldLabel(base)} (${lang}): «${short(o)}» → «${short(n)}»`;
+}

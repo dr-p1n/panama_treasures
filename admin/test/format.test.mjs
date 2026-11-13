@@ -63,3 +63,25 @@ test('field errors name the field in Spanish, never the code identifier', () => 
   assert.equal(fieldErrors({ zzz: 'weird' }), 'zzz: weird');
   assert.equal(fieldErrors(undefined), '');
 });
+
+import { contentFieldLabel, contentPairs, structureLine, contentEventLine } from '../public/admin/format.js';
+
+test('content pairs follow the record order and separate copy from structure', () => {
+  const data = { tab: 'educational', slug: 's', titleEs: 'T', titleEn: 'T2', bodyEs: ['a'], bodyEn: ['b'], tag: 'Guides', date: '2026-01-01' };
+  assert.deepEqual(contentPairs(data).map((p) => [p.base, p.paragraphs]), [['title', false], ['body', true]]);
+  assert.equal(structureLine(data), 'tab: educational · slug: s · tag: Guides · date: 2026-01-01');
+  assert.deepEqual(contentPairs(undefined), []);
+  assert.equal(contentFieldLabel('answer'), 'Respuesta');
+  assert.equal(contentFieldLabel('mystery'), 'mystery');
+});
+
+test('content history lines name the field, the language and a shortened before/after', () => {
+  const at = Date.UTC(2026, 10, 12, 19, 3);
+  const line = contentEventLine({ field: 'answerEn', old: 'Monday', new: 'x'.repeat(100), actor: 'ed@x.com', at });
+  assert.match(line, /ed@x\.com · Respuesta \(EN\): «Monday» → «x{60}…»$/);
+  // A long text edited near the end shows the stretch around the change, not the shared beginning.
+  const base = 'Every piece is carefully selected and verified before being listed. ';
+  const edited = contentEventLine({ field: 'descEn', old: `${base}We guarantee the quality of each item.`, new: `${base}We check the quality of each item.`, actor: 'a@b.c', at });
+  assert.match(edited, /«…[^»]*We guarantee[^»]*» → «…[^»]*We check[^»]*»/);
+  assert.match(contentEventLine({ field: 'bodyEs', old: ['a', 'b'], new: ['a'], actor: 'a@b.c', at }), /Texto del artículo \(ES\): «a ¶ b» → «a»/);
+});

@@ -1,48 +1,20 @@
 // Inventario: list, one-tap status, price / box / papers, history, and Publicar. Spanish throughout.
 import { api, el, toast } from './dom.js';
+import { createPublishBar } from './publish-bar.js';
 import {
   fieldErrors, MOVEMENT_LABEL, STATUS_LABEL, STATUSES, eventLine, filterItems, formatMoney, itemTitle,
-  onSiteBadge, publishBanner, warningText,
+  onSiteBadge, warningText,
 } from './format.js';
 
 const FILTERS = [['all', 'Todas'], ['Available', 'Disponibles'], ['Reserved', 'Reservadas'], ['Sold', 'Vendidas'], ['off', 'Fuera del sitio']];
 
 export async function renderInventory(root, me) {
   const canEditSpecs = me.role === 'owner' || me.role === 'editor';
-  const state = { items: [], publish: null, q: '', status: 'all', open: new Set() };
+  const state = { items: [], q: '', status: 'all', open: new Set() };
 
-  const banner = el('div', { class: 'banner' });
+  const bar = createPublishBar();
   const list = el('div', { class: 'list' });
   const count = el('p', { class: 'muted count' });
-
-  // ── publish banner ──
-  function drawBanner() {
-    const b = publishBanner(state.publish);
-    if (!b) return banner.replaceChildren();
-    const parts = [el('span', {}, b.text)];
-    if (state.publish.unpublished) {
-      const btn = el('button', { type: 'button', class: 'btn primary', onclick: publish }, 'Publicar ahora');
-      if (!state.publish.configured) {
-        btn.disabled = true;
-        parts.push(btn, el('span', { class: 'muted small' }, 'Publicar todavía no está configurado.'));
-      } else parts.push(btn);
-    }
-    banner.className = `banner ${b.tone}`;
-    banner.replaceChildren(...parts);
-  }
-
-  async function publish(ev) {
-    const btn = ev.currentTarget;
-    btn.disabled = true;
-    try {
-      await api('/admin/api/publish', { method: 'POST' });
-      toast('Publicación solicitada. Tarda unos minutos en verse en el sitio.');
-    } catch (err) {
-      toast(err.message, { tone: 'error' });
-    } finally {
-      btn.disabled = !state.publish?.configured;
-    }
-  }
 
   // ── saving ──
   function replaceItem(item) {
@@ -57,8 +29,7 @@ export async function renderInventory(root, me) {
   async function save(item, patch) {
     try {
       const out = await api(`/admin/api/inventory/${item.id}`, { method: 'PATCH', body: { ...patch, expectedUpdatedAt: item.updatedAt } });
-      state.publish = { ...(state.publish || {}), unpublished: out.changed.length > 0 ? true : state.publish?.unpublished };
-      drawBanner();
+      if (out.changed.length) bar.markChanged();
       replaceItem(out.item);
       for (const w of out.warnings) toast(warningText(w), { tone: 'warn' });
       return out;
@@ -141,8 +112,7 @@ export async function renderInventory(root, me) {
       errors.textContent = '';
       try {
         const out = await api(`/admin/api/inventory/${item.id}`, { method: 'PATCH', body: { ...patch, expectedUpdatedAt: item.updatedAt } });
-        state.publish = { ...(state.publish || {}), unpublished: true };
-        drawBanner();
+        bar.markChanged();
         replaceItem(out.item);
         toast('Guardado.');
         for (const w of out.warnings) toast(warningText(w), { tone: 'warn' });
@@ -187,12 +157,11 @@ export async function renderInventory(root, me) {
       drawList();
     } }, l)));
 
-  root.replaceChildren(banner, search, chips, count, list);
+  root.replaceChildren(bar.node, search, chips, count, list);
   try {
     const data = await api('/admin/api/inventory');
     state.items = data.items;
-    state.publish = data.publish;
-    drawBanner();
+    bar.set(data.publish);
     drawList();
   } catch (err) {
     root.replaceChildren(el('p', { class: 'notice error' }, err.message));

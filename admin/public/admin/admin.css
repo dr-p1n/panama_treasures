@@ -90,3 +90,28 @@ button { font: inherit; color: inherit; }
 .toast.warn { border-color: var(--gold); }
 .toast.error { border-color: var(--danger); }
 .toast-action { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--gold); font-weight: 600; cursor: pointer; }
+
+/* ── Contenido ── */
+.collections { display: grid; gap: 12px; margin-top: 12px; }
+.collection { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0 var(--gutter); }
+.collection summary { min-height: 52px; display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.collection summary::-webkit-details-marker { display: none; }
+.collection summary > span:first-child { font-weight: 600; color: var(--gold); }
+.records { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.record { width: 100%; min-height: 44px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.record-label { overflow-wrap: anywhere; }
+.badge.warn { margin: 0; flex: none; }
+
+.editor { display: grid; gap: 16px; margin-top: 12px; }
+.pair { border: 1px solid var(--line); border-radius: 12px; padding: var(--gutter); margin: 0; min-width: 0; }
+.pair legend { padding: 0 8px; color: var(--gold); font-weight: 600; }
+.cols { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .cols { grid-template-columns: 1fr 1fr; } }
+.col { display: grid; gap: 4px; min-width: 0; }
+.lang { font-size: 0.8rem; color: var(--muted); }
+.editor textarea { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; line-height: 1.5; resize: vertical; min-height: 44px; }
+.para { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.para:first-child { border-top: 0; }
+.warns { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.warn-line { font-size: 0.85rem; color: var(--gold); }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }

@@ -98,3 +98,19 @@ export function seedWatches(db, t0 = 1_700_000_000_000) {
   db.raw.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?)`).run(String(t0));
   return t0;
 }
+
+/** A few content records shaped like the real ones (faqs, about, an article with paragraph arrays). */
+export function seedContent(db, t0 = 1_700_000_000_000) {
+  const rows = [
+    ['faqs', 'FAQS', 'faq-01', 1, { questionEs: '¿Dónde está la tienda?', questionEn: 'Where is the store?', answerEs: 'En San Francisco.', answerEn: 'In San Francisco.' }],
+    ['faqs', 'FAQS', 'faq-02', 2, { questionEs: '¿Cuál es el horario?', questionEn: 'What are your opening hours?', answerEs: 'Lunes a viernes.', answerEn: 'Monday to Friday.' }],
+    ['about', 'COMMITMENTS', 'verified', 1, { id: 'verified', titleEs: 'Piezas verificadas', titleEn: 'Verified pieces', descEs: 'Garantizamos la calidad de cada artículo.', descEn: 'We guarantee the quality of each item.' }],
+    ['precious-metals', 'DESIGNER_JEWELRY', 'main', 1, { titleEs: 'Joyería de diseñador', titleEn: 'Designer jewelry', descEs: 'Valoramos el diseño.', descEn: 'We value the design.' }],
+    ['articles', 'ARTICLES', 'why-in-house', 1, { tab: 'educational', slug: 'why-in-house', titleEs: 'Por qué importan', titleEn: 'Why they matter', excerptEs: 'Extracto.', excerptEn: 'Excerpt.', tag: 'Education', date: '2026-06-10', bodyEs: ['Uno.', 'Dos.'], bodyEn: ['One.', 'Two.'] }],
+  ];
+  for (const [file, name, key, pos, data] of rows) {
+    db.raw.prepare(`INSERT INTO content_records (file, export_name, key, position, data, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, 'seed')`).run(file, name, key, pos, JSON.stringify(data), t0);
+  }
+  db.raw.prepare(`INSERT OR IGNORE INTO meta (key, value) VALUES ('last_change_at', ?)`).run(String(t0));
+  return t0;
+}

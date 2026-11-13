@@ -1,4 +1,5 @@
-// Hard-rule checks for copy. They WARN after a save and never block it (the owner decides), and they run
+// Shared by the Worker (src/lib/content.js imports it) and the editor in the browser, so the live warnings and the
+// saved ones are the same rules. Hard-rule checks for copy. They WARN after a save and never block it (the owner decides), and they run
 // on Spanish and English text alike. Pure, so they are tested without a server.
 //
 // The rules come from the project brief: restrained and specific, no hype; never state a certification,

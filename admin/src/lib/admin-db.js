@@ -61,3 +61,33 @@ export async function applyChanges(db, { id, seenUpdatedAt, now, changes, actor,
   const results = await db.batch(stmts);
   return results[results.length - 2].meta.changes === 1;
 }
+
+// ── Content (site copy) ──
+export const listContentRows = async (db) =>
+  (await db.prepare(`SELECT file, export_name, key, position, data, updated_at FROM content_records ORDER BY file, export_name, position, key`).all()).results;
+
+export const getContentRow = (db, file, name, key) =>
+  db.prepare(`SELECT file, export_name, key, position, data, updated_at, updated_by FROM content_records WHERE file = ? AND export_name = ? AND key = ?`).bind(file, name, key).first();
+
+export const listContentEvents = async (db, file, name, key, limit = 25) =>
+  (await db.prepare(`SELECT field, old_value, new_value, actor, at FROM content_events WHERE file = ? AND export_name = ? AND key = ? ORDER BY at DESC, id DESC LIMIT ?`).bind(file, name, key, limit).all()).results;
+
+/**
+ * Replace a record's data and log one event per changed field, atomically and guarded by the updated_at the
+ * caller read (a concurrent edit makes the whole batch a no-op). Returns true if it applied.
+ */
+export async function applyContentChange(db, { file, name, key, seenUpdatedAt, now, data, changes, actor }) {
+  const guard = `EXISTS (SELECT 1 FROM content_records WHERE file = ? AND export_name = ? AND key = ? AND updated_at = ?)`;
+  const stmts = changes.map((c) => db.prepare(
+    `INSERT INTO content_events (file, export_name, key, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ${guard}`,
+  ).bind(file, name, key, c.field, JSON.stringify(c.old), JSON.stringify(c.new), actor, now, file, name, key, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `UPDATE content_records SET data = ?, updated_at = ?, updated_by = ? WHERE file = ? AND export_name = ? AND key = ? AND updated_at = ?`,
+  ).bind(JSON.stringify(data), now, actor, file, name, key, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE EXISTS (SELECT 1 FROM content_records WHERE file = ? AND export_name = ? AND key = ? AND updated_at = ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  ).bind(String(now), file, name, key, now));
+  const results = await db.batch(stmts);
+  return results[results.length - 2].meta.changes === 1;
+}
