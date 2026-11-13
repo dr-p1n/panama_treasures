@@ -278,7 +278,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/chopard-happy-sport-28-8950.png"],
-    imageSizes: [[371, 479]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
@@ -293,7 +293,7 @@ export const watches: Watch[] = [
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/charriol-celtica-c46.png"],
-    imageSizes: [[400, 400]],
+    imageSizes: [[800, 800]],
     status: 'Available',
   },
   {
