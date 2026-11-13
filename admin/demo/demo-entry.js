@@ -10,9 +10,9 @@ installDemo(window.__PT_DEMO_DATA__);
 
 const ROLES = [['owner', 'Propietario'], ['editor', 'Editor'], ['sales', 'Ventas']];
 const NOTE = {
-  owner: 'Ve todo: inventario, contenido, catálogo, consultas y usuarios.',
-  editor: 'Inventario, contenido y catálogo. No ve consultas ni usuarios.',
-  sales: 'Inventario (estado, precio, caja, papeles) y consultas. No edita textos ni fichas técnicas.',
+  owner: 'Ve todo: inventario, contenido, catálogo y Consultas y VIP group.',
+  editor: 'Inventario, contenido y catálogo. No ve Consultas y VIP group.',
+  sales: 'Inventario (estado, precio, caja, papeles) y Consultas y VIP group. No edita textos ni fichas técnicas.',
 };
 
 const note = el('p', { class: 'demo-note small' });
@@ -28,7 +28,7 @@ function pick(r) {
 
 const bar = el('aside', { class: 'demo-bar', 'aria-label': 'Vista previa' },
   el('p', { class: 'demo-title' }, 'Vista previa interactiva'),
-  el('p', { class: 'small muted' }, 'Datos de muestra del catálogo. Los cambios viven solo en esta pestaña: nada se guarda ni se publica en el sitio. Catálogo (fotos) es una vista previa parcial; consultas y usuarios todavía no están construidos.'),
+  el('p', { class: 'small muted' }, 'Datos de muestra del catálogo. Los cambios viven solo en esta pestaña: nada se guarda ni se publica en el sitio. Catálogo (fotos) es una vista previa parcial; Consultas y VIP group todavía no está construido.'),
   el('div', { class: 'demo-row' },
     el('span', { class: 'small muted' }, 'Ver como:'),
     group,

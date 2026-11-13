@@ -7,7 +7,7 @@ on Pages and never touches it. Same D1 (`pt-inventory`); migrations stay in the 
 Status: **Steps 1 to 3 built, not deployed**. Access verification, roles, headers, shell, and the inventory
 editor (list, one-tap Disponible / Reservado / Vendido with undo, price, box, papers, specs for editors,
 history, Publicar) and the content editor (Contenido: FAQs, About commitments, what the counter buys, buying steps,
-articles, Spanish and English side by side). Photos, leads and users are still "en construcción".
+articles, Spanish and English side by side). Catálogo (photos) and Consultas y VIP group (leads) are still "en construcción". There is no Usuarios screen: people are added through `admin_users` and `OWNER_EMAILS`.
 
 ## Inventory and publishing
 

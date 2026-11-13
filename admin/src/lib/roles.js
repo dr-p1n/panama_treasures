@@ -44,6 +44,6 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 export function tabsFor(role) {
   if (role === 'sales') return ['inventory', 'leads'];
   if (role === 'editor') return ['inventory', 'content', 'photos'];
-  if (role === 'owner') return ['inventory', 'content', 'photos', 'leads', 'users'];
+  if (role === 'owner') return ['inventory', 'content', 'photos', 'leads']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

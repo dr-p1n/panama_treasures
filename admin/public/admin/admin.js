@@ -3,7 +3,7 @@ import { api, el } from './dom.js';
 import { renderContent } from './content.js';
 import { renderInventory } from './inventory.js';
 
-const TAB_LABEL = { inventory: 'Inventario', content: 'Contenido', photos: 'Catálogo', leads: 'Consultas', users: 'Usuarios' };
+const TAB_LABEL = { inventory: 'Inventario', content: 'Contenido', photos: 'Catálogo', leads: 'Consultas y VIP group' };
 const BUILT = new Set(['inventory', 'content']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
