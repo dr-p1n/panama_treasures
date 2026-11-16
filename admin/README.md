@@ -16,11 +16,11 @@ articles, Spanish and English side by side). Catálogo (photos) and Consultas y 
 |---|---|---|
 | Git branch | `main` (a push deploys the public site) | `staging`; `feat/*` branches start from it and PR into it |
 | Cloudflare account | Dario's `33dbf148af67da679f786bb131f21914` | dev account `183b9a43d519556ac6cf31da8f58da77` (`panamatreasurestech@gmail.com`) |
-| D1 | `pt-inventory` `ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1` (an empty `pt_admin` `5087bc63…` is unused) | `pt-inventory-staging` `58371380-aa62-42c1-b906-65d060d78ac4` (created 2026-11-16: migrations 0001 to 0006, 70 pieces, 26 content records, 0 users). An empty `pt_admin` `ff4c49fc…` and `panama-treasures-enquiries` `4564ff83…` also exist; do not reuse without Julio |
+| D1 | `pt-inventory` `ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1` (an empty `pt_admin` `5087bc63…` is unused) | `pt-inventory-staging` `58371380-aa62-42c1-b906-65d060d78ac4` (created 2026-11-16: migrations 0001 to 0007, 70 pieces, 26 content records, 0 users; **0007 applied 2026-11-16**, read back: 7 migrations, counts unchanged). An empty `pt_admin` `ff4c49fc…` and `panama-treasures-enquiries` `4564ff83…` also exist; do not reuse without Julio |
 | R2 | `pt-photos`, served at `media.panamatreasures.com` | not enabled |
 | Admin | Worker `pt-admin` at `https://admin.panamatreasures.com`, behind Access (team `panamatreasures-staff`, app `admin`) | the static demo Workers on workers.dev (assets only, no D1) |
 | Public site | Pages project `panamatreasures-ecommerce` | a Pages project `panamatreasures` builds PR previews |
-| Publish workflow | runs on `main`, token `CLOUDFLARE_API_TOKEN`, variable `D1_DATABASE_ID` | runs with `--ref staging`; needs `STAGING_CLOUDFLARE_ACCOUNT_ID` and `STAGING_D1_DATABASE_ID` (both set as repo variables 2026-11-16) and the secret `STAGING_CLOUDFLARE_API_TOKEN` (not set yet; Julio creates it, D1 edit on the dev account only) |
+| Publish workflow | runs on `main`, token `CLOUDFLARE_API_TOKEN`, variable `D1_DATABASE_ID` | runs with `--ref staging`; needs `STAGING_CLOUDFLARE_ACCOUNT_ID` and `STAGING_D1_DATABASE_ID` (both set as repo variables 2026-11-16) and the secret `STAGING_CLOUDFLARE_API_TOKEN` (set; a real staging publish ran 2026-11-16) |
 
 Rules: one D1 and one token per environment; a staging token must not be able to touch production; never run `wrangler deploy` for a
 production resource from a feature branch without Julio's word; pin `CLOUDFLARE_ACCOUNT_ID` (or `account_id`) on every command, because
@@ -103,7 +103,7 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
   /api/campaigns/register` (a Pages edge route using the `DB` binding), rules in `src/lib/campaign-logic.ts`: honeypot, 20 new registrations per campaign per
   minute counted inside the insert, a repeat number is a quiet success, no IP stored. The consent text is fixed in that file (v1, **needs the shop's
   read-through**). Gate: `npm run test:campaign-page`. The form needs migration `0007` on the D1 the Pages project is bound to.
-- **Registration form** (migration `0007_campaign_forms.sql`, **not applied to any D1 yet**): the campaign screen has a "Formulario de registro"
+- **Registration form** (migration `0007_campaign_forms.sql`, **applied to staging 2026-11-16, not yet to production**): the campaign screen has a "Formulario de registro"
   block (switch, optional e-mail and message, heading / button / thanks in ES and EN; the Ley 81 consent text is fixed in code, never edited here).
   Under it, **Registros**: status new / contacted / closed (who and when), CSV for Excel (`GET .../registrations.csv`, formulas neutralised, the
   download itself is logged), and delete for an ARCO cancellation. `GET .../registrations`, `PATCH|DELETE .../registrations/<n>`; owner and editor only.
