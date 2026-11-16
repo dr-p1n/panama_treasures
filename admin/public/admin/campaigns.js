@@ -1,10 +1,11 @@
 // Campañas: seasonal landing pages (the first is Black Friday). The list, then one campaign: its dates, the copy in Spanish
 // and English side by side, its pieces with optional campaign prices. Saving never blocks on a warning.
-import { api, el, toast } from './dom.js';
+import { api, el, toast, uploadFile } from './dom.js';
 import { fieldErrors, formatMoney, formatWhen, itemNo, STATUS_LABEL } from './format.js';
-import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, PHASE_TONE, campaignPath, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
+import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, PHASE_TONE, REG_STATUS_LABEL, campaignEventText, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
+import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { lintPair } from './lint.js';
-import { msToPanama } from './dates.js';
+import { msToPanama, panamaToMs } from './dates.js';
 import { createPublishBar } from './publish-bar.js';
 
 const path = (id) => `/admin/api/campaigns/${encodeURIComponent(id)}`;
@@ -14,14 +15,16 @@ export async function renderCampaigns(root) {
   const body = el('div', {});
   root.replaceChildren(bar.node, body);
 
-  async function showList() {
+  async function showList(force = false) {
+    if (!force && !confirmLeave()) return;
+    setDirty(false);
     body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     try {
       const data = await api('/admin/api/campaigns');
       bar.set(data.publish);
       body.replaceChildren(
         el('p', { class: 'muted small' }, 'Páginas de campaña de temporada. Una campaña se publica cuando está "Lista" y se pulsa Publicar; no inventamos precios ni condiciones: todo lo escribe usted.'),
-        el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: showNew }, 'Nueva campaña')),
+        el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva campaña')),
         data.campaigns.length
           ? el('ul', { class: 'records' }, data.campaigns.map((c) => el('li', {}, el('button', { type: 'button', class: 'record', onclick: () => showOne(c.id) },
             el('span', { class: 'record-label' }, c.titleEs || c.titleEn || c.slug, el('span', { class: 'muted small' }, ` · ${c.pieces} pieza(s) · ${whenPanama(c.startsAt)} a ${whenPanama(c.endsAt)}`)),
@@ -33,6 +36,7 @@ export async function renderCampaigns(root) {
   }
 
   function showNew() {
+    setDirty(false);
     const slug = el('input', { type: 'text', name: 'slug', maxlength: '60', placeholder: 'black-friday-2026', autocomplete: 'off', autocapitalize: 'none' });
     const es = el('input', { type: 'text', maxlength: '300', placeholder: 'Black Friday' });
     const en = el('input', { type: 'text', maxlength: '300', placeholder: 'Black Friday' });
@@ -43,6 +47,7 @@ export async function renderCampaigns(root) {
       try {
         const out = await api('/admin/api/campaigns', { method: 'POST', body: { slug: slug.value, titleEs: es.value, titleEn: en.value } });
         bar.markChanged();
+        setDirty(false);
         toast('Campaña creada como borrador.');
         draw(out, []);
       } catch (err) {
@@ -54,19 +59,23 @@ export async function renderCampaigns(root) {
     el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Dirección (después de /campaigns/)'), slug),
     el('div', { class: 'cols' }, el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Título en español'), es), el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Title in English'), en)),
     errors,
-    el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Crear borrador'), el('button', { type: 'button', class: 'btn', onclick: showList }, 'Cancelar'))));
+    el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Crear borrador'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Cancelar'))));
   }
 
-  async function showOne(id) {
+  /** `keepScroll`: after a save the screen is drawn again; put the person back where they were. */
+  async function showOne(id, { keepScroll = false } = {}) {
+    const y = keepScroll ? window.scrollY : 0;
+    setDirty(false);
     body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     try {
       const out = await api(path(id));
       draw(out, out.events || []);
+      if (keepScroll) window.scrollTo(0, y);
     } catch (err) {
       body.replaceChildren(el('p', { class: 'notice error' }, err.message), backLink());
     }
   }
-  const backLink = () => el('button', { type: 'button', class: 'link', onclick: showList }, '← Volver a las campañas');
+  const backLink = () => el('button', { type: 'button', class: 'link', onclick: () => showList() }, '← Volver a las campañas');
 
   function draw(out, events) {
     const { campaign: c, items, warnings, phase } = out;
@@ -90,12 +99,38 @@ export async function renderCampaigns(root) {
     const status = el('select', {}, Object.entries(CAMPAIGN_STATUS_LABEL).map(([v, l]) => el('option', { value: v, selected: v === c.status }, l)));
     const starts = el('input', { type: 'datetime-local' }); starts.value = msToPanama(c.startsAt);
     const ends = el('input', { type: 'datetime-local' }); ends.value = msToPanama(c.endsAt);
-    const hero = el('input', { type: 'text', maxlength: '120', placeholder: '/images/campaigns/black-friday.jpg' }); hero.value = c.heroImage;
+    // The field itself follows the phone's language; this line always spells the date out in Spanish.
+    const dateHint = (input) => {
+      const note = el('p', { class: 'hint', 'aria-live': 'polite' });
+      const draw = () => { note.textContent = longWhenPanama(panamaToMs(input.value)); };
+      input.addEventListener('input', draw); draw();
+      return note;
+    };
+    const hero = el('input', { type: 'text', maxlength: '200', placeholder: 'Suba una imagen o escriba una ruta', 'aria-label': 'Imagen principal' }); hero.value = c.heroImage;
+    const heroBlock = heroPicker(c, hero);
+    // The registration form: a switch, two optional questions, and the shop's words around it. Name and WhatsApp are always asked.
+    const flags = {};
+    const flag = (key, label) => {
+      const box = el('input', { type: 'checkbox', checked: Boolean(c[key]) });
+      flags[key] = box;
+      return el('label', { class: 'check' }, box, el('span', {}, label));
+    };
+    const formSwitch = flag('formEnabled', 'Mostrar el formulario de registro en la página');
+    const formAsks = [flag('formAskEmail', 'Pedir también el correo (opcional para quien se registra)'), flag('formAskMessage', 'Pedir también un mensaje (opcional)')];
+    const formBlock = el('fieldset', { class: 'pair' }, el('legend', {}, 'Formulario de registro'),
+      el('p', { class: 'muted small' }, 'Siempre pide nombre y WhatsApp. La persona acepta un texto de consentimiento (Ley 81 de 2019) que es fijo y no se edita aquí.'),
+      formSwitch, ...formAsks,
+      pair('Título del formulario', 'formHeading', 'line'),
+      pair('Texto del botón', 'formButton', 'line'),
+      pair('Mensaje de gracias (al registrarse)', 'formThanks', 'line'));
+    const showForm = () => { formBlock.classList.toggle('is-off', !flags.formEnabled.checked); };
+    flags.formEnabled.addEventListener('change', showForm); showForm();
     const errors = el('p', { class: 'field-error', role: 'alert' });
 
     async function save(ev) {
       ev.preventDefault();
       const next = { status: status.value, startsAt: starts.value || null, endsAt: ends.value || null, heroImage: hero.value };
+      for (const [k, box] of Object.entries(flags)) next[k] = box.checked;
       for (const [k, read] of Object.entries(f)) next[k] = read();
       const patch = { expectedUpdatedAt: c.updatedAt };
       const same = { status: c.status, startsAt: msToPanama(c.startsAt) || null, endsAt: msToPanama(c.endsAt) || null, heroImage: c.heroImage };
@@ -109,7 +144,7 @@ export async function renderCampaigns(root) {
         const res = await api(path(c.id), { method: 'PATCH', body: patch });
         bar.markChanged();
         toast(res.warnings.length ? `Guardado, con ${res.warnings.length} aviso(s).` : 'Guardado.', { tone: res.warnings.length ? 'warn' : 'ok' });
-        showOne(c.id);
+        showOne(c.id, { keepScroll: true });
       } catch (err) {
         if (err.code === 'conflict') { toast(err.message, { tone: 'error' }); return showOne(c.id); }
         errors.textContent = err.data?.fields ? fieldErrors(err.data.fields) : err.message;
@@ -121,8 +156,8 @@ export async function renderCampaigns(root) {
       el('p', { class: 'muted small' }, `${campaignPath(c.slug)} · ${PHASE_LABEL[phase]} · actualizada ${formatWhen(c.updatedAt)} por ${c.updatedBy}`),
       status.value === 'ready' ? el('p', { class: 'notice' }, 'Está "Lista": la próxima publicación la sube al sitio. El estado "En curso" o "Finalizada" se calcula solo con las fechas.') : null,
       el('fieldset', { class: 'pair' }, el('legend', {}, 'Estado y fechas (hora de Panamá)'),
-        el('div', { class: 'cols' }, col('Estado', status), col('Imagen principal (ruta)', hero)),
-        el('div', { class: 'cols' }, col('Inicio', starts), col('Cierre', ends))),
+        el('div', { class: 'cols' }, col('Estado', status), heroBlock),
+        el('div', { class: 'cols' }, el('div', {}, col('Inicio', starts), dateHint(starts)), el('div', {}, col('Cierre', ends), dateHint(ends)))),
       pair('Título', 'title', 'line'),
       pair('Subtítulo', 'subtitle', 'line'),
       pair('Introducción', 'intro', 'paras', 6),
@@ -130,10 +165,108 @@ export async function renderCampaigns(root) {
       pair('Texto del botón', 'ctaLabel', 'line'),
       pair('Mensaje de WhatsApp (precargado)', 'ctaMessage', 'line'),
       el('p', { class: 'muted small' }, 'Párrafos: separe con una línea en blanco.'),
+      formBlock,
       errors,
-      el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Guardar campaña'), el('button', { type: 'button', class: 'btn', onclick: showList }, 'Volver')));
+      el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Guardar campaña'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Volver')));
 
-    body.replaceChildren(backLink(), form, piecesCard(out), warningsCard(warnings), historyCard(events));
+    trackForm(form);
+    body.replaceChildren(backLink(), form, piecesCard(out), registrationsCard(c), warningsCard(warnings), historyCard(events));
+  }
+
+  /**
+   * The hero image: pick a file, it is uploaded to the media bucket, and its address fills the field. Nothing on the page
+   * changes until "Guardar campaña" is pressed. The field stays editable for a static file already in the site.
+   */
+  function heroPicker(c, hero) {
+    const MAX = 6 * 1024 * 1024;
+    const file = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/avif', 'aria-label': 'Elegir una imagen' });
+    const note = el('p', { class: 'hint', 'aria-live': 'polite' }, 'JPG, PNG, WebP o AVIF, hasta 6 MB.');
+    const preview = el('img', { class: 'hero-preview', alt: 'Vista previa de la imagen principal', hidden: true });
+    const previewNote = el('p', { class: 'hint', 'aria-live': 'polite' });
+    const showPreview = () => {
+      const v = hero.value.trim();
+      const ok = /^https:\/\/media\.panamatreasures\.com\//.test(v);
+      preview.hidden = !ok;
+      previewNote.textContent = '';
+      if (ok) preview.src = v;
+    };
+    preview.addEventListener('error', () => { preview.hidden = true; previewNote.textContent = 'No se pudo mostrar la vista previa de esa dirección. Si acaba de subirla, espere un minuto y recargue.'; });
+    hero.addEventListener('input', showPreview);
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (f.size > MAX) { note.textContent = 'La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.'; file.value = ''; return; }
+      note.textContent = 'Subiendo…';
+      file.disabled = true;
+      try {
+        const out = await uploadFile(`/admin/api/upload/campaigns/${encodeURIComponent(c.id)}`, f);
+        hero.value = out.url;
+        hero.dispatchEvent(new Event('input', { bubbles: true })); // marks the form unsaved and refreshes the preview
+        note.textContent = 'Imagen subida. Pulse "Guardar campaña" para usarla.';
+      } catch (err) {
+        note.textContent = err.message;
+      } finally {
+        file.disabled = false;
+        file.value = '';
+      }
+    });
+    showPreview();
+    return el('div', { class: 'col' }, el('span', { class: 'lang' }, 'Imagen principal'), file, note, hero, preview, previewNote);
+  }
+
+  /** The people who registered on the page: who they are, whether the shop has answered, a CSV, and deletion on request. */
+  function registrationsCard(c) {
+    const list = el('div', { class: 'collections' }, el('p', { class: 'muted small' }, 'Cargando…'));
+    const summary = el('p', { class: 'muted small' });
+    const csv = el('a', { class: 'btn', href: `${path(c.id)}/registrations.csv`, download: `registros-${c.slug}.csv` }, 'Descargar CSV');
+    const card = el('section', { class: 'card' }, el('h3', {}, 'Registros'), summary, list, el('div', { class: 'row' }, csv));
+
+    async function load() {
+      try {
+        const out = await api(`${path(c.id)}/registrations`);
+        const n = out.counts;
+        summary.textContent = n.total
+          ? `${n.total} registro(s): ${n.new} nuevo(s), ${n.contacted} contactado(s), ${n.closed} cerrado(s). Contacte a cada persona por WhatsApp.`
+          : c.formEnabled ? 'Todavía nadie se ha registrado.' : 'El formulario está apagado y no hay registros.';
+        csv.hidden = !n.total;
+        list.replaceChildren(...out.registrations.map(row));
+      } catch (err) {
+        list.replaceChildren(el('p', { class: 'notice error' }, err.message));
+      }
+    }
+
+    async function setStatus(r, status) {
+      try {
+        await api(`${path(c.id)}/registrations/${r.id}`, { method: 'PATCH', body: { status } });
+        toast(`Marcado como ${REG_STATUS_LABEL[status].toLowerCase()}.`);
+        await load();
+      } catch (err) { toast(err.message, { tone: 'error' }); }
+    }
+
+    async function remove(r) {
+      if (!globalThis.confirm(`¿Eliminar el registro de ${r.name}? Se borra para siempre y no se puede deshacer. Úselo cuando la persona pida cancelar sus datos.`)) return;
+      try {
+        await api(`${path(c.id)}/registrations/${r.id}`, { method: 'DELETE' });
+        toast('Registro eliminado.');
+        await load();
+      } catch (err) { toast(err.message, { tone: 'error' }); }
+    }
+
+    function row(r) {
+      const digits = String(r.whatsapp).replace(/\D/g, '');
+      return el('div', { class: 'para' },
+        el('div', { class: 'reg-head' }, el('strong', {}, r.name), el('span', { class: `badge ${r.status === 'new' ? 'warn' : ''}` }, REG_STATUS_LABEL[r.status])),
+        el('p', { class: 'muted small' }, `${formatWhen(r.createdAt)} · ${r.lang === 'en' ? 'inglés' : 'español'}${r.handledBy ? ` · atendido por ${r.handledBy}` : ''}`),
+        el('p', {}, el('a', { href: `https://wa.me/${digits}`, target: '_blank', rel: 'noopener noreferrer' }, `WhatsApp ${r.whatsapp}`)),
+        r.email ? el('p', { class: 'small' }, r.email) : null,
+        r.message ? el('p', { class: 'small' }, r.message) : null,
+        el('div', { class: 'row' },
+          ...Object.keys(REG_STATUS_LABEL).filter((s) => s !== r.status).map((s) => el('button', { type: 'button', class: 'btn', onclick: () => setStatus(r, s) }, `Marcar ${REG_STATUS_LABEL[s].toLowerCase()}`)),
+          el('button', { type: 'button', class: 'btn danger', onclick: () => remove(r) }, 'Eliminar')));
+    }
+
+    load();
+    return card;
   }
 
   function piecesCard(out) {
@@ -143,12 +276,12 @@ export async function renderCampaigns(root) {
     const list = el('div', { class: 'collections' });
     const err = el('p', { class: 'field-error', role: 'alert' });
     const saveBtn = el('button', { type: 'button', class: 'btn primary', onclick: save }, 'Guardar piezas');
-    const picker = el('input', { type: 'search', placeholder: 'Buscar por N.º, marca o modelo para añadir…', autocomplete: 'off' });
+    const picker = el('input', { type: 'search', placeholder: 'Añadir pieza: N.º, marca o modelo', autocomplete: 'off' });
     const results = el('ul', { class: 'records' });
     let inventory = null;
 
     const current = () => rows.map((r) => ({ itemId: r.itemId, priceUsd: r.priceUsd ?? null, wasPriceUsd: r.wasPriceUsd ?? null }));
-    const dirty = () => { saveBtn.disabled = sameItems(current(), saved); };
+    const dirty = () => { const same = sameItems(current(), saved); saveBtn.disabled = same; if (!same) setDirty(true); };
 
     function draw() {
       list.replaceChildren(...(rows.length ? rows.map(row) : [el('p', { class: 'muted small' }, 'Sin piezas todavía.')]));
@@ -193,7 +326,7 @@ export async function renderCampaigns(root) {
         await api(`${path(c.id)}/items`, { method: 'PUT', body: { items, expectedUpdatedAt: c.updatedAt } });
         bar.markChanged();
         toast('Piezas guardadas.');
-        showOne(c.id);
+        showOne(c.id, { keepScroll: true });
       } catch (e) {
         if (e.code === 'conflict') { toast(e.message, { tone: 'error' }); return showOne(c.id); }
         err.textContent = e.data?.fields ? fieldErrors(e.data.fields) : e.message;
@@ -208,7 +341,7 @@ export async function renderCampaigns(root) {
   const warningsCard = (w) => el('section', { class: 'card' }, el('h3', {}, 'Avisos'),
     w.length ? el('ul', { class: 'warns' }, w.map((x) => el('li', { class: 'warn-line' }, `⚠ ${x.message}`))) : el('p', { class: 'muted small' }, 'Sin avisos.'));
   const historyCard = (events) => el('section', { class: 'card' }, el('h3', {}, 'Historial'),
-    el('ul', { class: 'history' }, events.length ? events.map((e) => el('li', {}, `${formatWhen(e.at)} · ${e.actor} · ${e.field === 'pieces' ? 'cambió las piezas' : e.field === 'created' ? 'creó la campaña' : `cambió ${e.field}`}`)) : [el('li', { class: 'muted' }, 'Sin cambios registrados.')]));
+    el('ul', { class: 'history' }, events.length ? events.map((e) => el('li', {}, `${formatWhen(e.at)} · ${e.actor} · ${campaignEventText(e)}`)): [el('li', { class: 'muted' }, 'Sin cambios registrados.')]));
 
   await showList();
 }

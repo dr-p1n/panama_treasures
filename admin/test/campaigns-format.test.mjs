@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { campaignPath, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from '../public/admin/campaigns-format.js';
+import { campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from '../public/admin/campaigns-format.js';
 import { msToPanama, panamaToMs } from '../public/admin/dates.js';
 import { fieldErrors } from '../public/admin/format.js';
 
@@ -42,4 +42,16 @@ test('field errors for campaigns read in Spanish', () => {
   assert.equal(fieldErrors({ slug: 'taken' }), 'Dirección: Ya existe una campaña con esa dirección');
   assert.equal(fieldErrors({ 'items[1]': 'duplicate' }), 'items[1]: La pieza está repetida');
   assert.equal(fieldErrors({ endsAt: 'invalid' }), 'Cierre: Valor no válido');
+});
+
+test('dates read day first, in Spanish, never month/day/year', () => {
+  const ms = panamaToMs('2026-11-27T00:00');
+  assert.match(whenPanama(ms), /^27 nov/i);
+  assert.doesNotMatch(whenPanama(ms), /11\/27/);
+  const long = longWhenPanama(ms);
+  assert.match(long, /viernes/i);
+  assert.match(long, /27 de noviembre de 2026/);
+  assert.match(long, /00:00/);
+  assert.match(long, /hora de Panamá/);
+  assert.equal(longWhenPanama(null), 'Sin fecha');
 });

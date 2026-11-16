@@ -1,8 +1,11 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
-  listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents, listWatchRows, replaceCampaignItems,
+  deleteRegistration, getRegistrationRow, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
+  listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
+import { MAX_IMAGE_BYTES, campaignImageKey, readBounded, shortHash, sniffImage } from '../lib/uploads.js';
+import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
 import { diff, eventValue, onSite, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
@@ -141,6 +144,8 @@ const campaignOf = (r) => ({
   introEs: JSON.parse(r.intro_es), introEn: JSON.parse(r.intro_en), termsEs: JSON.parse(r.terms_es), termsEn: JSON.parse(r.terms_en),
   ctaLabelEs: r.cta_label_es, ctaLabelEn: r.cta_label_en, ctaMessageEs: r.cta_message_es, ctaMessageEn: r.cta_message_en,
   heroImage: r.hero_image, startsAt: r.starts_at ?? null, endsAt: r.ends_at ?? null,
+  formEnabled: Boolean(r.form_enabled), formHeadingEs: r.form_heading_es, formHeadingEn: r.form_heading_en, formButtonEs: r.form_button_es, formButtonEn: r.form_button_en,
+  formThanksEs: r.form_thanks_es, formThanksEn: r.form_thanks_en, formAskEmail: Boolean(r.form_ask_email), formAskMessage: Boolean(r.form_ask_message),
   createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by,
 });
 
@@ -236,6 +241,63 @@ async function putCampaignItems(request, env, id, user) {
   return json({ ...(await presentCampaign(env, await getCampaignRow(env.DB, id))), changed: ['pieces'] });
 }
 
+// ── Registrations on a campaign page (personal data: owner and editor only, like the rest of Campañas) ──
+async function listRegistrations(request, env, id) {
+  if (!(await getCampaignRow(env.DB, id))) return fail(404, 'not_found');
+  const rows = await listRegistrationRows(env.DB, id);
+  return json({ registrations: rows.map(presentRegistration), counts: countByStatus(rows) });
+}
+
+async function exportRegistrations(request, env, id, user) {
+  const campaign = await getCampaignRow(env.DB, id);
+  if (!campaign) return fail(404, 'not_found');
+  const rows = await listRegistrationRows(env.DB, id);
+  await logRegistrationsExport(env.DB, { campaignId: id, count: rows.length, now: Date.now(), actor: user.email });
+  return new Response(registrationsCsv(rows), {
+    headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="registros-${campaign.slug}.csv"` },
+  });
+}
+
+async function patchRegistration(request, env, id, rid, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseRegistrationPatch(parsed.body);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const row = await getRegistrationRow(env.DB, id, rid);
+  if (!row) return fail(404, 'not_found');
+  if (row.status !== p.status) await setRegistrationStatus(env.DB, { campaignId: id, id: rid, status: p.status, now: Date.now(), actor: user.email });
+  return json({ registration: presentRegistration(await getRegistrationRow(env.DB, id, rid) ?? row) });
+}
+
+async function removeRegistration(request, env, id, rid, user) {
+  if (!(await deleteRegistration(env.DB, { campaignId: id, id: rid, now: Date.now(), actor: user.email }))) return fail(404, 'not_found');
+  return json({ ok: true });
+}
+
+// ── Campaign image: the raw file is the request body; it goes to the media bucket under campaigns/<slug>/ ──
+// Content-addressed: the name is a hash of the bytes, so the same picture is one object and an old page never changes under a visitor.
+// An upload alone changes no page: the campaign's image field only changes when its form is saved.
+async function uploadCampaignImage(request, env, id, user) {
+  if (!env.PHOTOS) return fail(503, 'photos_not_configured');
+  const row = await getCampaignRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  if (Number(request.headers.get('Content-Length')) > MAX_IMAGE_BYTES) return fail(413, 'image_too_large');
+  const bytes = await readBounded(request);
+  if (bytes === null) return fail(413, 'image_too_large');
+  if (!bytes.length) return fail(400, 'empty_image');
+  const kind = sniffImage(bytes);
+  if (!kind) return fail(415, 'unsupported_image');
+  const { key, url } = campaignImageKey(row.slug, await shortHash(bytes), kind.ext);
+  try {
+    await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
+  } catch (err) {
+    console.error(JSON.stringify({ msg: 'admin.upload_failed', err: String(err?.message || err) }));
+    return fail(502, 'storage_error');
+  }
+  await logCampaignEvent(env.DB, { campaignId: id, field: 'image_uploaded', newValue: { key, bytes: bytes.length }, actor: user.email, now: Date.now() });
+  return json({ url, key, bytes: bytes.length, type: kind.type });
+}
+
 async function publishNow(request, env, user) {
   const r = await dispatchPublish(env.DB, env);
   if (!r.ok) return fail(r.status, r.code, r.githubStatus ? { githubStatus: r.githubStatus } : {});
@@ -272,6 +334,22 @@ export async function handleApi(request, env, user, url) {
   }
   if (path === '/admin/api/campaigns' && GET) return listCampaigns(request, env);
   if (path === '/admin/api/campaigns' && method === 'POST') return postCampaign(request, env, user);
+  const up = path.match(/^\/admin\/api\/upload\/campaigns\/([^/]+)$/);
+  if (up) {
+    if (!CAMPAIGN_ID_RE.test(up[1])) return fail(404, 'not_found');
+    return method === 'PUT' ? uploadCampaignImage(request, env, up[1], user) : fail(405, 'method_not_allowed');
+  }
+  const rg = path.match(/^\/admin\/api\/campaigns\/([^/]+)\/registrations(\.csv|\/(\d{1,12}))?$/);
+  if (rg) {
+    if (!CAMPAIGN_ID_RE.test(rg[1])) return fail(404, 'not_found');
+    if (rg[2] === '.csv') return GET ? exportRegistrations(request, env, rg[1], user) : fail(405, 'method_not_allowed');
+    if (rg[3]) {
+      if (method === 'PATCH') return patchRegistration(request, env, rg[1], Number(rg[3]), user);
+      if (method === 'DELETE') return removeRegistration(request, env, rg[1], Number(rg[3]), user);
+      return fail(405, 'method_not_allowed');
+    }
+    return GET ? listRegistrations(request, env, rg[1]) : fail(405, 'method_not_allowed');
+  }
   const cm = path.match(/^\/admin\/api\/campaigns\/([^/]+)(\/items)?$/);
   if (cm) {
     if (!CAMPAIGN_ID_RE.test(cm[1])) return fail(404, 'not_found');

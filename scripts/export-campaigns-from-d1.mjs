@@ -23,7 +23,8 @@ const root = arg('--root') || REPO;
 export const OUT = (r) => `${r}/src/data/campaigns.json`;
 
 const Q_CAMPAIGNS = `SELECT id, slug, status, title_es, title_en, subtitle_es, subtitle_en, intro_es, intro_en, terms_es, terms_en,
-  cta_label_es, cta_label_en, cta_message_es, cta_message_en, hero_image, starts_at, ends_at
+  cta_label_es, cta_label_en, cta_message_es, cta_message_en, hero_image, starts_at, ends_at,
+  form_enabled, form_heading_es, form_heading_en, form_button_es, form_button_en, form_thanks_es, form_thanks_en, form_ask_email, form_ask_message
   FROM campaigns WHERE status = 'ready' ORDER BY id`;
 const Q_ITEMS = `SELECT campaign_id, item_id, price_usd, was_price_usd FROM campaign_items
   WHERE campaign_id IN (SELECT id FROM campaigns WHERE status = 'ready') ORDER BY campaign_id, position, item_id`;
@@ -43,7 +44,7 @@ async function query(sql) {
     body: JSON.stringify({ sql }),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok || !body.success) throw new Error(`D1 query failed: HTTP ${res.status} ${JSON.stringify(body.errors || '').slice(0, 400)} (is migration 0006_campaigns.sql applied?)`);
+  if (!res.ok || !body.success) throw new Error(`D1 query failed: HTTP ${res.status} ${JSON.stringify(body.errors || '').slice(0, 400)} (are migrations 0006_campaigns.sql and 0007_campaign_forms.sql applied?)`);
   return body.result[0].results;
 }
 
@@ -60,6 +61,8 @@ for (const r of campaigns) {
     termsEs: parse(r.terms_es, `${r.id}.terms_es`), termsEn: parse(r.terms_en, `${r.id}.terms_en`),
     ctaLabelEs: r.cta_label_es, ctaLabelEn: r.cta_label_en, ctaMessageEs: r.cta_message_es, ctaMessageEn: r.cta_message_en,
     heroImage: r.hero_image, startsAt: r.starts_at, endsAt: r.ends_at,
+    formEnabled: Boolean(r.form_enabled), formHeadingEs: r.form_heading_es, formHeadingEn: r.form_heading_en, formButtonEs: r.form_button_es, formButtonEn: r.form_button_en,
+    formThanksEs: r.form_thanks_es, formThanksEn: r.form_thanks_en, formAskEmail: r.form_ask_email, formAskMessage: r.form_ask_message,
   };
   const text = JSON.stringify(c);
   if (CONFIRM_RE.test(text)) { console.error(`Held back ${r.slug}: it still has a [[CONFIRM]] placeholder.`); continue; }

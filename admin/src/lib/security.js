@@ -8,7 +8,7 @@ export const CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
-  "img-src 'self'",
+  "img-src 'self' https://media.panamatreasures.com", // the media bucket: a campaign image shown right after it is uploaded
   "font-src 'self'",
   "connect-src 'self'",
   "manifest-src 'self'",

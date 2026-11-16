@@ -1,0 +1,152 @@
+// Campaign landing pages, pure: the phase, the fixed consent text, the validation of a registration and the
+// handler that stores one. No imports on purpose, so `node --test` can run it without Next or a bundler
+// (scripts/test-campaign-page.mjs) and the Pages route stays a thin wrapper.
+//
+// A registration is personal data. What is stored: the name, the WhatsApp number and, only when the campaign asks
+// for them, an e-mail and a message. Never the IP address, the browser or anything the person did not type.
+
+export type Phase = 'upcoming' | 'live' | 'ended';
+
+/** upcoming | live | ended from the campaign's dates. No start means "already started"; no end means "never ends". */
+export function phaseAt(c: { startsAt: number | null; endsAt: number | null }, now: number): Phase {
+  if (c.startsAt != null && now < c.startsAt) return 'upcoming';
+  if (c.endsAt != null && now >= c.endsAt) return 'ended';
+  return 'live';
+}
+
+/**
+ * The consent line next to the form. Fixed in code on purpose: nobody edits legal text from the admin. It follows the
+ * privacy policy's basis ("consentimiento expreso del titular", Ley 81 de 2019) and its ARCO rights. Change the wording
+ * only with the shop's say-so, and bump the version: each registration records which version the person accepted.
+ */
+export const CONSENT_VERSION = 'v1';
+export const CONSENT_TEXT = {
+  es: 'Acepto que Panama Treasures use mis datos para contactarme por WhatsApp sobre esta campaña, conforme a la Ley 81 de 2019. Puedo ejercer mis derechos de acceso, rectificación, cancelación y oposición (ARCO) en cualquier momento.',
+  en: 'I agree that Panama Treasures may use my details to contact me on WhatsApp about this campaign, in line with Law 81 of 2019. I can exercise my access, rectification, cancellation and opposition (ARCO) rights at any time.',
+} as const;
+
+/** At most this many new registrations per campaign in any 60 seconds; the rest are told to try again. */
+export const RATE_PER_MINUTE = 20;
+const MAX_BODY_BYTES = 8 * 1024;
+
+export interface FormSettings {
+  askEmail: boolean;
+  askMessage: boolean;
+}
+
+export interface Registration {
+  name: string;
+  whatsapp: string;
+  email: string;
+  message: string;
+  lang: 'es' | 'en';
+}
+
+const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
+const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[^\s@<>"',;]{2,}$/;
+
+const clean = (v: unknown, max: number): string =>
+  typeof v === 'string' ? v.replace(CONTROL, '').replace(/[ \t]+/g, ' ').trim().slice(0, max) : '';
+
+/** Validate what a visitor typed. Returns the clean record, or { fields } with a code per bad field (never the value). */
+export function parseRegistration(
+  body: unknown,
+  form: FormSettings,
+): { ok: true; value: Registration } | { ok: false; fields: Record<string, string> } {
+  const b = body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+  const fields: Record<string, string> = {};
+
+  const name = clean(b.name, 100);
+  if (name.length < 2) fields.name = 'invalid';
+
+  // "+507 6000-0000", "(507) 6000 0000" and "50760000000" are the same number. Digits only are stored, as typed:
+  // a number is never guessed or completed with a country code.
+  const digits = typeof b.whatsapp === 'string' ? b.whatsapp.replace(/[\s().-]/g, '').replace(/^\+/, '') : '';
+  if (!/^\d{8,15}$/.test(digits)) fields.whatsapp = 'invalid';
+
+  let email = '';
+  if (form.askEmail) {
+    email = clean(b.email, 254);
+    if (email && !EMAIL.test(email)) fields.email = 'invalid';
+  }
+  const message = form.askMessage ? clean(b.message, 1000) : '';
+
+  if (b.consent !== true) fields.consent = 'required';
+  const lang = b.lang === 'en' ? 'en' : 'es';
+
+  if (Object.keys(fields).length) return { ok: false, fields };
+  return { ok: true, value: { name, whatsapp: digits, email, message, lang } };
+}
+
+/** What the handler needs of D1 (and of a test double): prepare/bind/run/first. */
+export interface Db {
+  prepare(sql: string): {
+    bind(...values: unknown[]): {
+      run(): Promise<{ meta?: { changes?: number } }>;
+      first<T = unknown>(): Promise<T | null>;
+    };
+  };
+}
+
+export interface CampaignForRegistration {
+  id: string;
+  slug: string;
+  startsAt: number | null;
+  endsAt: number | null;
+  form: FormSettings | null;
+}
+
+export interface HandlerResult {
+  status: number;
+  body: { ok: boolean; error?: string; fields?: Record<string, string> };
+}
+
+const fail = (status: number, error: string, fields?: Record<string, string>): HandlerResult => ({ status, body: { ok: false, error, ...(fields ? { fields } : {}) } });
+const ok: HandlerResult = { status: 200, body: { ok: true } };
+
+export const bodyTooLarge = (text: string): boolean => text.length > MAX_BODY_BYTES;
+
+/**
+ * Store one registration. A repeat of the same WhatsApp number is a quiet success (it never reveals who has registered),
+ * a filled honeypot is a quiet success that stores nothing, and the per-minute cap is part of the insert itself, so
+ * two requests at once cannot both slip under it.
+ */
+export async function handleRegistration(args: {
+  campaign: CampaignForRegistration | undefined;
+  body: unknown;
+  db: Db | undefined;
+  now: number;
+}): Promise<HandlerResult> {
+  const { campaign, body, db, now } = args;
+  if (!campaign || !campaign.form) return fail(404, 'not_found');
+  if (phaseAt(campaign, now) === 'ended') return fail(410, 'closed');
+
+  const raw = body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+  if (typeof raw.website === 'string' && raw.website.trim() !== '') return ok; // the field only a bot fills in
+
+  const parsed = parseRegistration(body, campaign.form);
+  if (!parsed.ok) return fail(400, 'invalid', parsed.fields);
+  if (!db) return fail(503, 'unavailable');
+  const r = parsed.value;
+
+  try {
+    const res = await db
+      .prepare(
+        `INSERT INTO campaign_registrations (campaign_id, name, whatsapp, email, message, lang, consent_at, consent_version, created_at)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+         WHERE (SELECT COUNT(*) FROM campaign_registrations WHERE campaign_id = ? AND created_at > ?) < ?
+         ON CONFLICT(campaign_id, whatsapp) DO NOTHING`,
+      )
+      .bind(campaign.id, r.name, r.whatsapp, r.email, r.message, r.lang, now, CONSENT_VERSION, now, campaign.id, now - 60_000, RATE_PER_MINUTE)
+      .run();
+    if ((res.meta?.changes ?? 0) === 1) return ok;
+    // Nothing inserted: either this person is already registered (fine, say nothing) or the minute's cap is full.
+    const existing = await db
+      .prepare(`SELECT 1 AS found FROM campaign_registrations WHERE campaign_id = ? AND whatsapp = ?`)
+      .bind(campaign.id, r.whatsapp)
+      .first<{ found: number }>();
+    return existing ? ok : fail(429, 'rate_limited');
+  } catch {
+    return fail(503, 'unavailable'); // never echo a database error to a visitor
+  }
+}

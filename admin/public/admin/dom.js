@@ -35,6 +35,26 @@ export async function api(path, { method = 'GET', body } = {}) {
   return data;
 }
 
+/** PUT a file as the raw request body (an image upload). Same header and error shape as `api`. */
+export async function uploadFile(path, file) {
+  let res;
+  try {
+    res = await fetch(path, { method: 'PUT', headers: { Accept: 'application/json', 'X-Requested-With': 'admin', 'Content-Type': file.type || 'application/octet-stream' }, credentials: 'same-origin', body: file });
+  } catch {
+    const err = new Error('Sin conexión. Revise su internet e intente de nuevo.');
+    err.code = 'offline';
+    throw err;
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || 'No se pudo subir la imagen.');
+    err.status = res.status;
+    err.code = data.error;
+    throw err;
+  }
+  return data;
+}
+
 let toastTimer = null;
 /** A short message at the bottom; `action` adds one button (used for "Deshacer"). */
 export function toast(message, { tone = 'ok', action } = {}) {

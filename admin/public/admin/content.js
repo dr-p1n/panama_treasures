@@ -3,6 +3,7 @@ import { api, el, toast } from './dom.js';
 import { contentEventLine, contentFieldLabel, contentPairs, fieldErrors, structureLine } from './format.js';
 import { lintPair } from './lint.js';
 import { createPublishBar } from './publish-bar.js';
+import { confirmLeave, setDirty, trackForm } from './guard.js';
 
 const refPath = (r) => `/admin/api/content/${encodeURIComponent(r.file)}/${encodeURIComponent(r.name)}/${encodeURIComponent(r.key)}`;
 
@@ -42,9 +43,11 @@ export async function renderContent(root) {
     }
   }
 
-  const back = () => el('button', { type: 'button', class: 'link', onclick: () => { renderContent(root); } }, '← Volver a la lista');
+  const leave = () => { if (confirmLeave()) renderContent(root); };
+  const back = () => el('button', { type: 'button', class: 'link', onclick: leave }, '← Volver a la lista');
 
   function drawEditor(record, events, c) {
+    setDirty(false);
     const pairs = contentPairs(record.data);
     const inputs = {}; // field name -> () => current value
     const blocks = pairs.map((p) => pairBlock(p, inputs));
@@ -65,7 +68,9 @@ export async function renderContent(root) {
         bar.markChanged();
         toast(out.record.warnings.length ? `Guardado, con ${out.record.warnings.length} aviso(s).` : 'Guardado.', { tone: out.record.warnings.length ? 'warn' : 'ok' });
         const fresh = await api(refPath(record));
+        const y = window.scrollY; // the screen is drawn again after a save: keep the person where they were
         drawEditor(fresh.record, fresh.events, c);
+        window.scrollTo(0, y);
       } catch (err) {
         if (err.code === 'conflict' && err.data?.record) {
           toast(err.message, { tone: 'error' });
@@ -81,10 +86,11 @@ export async function renderContent(root) {
       errors,
       el('div', { class: 'row' },
         el('button', { type: 'submit', class: 'btn primary' }, 'Guardar'),
-        el('button', { type: 'button', class: 'btn', onclick: () => renderContent(root) }, 'Cancelar')),
+        el('button', { type: 'button', class: 'btn', onclick: leave }, 'Cancelar')),
       el('h4', {}, 'Historial'),
       el('ul', { class: 'history' }, events.length ? events.map((e) => el('li', {}, contentEventLine(e))) : [el('li', { class: 'muted' }, 'Sin cambios registrados.')]));
 
+    trackForm(form);
     root.replaceChildren(bar.node, back(), form);
   }
 

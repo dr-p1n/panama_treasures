@@ -120,9 +120,12 @@ export const CAMPAIGN_COLUMN = {
   introEs: 'intro_es', introEn: 'intro_en', termsEs: 'terms_es', termsEn: 'terms_en',
   ctaLabelEs: 'cta_label_es', ctaLabelEn: 'cta_label_en', ctaMessageEs: 'cta_message_es', ctaMessageEn: 'cta_message_en',
   heroImage: 'hero_image', startsAt: 'starts_at', endsAt: 'ends_at',
+  formEnabled: 'form_enabled', formHeadingEs: 'form_heading_es', formHeadingEn: 'form_heading_en', formButtonEs: 'form_button_es', formButtonEn: 'form_button_en',
+  formThanksEs: 'form_thanks_es', formThanksEn: 'form_thanks_en', formAskEmail: 'form_ask_email', formAskMessage: 'form_ask_message',
 };
+const FLAG_FIELDS = new Set(['formEnabled', 'formAskEmail', 'formAskMessage']);
 const JSON_FIELDS = new Set(['introEs', 'introEn', 'termsEs', 'termsEn']);
-const dbValue = (field, v) => (JSON_FIELDS.has(field) ? JSON.stringify(v) : v);
+const dbValue = (field, v) => (JSON_FIELDS.has(field) ? JSON.stringify(v) : FLAG_FIELDS.has(field) ? (v ? 1 : 0) : v);
 
 /**
  * Create a campaign. The id is the next free `cmp-NNN` (campaigns are archived, never deleted, so an id is
@@ -168,6 +171,53 @@ export async function applyCampaignChange(db, { id, seenUpdatedAt, now, changes,
   const results = await db.batch(stmts);
   return results[results.length - 2].meta.changes === 1;
 }
+
+/** One history line that is not a field edit (an image uploaded, say). Values are stored as JSON text like the others. */
+export const logCampaignEvent = (db, { campaignId, field, oldValue = null, newValue = null, actor, now }) =>
+  db.prepare(`INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(campaignId, field, oldValue === null ? null : JSON.stringify(oldValue), newValue === null ? null : JSON.stringify(newValue), actor, now).run();
+
+// ── Campaign registrations ──
+// Written by the public site; the admin reads them, marks one handled and deletes one on request (ARCO). These actions
+// do not touch `campaigns.updated_at` (a registration is not an edit of the page) nor `last_change_at` (nothing to publish).
+// Their events carry the registration id and status only, never a name, number or e-mail.
+export const listRegistrationRows = async (db, campaignId) =>
+  (await db.prepare(`SELECT * FROM campaign_registrations WHERE campaign_id = ? ORDER BY created_at DESC, id DESC`).bind(campaignId).all()).results;
+
+export const getRegistrationRow = (db, campaignId, id) =>
+  db.prepare(`SELECT * FROM campaign_registrations WHERE id = ? AND campaign_id = ?`).bind(id, campaignId).first();
+
+/** Move a registration to another status, with its event. Returns false when it is gone or already in that status. */
+export async function setRegistrationStatus(db, { campaignId, id, status, now, actor }) {
+  const [, upd] = await db.batch([
+    db.prepare(
+      `INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at)
+       SELECT campaign_id, 'registration_status', json_object('id', id, 'status', status), json_object('id', id, 'status', ?), ?, ?
+       FROM campaign_registrations WHERE id = ? AND campaign_id = ? AND status != ?`,
+    ).bind(status, actor, now, id, campaignId, status),
+    db.prepare(
+      `UPDATE campaign_registrations SET status = ?, handled_by = ?, handled_at = ? WHERE id = ? AND campaign_id = ? AND status != ?`,
+    ).bind(status, status === 'new' ? null : actor, status === 'new' ? null : now, id, campaignId, status),
+  ]);
+  return upd.meta.changes === 1;
+}
+
+/** Delete one registration (an ARCO cancellation) and log that it happened, without what it said. */
+export async function deleteRegistration(db, { campaignId, id, now, actor }) {
+  const [, del] = await db.batch([
+    db.prepare(
+      `INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at)
+       SELECT campaign_id, 'registration_deleted', json_object('id', id), NULL, ?, ? FROM campaign_registrations WHERE id = ? AND campaign_id = ?`,
+    ).bind(actor, now, id, campaignId),
+    db.prepare(`DELETE FROM campaign_registrations WHERE id = ? AND campaign_id = ?`).bind(id, campaignId),
+  ]);
+  return del.meta.changes === 1;
+}
+
+/** Record that someone downloaded the list (it is personal data, so the history says who and when). */
+export const logRegistrationsExport = (db, { campaignId, count, now, actor }) =>
+  db.prepare(`INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) VALUES (?, 'registrations_exported', NULL, ?, ?, ?)`)
+    .bind(campaignId, JSON.stringify({ count }), actor, now).run();
 
 /** Replace a campaign's piece list (order = array order), logging one `pieces` event; guarded like the others. */
 export async function replaceCampaignItems(db, { id, seenUpdatedAt, now, items, before, actor }) {

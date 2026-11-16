@@ -16,11 +16,11 @@ articles, Spanish and English side by side). Catálogo (photos) and Consultas y 
 |---|---|---|
 | Git branch | `main` (a push deploys the public site) | `staging`; `feat/*` branches start from it and PR into it |
 | Cloudflare account | Dario's `33dbf148af67da679f786bb131f21914` | dev account `183b9a43d519556ac6cf31da8f58da77` (`panamatreasurestech@gmail.com`) |
-| D1 | `pt-inventory` `ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1` (an empty `pt_admin` `5087bc63…` is unused) | `pt-inventory-staging` `58371380-aa62-42c1-b906-65d060d78ac4` (created 2026-11-16: migrations 0001 to 0006, 70 pieces, 26 content records, 0 users). An empty `pt_admin` `ff4c49fc…` and `panama-treasures-enquiries` `4564ff83…` also exist; do not reuse without Julio |
+| D1 | `pt-inventory` `ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1` (an empty `pt_admin` `5087bc63…` is unused) | `pt-inventory-staging` `58371380-aa62-42c1-b906-65d060d78ac4` (created 2026-11-16: migrations 0001 to 0007, 70 pieces, 26 content records, 0 users; **0007 applied 2026-11-16**, read back: 7 migrations, counts unchanged). An empty `pt_admin` `ff4c49fc…` and `panama-treasures-enquiries` `4564ff83…` also exist; do not reuse without Julio |
 | R2 | `pt-photos`, served at `media.panamatreasures.com` | not enabled |
 | Admin | Worker `pt-admin` at `https://admin.panamatreasures.com`, behind Access (team `panamatreasures-staff`, app `admin`) | the static demo Workers on workers.dev (assets only, no D1) |
 | Public site | Pages project `panamatreasures-ecommerce` | a Pages project `panamatreasures` builds PR previews |
-| Publish workflow | runs on `main`, token `CLOUDFLARE_API_TOKEN`, variable `D1_DATABASE_ID` | runs with `--ref staging`; needs `STAGING_CLOUDFLARE_ACCOUNT_ID` and `STAGING_D1_DATABASE_ID` (both set as repo variables 2026-11-16) and the secret `STAGING_CLOUDFLARE_API_TOKEN` (not set yet; Julio creates it, D1 edit on the dev account only) |
+| Publish workflow | runs on `main`, token `CLOUDFLARE_API_TOKEN`, variable `D1_DATABASE_ID` | runs with `--ref staging`; needs `STAGING_CLOUDFLARE_ACCOUNT_ID` and `STAGING_D1_DATABASE_ID` (both set as repo variables 2026-11-16) and the secret `STAGING_CLOUDFLARE_API_TOKEN` (set; a real staging publish ran 2026-11-16) |
 
 Rules: one D1 and one token per environment; a staging token must not be able to touch production; never run `wrangler deploy` for a
 production resource from a feature branch without Julio's word; pin `CLOUDFLARE_ACCOUNT_ID` (or `account_id`) on every command, because
@@ -88,13 +88,34 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
 ## Campañas (seasonal landing pages)
 
 - Migration `0006_campaigns.sql`: `campaigns`, `campaign_items`, `campaign_events`. Ids `cmp-001`, `cmp-002`... are never reused; slugs never change.
-  **Apply it to a D1 before its first publish**: `publish-inventory.yml` now runs `scripts/export-campaigns-from-d1.mjs`, which fails if the table is missing.
+  **Applied to production on 2026-11-16** (staging too); apply it to any new D1 before its first publish: `publish-inventory.yml` now runs `scripts/export-campaigns-from-d1.mjs`, which fails if the table is missing.
 - `GET|POST /admin/api/campaigns`, `GET|PATCH /admin/api/campaigns/<id>`, `PUT /admin/api/campaigns/<id>/items`. Owner and editor only; same guard,
   history and 409 rules as the rest. Dates are typed in Panama time (UTC-5, no DST); `phase` (upcoming / live / ended) is computed from them.
 - Warnings never block: the shared copy lint, no window, no terms, no hero image, no pieces, a sold piece, a piece not on the site, a campaign price
   above the catalog price, and every previous price ("confirm it was a real price"). Nothing here invents a price, a date or a term.
 - The publish job writes `src/data/campaigns.json` from `ready` campaigns only; one that still holds a `[[CONFIRM]]` is held back.
-  `npm run test:campaigns-export` is the gate. **The public page (`/campaigns/<slug>`) is not built yet.**
+  `npm run test:campaigns-export` is the gate.
+- **The public page `/campaigns/<slug>`** (Next site, not this Worker): prerendered from `src/data/campaigns.json`, black and gold, ES/EN. The phase
+  (upcoming / live / ended) is computed in the visitor's browser from the dates, so no second publish opens or closes it. Before the start the campaign
+  price is not shown (a "from <date>" line instead), and a previous price appears only when the shop entered one. `CollectionPage` + `ItemList` of `Product`
+  with `Offer` (`validFrom` / `priceValidUntil` only for a piece with a real campaign price, never `Review`), sitemap entry only while not ended. With no
+  campaign at all it prerenders a placeholder slug `__none__` that answers 404 (without it the Pages build fails). Registration form: `POST
+  /api/campaigns/register` (a Pages edge route using the `DB` binding), rules in `src/lib/campaign-logic.ts`: honeypot, 20 new registrations per campaign per
+  minute counted inside the insert, a repeat number is a quiet success, no IP stored. The consent text is fixed in that file (v1, **needs the shop's
+  read-through**). Gate: `npm run test:campaign-page`. The form needs migration `0007` on the D1 the Pages project is bound to.
+- **Registration form** (migration `0007_campaign_forms.sql`, **applied to staging 2026-11-16, not yet to production**): the campaign screen has a "Formulario de registro"
+  block (switch, optional e-mail and message, heading / button / thanks in ES and EN; the Ley 81 consent text is fixed in code, never edited here).
+  Under it, **Registros**: status new / contacted / closed (who and when), CSV for Excel (`GET .../registrations.csv`, formulas neutralised, the
+  download itself is logged), and delete for an ARCO cancellation. `GET .../registrations`, `PATCH|DELETE .../registrations/<n>`; owner and editor only.
+  These actions do not bump the campaign's `updated_at` or `last_change_at` (nothing to publish), and their events carry the registration id and
+  status, never a name, number or e-mail. Gate: `admin/test/registrations.test.mjs`. The public form and its endpoint are not built yet.
+- **Staging test campaign `calibre-102` (`cmp-001`)**: created 2026-11-16 in the staging D1 only (status ready, Fri 2026-11-27 00:00 to Mon 2026-11-30 23:59 Panama time = 95.98 h, six real pieces, no campaign prices, test copy, form on with e-mail). It exists to test Publicar and the public page on `staging`. **It must never reach `main`:** a staging publish commits it to `src/data/campaigns.json`, so reset `staging` to `main` (or empty that file) before the `staging -> main` PR.
+- **Campaign image**: the screen uploads the file (`PUT /admin/api/upload/campaigns/<id>`, raw body, owner and editor) to R2 `pt-photos` as
+  `campaigns/<slug>/<hash>.<ext>`; the address fills the image field and nothing changes until "Guardar campaña". The type is decided by the file's first
+  bytes (JPG, PNG, WebP, AVIF; SVG and GIF are refused), 6 MB cap, the same bytes are one object, an `image_uploaded` event records who. The admin CSP
+  `img-src` now allows `https://media.panamatreasures.com` (and only that; `test/security.test.mjs` pins it, `public/_headers` mirrors it).
+  Verified 2026-11-16 that `PHOTOS` -> `pt-photos` is bound on the active production version. An upload that is never saved leaves an unused object (no cleanup yet).
+  Locally `wrangler dev` emulates R2; the preview cannot load there because the object is not on the real media host. Gate: `admin/test/uploads.test.mjs`.
 
 ## Content (site copy)
 

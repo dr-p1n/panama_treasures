@@ -10,10 +10,42 @@ export const textToParagraphs = (text) => String(text ?? '').split(/\n\s*\n/).ma
 /** The public address a campaign will have once it is published (not live until a publish has run). */
 export const campaignPath = (slug) => `/campaigns/${slug}`;
 
-/** "27 nov 2026, 00:00" in Panama time from unix ms, or "sin fecha". */
+/** "27 nov 2026, 00:00" in Panama time from unix ms, or "sin fecha". Day first: the es-PA locale prints month/day/year. */
 export function whenPanama(ms) {
   if (ms == null) return 'sin fecha';
-  return new Intl.DateTimeFormat('es-PA', { timeZone: 'America/Panama', dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' }).format(new Date(ms));
+  return new Intl.DateTimeFormat('es', { timeZone: 'America/Panama', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+}
+
+/** The same moment spelled out for under a date field: "viernes, 27 de noviembre de 2026, 00:00 (hora de Panamá)". */
+export function longWhenPanama(ms) {
+  if (ms == null) return 'Sin fecha';
+  const t = new Intl.DateTimeFormat('es', { timeZone: 'America/Panama', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+  return `${t} (hora de Panamá)`;
+}
+
+export const REG_STATUS_LABEL = { new: 'Nuevo', contacted: 'Contactado', closed: 'Cerrado' };
+
+const CAMPAIGN_FIELD = {
+  status: 'el estado', heroImage: 'la imagen principal', startsAt: 'la fecha de inicio', endsAt: 'la fecha de cierre',
+  title: 'el título', subtitle: 'el subtítulo', intro: 'la introducción', terms: 'los términos', ctaLabel: 'el texto del botón', ctaMessage: 'el mensaje de WhatsApp',
+  formEnabled: 'el formulario de registro', formAskEmail: 'pedir correo en el formulario', formAskMessage: 'pedir mensaje en el formulario',
+  formHeading: 'el título del formulario', formButton: 'el botón del formulario', formThanks: 'el mensaje de gracias del formulario',
+};
+
+/** A history line for a campaign event, in words: "cambió el título (ES)". No names or numbers from a registration ever appear here. */
+export function campaignEventText(e) {
+  const f = String(e.field || '');
+  if (f === 'pieces') return 'cambió las piezas';
+  if (f === 'created') return 'creó la campaña';
+  if (f === 'registration_status') return `pasó un registro de ${REG_STATUS_LABEL[e.old?.status] || '?'} a ${REG_STATUS_LABEL[e.new?.status] || '?'}`;
+  if (f === 'registration_deleted') return 'eliminó un registro';
+  if (f === 'image_uploaded') return 'subió una imagen';
+  if (f === 'registrations_exported') return `descargó los registros (${e.new?.count ?? 0})`;
+  const m = f.match(/^(.*?)(Es|En)$/);
+  const base = m && CAMPAIGN_FIELD[m[1]] ? m[1] : f;
+  const name = CAMPAIGN_FIELD[base] || f;
+  const flag = f === 'formEnabled' ? (e.new ? ': activado' : ': desactivado') : '';
+  return `cambió ${name}${m && CAMPAIGN_FIELD[m[1]] ? ` (${m[2] === 'Es' ? 'ES' : 'EN'})` : ''}${flag}`;
 }
 
 /** Piece rows that changed against the saved list, for "Guardar piezas" enable/disable. */

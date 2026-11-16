@@ -1,6 +1,7 @@
 // Inventario: list, one-tap status, price / box / papers, history, and Publicar. Spanish throughout.
 import { api, el, toast } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
+import { confirmLeave, setDirty, trackForm } from './guard.js';
 import {
   fieldErrors, MOVEMENT_LABEL, STATUS_LABEL, STATUSES, eventLine, filterItems, formatMoney, itemNo, itemTitle,
   onSiteBadge, warningText,
@@ -70,7 +71,7 @@ export async function renderInventory(root, me) {
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
       el('p', { class: `badge ${badge.tone}` }, badge.text),
       statusButtons,
-      el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar'));
+      el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar'));
     if (open) node.append(editPanel(item));
     return node;
   }
@@ -114,6 +115,7 @@ export async function renderInventory(root, me) {
       try {
         const out = await api(`/admin/api/inventory/${item.id}`, { method: 'PATCH', body: { ...patch, expectedUpdatedAt: item.updatedAt } });
         bar.markChanged();
+        setDirty(false);
         replaceItem(out.item);
         toast('Guardado.');
         for (const w of out.warnings) toast(warningText(w), { tone: 'warn' });
@@ -133,6 +135,7 @@ export async function renderInventory(root, me) {
       el('h4', {}, 'Historial'),
       history);
 
+    trackForm(form);
     api(`/admin/api/inventory/${item.id}`).then((d) => {
       history.replaceChildren(...(d.events.length ? d.events.map((e) => el('li', {}, eventLine(e))) : [el('li', { class: 'muted' }, 'Sin cambios registrados.')]));
     }).catch(() => history.replaceChildren(el('li', { class: 'muted' }, 'No se pudo cargar el historial.')));

@@ -124,3 +124,31 @@ test('migration 0006: unique slugs, valid JSON paragraphs, pieces must exist, ca
   await db.prepare(`DELETE FROM campaigns WHERE id = 'cmp-black-friday'`).run();
   assert.equal((await db.prepare(`SELECT COUNT(*) n FROM campaign_items`).first()).n, 0);
 });
+
+test('the registration form: flags are real booleans, its words are cleaned, hero images may come from the media bucket', () => {
+  const ok = parseCampaign({ formEnabled: true, formAskEmail: false, formHeadingEs: '<i>Regístrese</i>', formThanksEn: 'Thank you.' });
+  assert.deepEqual(ok.d, { formEnabled: true, formAskEmail: false, formHeadingEs: 'Regístrese', formThanksEn: 'Thank you.' });
+  for (const bad of ['yes', 1, 'true', null]) assert.equal(parseCampaign({ formEnabled: bad }).err.fields.formEnabled, 'invalid', String(bad));
+  const media = 'https://media.panamatreasures.com/campaigns/black-friday-2026/hero.webp';
+  assert.equal(parseCampaign({ heroImage: media }).d.heroImage, media);
+  for (const bad of ['https://evil.example/campaigns/x/hero.webp', 'https://media.panamatreasures.com/other/hero.webp', 'https://media.panamatreasures.com/campaigns/x/hero.svg']) {
+    assert.equal(parseCampaign({ heroImage: bad }).err.fields.heroImage, 'invalid', bad);
+  }
+});
+
+test('a form without a title, a thank-you or one of the languages is warned about; a form that is off is never', () => {
+  const base = { id: 'cmp-001', slug: 'bf', titleEs: 'BF', titleEn: 'BF', introEs: [], introEn: [], termsEs: [], termsEn: [], startsAt: 1, endsAt: 2, heroImage: '' };
+  assert.ok(!codes(campaignWarnings({ ...base, formEnabled: false }, [])).some((c) => c.startsWith('form_')));
+  const on = codes(campaignWarnings({ ...base, formEnabled: true }, []));
+  assert.ok(on.includes('form_no_heading') && on.includes('form_no_thanks'));
+  const half = codes(campaignWarnings({ ...base, formEnabled: true, formHeadingEs: 'Regístrese', formThanksEs: 'Gracias.', formButtonEs: 'Enviar' }, []));
+  assert.ok(half.includes('form_one_language'));
+  const both = codes(campaignWarnings({ ...base, formEnabled: true, formHeadingEs: 'a', formHeadingEn: 'a', formThanksEs: 'b', formThanksEn: 'b', formButtonEs: 'c', formButtonEn: 'c' }, []));
+  assert.ok(!both.some((c) => c.startsWith('form_')));
+});
+
+test('the export carries the form only when it is on', () => {
+  const c = { id: 'cmp-001', slug: 'bf', titleEs: 'BF', titleEn: 'BF', introEs: [], introEn: [], termsEs: [], termsEn: [], heroImage: '', formHeadingEs: 'H', formHeadingEn: 'H', formButtonEs: 'B', formButtonEn: 'B', formThanksEs: 'T', formThanksEn: 'T', formAskEmail: 1, formAskMessage: 0 };
+  assert.equal(toExport({ ...c, formEnabled: false }, []).form, null);
+  assert.deepEqual(toExport({ ...c, formEnabled: true }, []).form, { headingEs: 'H', headingEn: 'H', buttonEs: 'B', buttonEn: 'B', thanksEs: 'T', thanksEn: 'T', askEmail: true, askMessage: false });
+});
