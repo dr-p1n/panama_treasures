@@ -2,9 +2,10 @@
 // and English side by side, its pieces with optional campaign prices. Saving never blocks on a warning.
 import { api, el, toast } from './dom.js';
 import { fieldErrors, formatMoney, formatWhen, itemNo, STATUS_LABEL } from './format.js';
-import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, PHASE_TONE, campaignPath, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
+import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, PHASE_TONE, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
+import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { lintPair } from './lint.js';
-import { msToPanama } from './dates.js';
+import { msToPanama, panamaToMs } from './dates.js';
 import { createPublishBar } from './publish-bar.js';
 
 const path = (id) => `/admin/api/campaigns/${encodeURIComponent(id)}`;
@@ -14,14 +15,16 @@ export async function renderCampaigns(root) {
   const body = el('div', {});
   root.replaceChildren(bar.node, body);
 
-  async function showList() {
+  async function showList(force = false) {
+    if (!force && !confirmLeave()) return;
+    setDirty(false);
     body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     try {
       const data = await api('/admin/api/campaigns');
       bar.set(data.publish);
       body.replaceChildren(
         el('p', { class: 'muted small' }, 'Páginas de campaña de temporada. Una campaña se publica cuando está "Lista" y se pulsa Publicar; no inventamos precios ni condiciones: todo lo escribe usted.'),
-        el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: showNew }, 'Nueva campaña')),
+        el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva campaña')),
         data.campaigns.length
           ? el('ul', { class: 'records' }, data.campaigns.map((c) => el('li', {}, el('button', { type: 'button', class: 'record', onclick: () => showOne(c.id) },
             el('span', { class: 'record-label' }, c.titleEs || c.titleEn || c.slug, el('span', { class: 'muted small' }, ` · ${c.pieces} pieza(s) · ${whenPanama(c.startsAt)} a ${whenPanama(c.endsAt)}`)),
@@ -33,6 +36,7 @@ export async function renderCampaigns(root) {
   }
 
   function showNew() {
+    setDirty(false);
     const slug = el('input', { type: 'text', name: 'slug', maxlength: '60', placeholder: 'black-friday-2026', autocomplete: 'off', autocapitalize: 'none' });
     const es = el('input', { type: 'text', maxlength: '300', placeholder: 'Black Friday' });
     const en = el('input', { type: 'text', maxlength: '300', placeholder: 'Black Friday' });
@@ -43,6 +47,7 @@ export async function renderCampaigns(root) {
       try {
         const out = await api('/admin/api/campaigns', { method: 'POST', body: { slug: slug.value, titleEs: es.value, titleEn: en.value } });
         bar.markChanged();
+        setDirty(false);
         toast('Campaña creada como borrador.');
         draw(out, []);
       } catch (err) {
@@ -54,19 +59,23 @@ export async function renderCampaigns(root) {
     el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Dirección (después de /campaigns/)'), slug),
     el('div', { class: 'cols' }, el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Título en español'), es), el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Title in English'), en)),
     errors,
-    el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Crear borrador'), el('button', { type: 'button', class: 'btn', onclick: showList }, 'Cancelar'))));
+    el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Crear borrador'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Cancelar'))));
   }
 
-  async function showOne(id) {
+  /** `keepScroll`: after a save the screen is drawn again; put the person back where they were. */
+  async function showOne(id, { keepScroll = false } = {}) {
+    const y = keepScroll ? window.scrollY : 0;
+    setDirty(false);
     body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     try {
       const out = await api(path(id));
       draw(out, out.events || []);
+      if (keepScroll) window.scrollTo(0, y);
     } catch (err) {
       body.replaceChildren(el('p', { class: 'notice error' }, err.message), backLink());
     }
   }
-  const backLink = () => el('button', { type: 'button', class: 'link', onclick: showList }, '← Volver a las campañas');
+  const backLink = () => el('button', { type: 'button', class: 'link', onclick: () => showList() }, '← Volver a las campañas');
 
   function draw(out, events) {
     const { campaign: c, items, warnings, phase } = out;
@@ -90,6 +99,13 @@ export async function renderCampaigns(root) {
     const status = el('select', {}, Object.entries(CAMPAIGN_STATUS_LABEL).map(([v, l]) => el('option', { value: v, selected: v === c.status }, l)));
     const starts = el('input', { type: 'datetime-local' }); starts.value = msToPanama(c.startsAt);
     const ends = el('input', { type: 'datetime-local' }); ends.value = msToPanama(c.endsAt);
+    // The field itself follows the phone's language; this line always spells the date out in Spanish.
+    const dateHint = (input) => {
+      const note = el('p', { class: 'hint', 'aria-live': 'polite' });
+      const draw = () => { note.textContent = longWhenPanama(panamaToMs(input.value)); };
+      input.addEventListener('input', draw); draw();
+      return note;
+    };
     const hero = el('input', { type: 'text', maxlength: '120', placeholder: '/images/campaigns/black-friday.jpg' }); hero.value = c.heroImage;
     const errors = el('p', { class: 'field-error', role: 'alert' });
 
@@ -109,7 +125,7 @@ export async function renderCampaigns(root) {
         const res = await api(path(c.id), { method: 'PATCH', body: patch });
         bar.markChanged();
         toast(res.warnings.length ? `Guardado, con ${res.warnings.length} aviso(s).` : 'Guardado.', { tone: res.warnings.length ? 'warn' : 'ok' });
-        showOne(c.id);
+        showOne(c.id, { keepScroll: true });
       } catch (err) {
         if (err.code === 'conflict') { toast(err.message, { tone: 'error' }); return showOne(c.id); }
         errors.textContent = err.data?.fields ? fieldErrors(err.data.fields) : err.message;
@@ -122,7 +138,7 @@ export async function renderCampaigns(root) {
       status.value === 'ready' ? el('p', { class: 'notice' }, 'Está "Lista": la próxima publicación la sube al sitio. El estado "En curso" o "Finalizada" se calcula solo con las fechas.') : null,
       el('fieldset', { class: 'pair' }, el('legend', {}, 'Estado y fechas (hora de Panamá)'),
         el('div', { class: 'cols' }, col('Estado', status), col('Imagen principal (ruta)', hero)),
-        el('div', { class: 'cols' }, col('Inicio', starts), col('Cierre', ends))),
+        el('div', { class: 'cols' }, el('div', {}, col('Inicio', starts), dateHint(starts)), el('div', {}, col('Cierre', ends), dateHint(ends)))),
       pair('Título', 'title', 'line'),
       pair('Subtítulo', 'subtitle', 'line'),
       pair('Introducción', 'intro', 'paras', 6),
@@ -131,8 +147,9 @@ export async function renderCampaigns(root) {
       pair('Mensaje de WhatsApp (precargado)', 'ctaMessage', 'line'),
       el('p', { class: 'muted small' }, 'Párrafos: separe con una línea en blanco.'),
       errors,
-      el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Guardar campaña'), el('button', { type: 'button', class: 'btn', onclick: showList }, 'Volver')));
+      el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Guardar campaña'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Volver')));
 
+    trackForm(form);
     body.replaceChildren(backLink(), form, piecesCard(out), warningsCard(warnings), historyCard(events));
   }
 
@@ -143,12 +160,12 @@ export async function renderCampaigns(root) {
     const list = el('div', { class: 'collections' });
     const err = el('p', { class: 'field-error', role: 'alert' });
     const saveBtn = el('button', { type: 'button', class: 'btn primary', onclick: save }, 'Guardar piezas');
-    const picker = el('input', { type: 'search', placeholder: 'Buscar por N.º, marca o modelo para añadir…', autocomplete: 'off' });
+    const picker = el('input', { type: 'search', placeholder: 'Añadir pieza: N.º, marca o modelo', autocomplete: 'off' });
     const results = el('ul', { class: 'records' });
     let inventory = null;
 
     const current = () => rows.map((r) => ({ itemId: r.itemId, priceUsd: r.priceUsd ?? null, wasPriceUsd: r.wasPriceUsd ?? null }));
-    const dirty = () => { saveBtn.disabled = sameItems(current(), saved); };
+    const dirty = () => { const same = sameItems(current(), saved); saveBtn.disabled = same; if (!same) setDirty(true); };
 
     function draw() {
       list.replaceChildren(...(rows.length ? rows.map(row) : [el('p', { class: 'muted small' }, 'Sin piezas todavía.')]));
@@ -193,7 +210,7 @@ export async function renderCampaigns(root) {
         await api(`${path(c.id)}/items`, { method: 'PUT', body: { items, expectedUpdatedAt: c.updatedAt } });
         bar.markChanged();
         toast('Piezas guardadas.');
-        showOne(c.id);
+        showOne(c.id, { keepScroll: true });
       } catch (e) {
         if (e.code === 'conflict') { toast(e.message, { tone: 'error' }); return showOne(c.id); }
         err.textContent = e.data?.fields ? fieldErrors(e.data.fields) : e.message;

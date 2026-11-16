@@ -3,6 +3,7 @@ import { api, el } from './dom.js';
 import { renderCampaigns } from './campaigns.js';
 import { renderContent } from './content.js';
 import { renderInventory } from './inventory.js';
+import { confirmLeave, setDirty } from './guard.js';
 
 const TAB_LABEL = { inventory: 'Inventario', content: 'Contenido', campaigns: 'Campañas', photos: 'Catálogo', leads: 'Consultas y VIP group' };
 const BUILT = new Set(['inventory', 'content', 'campaigns']); // every other tab says "en construcción" instead of pretending
@@ -16,6 +17,8 @@ function render(me) {
   let current = me.tabs[0];
 
   function show(tab) {
+    if (tab !== current && !confirmLeave()) return;
+    setDirty(false);
     current = tab;
     for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
     if (tab === 'inventory') return renderInventory(body, me);

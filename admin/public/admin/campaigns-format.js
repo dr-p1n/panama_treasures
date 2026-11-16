@@ -10,10 +10,17 @@ export const textToParagraphs = (text) => String(text ?? '').split(/\n\s*\n/).ma
 /** The public address a campaign will have once it is published (not live until a publish has run). */
 export const campaignPath = (slug) => `/campaigns/${slug}`;
 
-/** "27 nov 2026, 00:00" in Panama time from unix ms, or "sin fecha". */
+/** "27 nov 2026, 00:00" in Panama time from unix ms, or "sin fecha". Day first: the es-PA locale prints month/day/year. */
 export function whenPanama(ms) {
   if (ms == null) return 'sin fecha';
-  return new Intl.DateTimeFormat('es-PA', { timeZone: 'America/Panama', dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' }).format(new Date(ms));
+  return new Intl.DateTimeFormat('es', { timeZone: 'America/Panama', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+}
+
+/** The same moment spelled out for under a date field: "viernes, 27 de noviembre de 2026, 00:00 (hora de Panamá)". */
+export function longWhenPanama(ms) {
+  if (ms == null) return 'Sin fecha';
+  const t = new Intl.DateTimeFormat('es', { timeZone: 'America/Panama', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+  return `${t} (hora de Panamá)`;
 }
 
 /** Piece rows that changed against the saved list, for "Guardar piezas" enable/disable. */

@@ -88,7 +88,7 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
 ## Campañas (seasonal landing pages)
 
 - Migration `0006_campaigns.sql`: `campaigns`, `campaign_items`, `campaign_events`. Ids `cmp-001`, `cmp-002`... are never reused; slugs never change.
-  **Apply it to a D1 before its first publish**: `publish-inventory.yml` now runs `scripts/export-campaigns-from-d1.mjs`, which fails if the table is missing.
+  **Applied to production on 2026-11-16** (staging too); apply it to any new D1 before its first publish: `publish-inventory.yml` now runs `scripts/export-campaigns-from-d1.mjs`, which fails if the table is missing.
 - `GET|POST /admin/api/campaigns`, `GET|PATCH /admin/api/campaigns/<id>`, `PUT /admin/api/campaigns/<id>/items`. Owner and editor only; same guard,
   history and 409 rules as the rest. Dates are typed in Panama time (UTC-5, no DST); `phase` (upcoming / live / ended) is computed from them.
 - Warnings never block: the shared copy lint, no window, no terms, no hero image, no pieces, a sold piece, a piece not on the site, a campaign price
