@@ -109,6 +109,7 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
   download itself is logged), and delete for an ARCO cancellation. `GET .../registrations`, `PATCH|DELETE .../registrations/<n>`; owner and editor only.
   These actions do not bump the campaign's `updated_at` or `last_change_at` (nothing to publish), and their events carry the registration id and
   status, never a name, number or e-mail. Gate: `admin/test/registrations.test.mjs`. The public form and its endpoint are not built yet.
+- **Staging test campaign `calibre-102` (`cmp-001`)**: created 2026-11-16 in the staging D1 only (status ready, Fri 2026-11-27 00:00 to Mon 2026-11-30 23:59 Panama time = 95.98 h, six real pieces, no campaign prices, test copy, form on with e-mail). It exists to test Publicar and the public page on `staging`. **It must never reach `main`:** a staging publish commits it to `src/data/campaigns.json`, so reset `staging` to `main` (or empty that file) before the `staging -> main` PR.
 - **Campaign image**: the screen uploads the file (`PUT /admin/api/upload/campaigns/<id>`, raw body, owner and editor) to R2 `pt-photos` as
   `campaigns/<slug>/<hash>.<ext>`; the address fills the image field and nothing changes until "Guardar campaña". The type is decided by the file's first
   bytes (JPG, PNG, WebP, AVIF; SVG and GIF are refused), 6 MB cap, the same bytes are one object, an `image_uploaded` event records who. The admin CSP
