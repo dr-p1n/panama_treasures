@@ -1,8 +1,10 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
-  listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents, listWatchRows, replaceCampaignItems,
+  deleteRegistration, getRegistrationRow, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
+  listRegistrationRows, listWatchRows, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
+import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
 import { diff, eventValue, onSite, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
@@ -238,6 +240,39 @@ async function putCampaignItems(request, env, id, user) {
   return json({ ...(await presentCampaign(env, await getCampaignRow(env.DB, id))), changed: ['pieces'] });
 }
 
+// ── Registrations on a campaign page (personal data: owner and editor only, like the rest of Campañas) ──
+async function listRegistrations(request, env, id) {
+  if (!(await getCampaignRow(env.DB, id))) return fail(404, 'not_found');
+  const rows = await listRegistrationRows(env.DB, id);
+  return json({ registrations: rows.map(presentRegistration), counts: countByStatus(rows) });
+}
+
+async function exportRegistrations(request, env, id, user) {
+  const campaign = await getCampaignRow(env.DB, id);
+  if (!campaign) return fail(404, 'not_found');
+  const rows = await listRegistrationRows(env.DB, id);
+  await logRegistrationsExport(env.DB, { campaignId: id, count: rows.length, now: Date.now(), actor: user.email });
+  return new Response(registrationsCsv(rows), {
+    headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="registros-${campaign.slug}.csv"` },
+  });
+}
+
+async function patchRegistration(request, env, id, rid, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseRegistrationPatch(parsed.body);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const row = await getRegistrationRow(env.DB, id, rid);
+  if (!row) return fail(404, 'not_found');
+  if (row.status !== p.status) await setRegistrationStatus(env.DB, { campaignId: id, id: rid, status: p.status, now: Date.now(), actor: user.email });
+  return json({ registration: presentRegistration(await getRegistrationRow(env.DB, id, rid) ?? row) });
+}
+
+async function removeRegistration(request, env, id, rid, user) {
+  if (!(await deleteRegistration(env.DB, { campaignId: id, id: rid, now: Date.now(), actor: user.email }))) return fail(404, 'not_found');
+  return json({ ok: true });
+}
+
 async function publishNow(request, env, user) {
   const r = await dispatchPublish(env.DB, env);
   if (!r.ok) return fail(r.status, r.code, r.githubStatus ? { githubStatus: r.githubStatus } : {});
@@ -274,6 +309,17 @@ export async function handleApi(request, env, user, url) {
   }
   if (path === '/admin/api/campaigns' && GET) return listCampaigns(request, env);
   if (path === '/admin/api/campaigns' && method === 'POST') return postCampaign(request, env, user);
+  const rg = path.match(/^\/admin\/api\/campaigns\/([^/]+)\/registrations(\.csv|\/(\d{1,12}))?$/);
+  if (rg) {
+    if (!CAMPAIGN_ID_RE.test(rg[1])) return fail(404, 'not_found');
+    if (rg[2] === '.csv') return GET ? exportRegistrations(request, env, rg[1], user) : fail(405, 'method_not_allowed');
+    if (rg[3]) {
+      if (method === 'PATCH') return patchRegistration(request, env, rg[1], Number(rg[3]), user);
+      if (method === 'DELETE') return removeRegistration(request, env, rg[1], Number(rg[3]), user);
+      return fail(405, 'method_not_allowed');
+    }
+    return GET ? listRegistrations(request, env, rg[1]) : fail(405, 'method_not_allowed');
+  }
   const cm = path.match(/^\/admin\/api\/campaigns\/([^/]+)(\/items)?$/);
   if (cm) {
     if (!CAMPAIGN_ID_RE.test(cm[1])) return fail(404, 'not_found');

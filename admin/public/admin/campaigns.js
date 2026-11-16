@@ -2,7 +2,7 @@
 // and English side by side, its pieces with optional campaign prices. Saving never blocks on a warning.
 import { api, el, toast } from './dom.js';
 import { fieldErrors, formatMoney, formatWhen, itemNo, STATUS_LABEL } from './format.js';
-import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, PHASE_TONE, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
+import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, PHASE_TONE, REG_STATUS_LABEL, campaignEventText, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { lintPair } from './lint.js';
 import { msToPanama, panamaToMs } from './dates.js';
@@ -107,11 +107,29 @@ export async function renderCampaigns(root) {
       return note;
     };
     const hero = el('input', { type: 'text', maxlength: '120', placeholder: '/images/campaigns/black-friday.jpg' }); hero.value = c.heroImage;
+    // The registration form: a switch, two optional questions, and the shop's words around it. Name and WhatsApp are always asked.
+    const flags = {};
+    const flag = (key, label) => {
+      const box = el('input', { type: 'checkbox', checked: Boolean(c[key]) });
+      flags[key] = box;
+      return el('label', { class: 'check' }, box, el('span', {}, label));
+    };
+    const formSwitch = flag('formEnabled', 'Mostrar el formulario de registro en la página');
+    const formAsks = [flag('formAskEmail', 'Pedir también el correo (opcional para quien se registra)'), flag('formAskMessage', 'Pedir también un mensaje (opcional)')];
+    const formBlock = el('fieldset', { class: 'pair' }, el('legend', {}, 'Formulario de registro'),
+      el('p', { class: 'muted small' }, 'Siempre pide nombre y WhatsApp. La persona acepta un texto de consentimiento (Ley 81 de 2019) que es fijo y no se edita aquí.'),
+      formSwitch, ...formAsks,
+      pair('Título del formulario', 'formHeading', 'line'),
+      pair('Texto del botón', 'formButton', 'line'),
+      pair('Mensaje de gracias (al registrarse)', 'formThanks', 'line'));
+    const showForm = () => { formBlock.classList.toggle('is-off', !flags.formEnabled.checked); };
+    flags.formEnabled.addEventListener('change', showForm); showForm();
     const errors = el('p', { class: 'field-error', role: 'alert' });
 
     async function save(ev) {
       ev.preventDefault();
       const next = { status: status.value, startsAt: starts.value || null, endsAt: ends.value || null, heroImage: hero.value };
+      for (const [k, box] of Object.entries(flags)) next[k] = box.checked;
       for (const [k, read] of Object.entries(f)) next[k] = read();
       const patch = { expectedUpdatedAt: c.updatedAt };
       const same = { status: c.status, startsAt: msToPanama(c.startsAt) || null, endsAt: msToPanama(c.endsAt) || null, heroImage: c.heroImage };
@@ -146,11 +164,67 @@ export async function renderCampaigns(root) {
       pair('Texto del botón', 'ctaLabel', 'line'),
       pair('Mensaje de WhatsApp (precargado)', 'ctaMessage', 'line'),
       el('p', { class: 'muted small' }, 'Párrafos: separe con una línea en blanco.'),
+      formBlock,
       errors,
       el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Guardar campaña'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Volver')));
 
     trackForm(form);
-    body.replaceChildren(backLink(), form, piecesCard(out), warningsCard(warnings), historyCard(events));
+    body.replaceChildren(backLink(), form, piecesCard(out), registrationsCard(c), warningsCard(warnings), historyCard(events));
+  }
+
+  /** The people who registered on the page: who they are, whether the shop has answered, a CSV, and deletion on request. */
+  function registrationsCard(c) {
+    const list = el('div', { class: 'collections' }, el('p', { class: 'muted small' }, 'Cargando…'));
+    const summary = el('p', { class: 'muted small' });
+    const csv = el('a', { class: 'btn', href: `${path(c.id)}/registrations.csv`, download: `registros-${c.slug}.csv` }, 'Descargar CSV');
+    const card = el('section', { class: 'card' }, el('h3', {}, 'Registros'), summary, list, el('div', { class: 'row' }, csv));
+
+    async function load() {
+      try {
+        const out = await api(`${path(c.id)}/registrations`);
+        const n = out.counts;
+        summary.textContent = n.total
+          ? `${n.total} registro(s): ${n.new} nuevo(s), ${n.contacted} contactado(s), ${n.closed} cerrado(s). Contacte a cada persona por WhatsApp.`
+          : c.formEnabled ? 'Todavía nadie se ha registrado.' : 'El formulario está apagado y no hay registros.';
+        csv.hidden = !n.total;
+        list.replaceChildren(...out.registrations.map(row));
+      } catch (err) {
+        list.replaceChildren(el('p', { class: 'notice error' }, err.message));
+      }
+    }
+
+    async function setStatus(r, status) {
+      try {
+        await api(`${path(c.id)}/registrations/${r.id}`, { method: 'PATCH', body: { status } });
+        toast(`Marcado como ${REG_STATUS_LABEL[status].toLowerCase()}.`);
+        await load();
+      } catch (err) { toast(err.message, { tone: 'error' }); }
+    }
+
+    async function remove(r) {
+      if (!globalThis.confirm(`¿Eliminar el registro de ${r.name}? Se borra para siempre y no se puede deshacer. Úselo cuando la persona pida cancelar sus datos.`)) return;
+      try {
+        await api(`${path(c.id)}/registrations/${r.id}`, { method: 'DELETE' });
+        toast('Registro eliminado.');
+        await load();
+      } catch (err) { toast(err.message, { tone: 'error' }); }
+    }
+
+    function row(r) {
+      const digits = String(r.whatsapp).replace(/\D/g, '');
+      return el('div', { class: 'para' },
+        el('div', { class: 'reg-head' }, el('strong', {}, r.name), el('span', { class: `badge ${r.status === 'new' ? 'warn' : ''}` }, REG_STATUS_LABEL[r.status])),
+        el('p', { class: 'muted small' }, `${formatWhen(r.createdAt)} · ${r.lang === 'en' ? 'inglés' : 'español'}${r.handledBy ? ` · atendido por ${r.handledBy}` : ''}`),
+        el('p', {}, el('a', { href: `https://wa.me/${digits}`, target: '_blank', rel: 'noopener noreferrer' }, `WhatsApp ${r.whatsapp}`)),
+        r.email ? el('p', { class: 'small' }, r.email) : null,
+        r.message ? el('p', { class: 'small' }, r.message) : null,
+        el('div', { class: 'row' },
+          ...Object.keys(REG_STATUS_LABEL).filter((s) => s !== r.status).map((s) => el('button', { type: 'button', class: 'btn', onclick: () => setStatus(r, s) }, `Marcar ${REG_STATUS_LABEL[s].toLowerCase()}`)),
+          el('button', { type: 'button', class: 'btn danger', onclick: () => remove(r) }, 'Eliminar')));
+    }
+
+    load();
+    return card;
   }
 
   function piecesCard(out) {
@@ -225,7 +299,7 @@ export async function renderCampaigns(root) {
   const warningsCard = (w) => el('section', { class: 'card' }, el('h3', {}, 'Avisos'),
     w.length ? el('ul', { class: 'warns' }, w.map((x) => el('li', { class: 'warn-line' }, `⚠ ${x.message}`))) : el('p', { class: 'muted small' }, 'Sin avisos.'));
   const historyCard = (events) => el('section', { class: 'card' }, el('h3', {}, 'Historial'),
-    el('ul', { class: 'history' }, events.length ? events.map((e) => el('li', {}, `${formatWhen(e.at)} · ${e.actor} · ${e.field === 'pieces' ? 'cambió las piezas' : e.field === 'created' ? 'creó la campaña' : `cambió ${e.field}`}`)) : [el('li', { class: 'muted' }, 'Sin cambios registrados.')]));
+    el('ul', { class: 'history' }, events.length ? events.map((e) => el('li', {}, `${formatWhen(e.at)} · ${e.actor} · ${campaignEventText(e)}`)): [el('li', { class: 'muted' }, 'Sin cambios registrados.')]));
 
   await showList();
 }

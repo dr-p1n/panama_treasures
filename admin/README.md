@@ -95,6 +95,12 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
   above the catalog price, and every previous price ("confirm it was a real price"). Nothing here invents a price, a date or a term.
 - The publish job writes `src/data/campaigns.json` from `ready` campaigns only; one that still holds a `[[CONFIRM]]` is held back.
   `npm run test:campaigns-export` is the gate. **The public page (`/campaigns/<slug>`) is not built yet.**
+- **Registration form** (migration `0007_campaign_forms.sql`, **not applied to any D1 yet**): the campaign screen has a "Formulario de registro"
+  block (switch, optional e-mail and message, heading / button / thanks in ES and EN; the Ley 81 consent text is fixed in code, never edited here).
+  Under it, **Registros**: status new / contacted / closed (who and when), CSV for Excel (`GET .../registrations.csv`, formulas neutralised, the
+  download itself is logged), and delete for an ARCO cancellation. `GET .../registrations`, `PATCH|DELETE .../registrations/<n>`; owner and editor only.
+  These actions do not bump the campaign's `updated_at` or `last_change_at` (nothing to publish), and their events carry the registration id and
+  status, never a name, number or e-mail. Gate: `admin/test/registrations.test.mjs`. The public form and its endpoint are not built yet.
 
 ## Content (site copy)
 

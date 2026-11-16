@@ -23,6 +23,30 @@ export function longWhenPanama(ms) {
   return `${t} (hora de Panamá)`;
 }
 
+export const REG_STATUS_LABEL = { new: 'Nuevo', contacted: 'Contactado', closed: 'Cerrado' };
+
+const CAMPAIGN_FIELD = {
+  status: 'el estado', heroImage: 'la imagen principal', startsAt: 'la fecha de inicio', endsAt: 'la fecha de cierre',
+  title: 'el título', subtitle: 'el subtítulo', intro: 'la introducción', terms: 'los términos', ctaLabel: 'el texto del botón', ctaMessage: 'el mensaje de WhatsApp',
+  formEnabled: 'el formulario de registro', formAskEmail: 'pedir correo en el formulario', formAskMessage: 'pedir mensaje en el formulario',
+  formHeading: 'el título del formulario', formButton: 'el botón del formulario', formThanks: 'el mensaje de gracias del formulario',
+};
+
+/** A history line for a campaign event, in words: "cambió el título (ES)". No names or numbers from a registration ever appear here. */
+export function campaignEventText(e) {
+  const f = String(e.field || '');
+  if (f === 'pieces') return 'cambió las piezas';
+  if (f === 'created') return 'creó la campaña';
+  if (f === 'registration_status') return `pasó un registro de ${REG_STATUS_LABEL[e.old?.status] || '?'} a ${REG_STATUS_LABEL[e.new?.status] || '?'}`;
+  if (f === 'registration_deleted') return 'eliminó un registro';
+  if (f === 'registrations_exported') return `descargó los registros (${e.new?.count ?? 0})`;
+  const m = f.match(/^(.*?)(Es|En)$/);
+  const base = m && CAMPAIGN_FIELD[m[1]] ? m[1] : f;
+  const name = CAMPAIGN_FIELD[base] || f;
+  const flag = f === 'formEnabled' ? (e.new ? ': activado' : ': desactivado') : '';
+  return `cambió ${name}${m && CAMPAIGN_FIELD[m[1]] ? ` (${m[2] === 'Es' ? 'ES' : 'EN'})` : ''}${flag}`;
+}
+
 /** Piece rows that changed against the saved list, for "Guardar piezas" enable/disable. */
 export const sameItems = (a, b) => JSON.stringify(a.map(rowKey)) === JSON.stringify(b.map(rowKey));
 const rowKey = (i) => [i.itemId, i.priceUsd ?? null, i.wasPriceUsd ?? null];

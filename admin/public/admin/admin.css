@@ -140,6 +140,19 @@ input[type="datetime-local"] { padding-right: 8px; }
 .warns { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .warn-line { font-size: 0.85rem; color: var(--white); }
 .row { display: flex; gap: 12px; flex-wrap: wrap; }
+[hidden] { display: none !important; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+.card a:not(.btn) { color: var(--accent); overflow-wrap: anywhere; }
+.card .para p { margin: 0; overflow-wrap: anywhere; }
+.reg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.reg-head .badge { margin: 0; flex: none; }
+.btn.danger { color: var(--danger); border-color: #6d3a30; }
+
+/* A switch or choice with its words beside it, 44px tall so a thumb can hit it. */
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 4px 0; cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+/* Form settings stay editable when the form is off, but read as inactive. */
+.pair.is-off > :not(legend):not(.check:first-of-type):not(.muted) { opacity: 0.55; }
 
 /* ── Phone ── */
 @media (max-width: 719px) {
