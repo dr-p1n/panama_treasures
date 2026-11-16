@@ -1,0 +1,9 @@
+# Demo Worker: static assets only, no code, no secrets, no bindings. Dev account (panamatreasurestech), workers.dev.
+name = "pt-clientes"
+compatibility_date = "2026-11-01"
+account_id = "183b9a43d519556ac6cf31da8f58da77"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./dist/clientes"

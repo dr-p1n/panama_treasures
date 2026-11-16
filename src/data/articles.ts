@@ -36,8 +36,10 @@ export const ARTICLES: Article[] = [
     slug: 'why-in-house-movements-matter',
     titleEs: 'Por qué importan los movimientos de manufactura',
     titleEn: 'Why In-House Movements Matter',
-    excerptEs: 'Cuando una marca diseña y fabrica su propio movimiento, cambia el carácter, el mantenimiento y el valor a largo plazo del reloj. Te explicamos por qué.',
-    excerptEn: 'When a brand designs and builds its own movement, it changes the watch’s character, serviceability, and long-term value. Here’s why.',
+    excerptEs:
+      'Cuando una marca diseña y fabrica su propio movimiento, cambia el carácter, el mantenimiento y el valor a largo plazo del reloj. Te explicamos por qué.',
+    excerptEn:
+      'When a brand designs and builds its own movement, it changes the watch’s character, serviceability, and long-term value. Here’s why.',
     tag: 'Education',
     date: '2026-06-10',
     bodyEs: [
@@ -61,7 +63,8 @@ export const ARTICLES: Article[] = [
     tab: 'events',
     titleEs: 'Encuentro de Coleccionistas — Abril 2026',
     titleEn: 'Collectors Meetup — April 2026',
-    excerptEs: 'Únase a nosotros en nuestra tienda para una noche exclusiva de networking entre coleccionistas.',
+    excerptEs:
+      'Únase a nosotros en nuestra tienda para una noche exclusiva de networking entre coleccionistas.',
     excerptEn: 'Join us at our store for an exclusive evening of networking among collectors.',
     tag: 'Event',
     date: '2026-04-12',
@@ -71,8 +74,10 @@ export const ARTICLES: Article[] = [
     slug: 'watch-value-appreciation',
     titleEs: '¿Se revalorizan los relojes de lujo?',
     titleEn: 'Do Luxury Watches Appreciate in Value?',
-    excerptEs: 'Algunas referencias suben de valor durante años; otras lo pierden en silencio. Esto es lo que realmente determina el valor de reventa de un reloj.',
-    excerptEn: 'Some references climb in value for years; others quietly lose it. Here’s what actually drives a watch’s resale value.',
+    excerptEs:
+      'Algunas referencias suben de valor durante años; otras lo pierden en silencio. Esto es lo que realmente determina el valor de reventa de un reloj.',
+    excerptEn:
+      'Some references climb in value for years; others quietly lose it. Here’s what actually drives a watch’s resale value.',
     tag: 'Market',
     date: '2026-06-10',
     bodyEs: [

@@ -9,6 +9,9 @@ name: Deploy to Cloudflare Pages
 on:
   push:
     branches: [main]
+    # The admin Worker (admin/) deploys on its own; a change there must not redeploy the public site.
+    paths-ignore:
+      - 'admin/**'
   workflow_dispatch:
 
 # Never run two prod deploys at once; let an in-flight one finish.

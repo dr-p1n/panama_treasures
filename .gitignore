@@ -49,3 +49,12 @@ scripts/_extraction-report.txt
 public/images/watches/catalog/_staging/*.png
 scripts/_photo-issues.json
 scripts/__pycache__/
+# pt-admin Worker: local secrets
+.dev.vars
+admin/.dev.vars
+
+# pt-admin static demo build
+admin/demo/dist/
+
+# demo sites build output
+demos/dist/

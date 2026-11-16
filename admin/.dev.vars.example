@@ -1,0 +1,3 @@
+# Copy to admin/.dev.vars (git-ignored). Local only: DEV_ADMIN_EMAIL is honoured on localhost hosts and
+# only while ACCESS_AUD / ACCESS_TEAM_DOMAIN are not set.
+DEV_ADMIN_EMAIL=dev@localhost

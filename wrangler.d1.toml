@@ -12,5 +12,5 @@ binding = "DB"
 database_name = "pt-inventory"
 # Printed by `wrangler d1 create pt-inventory` (account 33dbf148…). An identifier,
 # not a secret. Fill in during Phase 0.
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1"
 migrations_dir = "migrations"
