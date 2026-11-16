@@ -16,11 +16,11 @@ articles, Spanish and English side by side). Catálogo (photos) and Consultas y 
 |---|---|---|
 | Git branch | `main` (a push deploys the public site) | `staging`; `feat/*` branches start from it and PR into it |
 | Cloudflare account | Dario's `33dbf148af67da679f786bb131f21914` | dev account `183b9a43d519556ac6cf31da8f58da77` (`panamatreasurestech@gmail.com`) |
-| D1 | `pt-inventory` `ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1` (an empty `pt_admin` `5087bc63…` is unused) | none yet (an empty `pt_admin` `ff4c49fc…` and `panama-treasures-enquiries` `4564ff83…` exist; do not reuse without Julio) |
+| D1 | `pt-inventory` `ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1` (an empty `pt_admin` `5087bc63…` is unused) | `pt-inventory-staging` `58371380-aa62-42c1-b906-65d060d78ac4` (created 2026-11-16: migrations 0001 to 0006, 70 pieces, 26 content records, 0 users). An empty `pt_admin` `ff4c49fc…` and `panama-treasures-enquiries` `4564ff83…` also exist; do not reuse without Julio |
 | R2 | `pt-photos`, served at `media.panamatreasures.com` | not enabled |
 | Admin | Worker `pt-admin` at `https://admin.panamatreasures.com`, behind Access (team `panamatreasures-staff`, app `admin`) | the static demo Workers on workers.dev (assets only, no D1) |
 | Public site | Pages project `panamatreasures-ecommerce` | a Pages project `panamatreasures` builds PR previews |
-| Publish workflow | runs on `main`, token `CLOUDFLARE_API_TOKEN`, variable `D1_DATABASE_ID` | runs with `--ref staging`; needs `STAGING_CLOUDFLARE_ACCOUNT_ID`, `STAGING_D1_DATABASE_ID`, secret `STAGING_CLOUDFLARE_API_TOKEN` (none set yet) |
+| Publish workflow | runs on `main`, token `CLOUDFLARE_API_TOKEN`, variable `D1_DATABASE_ID` | runs with `--ref staging`; needs `STAGING_CLOUDFLARE_ACCOUNT_ID` and `STAGING_D1_DATABASE_ID` (both set as repo variables 2026-11-16) and the secret `STAGING_CLOUDFLARE_API_TOKEN` (not set yet; Julio creates it, D1 edit on the dev account only) |
 
 Rules: one D1 and one token per environment; a staging token must not be able to touch production; never run `wrangler deploy` for a
 production resource from a feature branch without Julio's word; pin `CLOUDFLARE_ACCOUNT_ID` (or `account_id`) on every command, because
