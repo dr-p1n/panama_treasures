@@ -94,7 +94,15 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
 - Warnings never block: the shared copy lint, no window, no terms, no hero image, no pieces, a sold piece, a piece not on the site, a campaign price
   above the catalog price, and every previous price ("confirm it was a real price"). Nothing here invents a price, a date or a term.
 - The publish job writes `src/data/campaigns.json` from `ready` campaigns only; one that still holds a `[[CONFIRM]]` is held back.
-  `npm run test:campaigns-export` is the gate. **The public page (`/campaigns/<slug>`) is not built yet.**
+  `npm run test:campaigns-export` is the gate.
+- **The public page `/campaigns/<slug>`** (Next site, not this Worker): prerendered from `src/data/campaigns.json`, black and gold, ES/EN. The phase
+  (upcoming / live / ended) is computed in the visitor's browser from the dates, so no second publish opens or closes it. Before the start the campaign
+  price is not shown (a "from <date>" line instead), and a previous price appears only when the shop entered one. `CollectionPage` + `ItemList` of `Product`
+  with `Offer` (`validFrom` / `priceValidUntil` only for a piece with a real campaign price, never `Review`), sitemap entry only while not ended. With no
+  campaign at all it prerenders a placeholder slug `__none__` that answers 404 (without it the Pages build fails). Registration form: `POST
+  /api/campaigns/register` (a Pages edge route using the `DB` binding), rules in `src/lib/campaign-logic.ts`: honeypot, 20 new registrations per campaign per
+  minute counted inside the insert, a repeat number is a quiet success, no IP stored. The consent text is fixed in that file (v1, **needs the shop's
+  read-through**). Gate: `npm run test:campaign-page`. The form needs migration `0007` on the D1 the Pages project is bound to.
 - **Registration form** (migration `0007_campaign_forms.sql`, **not applied to any D1 yet**): the campaign screen has a "Formulario de registro"
   block (switch, optional e-mail and message, heading / button / thanks in ES and EN; the Ley 81 consent text is fixed in code, never edited here).
   Under it, **Registros**: status new / contacted / closed (who and when), CSV for Excel (`GET .../registrations.csv`, formulas neutralised, the

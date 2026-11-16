@@ -12,7 +12,7 @@ Estado al 2026-11-16. "Hecho" significa construido y probado en local; solo lo m
 | **Creación de catálogo** (mostrar y exportar a PDF / hoja comparativa) | No construido. Base: Fase 4 del plan (catálogo con fecha, `/c/<token>`, `noindex`, hoja de impresión). |
 | **Reservar cita + cotización** | No construido. Base: Fase 5 del plan (consulta → registro de leads → cotización `/q/<token>`). |
 | **Panel de YouTube** | No construido. |
-| **Landing de campaña (Día de las Madres)** | Datos, API, exportación y pestaña Campañas hechos. Faltan imagen, formulario de registro y la página pública. El mismo constructor sirve para Black Friday. |
+| **Landing de campaña (Día de las Madres)** | Hecho y probado en local: datos, API, exportación, pestaña Campañas, formulario de registro (ajustes y lista de registros), subida de imagen y la página pública `/campaigns/<slug>`. Falta aplicar la migración 0007, publicar y la prueba en staging; faltan los datos de Dario. El mismo constructor sirve para Black Friday. |
 
 Fechas: Black Friday viernes 2026-11-27; Día de las Madres en Panamá el 2026-12-08.
 

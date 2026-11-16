@@ -61,7 +61,8 @@
     "test:record-publish": "python3 scripts/test-record-publish.py",
     "test:admin-worker": "node --test admin/test/*.test.mjs",
     "test:publish-workflow": "node --test scripts/test-publish-workflow.mjs",
-    "test:campaigns-export": "node --test scripts/test-campaigns-export.mjs"
+    "test:campaigns-export": "node --test scripts/test-campaigns-export.mjs",
+    "test:campaign-page": "node --test scripts/test-campaign-page.mjs"
   },
   "dependencies": {
     "@dhiwise/component-tagger": "^1.0.14",

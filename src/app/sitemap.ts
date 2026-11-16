@@ -1,6 +1,8 @@
 import { MetadataRoute } from 'next';
 import { watches } from '@/data/watches';
 import { getArticlesWithPages } from '@/data/articles';
+import { campaigns } from '@/data/campaigns';
+import { phaseAt } from '@/lib/campaign-logic';
 
 function brandToSlug(brand: string): string {
   return brand
@@ -37,6 +39,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: 'monthly' as const,
     priority: 0.5,
   }));
+
+  // A campaign page is listed only while it is not over. The sitemap is built at deploy time, so one that ends later stays
+  // listed until the next publish; the page itself says it has ended as soon as its end date passes.
+  const campaignEntries = campaigns
+    .filter(c => phaseAt(c, Date.now()) !== 'ended')
+    .map(c => ({
+      url: `${base}/campaigns/${c.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'daily' as const,
+      priority: 0.8,
+    }));
 
   return [
     {
@@ -88,6 +101,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     },
     ...articleEntries,
+    ...campaignEntries,
     ...brandEntries,
     ...watchEntries,
     {
