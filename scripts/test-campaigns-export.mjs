@@ -103,3 +103,19 @@ test('D: a failed query throws and leaves the file untouched', () => {
   assert.notEqual(corrupt.status, 0);
   assert.equal(out(fx), good);
 });
+
+test('E: the registration form is exported only when it is on, and never carries a registration', () => {
+  const fx = fixture('e', (db) => {
+    campaign(db, 'cmp-001', 'black-friday', 'ready');
+    campaign(db, 'cmp-002', 'cyber-monday', 'ready');
+    db.prepare(`UPDATE campaigns SET form_enabled = 1, form_heading_es = 'Regístrese', form_heading_en = 'Register', form_button_es = 'Enviar', form_button_en = 'Send',
+      form_thanks_es = 'Gracias.', form_thanks_en = 'Thank you.', form_ask_email = 1 WHERE id = 'cmp-001'`).run();
+    db.prepare(`INSERT INTO campaign_registrations (campaign_id, name, whatsapp, consent_at, consent_version, created_at) VALUES ('cmp-001', 'Ana Prueba', '50760000000', 1, 'v1', 1)`).run();
+  });
+  assert.equal(run(fx).status, 0);
+  const text = out(fx);
+  const list = JSON.parse(text);
+  assert.deepEqual(list[0].form, { headingEs: 'Regístrese', headingEn: 'Register', buttonEs: 'Enviar', buttonEn: 'Send', thanksEs: 'Gracias.', thanksEn: 'Thank you.', askEmail: true, askMessage: false });
+  assert.equal(list[1].form, null);
+  assert.equal(/Ana Prueba|50760000000/.test(text), false, 'personal data must never reach the public repo');
+});

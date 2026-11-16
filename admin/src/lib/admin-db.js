@@ -120,9 +120,12 @@ export const CAMPAIGN_COLUMN = {
   introEs: 'intro_es', introEn: 'intro_en', termsEs: 'terms_es', termsEn: 'terms_en',
   ctaLabelEs: 'cta_label_es', ctaLabelEn: 'cta_label_en', ctaMessageEs: 'cta_message_es', ctaMessageEn: 'cta_message_en',
   heroImage: 'hero_image', startsAt: 'starts_at', endsAt: 'ends_at',
+  formEnabled: 'form_enabled', formHeadingEs: 'form_heading_es', formHeadingEn: 'form_heading_en', formButtonEs: 'form_button_es', formButtonEn: 'form_button_en',
+  formThanksEs: 'form_thanks_es', formThanksEn: 'form_thanks_en', formAskEmail: 'form_ask_email', formAskMessage: 'form_ask_message',
 };
+const FLAG_FIELDS = new Set(['formEnabled', 'formAskEmail', 'formAskMessage']);
 const JSON_FIELDS = new Set(['introEs', 'introEn', 'termsEs', 'termsEn']);
-const dbValue = (field, v) => (JSON_FIELDS.has(field) ? JSON.stringify(v) : v);
+const dbValue = (field, v) => (JSON_FIELDS.has(field) ? JSON.stringify(v) : FLAG_FIELDS.has(field) ? (v ? 1 : 0) : v);
 
 /**
  * Create a campaign. The id is the next free `cmp-NNN` (campaigns are archived, never deleted, so an id is

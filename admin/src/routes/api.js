@@ -141,6 +141,8 @@ const campaignOf = (r) => ({
   introEs: JSON.parse(r.intro_es), introEn: JSON.parse(r.intro_en), termsEs: JSON.parse(r.terms_es), termsEn: JSON.parse(r.terms_en),
   ctaLabelEs: r.cta_label_es, ctaLabelEn: r.cta_label_en, ctaMessageEs: r.cta_message_es, ctaMessageEn: r.cta_message_en,
   heroImage: r.hero_image, startsAt: r.starts_at ?? null, endsAt: r.ends_at ?? null,
+  formEnabled: Boolean(r.form_enabled), formHeadingEs: r.form_heading_es, formHeadingEn: r.form_heading_en, formButtonEs: r.form_button_es, formButtonEn: r.form_button_en,
+  formThanksEs: r.form_thanks_es, formThanksEn: r.form_thanks_en, formAskEmail: Boolean(r.form_ask_email), formAskMessage: Boolean(r.form_ask_message),
   createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by,
 });
 

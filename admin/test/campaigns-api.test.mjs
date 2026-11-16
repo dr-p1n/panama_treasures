@@ -116,3 +116,25 @@ test('GET one returns the campaign, its pieces, warnings and history; copy warni
   assert.equal(r.events[0].field, 'created');
   assert.equal((await call(db, 'ed@x.com', '/admin/api/campaigns/cmp-404')).status, 404);
 });
+
+test('saving the registration form settings persists them, logs one event per field, and refuses a non-boolean flag', async () => {
+  const db = fixture();
+  const A = await (await create(db)).json();
+  assert.equal(A.campaign.formEnabled, false);
+  const bad = await send(db, 'ed@x.com', 'PATCH', `/admin/api/campaigns/${A.campaign.id}`, { formEnabled: 'yes' });
+  assert.equal(bad.status, 400);
+  const res = await send(db, 'ed@x.com', 'PATCH', `/admin/api/campaigns/${A.campaign.id}`, { formEnabled: true, formAskEmail: true, formHeadingEs: 'Regístrese', formExtra: 1 });
+  assert.equal(res.status, 400); // an unknown field is refused as a whole
+  const ok = await send(db, 'ed@x.com', 'PATCH', `/admin/api/campaigns/${A.campaign.id}`, { formEnabled: true, formAskEmail: true, formHeadingEs: 'Regístrese', expectedUpdatedAt: A.campaign.updatedAt });
+  assert.equal(ok.status, 200);
+  const body = await ok.json();
+  assert.equal(body.campaign.formEnabled, true);
+  assert.equal(body.campaign.formAskEmail, true);
+  assert.equal(body.campaign.formAskMessage, false);
+  assert.equal(body.campaign.formHeadingEs, 'Regístrese');
+  assert.deepEqual(body.changed.sort(), ['formAskEmail', 'formEnabled', 'formHeadingEs']);
+  assert.ok(body.warnings.some((w) => w.code === 'form_no_thanks'));
+  assert.deepEqual(events(db, A.campaign.id).slice(1).map((e) => e.field).sort(), ['formAskEmail', 'formEnabled', 'formHeadingEs']);
+  const row = db.raw.prepare('SELECT form_enabled, form_ask_email, form_ask_message FROM campaigns WHERE id = ?').get(A.campaign.id);
+  assert.deepEqual({ ...row }, { form_enabled: 1, form_ask_email: 1, form_ask_message: 0 });
+});

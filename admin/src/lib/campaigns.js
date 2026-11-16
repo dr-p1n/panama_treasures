@@ -10,10 +10,14 @@ export const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,60}$/;
 export const ID_RE = /^cmp-\d{3,}$/;
 /** Slugs that would collide with real routes or read as something else. */
 export const RESERVED_SLUGS = ['admin', 'api', 'new', 'index', 'collection', 'resources'];
-export const HERO_RE = /^\/images\/campaigns\/[a-z0-9][a-z0-9._-]{0,80}\.(png|jpe?g|webp|avif)$/i;
+// A static file in the repo, or a photo uploaded from the admin to the media bucket (media.panamatreasures.com).
+export const HERO_RE = /^(\/images\/campaigns\/[a-z0-9][a-z0-9._-]{0,80}|https:\/\/media\.panamatreasures\.com\/campaigns\/[a-z0-9][a-z0-9-]{2,60}\/[a-z0-9][a-z0-9._-]{0,80})\.(png|jpe?g|webp|avif)$/i;
 
 export const LINE_FIELDS = ['titleEs', 'titleEn', 'subtitleEs', 'subtitleEn', 'ctaLabelEs', 'ctaLabelEn', 'ctaMessageEs', 'ctaMessageEn'];
 export const PARA_FIELDS = ['introEs', 'introEn', 'termsEs', 'termsEn'];
+/** The registration form: the shop's words around it, and whether it also asks for e-mail and a message. Name and WhatsApp are always asked. */
+export const FORM_LINE_FIELDS = ['formHeadingEs', 'formHeadingEn', 'formButtonEs', 'formButtonEn', 'formThanksEs', 'formThanksEn'];
+export const FORM_FLAG_FIELDS = ['formEnabled', 'formAskEmail', 'formAskMessage'];
 const MAX_LINE = 300;
 const MAX_PARA = 2000;
 const MAX_PARAS = 20;
@@ -29,7 +33,7 @@ const toTime = (v) => (v === null || v === '' ? null : typeof v === 'number' ? (
  */
 export function parseCampaign(body, { creating = false } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { err: { status: 400, code: 'invalid', fields: { body: 'object' } } };
-  const known = new Set(['slug', 'status', 'heroImage', 'startsAt', 'endsAt', 'expectedUpdatedAt', ...LINE_FIELDS, ...PARA_FIELDS]);
+  const known = new Set(['slug', 'status', 'heroImage', 'startsAt', 'endsAt', 'expectedUpdatedAt', ...LINE_FIELDS, ...PARA_FIELDS, ...FORM_LINE_FIELDS, ...FORM_FLAG_FIELDS]);
   const unknown = Object.keys(body).filter((k) => !known.has(k));
   if (unknown.length) return { err: { status: 400, code: 'invalid', fields: Object.fromEntries(unknown.map((k) => [k, 'unknown'])) } };
   if (!creating && 'slug' in body) return { err: { status: 400, code: 'invalid', fields: { slug: 'immutable' } } }; // the URL never moves
@@ -43,7 +47,8 @@ export function parseCampaign(body, { creating = false } = {}) {
     else d.slug = s;
   } else if (creating) f.slug = 'required';
   if ('status' in body) { const v = oneOf(body.status, STATUSES); if (v) d.status = v; else f.status = 'invalid'; }
-  for (const k of LINE_FIELDS) if (k in body) d[k] = cleanText(body[k], MAX_LINE).replace(/\s*\n\s*/g, ' ');
+  for (const k of [...LINE_FIELDS, ...FORM_LINE_FIELDS]) if (k in body) d[k] = cleanText(body[k], MAX_LINE).replace(/\s*\n\s*/g, ' ');
+  for (const k of FORM_FLAG_FIELDS) if (k in body) { if (typeof body[k] === 'boolean') d[k] = body[k]; else f[k] = 'invalid'; }
   for (const k of PARA_FIELDS) {
     if (!(k in body)) continue;
     const v = body[k];
@@ -117,6 +122,8 @@ export function campaignWarnings(c, items = [], catalog = {}) {
     titleEs: c.titleEs, titleEn: c.titleEn, subtitleEs: c.subtitleEs, subtitleEn: c.subtitleEn,
     introEs: c.introEs, introEn: c.introEn, termsEs: c.termsEs, termsEn: c.termsEn,
     ctaLabelEs: c.ctaLabelEs, ctaLabelEn: c.ctaLabelEn, ctaMessageEs: c.ctaMessageEs, ctaMessageEn: c.ctaMessageEn,
+    formHeadingEs: c.formHeadingEs, formHeadingEn: c.formHeadingEn, formButtonEs: c.formButtonEs, formButtonEn: c.formButtonEn,
+    formThanksEs: c.formThanksEs, formThanksEn: c.formThanksEn,
   };
   for (const x of lintRecord(data)) w.push({ code: x.code, message: x.message, field: x.field, lang: x.lang });
   if (c.startsAt == null || c.endsAt == null) add('no_window', 'Falta la fecha de inicio o de cierre. Sin ellas la página nunca se marca como finalizada.');
@@ -124,6 +131,11 @@ export function campaignWarnings(c, items = [], catalog = {}) {
   if (!c.heroImage) add('no_hero', 'No tiene imagen principal.');
   if (!(c.termsEs || []).length && !(c.termsEn || []).length) add('no_terms', 'No tiene términos y condiciones. Una oferta debe decir hasta cuándo y qué incluye.');
   if (!items.length) add('no_pieces', 'No tiene piezas.');
+  if (c.formEnabled) {
+    if (!c.formHeadingEs && !c.formHeadingEn) add('form_no_heading', 'El formulario no tiene título. La gente no sabrá para qué se registra.');
+    if (!c.formThanksEs && !c.formThanksEn) add('form_no_thanks', 'El formulario no tiene mensaje de gracias para después de registrarse.');
+    if (!c.formHeadingEs !== !c.formHeadingEn || !c.formThanksEs !== !c.formThanksEn || !c.formButtonEs !== !c.formButtonEn) add('form_one_language', 'Al formulario le falta el texto en español o en inglés.');
+  }
   for (const it of items) {
     const cat = catalog[it.itemId];
     if (!cat) { if (Object.keys(catalog).length) add('piece_unknown', `${it.itemId} no está en el inventario.`, { itemId: it.itemId }); continue; }
@@ -150,6 +162,12 @@ export function toExport(c, items) {
     introEs: c.introEs, introEn: c.introEn, termsEs: c.termsEs, termsEn: c.termsEn,
     ctaLabelEs: c.ctaLabelEs, ctaLabelEn: c.ctaLabelEn, ctaMessageEs: c.ctaMessageEs, ctaMessageEn: c.ctaMessageEn,
     heroImage: c.heroImage, startsAt: c.startsAt ?? null, endsAt: c.endsAt ?? null,
+    form: c.formEnabled
+      ? {
+        headingEs: c.formHeadingEs, headingEn: c.formHeadingEn, buttonEs: c.formButtonEs, buttonEn: c.formButtonEn,
+        thanksEs: c.formThanksEs, thanksEn: c.formThanksEn, askEmail: Boolean(c.formAskEmail), askMessage: Boolean(c.formAskMessage),
+      }
+      : null,
     pieces: items.map((i) => ({ id: i.itemId, priceUsd: i.priceUsd ?? null, wasPriceUsd: i.wasPriceUsd ?? null })),
   };
 }
