@@ -1,6 +1,6 @@
 // Campañas: seasonal landing pages (the first is Black Friday). The list, then one campaign: its dates, the copy in Spanish
 // and English side by side, its pieces with optional campaign prices. Saving never blocks on a warning.
-import { api, el, toast } from './dom.js';
+import { api, el, toast, uploadFile } from './dom.js';
 import { fieldErrors, formatMoney, formatWhen, itemNo, STATUS_LABEL } from './format.js';
 import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, PHASE_TONE, REG_STATUS_LABEL, campaignEventText, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
@@ -106,7 +106,8 @@ export async function renderCampaigns(root) {
       input.addEventListener('input', draw); draw();
       return note;
     };
-    const hero = el('input', { type: 'text', maxlength: '120', placeholder: '/images/campaigns/black-friday.jpg' }); hero.value = c.heroImage;
+    const hero = el('input', { type: 'text', maxlength: '200', placeholder: 'Suba una imagen o escriba una ruta', 'aria-label': 'Imagen principal' }); hero.value = c.heroImage;
+    const heroBlock = heroPicker(c, hero);
     // The registration form: a switch, two optional questions, and the shop's words around it. Name and WhatsApp are always asked.
     const flags = {};
     const flag = (key, label) => {
@@ -155,7 +156,7 @@ export async function renderCampaigns(root) {
       el('p', { class: 'muted small' }, `${campaignPath(c.slug)} · ${PHASE_LABEL[phase]} · actualizada ${formatWhen(c.updatedAt)} por ${c.updatedBy}`),
       status.value === 'ready' ? el('p', { class: 'notice' }, 'Está "Lista": la próxima publicación la sube al sitio. El estado "En curso" o "Finalizada" se calcula solo con las fechas.') : null,
       el('fieldset', { class: 'pair' }, el('legend', {}, 'Estado y fechas (hora de Panamá)'),
-        el('div', { class: 'cols' }, col('Estado', status), col('Imagen principal (ruta)', hero)),
+        el('div', { class: 'cols' }, col('Estado', status), heroBlock),
         el('div', { class: 'cols' }, el('div', {}, col('Inicio', starts), dateHint(starts)), el('div', {}, col('Cierre', ends), dateHint(ends)))),
       pair('Título', 'title', 'line'),
       pair('Subtítulo', 'subtitle', 'line'),
@@ -170,6 +171,47 @@ export async function renderCampaigns(root) {
 
     trackForm(form);
     body.replaceChildren(backLink(), form, piecesCard(out), registrationsCard(c), warningsCard(warnings), historyCard(events));
+  }
+
+  /**
+   * The hero image: pick a file, it is uploaded to the media bucket, and its address fills the field. Nothing on the page
+   * changes until "Guardar campaña" is pressed. The field stays editable for a static file already in the site.
+   */
+  function heroPicker(c, hero) {
+    const MAX = 6 * 1024 * 1024;
+    const file = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/avif', 'aria-label': 'Elegir una imagen' });
+    const note = el('p', { class: 'hint', 'aria-live': 'polite' }, 'JPG, PNG, WebP o AVIF, hasta 6 MB.');
+    const preview = el('img', { class: 'hero-preview', alt: 'Vista previa de la imagen principal', hidden: true });
+    const previewNote = el('p', { class: 'hint', 'aria-live': 'polite' });
+    const showPreview = () => {
+      const v = hero.value.trim();
+      const ok = /^https:\/\/media\.panamatreasures\.com\//.test(v);
+      preview.hidden = !ok;
+      previewNote.textContent = '';
+      if (ok) preview.src = v;
+    };
+    preview.addEventListener('error', () => { preview.hidden = true; previewNote.textContent = 'No se pudo mostrar la vista previa de esa dirección. Si acaba de subirla, espere un minuto y recargue.'; });
+    hero.addEventListener('input', showPreview);
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (f.size > MAX) { note.textContent = 'La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.'; file.value = ''; return; }
+      note.textContent = 'Subiendo…';
+      file.disabled = true;
+      try {
+        const out = await uploadFile(`/admin/api/upload/campaigns/${encodeURIComponent(c.id)}`, f);
+        hero.value = out.url;
+        hero.dispatchEvent(new Event('input', { bubbles: true })); // marks the form unsaved and refreshes the preview
+        note.textContent = 'Imagen subida. Pulse "Guardar campaña" para usarla.';
+      } catch (err) {
+        note.textContent = err.message;
+      } finally {
+        file.disabled = false;
+        file.value = '';
+      }
+    });
+    showPreview();
+    return el('div', { class: 'col' }, el('span', { class: 'lang' }, 'Imagen principal'), file, note, hero, preview, previewNote);
   }
 
   /** The people who registered on the page: who they are, whether the shop has answered, a CSV, and deletion on request. */

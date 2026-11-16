@@ -101,6 +101,12 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
   download itself is logged), and delete for an ARCO cancellation. `GET .../registrations`, `PATCH|DELETE .../registrations/<n>`; owner and editor only.
   These actions do not bump the campaign's `updated_at` or `last_change_at` (nothing to publish), and their events carry the registration id and
   status, never a name, number or e-mail. Gate: `admin/test/registrations.test.mjs`. The public form and its endpoint are not built yet.
+- **Campaign image**: the screen uploads the file (`PUT /admin/api/upload/campaigns/<id>`, raw body, owner and editor) to R2 `pt-photos` as
+  `campaigns/<slug>/<hash>.<ext>`; the address fills the image field and nothing changes until "Guardar campaña". The type is decided by the file's first
+  bytes (JPG, PNG, WebP, AVIF; SVG and GIF are refused), 6 MB cap, the same bytes are one object, an `image_uploaded` event records who. The admin CSP
+  `img-src` now allows `https://media.panamatreasures.com` (and only that; `test/security.test.mjs` pins it, `public/_headers` mirrors it).
+  Verified 2026-11-16 that `PHOTOS` -> `pt-photos` is bound on the active production version. An upload that is never saved leaves an unused object (no cleanup yet).
+  Locally `wrangler dev` emulates R2; the preview cannot load there because the object is not on the real media host. Gate: `admin/test/uploads.test.mjs`.
 
 ## Content (site copy)
 

@@ -39,6 +39,7 @@ export function campaignEventText(e) {
   if (f === 'created') return 'creó la campaña';
   if (f === 'registration_status') return `pasó un registro de ${REG_STATUS_LABEL[e.old?.status] || '?'} a ${REG_STATUS_LABEL[e.new?.status] || '?'}`;
   if (f === 'registration_deleted') return 'eliminó un registro';
+  if (f === 'image_uploaded') return 'subió una imagen';
   if (f === 'registrations_exported') return `descargó los registros (${e.new?.count ?? 0})`;
   const m = f.match(/^(.*?)(Es|En)$/);
   const base = m && CAMPAIGN_FIELD[m[1]] ? m[1] : f;

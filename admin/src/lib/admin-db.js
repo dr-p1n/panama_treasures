@@ -172,6 +172,11 @@ export async function applyCampaignChange(db, { id, seenUpdatedAt, now, changes,
   return results[results.length - 2].meta.changes === 1;
 }
 
+/** One history line that is not a field edit (an image uploaded, say). Values are stored as JSON text like the others. */
+export const logCampaignEvent = (db, { campaignId, field, oldValue = null, newValue = null, actor, now }) =>
+  db.prepare(`INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(campaignId, field, oldValue === null ? null : JSON.stringify(oldValue), newValue === null ? null : JSON.stringify(newValue), actor, now).run();
+
 // ── Campaign registrations ──
 // Written by the public site; the admin reads them, marks one handled and deletes one on request (ARCO). These actions
 // do not touch `campaigns.updated_at` (a registration is not an edit of the page) nor `last_change_at` (nothing to publish).

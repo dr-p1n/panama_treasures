@@ -23,6 +23,11 @@ export const MESSAGES = {
   publish_throttled: 'Ya se pidió publicar hace un momento. Espere un minuto.',
   github_rejected: 'No se pudo iniciar la publicación. Avise a quien lo administra.',
   github_unreachable: 'No se pudo contactar el servicio de publicación. Intente de nuevo en un minuto.',
+  photos_not_configured: 'El almacén de imágenes todavía no está conectado. Avise a quien lo administra.',
+  empty_image: 'No se recibió ninguna imagen.',
+  image_too_large: 'La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.',
+  unsupported_image: 'Solo se aceptan imágenes JPG, PNG, WebP o AVIF.',
+  storage_error: 'No se pudo guardar la imagen. Intente de nuevo en un minuto.',
   internal_error: 'Algo salió mal. Intente de nuevo; si sigue igual, avise a quien lo administra.',
   admin_host_not_configured: 'El panel todavía no está configurado. Avise a quien lo administra.',
 };

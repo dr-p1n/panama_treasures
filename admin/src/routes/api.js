@@ -2,8 +2,9 @@
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
   deleteRegistration, getRegistrationRow, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
-  listRegistrationRows, listWatchRows, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
+  listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
+import { MAX_IMAGE_BYTES, campaignImageKey, readBounded, shortHash, sniffImage } from '../lib/uploads.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
@@ -273,6 +274,30 @@ async function removeRegistration(request, env, id, rid, user) {
   return json({ ok: true });
 }
 
+// ── Campaign image: the raw file is the request body; it goes to the media bucket under campaigns/<slug>/ ──
+// Content-addressed: the name is a hash of the bytes, so the same picture is one object and an old page never changes under a visitor.
+// An upload alone changes no page: the campaign's image field only changes when its form is saved.
+async function uploadCampaignImage(request, env, id, user) {
+  if (!env.PHOTOS) return fail(503, 'photos_not_configured');
+  const row = await getCampaignRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  if (Number(request.headers.get('Content-Length')) > MAX_IMAGE_BYTES) return fail(413, 'image_too_large');
+  const bytes = await readBounded(request);
+  if (bytes === null) return fail(413, 'image_too_large');
+  if (!bytes.length) return fail(400, 'empty_image');
+  const kind = sniffImage(bytes);
+  if (!kind) return fail(415, 'unsupported_image');
+  const { key, url } = campaignImageKey(row.slug, await shortHash(bytes), kind.ext);
+  try {
+    await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
+  } catch (err) {
+    console.error(JSON.stringify({ msg: 'admin.upload_failed', err: String(err?.message || err) }));
+    return fail(502, 'storage_error');
+  }
+  await logCampaignEvent(env.DB, { campaignId: id, field: 'image_uploaded', newValue: { key, bytes: bytes.length }, actor: user.email, now: Date.now() });
+  return json({ url, key, bytes: bytes.length, type: kind.type });
+}
+
 async function publishNow(request, env, user) {
   const r = await dispatchPublish(env.DB, env);
   if (!r.ok) return fail(r.status, r.code, r.githubStatus ? { githubStatus: r.githubStatus } : {});
@@ -309,6 +334,11 @@ export async function handleApi(request, env, user, url) {
   }
   if (path === '/admin/api/campaigns' && GET) return listCampaigns(request, env);
   if (path === '/admin/api/campaigns' && method === 'POST') return postCampaign(request, env, user);
+  const up = path.match(/^\/admin\/api\/upload\/campaigns\/([^/]+)$/);
+  if (up) {
+    if (!CAMPAIGN_ID_RE.test(up[1])) return fail(404, 'not_found');
+    return method === 'PUT' ? uploadCampaignImage(request, env, up[1], user) : fail(405, 'method_not_allowed');
+  }
   const rg = path.match(/^\/admin\/api\/campaigns\/([^/]+)\/registrations(\.csv|\/(\d{1,12}))?$/);
   if (rg) {
     if (!CAMPAIGN_ID_RE.test(rg[1])) return fail(404, 'not_found');
