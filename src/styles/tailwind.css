@@ -589,8 +589,20 @@ body:has(.compare-tray) {
     radial-gradient(38rem 24rem at 10% 20%, rgba(255, 255, 255, 0.09), transparent 70%),
     radial-gradient(32rem 22rem at 90% 80%, rgba(255, 255, 255, 0.06), transparent 70%);
 }
+/* The footer's version: the same glass as a full-width band (square, edge to edge), like the navigation bar. */
+.glass-band {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.08) 100%);
+  -webkit-backdrop-filter: blur(30px) saturate(175%) brightness(1.06);
+  backdrop-filter: blur(30px) saturate(175%) brightness(1.06);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-band { background: rgba(40, 38, 34, 0.94); }
+}
 @media print {
   .glass-panel,
+  .glass-band,
   .glass-glow {
     display: none !important;
   }

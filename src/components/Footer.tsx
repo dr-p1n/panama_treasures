@@ -15,10 +15,12 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="relative overflow-hidden bg-navy px-4 md:px-6 py-10 md:py-14">
-      {/* Two faint glows give the glass panel something to blur. */}
+    <footer className="relative overflow-hidden bg-navy">
+      {/* Soft light behind the glass so the blur has something to work on. */}
       <div className="glass-glow absolute inset-0 pointer-events-none" aria-hidden="true" />
-      <div className="glass-panel relative max-w-7xl mx-auto rounded-2xl px-6 md:px-10 py-12 md:py-14">
+      {/* A full-width glass band, like the navigation bar: no inset card around the text. */}
+      <div className="glass-band relative px-6 py-16">
+      <div className="max-w-7xl mx-auto">
         {/* Main row: logo+tagline left, links right */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 mb-10">
           {/* Left: Logo + tagline */}
@@ -30,7 +32,6 @@ export default function Footer() {
               {t('Metales preciosos · Joyería · Relojes · Monedas Antiguas', 'Precious Metals · Jewelry · Watches · Antique Coins')}
             </p>
             <address className="not-italic text-offwhite/60 text-xs leading-relaxed font-light mt-1">
-              Al lado de Repostería Aida, Casa.97<br />
               Vía Belisario Porras, Frente a, C. Belén<br />
               Panamá, Provincia de Panamá
               <br />
@@ -198,6 +199,7 @@ export default function Footer() {
             STAFF
           </a>
         </div>
+      </div>
       </div>
     </footer>
   );
