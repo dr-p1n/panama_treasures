@@ -1,10 +1,11 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
-  deleteRegistration, getRegistrationRow, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
+  confirmedInSlot, deleteAppointment, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, campaignImageKey, readBounded, shortHash, sniffImage } from '../lib/uploads.js';
+import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
@@ -274,6 +275,45 @@ async function removeRegistration(request, env, id, rid, user) {
   return json({ ok: true });
 }
 
+// ── Appointments (personal data: owner and sales, the people who meet the client; the editor never sees them) ──
+async function listAppointments(request, env) {
+  const rows = await listAppointmentRows(env.DB);
+  return json({ appointments: rows.map(presentAppointment), counts: countApptStatus(rows), capacity: CAPACITY, now: Date.now() });
+}
+
+async function patchAppointment(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseAppointmentPatch(parsed.body);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const row = await getAppointmentRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  const now = Date.now();
+  if (p.status && p.status !== row.status) {
+    if (!TRANSITIONS[row.status]?.includes(p.status)) return fail(409, 'invalid_transition');
+    const changed = await setAppointmentStatus(env.DB, { id, from: row.status, to: p.status, now, actor: user.email, capacity: CAPACITY });
+    if (!changed) {
+      // Either the slot is full (or already started), or somebody else just moved it.
+      const fresh = await getAppointmentRow(env.DB, id);
+      if (!fresh) return fail(404, 'not_found');
+      if (p.status === 'confirmed' && fresh.status === 'requested') {
+        return fail(409, fresh.slot_start <= now ? 'slot_past' : (await confirmedInSlot(env.DB, fresh.slot_start)) >= CAPACITY ? 'slot_full' : 'conflict');
+      }
+      return fail(409, 'conflict', { appointment: presentAppointment(fresh) });
+    }
+  }
+  if (p.quote) {
+    if (row.kind !== 'sell') return fail(400, 'invalid', { fields: { quote: 'sell_only' } });
+    await setAppointmentQuote(env.DB, { id, quote: p.quote, now, actor: user.email });
+  }
+  return json({ appointment: presentAppointment(await getAppointmentRow(env.DB, id)) });
+}
+
+async function removeAppointment(request, env, id, user) {
+  if (!(await deleteAppointment(env.DB, { id, now: Date.now(), actor: user.email }))) return fail(404, 'not_found');
+  return json({ ok: true });
+}
+
 // ── Campaign image: the raw file is the request body; it goes to the media bucket under campaigns/<slug>/ ──
 // Content-addressed: the name is a hash of the bytes, so the same picture is one object and an old page never changes under a visitor.
 // An upload alone changes no page: the campaign's image field only changes when its form is saved.
@@ -349,6 +389,13 @@ export async function handleApi(request, env, user, url) {
       return fail(405, 'method_not_allowed');
     }
     return GET ? listRegistrations(request, env, rg[1]) : fail(405, 'method_not_allowed');
+  }
+  const ap = path.match(/^\/admin\/api\/leads\/appointments(?:\/(\d{1,12}))?$/);
+  if (ap) {
+    if (!ap[1]) return GET ? listAppointments(request, env) : fail(405, 'method_not_allowed');
+    if (method === 'PATCH') return patchAppointment(request, env, Number(ap[1]), user);
+    if (method === 'DELETE') return removeAppointment(request, env, Number(ap[1]), user);
+    return fail(405, 'method_not_allowed');
   }
   const cm = path.match(/^\/admin\/api\/campaigns\/([^/]+)(\/items)?$/);
   if (cm) {

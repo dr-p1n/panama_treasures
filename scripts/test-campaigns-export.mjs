@@ -20,8 +20,8 @@ test.after(() => rmSync(work, { recursive: true, force: true }));
 function fixture(name, seed) {
   const root = join(work, name);
   mkdirSync(join(root, 'src', 'data'), { recursive: true });
-  const committed = readFileSync(join(REPO, 'src', 'data', 'campaigns.json'), 'utf8');
-  writeFileSync(join(root, 'src', 'data', 'campaigns.json'), committed);
+  // Every case starts from the empty committed file, whatever the repo's own copy holds (a staging publish changes it).
+  writeFileSync(join(root, 'src', 'data', 'campaigns.json'), '[]\n');
   const path = join(work, `${name}.db`);
   const db = new DatabaseSync(path);
   for (const f of readdirSync(join(REPO, 'migrations')).sort()) db.exec(readFileSync(join(REPO, 'migrations', f), 'utf8'));
@@ -41,8 +41,8 @@ const piece = (db, c, item, pos, price = null, was = null) => db.prepare(`INSERT
 const run = (fx, extra = []) => spawnSync(process.execPath, [join(REPO, 'scripts', 'export-campaigns-from-d1.mjs'), '--sqlite', fx.path, '--root', fx.root, ...extra], { encoding: 'utf8' });
 const out = (fx) => readFileSync(join(fx.root, 'src', 'data', 'campaigns.json'), 'utf8');
 
-test('A: the committed file is [] and an empty D1, drafts and archived campaigns leave it exactly so', () => {
-  assert.equal(readFileSync(join(REPO, 'src', 'data', 'campaigns.json'), 'utf8'), '[]\n');
+test('A: an empty D1, drafts and archived campaigns leave it exactly so', () => {
+  // The repo's own campaigns.json is not asserted here: a publish (or the staging test campaign) legitimately changes it.
   const fx = fixture('a', (db) => { campaign(db, 'cmp-001', 'draft-one', 'draft'); campaign(db, 'cmp-002', 'old-one', 'archived'); });
   const r = run(fx);
   assert.equal(r.status, 0, r.stderr);

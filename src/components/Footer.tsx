@@ -37,6 +37,9 @@ export default function Footer() {
             <Link href="/sell-to-us" className="nav-link text-xs">
               {t('Agenda una sesión', 'Schedule a Session')}
             </Link>
+            <Link href="/catalog" className="nav-link text-xs">
+              {t('Catálogo', 'Catalog')}
+            </Link>
             <Link href="/services" className="nav-link text-xs">
               {t('Servicios', 'Services')}
             </Link>

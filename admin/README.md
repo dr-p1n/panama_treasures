@@ -117,6 +117,18 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
   Verified 2026-11-16 that `PHOTOS` -> `pt-photos` is bound on the active production version. An upload that is never saved leaves an unused object (no cleanup yet).
   Locally `wrangler dev` emulates R2; the preview cannot load there because the object is not on the real media host. Gate: `admin/test/uploads.test.mjs`.
 
+## Citas (appointments at the VIP room)
+
+- Migration `0008_appointments.sql` (`appointments`, `appointment_events`). **Not applied anywhere yet** (apply to the staging D1 first; production waits for Julio's OK). The public page `/appointments` and the edge route `GET|POST /api/appointments` need it on the D1 the Pages project is bound to.
+- A visitor **requests** a slot; the shop **confirms** by WhatsApp and has the last word. Slots are one hour on the shop's hours grid (Panama time; `HOURS` in `src/lib/appointment-logic.ts`, Mon-Fri 10-17, Sat 10-15, **not yet confirmed by the shop**), from 12 h ahead to 28 days. A slot holds at most **2 confirmed** appointments; requests never count, and the confirmation re-checks it inside the same statement. Free slots are read live from D1.
+- Public limits live inside the insert: 20 requests per minute overall, 6 open requests per slot, 3 open per WhatsApp number; a repeat for the same slot is a quiet success; honeypot; no IP stored; fixed Ley 81 consent text **v1 (a draft, needs the shop's read-through)**.
+- The admin tab **Citas** (`GET /admin/api/leads/appointments`, `PATCH|DELETE .../<id>`; **owner and sales only**, the editor never sees them): Por confirmar / Confirmadas / Pasadas, a "confirmar" that fails with "slot full" or "slot passed", a WhatsApp link with the confirmation message prefilled, a **quote** (price, valid-until, note) the shop records on a *sell* appointment (the client never sees it), and ARCO delete. Events carry the id, statuses and the quote amount, never a name, number or e-mail.
+- Gates: `npm run test:appointments` (public rules against real SQLite) and `admin/test/appointments.test.mjs`.
+
+## Catálogo público (`/catalog`)
+
+- Prerendered, `noindex`, prices shown: the pieces the site lists today (sold ones left out), dated with the **build date** (a publish triggers a build, but so does any deploy). The visitor picks a printable page (print stylesheet; "Save as PDF" in the browser's dialog) or an Excel file (CSV with BOM, formulas neutralised, filename and a column carry the date), and can filter by brand. `/compare` is the comparison sheet. No paid rendering. Gate: `npm run test:catalog-export`.
+
 ## Content (site copy)
 
 - `src/data/{faqs,about,precious-metals,articles}.ts` keep their types, comments and helpers in git; **D1 owns the text of the
