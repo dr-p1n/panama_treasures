@@ -1,0 +1,48 @@
+// Resumen: the landing screen. Four blocks, only real data. A block with no source says "Sin conectar" and why.
+import { api, el } from './dom.js';
+import { formatMoney, formatWhen } from './format.js';
+
+const PHASE = { draft: 'Borrador', ready: 'Lista', upcoming: 'Programada', live: 'En vivo', ended: 'Terminada', archived: 'Archivada' };
+
+const block = (title, ...children) => el('section', { class: 'card sum-card' }, el('h2', {}, title), ...children);
+const stat = (n, label) => el('div', { class: 'stat' }, el('strong', {}, String(n)), el('span', { class: 'muted' }, label));
+const off = (text) => el('p', { class: 'muted' }, text);
+
+export async function renderSummary(body, me, go) {
+  body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
+  let s;
+  try { s = await api('/admin/api/summary'); } catch (err) { return body.replaceChildren(el('p', { class: 'notice error' }, err.message)); }
+
+  const can = (tab) => me.tabs.includes(tab);
+  const goBtn = (label, tab, primary) => (can(tab) ? el('button', { class: primary ? 'btn primary' : 'btn', type: 'button', onclick: () => go(tab) }, label) : null);
+  const inv = s.inventory;
+
+  const visits = block('Visitas de la semana',
+    el('p', { class: 'badge' }, 'Sin conectar'),
+    off('Todavía no hay una fuente de visitas conectada al panel, así que no se muestra ninguna cifra. Cuando se conecte, aquí irá el total de la semana y la comparación con la anterior.'));
+
+  const inventory = block('Inventario nuevo y por revisar',
+    el('div', { class: 'stats' }, stat(inv.available, 'Disponibles'), stat(inv.reserved, 'Reservadas'), stat(inv.sold, 'Vendidas')),
+    inv.unpublished ? el('p', { class: 'banner warn' }, 'Hay cambios sin publicar en el sitio.') : null,
+    el('h4', {}, 'Piezas nuevas (últimos 14 días)'),
+    inv.newPieces.length
+      ? el('ul', { class: 'sum-list' }, ...inv.newPieces.map((p) => el('li', {},
+        el('span', {}, `${p.id.toUpperCase()} · ${p.title}`),
+        el('span', { class: 'muted small' }, `${formatMoney(p.priceUsd)} · ${formatWhen(p.createdAt)}`),
+        p.hasPhoto ? null : el('span', { class: 'badge off' }, 'sin foto'))))
+      : off('No se dio de alta ninguna pieza en los últimos 14 días.'),
+    el('div', { class: 'row' }, goBtn('Revisar inventario', 'inventory', true)));
+
+  const camp = s.campaigns;
+  const campaigns = camp ? block('Próxima campaña',
+    camp.latest
+      ? el('p', {}, el('strong', {}, camp.latest.title), ' ', el('span', { class: 'badge' }, PHASE[camp.latest.phase] || camp.latest.phase))
+      : off('Todavía no hay campañas.'),
+    el('div', { class: 'row' }, goBtn('Crear próxima campaña', 'campaigns', true))) : null;
+
+  const prospects = block('Prospectos de Quilate y Buril',
+    el('p', { class: 'badge' }, 'Sin conectar'),
+    off('Quilate y Buril hoy son demos: no guardan prospectos todavía, así que no hay nada que revisar aquí. Cuando estén en vivo, sus solicitudes llegarán a este bloque.'));
+
+  body.replaceChildren(el('div', { class: 'sum-grid' }, ...[inventory, campaigns, visits, prospects].filter(Boolean)));
+}
