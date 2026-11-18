@@ -22,7 +22,7 @@ Repo `github.com/dr-p1n/panama_treasures`. I write in Spanish or English; answer
 - `origin/staging` = `567ab0e` (PR #16: main merged into staging, `.gitignore` conflict resolved, **`src/data/campaigns.json` set back to `[]` so calibre-102 cannot reach main**;
   `wrangler.toml` from PR #13 kept). Merged this session: #13 (`wrangler.toml`), #14 (appointments + catalog), #16.
 - **Open PRs:** **#15** `staging -> main` (mergeable; Julio merges it; it redeploys the public site) · **#17** VIP menu + runbook (against `staging`, checks green, verified on its
-  staging preview) · **#18** site chrome (STAFF link, address + WhatsApp in the footer, glass mobile menu, tighter photo corners, this file; against `staging`). Do not run a staging publish before #15 merges: it would write calibre-102 back
+  staging preview) · **#18** site chrome (STAFF link, address + WhatsApp in the footer, tighter photo corners, this file; against `staging`). Do not run a staging publish before #15 merges: it would write calibre-102 back
   into `campaigns.json`.
 - Gates (Node 22.18+; run before trusting): `test:admin-worker` (163 on the VIP branch), `test:content-roundtrip` (9), `test:d1-roundtrip` (A-D), `test:record-publish` (3),
   `test:publish-workflow` (6), `test:campaigns-export` (5), `test:campaign-page` (7), `test:catalog-export` (4), `test:appointments` (7), `test:vip` (7), `test:jsonld`
@@ -39,9 +39,8 @@ Repo `github.com/dr-p1n/panama_treasures`. I write in Spanish or English; answer
   (only a hash stored), `/vip#t=CODE`; private pieces/offers ES/EN; VIP appointments are flagged on the Citas board. See `admin/README.md`.
 - Site chrome (PR #18): the **footer is the original look** (Julio rejected the glass footer and the gold gradients) plus the shop's address (Vía Belisario Porras, Frente a, C. Belén; Panamá;
   "Al lado de Repostería Aida" was removed from the footer only, it is still on the About page and in `layout.tsx`/`schema.ts`), the WhatsApp number (+507 6731-3004, via `/api/go/whatsapp`),
-  and a **STAFF** link (bold, dark, gold rectangle, chest icon) to `https://admin.panamatreasures.com`. The **mobile menu** is a light translucent liquid-glass sheet (`.glass-panel` /
-  `.glass-drop`, tuned until Julio liked the "light, see-through, not detailed" look). The About page's shop photo has tight (12 px) corners instead of the old organic shape.
-  Julio dislikes: dark fills, gold gradients, rounded cards around footer text, wide corners.
+  and a **STAFF** link (bold, dark, gold rectangle, chest icon) to `https://admin.panamatreasures.com`. The **mobile menu is back to the original solid look** (the glass menu was tried and removed). The About page's shop photo has tight (12 px) corners instead of the old organic shape.
+  Julio dislikes: glass effects on the footer and the menu, dark fills, gold gradients, rounded cards around footer text, wide corners.
 
 ## Environments, as verified on 2026-11-18
 - **Production** (Dario's account `33dbf148af67da679f786bb131f21914`): D1 `pt-inventory` `ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1` has migrations **0001 to 0008** (0007 and 0008 applied
@@ -58,7 +57,7 @@ Repo `github.com/dr-p1n/panama_treasures`. I write in Spanish or English; answer
 - Earlier decisions in `docs/chatv20-kickoff.md` stand (roles, bulk edit / Vaciar, "Dónde se ve", appointments, catalog, hosted staging admin, YouTube TBD).
 - **VIP:** invite links only (no client accounts); the secret menu = private pieces, private offers, and a private booking route; staff login branding = Cloudflare Access dashboard steps
   (no custom login in code). VIP admin access is owner + editor (sales never) unless Julio changes it.
-- Footer: original look, with address + WhatsApp + STAFF link. Mobile menu: liquid glass (light, translucent).
+- Footer: original look, with address + WhatsApp + STAFF link. Mobile menu: original solid (glass removed).
 - Billing: Julio planned to bill Pago 2 on 2026-11-19. Be honest about status: catalog + appointments + VIP + campaigns are built and verified on staging, **not** in production; YouTube
   panel, roles/Usuarios, a real production Publicar, and the Mother's Day content are not done.
 
