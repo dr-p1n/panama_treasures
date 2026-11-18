@@ -130,9 +130,9 @@ test('writes need X-Requested-With: admin and a same-origin Origin', async () =>
     assert.equal((await post({ 'X-Requested-With': 'fetch' })).status, 403);
     assert.equal((await post({ 'X-Requested-With': 'admin', Origin: 'https://evil.example' })).status, 403);
     assert.equal((await post({ 'X-Requested-With': 'admin', 'Sec-Fetch-Site': 'cross-site' })).status, 403);
-    // Passes the CSRF gate (POST on the collection is not a route, so 404, not 403).
-    assert.equal((await post({ 'X-Requested-With': 'admin', Origin: `https://${HOST}` })).status, 404);
-    assert.equal((await post({ 'X-Requested-With': 'admin' })).status, 404);
+    // Passes the CSRF gate: POST on the collection is "Nueva pieza", which wants a JSON body, so 415, not 403.
+    assert.equal((await post({ 'X-Requested-With': 'admin', Origin: `https://${HOST}` })).status, 415);
+    assert.equal((await post({ 'X-Requested-With': 'admin' })).status, 415);
   } finally { s.restore(); }
 });
 

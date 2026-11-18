@@ -1,5 +1,5 @@
 // Inventario: list, one-tap status, price / box / papers, history, and Publicar. Spanish throughout.
-import { api, el, toast } from './dom.js';
+import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import {
@@ -50,6 +50,122 @@ export async function renderInventory(root, me) {
         action: { label: 'Deshacer', run: () => save(out.item, { status: before }) },
       });
     }
+  }
+
+  // ── photo: shown and replaced from the piece's panel; the same picker is used by "Nueva pieza" ──
+  const PHOTO_MAX = 6 * 1024 * 1024;
+
+  /** Thumbnail of the piece's photo: the one uploaded here, else the one the public site serves today. */
+  function photoPreview(item) {
+    const note = el('p', { class: 'hint', 'aria-live': 'polite' });
+    const img = el('img', { class: 'watch-photo', alt: `Foto de ${itemTitle(item)}`, loading: 'lazy' });
+    const show = (src, text) => { img.hidden = false; img.src = src; note.textContent = text; };
+    img.addEventListener('error', () => {
+      if (item.photo && img.src !== item.siteImage) { show(item.siteImage, 'Foto actual del sitio.'); return; }
+      img.hidden = true;
+      note.textContent = 'Este reloj todavía no tiene foto. Sin foto no se publica en el sitio.';
+    });
+    if (item.photo) show(item.photo.url, 'Foto subida desde el panel. Sale en el sitio con la próxima publicación.');
+    else show(item.siteImage, 'Foto actual del sitio.');
+    return { img, note };
+  }
+
+  /** Upload a JPG or PNG for `item`; resolves with the fresh item. Throws an Error with a Spanish message. */
+  async function sendPhoto(item, file) {
+    if (!/^image\/(jpeg|png)$/.test(file.type)) throw new Error('La foto de un reloj debe ser JPG o PNG.');
+    if (file.size > PHOTO_MAX) throw new Error('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.');
+    const out = await uploadFile(`/admin/api/photos/${encodeURIComponent(item.id)}`, file);
+    bar.markChanged();
+    return out.item;
+  }
+
+  function photoBlock(item) {
+    const { img, note } = photoPreview(item);
+    const file = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': 'Elegir una foto' });
+    const status = el('p', { class: 'hint', 'aria-live': 'polite' }, 'JPG o PNG, hasta 6 MB. Mejor con fondo liso y el reloj centrado.');
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      status.textContent = 'Subiendo…';
+      file.disabled = true;
+      try {
+        const fresh = await sendPhoto(item, f);
+        toast('Foto guardada. Pulse Publicar para que salga en el sitio.');
+        replaceItem(fresh);
+      } catch (err) {
+        if (err.code === 'conflict' && err.data?.item) replaceItem({ ...err.data.item, onSite: item.onSite });
+        status.textContent = err.message;
+        file.value = '';
+        file.disabled = false;
+      }
+    });
+    return el('div', { class: 'photo-block' }, el('h4', {}, 'Foto'), img, note, file, status);
+  }
+
+  // ── Nueva pieza ──
+  const newBox = el('div', {});
+  function showNew() {
+    const f = {
+      brand: el('input', { type: 'text', maxlength: '60', autocomplete: 'off' }),
+      model: el('input', { type: 'text', maxlength: '80', autocomplete: 'off' }),
+      reference: el('input', { type: 'text', maxlength: '40', autocomplete: 'off' }),
+      priceUsd: el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'USD' }),
+      movement: el('select', {}, Object.entries(MOVEMENT_LABEL).map(([v, l]) => el('option', { value: v }, l))),
+      caseSizeMm: el('input', { type: 'text', inputmode: 'decimal', placeholder: '0 = se desconoce' }),
+    };
+    const box = el('input', { type: 'checkbox' });
+    const papers = el('input', { type: 'checkbox' });
+    const photo = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': 'Elegir una foto' });
+    const errors = el('p', { class: 'field-error', role: 'alert' });
+    const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
+      ev.preventDefault();
+      errors.textContent = '';
+      const file = photo.files?.[0] || null;
+      if (file && !/^image\/(jpeg|png)$/.test(file.type)) { errors.textContent = 'La foto de un reloj debe ser JPG o PNG.'; return; }
+      submit.disabled = true;
+      try {
+        const out = await api('/admin/api/inventory', { method: 'POST', body: {
+          brand: f.brand.value, model: f.model.value, reference: f.reference.value,
+          priceUsd: f.priceUsd.value.trim().replace(/[$,\s]/g, ''), movement: f.movement.value,
+          caseSizeMm: f.caseSizeMm.value || '0', hasBox: box.checked, hasPapers: papers.checked,
+        } });
+        bar.markChanged();
+        let item = out.item;
+        let photoNote = '';
+        if (file) {
+          try { item = await sendPhoto(item, file); } catch (err) { photoNote = ` La foto no se pudo subir (${err.message}); súbala desde Editar.`; }
+        }
+        state.items.push(item);
+        state.open.add(item.id);
+        state.q = '';
+        state.status = 'all';
+        search.value = '';
+        for (const c of chips.children) c.setAttribute('aria-pressed', String(c.dataset.v === 'all'));
+        setDirty(false);
+        newBox.replaceChildren();
+        drawList();
+        toast(`${itemTitle(item)} agregado como ${itemNo(item)}.${photoNote || (item.photo ? ' Pulse Publicar para que salga en el sitio.' : ' Falta la foto: sin foto no sale en el sitio.')}`, { tone: photoNote ? 'warn' : 'ok' });
+        list.querySelector(`[data-id="${item.id}"]`)?.scrollIntoView({ block: 'start' });
+      } catch (err) {
+        const fields = err.data?.fields || {};
+        errors.textContent = Object.keys(fields).length ? fieldErrors(fields) : err.message;
+        submit.disabled = false;
+      }
+    } },
+      el('h3', {}, 'Nueva pieza'),
+      el('p', { class: 'hint' }, 'Marca, modelo y precio son obligatorios. Se guarda con un número nuevo (PT-…) que no se reutiliza. Sale en el sitio con la próxima publicación, y solo si tiene foto.'),
+      field('Marca', f.brand), field('Modelo', f.model), field('Referencia', f.reference),
+      field('Precio (USD)', f.priceUsd), field('Movimiento', f.movement), field('Tamaño de caja (mm)', f.caseSizeMm),
+      el('div', { class: 'checks' },
+        el('label', { class: 'check' }, box, el('span', {}, 'Con caja')),
+        el('label', { class: 'check' }, papers, el('span', {}, 'Con papeles'))),
+      field('Foto (opcional ahora; JPG o PNG, hasta 6 MB)', photo),
+      errors);
+    const submit = el('button', { type: 'submit', class: 'btn primary' }, 'Agregar pieza');
+    form.append(el('div', { class: 'row' }, submit, el('button', { type: 'button', class: 'btn', onclick: () => { if (!confirmLeave()) return; setDirty(false); newBox.replaceChildren(); } }, 'Cancelar')));
+    trackForm(form);
+    newBox.replaceChildren(form);
+    f.brand.focus();
   }
 
   // ── one card ──
@@ -130,6 +246,7 @@ export async function renderInventory(root, me) {
         el('label', { class: 'check' }, box, el('span', {}, 'Con caja')),
         el('label', { class: 'check' }, papers, el('span', {}, 'Con papeles'))),
       specFields,
+      canEditSpecs ? photoBlock(item) : null,
       errors,
       el('button', { type: 'submit', class: 'btn primary' }, 'Guardar'),
       el('h4', {}, 'Historial'),
@@ -161,7 +278,8 @@ export async function renderInventory(root, me) {
       drawList();
     } }, l)));
 
-  root.replaceChildren(bar.node, search, chips, count, list);
+  const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva pieza')) : null;
+  root.replaceChildren(bar.node, ...(newButton ? [newButton] : []), newBox, search, chips, count, list);
   try {
     const data = await api('/admin/api/inventory');
     state.items = data.items;

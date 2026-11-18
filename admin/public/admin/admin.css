@@ -145,6 +145,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .card a:not(.btn) { color: var(--accent); overflow-wrap: anywhere; }
 .card .para p { margin: 0; overflow-wrap: anywhere; }
 .pair > .cols + .cols { margin-top: 16px; }
+.watch-photo { display: block; width: 100%; max-height: 220px; object-fit: contain; background: var(--panel); border-radius: 8px; border: 1px solid var(--line); margin-top: 4px; }
+.photo-block { display: grid; gap: 6px; }
 .hero-preview { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); margin-top: 4px; }
 .col input[type="file"] { min-height: 44px; padding: 8px 0; color: var(--muted); }
 .reg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
