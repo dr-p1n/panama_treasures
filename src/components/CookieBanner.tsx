@@ -64,7 +64,7 @@ export default function CookieBanner() {
                 {t('Más información', 'Learn more')}
               </a>
             </p>
-            <div className="flex items-center gap-3 flex-shrink-0 pr-14 sm:pr-0">
+            <div className="flex items-center justify-between w-full sm:w-auto gap-3 flex-shrink-0 whitespace-nowrap">
               <button
                 onClick={() => setShowManage(true)}
                 className="text-offwhite/50 text-2xs tracking-wide uppercase hover:text-offwhite transition-colors"
