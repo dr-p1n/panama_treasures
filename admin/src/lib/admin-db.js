@@ -238,3 +238,64 @@ export async function replaceCampaignItems(db, { id, seenUpdatedAt, now, items, 
   const results = await db.batch(stmts);
   return results[results.length - 2].meta.changes === 1;
 }
+
+// ── Appointments ──
+// Requested on the public site; the shop confirms (by WhatsApp) and has the last word. A slot holds at most CAPACITY CONFIRMED
+// appointments, and the confirmation re-checks that inside the same statement that sets the status, so two staff members confirming
+// at once cannot overfill it. Events carry the appointment id, statuses and the quote amount, never a name, number or e-mail.
+export const listAppointmentRows = async (db) =>
+  (await db.prepare(`SELECT * FROM appointments ORDER BY slot_start DESC, id DESC LIMIT 500`).all()).results;
+
+export const getAppointmentRow = (db, id) => db.prepare(`SELECT * FROM appointments WHERE id = ?`).bind(id).first();
+
+/**
+ * Move an appointment from `from` to `to` (the caller has checked the transition is allowed). Returns true when it changed.
+ * Confirming also needs a slot that has not started and fewer than `capacity` confirmed appointments in it.
+ */
+export async function setAppointmentStatus(db, { id, from, to, now, actor, capacity }) {
+  const guard = to === 'confirmed'
+    ? ` AND slot_start > ? AND (SELECT COUNT(*) FROM appointments o WHERE o.slot_start = appointments.slot_start AND o.status = 'confirmed') < ?`
+    : '';
+  const guardArgs = to === 'confirmed' ? [now, capacity] : [];
+  const reopened = to === 'requested';
+  const [, upd] = await db.batch([
+    db.prepare(
+      `INSERT INTO appointment_events (appointment_id, field, old_value, new_value, actor, at)
+       SELECT id, 'status', ?, ?, ?, ? FROM appointments WHERE id = ? AND status = ?${guard}`,
+    ).bind(JSON.stringify(from), JSON.stringify(to), actor, now, id, from, ...guardArgs),
+    db.prepare(
+      `UPDATE appointments SET status = ?, handled_by = ?, handled_at = ? WHERE id = ? AND status = ?${guard}`,
+    ).bind(to, reopened ? null : actor, reopened ? null : now, id, from, ...guardArgs),
+  ]);
+  return upd.meta.changes === 1;
+}
+
+/** How many confirmed appointments a slot holds (to tell a full slot apart from a change made by somebody else). */
+export const confirmedInSlot = async (db, slotStart) =>
+  Number((await db.prepare(`SELECT COUNT(*) AS n FROM appointments WHERE slot_start = ? AND status = 'confirmed'`).bind(slotStart).first())?.n ?? 0);
+
+/** Record or replace the quote on an appointment. Returns false when it is gone. */
+export async function setAppointmentQuote(db, { id, quote, now, actor }) {
+  const [, upd] = await db.batch([
+    db.prepare(
+      `INSERT INTO appointment_events (appointment_id, field, old_value, new_value, actor, at)
+       SELECT id, 'quote', NULL, ?, ?, ? FROM appointments WHERE id = ?`,
+    ).bind(JSON.stringify({ usd: quote.usd, validUntil: quote.validUntil }), actor, now, id),
+    db.prepare(
+      `UPDATE appointments SET quote_usd = ?, quote_valid_until = ?, quote_note = ?, quoted_by = ?, quoted_at = ? WHERE id = ?`,
+    ).bind(quote.usd, quote.validUntil, quote.note, actor, now, id),
+  ]);
+  return upd.meta.changes === 1;
+}
+
+/** Delete one appointment on request (an ARCO cancellation); the event keeps only its id. */
+export async function deleteAppointment(db, { id, now, actor }) {
+  const [, del] = await db.batch([
+    db.prepare(
+      `INSERT INTO appointment_events (appointment_id, field, old_value, new_value, actor, at)
+       SELECT id, 'appointment_deleted', NULL, NULL, ?, ? FROM appointments WHERE id = ?`,
+    ).bind(actor, now, id),
+    db.prepare(`DELETE FROM appointments WHERE id = ?`).bind(id),
+  ]);
+  return del.meta.changes === 1;
+}

@@ -334,6 +334,12 @@ function ProductDetailContent({ watch, related }: Props) {
               >
                 {t('Consultar por WhatsApp', 'Inquire via WhatsApp')}
               </a>
+              <Link
+                href={`/appointments?piece=${watch.slug}`}
+                className="btn-outline w-full text-center block"
+              >
+                {t('Ver esta pieza en el cuarto VIP', 'See this piece in the VIP room')}
+              </Link>
               <div className="flex items-center justify-center gap-6 py-2">
                 <CompareToggle slug={watch.slug} />
                 <Link
