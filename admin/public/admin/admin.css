@@ -217,7 +217,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 
 /* ── Desktop finish: deeper black, off-white ink, frosted glass ──
    Off-white (--paper) carries the focus: headings, numbers, the primary button, the active screen. Silver stays for secondary text.
-   Panels are translucent with a Gaussian blur over a soft grey ambient light, so the page has depth without colour (still no gold). */
+   Panels are translucent with a Gaussian backdrop blur over a flat black page: frosted glass, no gradients, no colour (still no gold). */
 :root {
   --paper: #ecebe7;
   --ink: #050506;
@@ -229,13 +229,6 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 @media (min-width: 960px) {
   body { background: #050506; }
   .app.ws { position: relative; isolation: isolate; }
-  .app.ws::before {
-    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(60rem 36rem at 88% -8%, rgba(236, 235, 231, 0.15), transparent 62%),
-      radial-gradient(48rem 40rem at 12% 108%, rgba(196, 200, 206, 0.12), transparent 60%),
-      linear-gradient(180deg, #08080a, #050506);
-  }
   h2, .nav .tab[aria-current="page"], .stat strong, .brand h1 { color: var(--paper); }
   .crumb { color: var(--accent); }
   .btn.primary { background: var(--paper); border-color: var(--paper); color: var(--ink); }
