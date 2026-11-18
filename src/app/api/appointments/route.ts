@@ -1,5 +1,6 @@
 import { getRequestContext } from '@cloudflare/next-on-pages';
 import { bodyTooLarge, handleAppointment, handleSlots, type Db } from '@/lib/appointment-logic';
+import { findInvite } from '@/lib/vip-logic';
 
 export const runtime = 'edge';
 
@@ -38,6 +39,18 @@ export async function POST(request: Request) {
   } catch {
     return reply(400, { ok: false, error: 'invalid' });
   }
-  const result = await handleAppointment({ body, db: binding(), now: Date.now() });
+  const db = binding();
+  const now = Date.now();
+  // A request that came through the VIP page carries its invite code; a wrong one is just an ordinary request.
+  let inviteId: number | null = null;
+  const vip = body && typeof body === 'object' ? (body as Record<string, unknown>).vip : undefined;
+  if (db && vip) {
+    try {
+      inviteId = (await findInvite(db, vip, now))?.id ?? null;
+    } catch {
+      inviteId = null;
+    }
+  }
+  const result = await handleAppointment({ body, db, now, inviteId });
   return reply(result.status, result.body);
 }

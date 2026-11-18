@@ -48,3 +48,9 @@ export function campaignImageKey(slug, hash, ext) {
   const key = `campaigns/${slug}/${hash}.${ext}`;
   return { key, url: `${MEDIA_BASE}/${key}` };
 }
+
+/** `vip/<hash>.<ext>`: pictures for the invite-only menu. Same bucket and host; the name is the content hash, so it cannot be guessed, but anyone holding the link can open it. */
+export function vipImageKey(hash, ext) {
+  const key = `vip/${hash}.${ext}`;
+  return { key, url: `${MEDIA_BASE}/${key}` };
+}

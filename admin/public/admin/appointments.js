@@ -92,6 +92,7 @@ export function renderAppointments(body) {
       : el('p', { class: 'small' }, `Trae: ${a.piece || 'no indicó la pieza'}`);
     return el('div', { class: 'para' },
       el('div', { class: 'reg-head' }, el('strong', {}, when(a.slotStart)), el('span', { class: `badge ${open ? 'warn' : ''}` }, STATUS_LABEL[a.status])),
+      a.invite ? el('p', { class: 'small' }, el('span', { class: 'badge' }, 'Invitación VIP'), ` ${a.invite.label}`) : null,
       el('p', { class: 'small' }, `${KIND_LABEL[a.kind]} · ${a.name}`),
       open ? el('p', { class: 'muted small' }, `Ese horario tiene ${taken} de 2 citas confirmadas.`) : null,
       el('p', {}, el('a', { href: waLink(a), target: '_blank', rel: 'noopener noreferrer' }, `WhatsApp ${a.whatsapp}`),
@@ -109,7 +110,8 @@ export function renderAppointments(body) {
     const all = out.appointments;
     const taken = new Map();
     for (const a of all) if (a.status === 'confirmed') taken.set(a.slotStart, (taken.get(a.slotStart) ?? 0) + 1);
-    const byWhen = (x, y) => x.slotStart - y.slotStart;
+    // Invited clients first, then by date: the page tells them their request arrives marked.
+    const byWhen = (x, y) => Number(!!y.invite) - Number(!!x.invite) || x.slotStart - y.slotStart;
     const pending = all.filter((a) => a.status === 'requested' && a.slotStart > now).sort(byWhen);
     const upcoming = all.filter((a) => a.status === 'confirmed' && a.slotStart > now).sort(byWhen);
     const rest = all.filter((a) => !pending.includes(a) && !upcoming.includes(a)).sort((x, y) => y.slotStart - x.slotStart);

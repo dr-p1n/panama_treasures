@@ -157,6 +157,7 @@ function route(path, method, init) {
   if (path === '/admin/api/leads/appointments' && GET) {
     return json({ appointments: [], counts: { requested: 0, confirmed: 0, declined: 0, cancelled: 0, done: 0, total: 0 }, capacity: 2, now: Date.now() });
   }
+  if (path === '/admin/api/vip' && GET) return json({ invites: [], entries: [], now: Date.now() });
   if (path === '/admin/api/publish' && GET) return json(publishState());
   if (path === '/admin/api/publish' && method === 'POST') {
     // Simulated: the real button asks GitHub to run publish-inventory.yml. Here the "site" is the snapshot in memory.

@@ -1,10 +1,11 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
-  confirmedInSlot, deleteAppointment, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
+  confirmedInSlot, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
-import { MAX_IMAGE_BYTES, campaignImageKey, readBounded, shortHash, sniffImage } from '../lib/uploads.js';
+import { MAX_IMAGE_BYTES, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey } from '../lib/uploads.js';
+import { formatCode, hashCode, inviteLink, newCode, parseEntry, parseInvite, presentEntry, presentInvite } from '../lib/vip.js';
 import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
@@ -314,6 +315,70 @@ async function removeAppointment(request, env, id, user) {
   return json({ ok: true });
 }
 
+// ── VIP menu: invites (a code per client, shown once) and the private entries (owner and editor only) ──
+async function listVip(request, env) {
+  const now = Date.now();
+  const [invites, entries] = await Promise.all([listInviteRows(env.DB), listEntryRows(env.DB)]);
+  return json({ invites: invites.map((r) => presentInvite(r, now)), entries: entries.map(presentEntry), now });
+}
+
+async function postInvite(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const now = Date.now();
+  const p = parseInvite(parsed.body, now);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const code = newCode();
+  const id = await createInvite(env.DB, { codeHash: await hashCode(code), label: p.label, expiresAt: p.expiresAt, actor: user.email, now });
+  // The code exists in clear only in this response. It is never stored, logged or shown again.
+  return json({ id, code: formatCode(code), link: inviteLink(code), expiresAt: p.expiresAt }, 201);
+}
+
+async function revoke(request, env, id, user) {
+  return (await revokeInvite(env.DB, { id, actor: user.email, now: Date.now() })) ? json({ ok: true }) : fail(404, 'not_found');
+}
+
+async function postEntry(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const d = parseEntry(parsed.body);
+  if (d.err) return fail(d.err.status, d.err.code, { fields: d.err.fields });
+  const id = await createEntry(env.DB, { d, actor: user.email, now: Date.now() });
+  return json({ entry: presentEntry(await getEntryRow(env.DB, id)) }, 201);
+}
+
+async function patchEntry(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const d = parseEntry(parsed.body, { partial: true });
+  if (d.err) return fail(d.err.status, d.err.code, { fields: d.err.fields });
+  if (!(await updateEntry(env.DB, { id, d, actor: user.email, now: Date.now() }))) return fail(404, 'not_found');
+  return json({ entry: presentEntry(await getEntryRow(env.DB, id)) });
+}
+
+async function removeEntry(request, env, id, user) {
+  return (await deleteEntry(env.DB, { id, actor: user.email, now: Date.now() })) ? json({ ok: true }) : fail(404, 'not_found');
+}
+
+async function uploadVipImage(request, env, user) {
+  if (!env.PHOTOS) return fail(503, 'photos_not_configured');
+  if (Number(request.headers.get('Content-Length')) > MAX_IMAGE_BYTES) return fail(413, 'image_too_large');
+  const bytes = await readBounded(request);
+  if (bytes === null) return fail(413, 'image_too_large');
+  if (!bytes.length) return fail(400, 'empty_image');
+  const kind = sniffImage(bytes);
+  if (!kind) return fail(415, 'unsupported_image');
+  const { key, url } = vipImageKey(await shortHash(bytes), kind.ext);
+  try {
+    await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
+  } catch (err) {
+    console.error(JSON.stringify({ msg: 'admin.upload_failed', err: String(err?.message || err) }));
+    return fail(502, 'storage_error');
+  }
+  await logVipImage(env.DB, { key, bytes: bytes.length, actor: user.email, now: Date.now() });
+  return json({ url, key, bytes: bytes.length, type: kind.type });
+}
+
 // ── Campaign image: the raw file is the request body; it goes to the media bucket under campaigns/<slug>/ ──
 // Content-addressed: the name is a hash of the bytes, so the same picture is one object and an old page never changes under a visitor.
 // An upload alone changes no page: the campaign's image field only changes when its form is saved.
@@ -390,6 +455,18 @@ export async function handleApi(request, env, user, url) {
     }
     return GET ? listRegistrations(request, env, rg[1]) : fail(405, 'method_not_allowed');
   }
+  if (path === '/admin/api/vip' && GET) return listVip(request, env);
+  if (path === '/admin/api/vip/invites' && method === 'POST') return postInvite(request, env, user);
+  const vi = path.match(/^\/admin\/api\/vip\/invites\/(\d{1,12})\/revoke$/);
+  if (vi) return method === 'POST' ? revoke(request, env, Number(vi[1]), user) : fail(405, 'method_not_allowed');
+  if (path === '/admin/api/vip/entries' && method === 'POST') return postEntry(request, env, user);
+  const ve = path.match(/^\/admin\/api\/vip\/entries\/(\d{1,12})$/);
+  if (ve) {
+    if (method === 'PATCH') return patchEntry(request, env, Number(ve[1]), user);
+    if (method === 'DELETE') return removeEntry(request, env, Number(ve[1]), user);
+    return fail(405, 'method_not_allowed');
+  }
+  if (path === '/admin/api/vip/upload' && method === 'PUT') return uploadVipImage(request, env, user);
   const ap = path.match(/^\/admin\/api\/leads\/appointments(?:\/(\d{1,12}))?$/);
   if (ap) {
     if (!ap[1]) return GET ? listAppointments(request, env) : fail(405, 'method_not_allowed');

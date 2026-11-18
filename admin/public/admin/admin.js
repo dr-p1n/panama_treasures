@@ -4,10 +4,11 @@ import { renderAppointments } from './appointments.js';
 import { renderCampaigns } from './campaigns.js';
 import { renderContent } from './content.js';
 import { renderInventory } from './inventory.js';
+import { renderVip } from './vip.js';
 import { confirmLeave, setDirty } from './guard.js';
 
-const TAB_LABEL = { inventory: 'Inventario', content: 'Contenido', campaigns: 'Campañas', photos: 'Catálogo', leads: 'Citas' };
-const BUILT = new Set(['inventory', 'content', 'campaigns', 'leads']); // every other tab says "en construcción" instead of pretending
+const TAB_LABEL = { inventory: 'Inventario', content: 'Contenido', campaigns: 'Campañas', photos: 'Catálogo', leads: 'Citas', vip: 'VIP' };
+const BUILT = new Set(['inventory', 'content', 'campaigns', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -26,6 +27,7 @@ function render(me) {
     if (tab === 'content') return renderContent(body);
     if (tab === 'campaigns') return renderCampaigns(body);
     if (tab === 'leads') return renderAppointments(body);
+    if (tab === 'vip') return renderVip(body);
     if (PREVIEW[tab]) return PREVIEW[tab](body, me); // only the static demo registers any (see admin/demo)
     body.replaceChildren(el('section', { class: 'card' },
       el('h2', {}, 'En construcción'),

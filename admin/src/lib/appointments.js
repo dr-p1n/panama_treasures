@@ -22,6 +22,7 @@ export function presentAppointment(r) {
     id: r.id, kind: r.kind, piece: r.piece, slotStart: r.slot_start, name: r.name, whatsapp: r.whatsapp, email: r.email, message: r.message,
     lang: r.lang, consentAt: r.consent_at, consentVersion: r.consent_version, status: r.status, createdAt: r.created_at,
     handledBy: r.handled_by ?? null, handledAt: r.handled_at ?? null,
+    invite: r.invite_id == null ? null : { id: r.invite_id, label: r.invite_label ?? '' }, // came through a VIP invitation
     quote: r.quote_usd == null && !r.quote_note ? null : {
       usd: r.quote_usd ?? null, validUntil: r.quote_valid_until ?? null, note: r.quote_note || '', by: r.quoted_by ?? null, at: r.quoted_at ?? null,
     },
