@@ -2,7 +2,7 @@
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
   confirmedInSlot, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
-  listRecentNewPieces, countWatchesByStatus, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
+  listRecentNewPieces, countWatchesByStatus, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseEntry, parseInvite, presentEntry, presentInvite } from '../lib/vip.js';
@@ -482,6 +482,13 @@ async function getSummary(env, user) {
     visits: { connected: false },     // no analytics source is wired to the admin yet
     prospects: { connected: false },  // Quilate and Buril exist only as demos; there is no lead table to read
   };
+  if (roleCan('leads')) {
+    const [c, rows] = await Promise.all([countOpenPurchases(env.DB, now), listOpenPurchases(env.DB)]);
+    out.purchases = {
+      requested: c?.requested || 0, upcoming: c?.upcoming || 0, unquoted: c?.unquoted || 0,
+      next: rows.map((r) => ({ id: r.id, piece: r.piece, slotStart: r.slot_start, status: r.status, quoted: r.quote_usd != null })),
+    };
+  }
   if (roleCan('campaigns')) {
     const rows = await listCampaignRows(env.DB);
     const latest = rows[0];

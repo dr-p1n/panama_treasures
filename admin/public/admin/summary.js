@@ -21,7 +21,7 @@ export async function renderSummary(body, me, go) {
     el('p', { class: 'badge' }, 'Sin conectar'),
     off('Todavía no hay una fuente de visitas conectada al panel, así que no se muestra ninguna cifra. Cuando se conecte, aquí irá el total de la semana y la comparación con la anterior.'));
 
-  const inventory = block('Inventario nuevo y por revisar',
+  const inventory = block('Inventario nuevo',
     el('div', { class: 'stats' }, stat(inv.available, 'Disponibles'), stat(inv.reserved, 'Reservadas'), stat(inv.sold, 'Vendidas')),
     inv.unpublished ? el('p', { class: 'banner warn' }, 'Hay cambios sin publicar en el sitio.') : null,
     el('h4', {}, 'Piezas nuevas (últimos 14 días)'),
@@ -32,6 +32,17 @@ export async function renderSummary(body, me, go) {
         p.hasPhoto ? null : el('span', { class: 'badge off' }, 'sin foto'))))
       : off('No se dio de alta ninguna pieza en los últimos 14 días.'),
     el('div', { class: 'row' }, goBtn('Revisar inventario', 'inventory', true)));
+
+  const pu = s.purchases;
+  const purchases = pu ? block('Compras por revisar',
+    el('div', { class: 'stats' }, stat(pu.requested, 'Por responder'), stat(pu.upcoming, 'Citas próximas'), stat(pu.unquoted, 'Sin cotizar')),
+    pu.next.length
+      ? el('ul', { class: 'sum-list' }, ...pu.next.map((p) => el('li', {},
+        el('span', {}, p.piece || 'Pieza sin describir'),
+        el('span', { class: 'muted small' }, formatWhen(p.slotStart)),
+        el('span', { class: p.status === 'requested' ? 'badge warn' : 'badge' }, p.status === 'requested' ? 'por responder' : (p.quoted ? 'cotizada' : 'sin cotizar')))))
+      : off('No hay solicitudes de venta abiertas.'),
+    el('div', { class: 'row' }, goBtn('Revisar compras', 'leads', true))) : null;
 
   const camp = s.campaigns;
   const campaigns = camp ? block('Próxima campaña',
@@ -44,5 +55,5 @@ export async function renderSummary(body, me, go) {
     el('p', { class: 'badge' }, 'Sin conectar'),
     off('Quilate y Buril hoy son demos: no guardan prospectos todavía, así que no hay nada que revisar aquí. Cuando estén en vivo, sus solicitudes llegarán a este bloque.'));
 
-  body.replaceChildren(el('div', { class: 'sum-grid' }, ...[inventory, campaigns, visits, prospects].filter(Boolean)));
+  body.replaceChildren(el('div', { class: 'sum-grid' }, ...[inventory, purchases, campaigns, visits, prospects].filter(Boolean)));
 }

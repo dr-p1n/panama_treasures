@@ -122,6 +122,7 @@ function route(path, method, init) {
       now: Date.now(),
       inventory: { available: n('Available'), reserved: n('Reserved'), sold: n('Sold'), newPieces: [], unpublished: false },
       visits: { connected: false }, prospects: { connected: false },
+      ...(can(role, 'GET', '/admin/api/leads') ? { purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
       ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 0, latest: null } } : {}),
     });
   }

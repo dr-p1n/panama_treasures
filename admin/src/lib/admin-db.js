@@ -419,3 +419,17 @@ export const listRecentNewPieces = async (db, since, limit = 6) =>
 
 export const countWatchesByStatus = async (db) =>
   (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind = 'watch' GROUP BY status`).all()).results;
+
+/** Purchases (the shop buys a piece): open 'sell' appointments, those awaiting an answer first, then the soonest slots. No names or numbers. */
+export const listOpenPurchases = async (db, limit = 6) =>
+  (await db.prepare(
+    `SELECT id, piece, slot_start, status, quote_usd FROM appointments WHERE kind = 'sell' AND status IN ('requested', 'confirmed')
+      ORDER BY (status = 'requested') DESC, slot_start LIMIT ?`,
+  ).bind(limit).all()).results;
+
+export const countOpenPurchases = (db, now) =>
+  db.prepare(
+    `SELECT SUM(status = 'requested') AS requested, SUM(status = 'confirmed' AND slot_start >= ?) AS upcoming,
+            SUM(status = 'confirmed' AND quote_usd IS NULL) AS unquoted
+       FROM appointments WHERE kind = 'sell' AND status IN ('requested', 'confirmed')`,
+  ).bind(now).first();

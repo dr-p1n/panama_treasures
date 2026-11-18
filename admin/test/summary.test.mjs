@@ -46,3 +46,20 @@ test('summary: campaigns block only for owner and editor; every role may open th
   const me = await (await call(db, 'sales@x.com', '/admin/api/me')).json();
   assert.equal(me.tabs[0], 'summary');
 });
+
+test('summary: purchases are open sell appointments (owner and sales only), requests first, no personal data', async () => {
+  const db = fixture();
+  const ins = db.raw.prepare(`INSERT INTO appointments (kind, piece, slot_start, name, whatsapp, consent_at, consent_version, status, created_at, quote_usd) VALUES (?, ?, ?, 'Ana', '50760000000', 1, 'v1', ?, 1, ?)`);
+  const future = Date.now() + 86_400_000;
+  ins.run('sell', 'Rolex Datejust', future, 'confirmed', 4000);
+  ins.run('sell', 'Omega Seamaster', future + 3_600_000, 'requested', null);
+  ins.run('view', 'rolex-x', future, 'requested', null); // a viewing is not a purchase
+  const s = await (await call(db, 'sales@x.com', '/admin/api/summary')).json();
+  assert.equal(s.purchases.requested, 1);
+  assert.equal(s.purchases.upcoming, 1);
+  assert.equal(s.purchases.unquoted, 0);
+  assert.deepEqual(s.purchases.next.map((p) => p.piece), ['Omega Seamaster', 'Rolex Datejust']);
+  assert.ok(!JSON.stringify(s).includes('Ana') && !JSON.stringify(s).includes('5076'));
+  const ed = await (await call(db, 'ed@x.com', '/admin/api/summary')).json();
+  assert.equal('purchases' in ed, false);
+});
