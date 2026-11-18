@@ -79,7 +79,7 @@ export default function Header() {
 
       {/* Mobile Menu */}
       {menuOpen && (
-        <div className="md:hidden bg-navy border-t border-gold/10 px-6 py-8 flex flex-col gap-6">
+        <div className="glass-panel glass-drop md:hidden mx-4 mt-3 rounded-2xl px-6 py-7 flex flex-col gap-5">
           <Link
             href="/collection"
             className="nav-link text-base"

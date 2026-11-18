@@ -185,7 +185,7 @@ export default function Footer() {
           <a
             href="https://admin.panamatreasures.com"
             rel="nofollow noopener noreferrer"
-            className="inline-flex items-center gap-2 text-offwhite/35 hover:text-gold text-2xs font-bold tracking-ultra uppercase transition-colors"
+            className="inline-flex items-center gap-2 border border-gold/70 px-3 py-1.5 text-offwhite/45 hover:text-gold hover:bg-gold/10 hover:border-gold text-2xs font-bold tracking-ultra uppercase transition-colors"
             aria-label={t('STAFF: acceso del equipo', 'STAFF: team access')}
           >
             {/* Treasure chest */}
