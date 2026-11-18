@@ -65,6 +65,7 @@
     "test:campaign-page": "node --test scripts/test-campaign-page.mjs",
     "test:catalog-export": "node --test scripts/test-catalog-export.mjs",
     "test:appointments": "node --test scripts/test-appointments.mjs",
+    "test:watch-photos": "node --test scripts/test-watch-photos.mjs",
     "test:vip": "node --test scripts/test-vip.mjs"
   },
   "dependencies": {

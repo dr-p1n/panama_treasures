@@ -1,16 +1,16 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
-  applyCampaignChange, applyChanges, applyContentChange, createCampaign, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
+  applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
   confirmedInSlot, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
-import { MAX_IMAGE_BYTES, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey } from '../lib/uploads.js';
+import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseEntry, parseInvite, presentEntry, presentInvite } from '../lib/vip.js';
 import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
-import { diff, eventValue, onSite, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
+import { diff, eventValue, onSite, parseNewItem, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
 import { dispatchPublish, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, tabsFor } from '../lib/roles.js';
 
@@ -57,6 +57,53 @@ async function getInventory(request, env, id) {
   const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
   const events = (await listEvents(env.DB, id)).map((e) => ({ field: e.field, old: e.old_value, new: e.new_value, actor: e.actor, at: e.at }));
   return json({ item: present(row, ctx), events });
+}
+
+/** "Nueva pieza": owner and editor. The piece is saved as typed; it reaches the site on the next Publicar, and only once it has a photo. */
+async function postInventory(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseNewItem(parsed.body, user.role);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const id = await createWatch(env.DB, { d: p.d, now: Date.now(), actor: user.email });
+  if (!id) return fail(409, 'slug_taken', { fields: { reference: 'taken' } });
+  const row = await getWatchRow(env.DB, id);
+  const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
+  const item = present(row, ctx);
+  return json({ item, warnings: [...warningsFor(toItem(row)), ...(item.photo ? [] : ['off_site:no_photo'])] }, 201);
+}
+
+/**
+ * A piece's catalog photo: the raw file is the request body (JPG or PNG, 6 MB), stored as watches/<slug>/<hash>.<ext> in the media
+ * bucket and recorded in item_photos. Owner and editor (the `photos` area). The next Publicar copies it into the site.
+ */
+async function uploadWatchPhoto(request, env, id, user) {
+  if (!env.PHOTOS) return fail(503, 'photos_not_configured');
+  const row = await getWatchRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  if (Number(request.headers.get('Content-Length')) > MAX_IMAGE_BYTES) return fail(413, 'image_too_large');
+  const bytes = await readBounded(request);
+  if (bytes === null) return fail(413, 'image_too_large');
+  if (!bytes.length) return fail(400, 'empty_image');
+  const kind = sniffImage(bytes);
+  if (!kind) return fail(415, 'unsupported_image');
+  if (!WATCH_PHOTO_EXT.includes(kind.ext)) return fail(415, 'unsupported_watch_photo');
+  const { key } = watchPhotoKey(row.slug, await shortHash(bytes), kind.ext);
+  try {
+    await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
+  } catch (err) {
+    console.error(JSON.stringify({ msg: 'admin.upload_failed', err: String(err?.message || err) }));
+    return fail(502, 'storage_error');
+  }
+  const now = Math.max(Date.now(), row.updated_at + 1);
+  const ok = await setWatchPhoto(env.DB, { id, seenUpdatedAt: row.updated_at, now, key, ext: kind.ext, bytes: bytes.length, actor: user.email, oldKey: row.photo_key });
+  if (!ok) {
+    const fresh = await getWatchRow(env.DB, id);
+    return fail(409, 'conflict', { item: fresh ? toItem(fresh) : null });
+  }
+  const after = await getWatchRow(env.DB, id);
+  const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
+  return json({ item: present(after, ctx), bytes: bytes.length, type: kind.type });
 }
 
 async function patchInventory(request, env, id, user) {
@@ -422,6 +469,12 @@ export async function handleApi(request, env, user, url) {
   if (!env.DB) return fail(503, 'db_not_configured');
 
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
+  if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);
+  const ph = path.match(/^\/admin\/api\/photos\/([^/]+)$/);
+  if (ph) {
+    if (!ITEM_ID_RE.test(ph[1])) return fail(404, 'not_found');
+    return method === 'PUT' ? uploadWatchPhoto(request, env, ph[1], user) : fail(405, 'method_not_allowed');
+  }
   const m = path.match(/^\/admin\/api\/inventory\/([^/]+)$/);
   if (m) {
     if (!ITEM_ID_RE.test(m[1])) return fail(404, 'not_found');

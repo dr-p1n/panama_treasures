@@ -8,7 +8,7 @@ Status: **Steps 1 to 3 built; deployed to production on 2026-11-13** (see Enviro
 Access verification, roles, headers, shell, and the inventory
 editor (list, one-tap Disponible / Reservado / Vendido with undo, price, box, papers, specs for editors,
 history, Publicar) and the content editor (Contenido: FAQs, About commitments, what the counter buys, buying steps,
-articles, Spanish and English side by side). Catálogo (photos) and Consultas y VIP group (leads) are still "en construcción". There is no Usuarios screen: people are added through `admin_users` and `OWNER_EMAILS`.
+articles, Spanish and English side by side). Photos and "Nueva pieza" live in Inventario (see below); the Catálogo tab only points there. There is no Usuarios screen: people are added through `admin_users` and `OWNER_EMAILS`.
 
 ## Environments
 
@@ -84,6 +84,14 @@ add an `[ai]` binding to this file until the photo step: it is remote-only and m
 Done for production on 2026-11-13: `database_id` in `wrangler.toml`, the Access application for `admin.panamatreasures.com`, the
 secrets `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `OWNER_EMAILS` (`wrangler secret put`, piped, never echoed), and the custom-domain `routes` line
 on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f21914 npx wrangler deploy`; it is a production change.
+
+## Nueva pieza and watch photos (inventory)
+
+- **Nueva pieza** (`POST /admin/api/inventory`, owner and editor; sales never): brand, model and price required, the rest optional. The id is the next free `pt-NNN` and the sort order the next free position, both taken inside the insert; the slug is the importer's (`kebab(brand)-kebab(model)-kebab(reference)`) and the same brand, model and reference twice is a 409 (`slug_taken`), never an overwrite. One batch writes the item, its specs, a `created` event and `last_change_at`. A new piece reaches the site on the next **Publicar**, and **only once it has a photo**: the importer drops a piece without a real one (the card says "sin foto").
+- **Photos** (`PUT /admin/api/photos/<id>`, raw body, owner and editor): JPG or PNG up to 6 MB (the importer reads those two headers only; WebP and AVIF are refused here, though campaigns still take them). Stored as `watches/<slug>/<hash>.<ext>` in R2 `pt-photos` and recorded in `item_photos` (migration `0010_item_photos.sql`, one photo per piece; a new upload replaces it and the event keeps the old key). The edit panel shows the uploaded photo, else the one the public site serves today (`img-src` now allows `https://panamatreasures.com` for that preview; `test/security.test.mjs` pins it).
+- **Publish:** `scripts/fetch-watch-photos-from-d1.mjs` runs before the importer, downloads each uploaded photo from the media host, checks its type and content hash, writes `public/images/watches/catalog/<slug>.<ext>` and removes the other extension. A failed download or a missing table (0010 not applied) skips that piece and deletes nothing. The workflow commits `public/images/watches/catalog` with the snapshot. Gates: `admin/test/inventory-new.test.mjs`, `npm run test:watch-photos`.
+- **Order of deploy:** apply `0010` to the D1 first (additive, the old admin keeps working), then deploy `pt-admin`.
+- The **Catálogo** tab only points to Inventario; there is no separate photo screen.
 
 ## Campañas (seasonal landing pages)
 

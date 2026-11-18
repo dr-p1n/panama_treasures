@@ -1,6 +1,7 @@
 // Inventory rules, pure (no SQL, no I/O): what a patch may change, who may change it, and whether a
 // piece will actually be on the public site. SQL lives in admin-db.js.
 import { cleanText, intIn, oneOf, toBool } from './validate.js';
+import { MEDIA_BASE } from './uploads.js';
 
 export const STATUSES = ['Available', 'Reserved', 'Sold'];
 export const MOVEMENTS = ['Automatic', 'Quartz', 'Mechanic'];
@@ -62,10 +63,55 @@ export function parsePatch(body, role) {
 /** Current piece in API shape (camelCase) from a joined D1 row. */
 export const toItem = (r) => ({
   id: r.id, slug: r.slug, kind: r.kind, status: r.status, priceUsd: r.price_usd, sortOrder: r.sort_order,
-  updatedAt: r.updated_at, soldAt: r.sold_at ?? null,
+  updatedAt: r.updated_at, createdAt: r.created_at ?? null, soldAt: r.sold_at ?? null,
   brand: r.brand, model: r.model, reference: r.reference || '', movement: r.movement,
   caseSizeMm: r.case_size_mm, hasBox: Boolean(r.has_box), hasPapers: Boolean(r.has_papers),
+  // The photo uploaded from the admin (null until there is one). Pieces imported before the admin existed keep their
+  // photo in the site's own files; `siteImage` is where the public site serves it, for a preview only.
+  photo: r.photo_key ? { key: r.photo_key, url: `${MEDIA_BASE}/${r.photo_key}`, uploadedAt: r.photo_at } : null,
+  siteImage: `https://panamatreasures.com/images/watches/catalog/${r.slug}.png`,
 });
+
+/** The importer's slug for a piece: kebab(brand)-kebab(model)-kebab(reference), empty parts dropped. */
+export const kebab = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+export const slugFor = ({ brand, model, reference }) => [kebab(brand), kebab(model), kebab(reference)].filter(Boolean).join('-');
+
+/**
+ * Validate the body of "Nueva pieza". Owner and editor only (sales never adds pieces).
+ * Returns { d } (clean values, slug included) or { err: { status, code, fields } }.
+ * Price, brand and model are required; everything else has the importer's own defaults.
+ */
+export function parseNewItem(body, role) {
+  if (role !== 'owner' && role !== 'editor') return { err: { status: 403, code: 'forbidden_role', fields: {} } };
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { err: { status: 400, code: 'invalid', fields: { body: 'object' } } };
+  const known = ['brand', 'model', 'reference', 'movement', 'caseSizeMm', 'hasBox', 'hasPapers', 'priceUsd', 'status'];
+  const unknown = Object.keys(body).filter((k) => !known.includes(k));
+  if (unknown.length) return { err: { status: 400, code: 'invalid', fields: Object.fromEntries(unknown.map((k) => [k, 'unknown'])) } };
+  const d = {};
+  const f = {};
+  const brand = cleanText(body.brand, 60); if (brand) d.brand = brand; else f.brand = 'required';
+  const model = cleanText(body.model, 80); if (model) d.model = model; else f.model = 'required';
+  d.reference = cleanText(body.reference, 40);
+  const price = intIn(body.priceUsd, 0, 10_000_000); if (price !== null) d.priceUsd = price; else f.priceUsd = 'invalid';
+  if ('movement' in body && body.movement !== '' && body.movement != null) {
+    const v = oneOf(body.movement, MOVEMENTS); if (v) d.movement = v; else f.movement = 'invalid';
+  } else d.movement = 'Automatic';
+  if ('status' in body && body.status != null && body.status !== '') {
+    const v = oneOf(body.status, STATUSES); if (v) d.status = v; else f.status = 'invalid';
+  } else d.status = 'Available';
+  d.caseSizeMm = 0;
+  if ('caseSizeMm' in body && body.caseSizeMm !== '' && body.caseSizeMm != null) {
+    const n = typeof body.caseSizeMm === 'string' ? Number(body.caseSizeMm.replace(',', '.')) : body.caseSizeMm;
+    if (typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100) d.caseSizeMm = Math.round(n * 10) / 10; else f.caseSizeMm = 'invalid';
+  }
+  for (const k of ['hasBox', 'hasPapers']) {
+    if (k in body) { const v = toBool(body[k]); if (v === undefined) f[k] = 'invalid'; else d[k] = v; } else d[k] = false;
+  }
+  if (Object.keys(f).length) return { err: { status: 400, code: 'invalid', fields: f } };
+  d.slug = slugFor(d);
+  if (!d.slug) return { err: { status: 400, code: 'invalid', fields: { model: 'required' } } };
+  return { d };
+}
 
 /** Changes a validated patch makes to `item`: [{ field (request name), column, old, new }]. No-ops are dropped. */
 export function diff(item, d) {
@@ -113,6 +159,8 @@ export function onSite(item, published, lastPublishedAt) {
     const same = p.s === item.status && p.p === item.priceUsd && p.b === item.hasBox && p.a === item.hasPapers;
     return { state: same ? 'live' : 'pending' };
   }
+  // New and not on the site yet: it goes live with the next publish only if it has a real photo (the importer drops a piece without one).
+  if (item.photo === null && item.createdAt != null && lastPublishedAt != null && item.createdAt > lastPublishedAt) return { state: 'off', reasons: ['no_photo'] };
   if (lastPublishedAt == null || item.updatedAt > lastPublishedAt) return { state: 'pending', isNew: true };
   return { state: 'off', reasons: [item.status === 'Available' ? 'no_photo' : 'not_published'] };
 }

@@ -5,9 +5,10 @@ export const getAdminUser = (db, email) =>
   db.prepare(`SELECT id, email, name, role, active FROM admin_users WHERE email = ? AND active = 1`).bind(email).first();
 
 // ── Inventory ──
-const ITEM_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.updated_at, i.sold_at,
-       w.brand, w.model, w.reference, w.movement, w.case_size_mm, w.has_box, w.has_papers
-  FROM items i JOIN watch_specs w ON w.item_id = i.id`;
+const ITEM_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.created_at, i.updated_at, i.sold_at,
+       w.brand, w.model, w.reference, w.movement, w.case_size_mm, w.has_box, w.has_papers,
+       p.key AS photo_key, p.uploaded_at AS photo_at
+  FROM items i JOIN watch_specs w ON w.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id`;
 
 export const listWatchRows = async (db) => (await db.prepare(`${ITEM_SELECT} WHERE i.kind = 'watch' ORDER BY i.sort_order, i.id`).all()).results;
 export const getWatchRow = (db, id) => db.prepare(`${ITEM_SELECT} WHERE i.kind = 'watch' AND i.id = ?`).bind(id).first();
@@ -22,6 +23,53 @@ export const setMeta = (db, key, value) =>
 
 export const listEvents = async (db, itemId, limit = 25) =>
   (await db.prepare(`SELECT id, field, old_value, new_value, actor, at FROM item_events WHERE item_id = ? ORDER BY at DESC, id DESC LIMIT ?`).bind(itemId, limit).all()).results;
+
+/**
+ * Create a watch. The id is the next free `pt-NNN` and the sort order the next free position, both taken inside the insert so two
+ * creators cannot collide; ids and slugs are never reused (a sold piece keeps its row). Returns the new id, or null when the slug exists.
+ * One batch = one transaction: the item, its specs, the 'created' event and meta.last_change_at land together or not at all.
+ */
+export async function createWatch(db, { d, now, actor }) {
+  try {
+    await db.batch([
+      db.prepare(
+        `INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at, sold_at)
+         SELECT 'pt-' || printf('%03d', COALESCE(MAX(CAST(substr(id, 4) AS INTEGER)), 0) + 1), 'watch', ?, ?, ?,
+                COALESCE((SELECT MAX(sort_order) FROM items), 0) + 1, ?, ?, ?
+         FROM items WHERE id GLOB 'pt-[0-9]*'`,
+      ).bind(d.slug, d.status, d.priceUsd, now, now, d.status === 'Sold' ? now : null),
+      db.prepare(
+        `INSERT INTO watch_specs (item_id, brand, model, reference, movement, case_size_mm, has_box, has_papers)
+         SELECT id, ?, ?, ?, ?, ?, ?, ? FROM items WHERE slug = ?`,
+      ).bind(d.brand, d.model, d.reference, d.movement, d.caseSizeMm, d.hasBox ? 1 : 0, d.hasPapers ? 1 : 0, d.slug),
+      db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'created', NULL, slug, ?, ? FROM items WHERE slug = ?`).bind(actor, now, d.slug),
+      db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
+    ]);
+  } catch (err) {
+    if (/UNIQUE/i.test(String(err?.message || err))) return null;
+    throw err;
+  }
+  return (await db.prepare(`SELECT id FROM items WHERE slug = ?`).bind(d.slug).first()).id;
+}
+
+/**
+ * Record a piece's photo (replacing the previous one), with its event, and mark the piece changed so the next publish carries it.
+ * Guarded by the updated_at the caller read; returns false when the piece changed underneath.
+ */
+export async function setWatchPhoto(db, { id, seenUpdatedAt, now, key, ext, bytes, actor, oldKey }) {
+  const guard = `EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)`;
+  await db.batch([
+    db.prepare(
+      `INSERT INTO item_photos (item_id, key, ext, bytes, uploaded_at, uploaded_by) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}
+       ON CONFLICT(item_id) DO UPDATE SET key = excluded.key, ext = excluded.ext, bytes = excluded.bytes, uploaded_at = excluded.uploaded_at, uploaded_by = excluded.uploaded_by`,
+    ).bind(id, key, ext, bytes, now, actor, id, seenUpdatedAt),
+    db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT ?, 'photo', ?, ?, ?, ? WHERE ${guard}`).bind(id, oldKey ?? null, key, actor, now, id, seenUpdatedAt),
+    db.prepare(`INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE ${guard} ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now), id, seenUpdatedAt),
+    db.prepare(`UPDATE items SET updated_at = ? WHERE id = ? AND updated_at = ?`).bind(now, id, seenUpdatedAt),
+  ]);
+  const row = await db.prepare(`SELECT updated_at FROM items WHERE id = ?`).bind(id).first();
+  return row?.updated_at === now;
+}
 
 const ITEM_COLUMNS = ['status', 'price_usd'];
 const SPEC_COLUMNS = ['brand', 'model', 'reference', 'movement', 'case_size_mm', 'has_box', 'has_papers'];

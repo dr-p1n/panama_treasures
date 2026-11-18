@@ -276,15 +276,16 @@ body {
 /* WhatsApp float */
 .whatsapp-float {
   position: fixed;
-  bottom: 2rem;
-  right: 2rem;
+  /* --cookie-h is set by CookieBanner while it is open, so the button rides above it. */
+  bottom: calc(var(--cookie-h, 0px) + 1rem);
+  right: 1rem;
   z-index: 999;
   background: #25d366;
   color: white;
   /* 48px is the tap-target floor; the old 56px plus a glow made this the
      loudest thing on a black-and-gold page. */
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -304,6 +305,15 @@ body {
   opacity: 1;
   transform: scale(1.06);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+@media (min-width: 640px) {
+  .whatsapp-float {
+    bottom: calc(var(--cookie-h, 0px) + 2rem);
+    right: 2rem;
+    width: 52px;
+    height: 52px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
