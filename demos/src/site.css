@@ -81,16 +81,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .tile-face b { font-weight: 500; font-size: 0.9rem; } .tile-face small { color: var(--muted); font-size: 0.7rem; }
 .tile input:checked + .tile-face { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 .tile input:focus-visible + .tile-face { outline: 2px solid var(--gold); outline-offset: 2px; }
-.swatch { width: 34px; height: 34px; border-radius: 50%; display: block; margin-bottom: 6px; border: 1px solid rgba(255,255,255,0.18); }
-.sw-oro { background: radial-gradient(circle at 30% 28%, #f3dfae, #d4b483 55%, #8a6a35); }
-.sw-plata { background: radial-gradient(circle at 30% 28%, #f2f3f5, #c4c8ce 55%, #70757c); }
-.sw-platino { background: radial-gradient(circle at 30% 28%, #ffffff, #dcdde0 55%, #8b8e94); }
-.sw-diamante { background: conic-gradient(from 20deg, #fff, #cfe6f5, #fff, #b9d4e8, #fff); }
-.sw-esmeralda { background: radial-gradient(circle at 30% 28%, #6fcf97, #1e8a4c 60%, #0b4a29); }
-.sw-rubi { background: radial-gradient(circle at 30% 28%, #f0707e, #b31226 60%, #5e0a15); }
-.sw-zafiro { background: radial-gradient(circle at 30% 28%, #7aa7f5, #1d4fb8 60%, #0b2457); }
-.sw-otra_gema { background: conic-gradient(#b779d6, #e6a0c4, #7bb3e6, #b779d6); }
-.sw-no_se { background: transparent; border: 1px dashed var(--muted); }
+/* Material tile: a periodic-table-style label (symbol or formula, then a short note) instead of a rendered sphere. */
+.chem { display: grid; justify-items: center; align-content: center; gap: 1px; width: 100%; height: 68px; margin-bottom: 6px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.chem-sym { font: 600 1.15rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--gold); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.chem-sym.long { font-size: 0.82rem; white-space: nowrap; letter-spacing: 0; }
+.chem-note { text-align: center; font: 0.62rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); letter-spacing: 0.04em; }
+.chem-unknown { border-style: dashed; }
+.chem-unknown .chem-sym { color: var(--muted); }
+.tile input:checked + .tile-face .chem { border-color: var(--gold); }
 .gcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
 .gcard h3 { font-size: 0.8rem; color: var(--gold); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
 .gcard.empty { border-style: dashed; }

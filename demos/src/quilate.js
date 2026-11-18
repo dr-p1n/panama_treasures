@@ -27,10 +27,24 @@ const report = el('div', { class: 'report', 'aria-live': 'polite' });
 const dynamic = el('div', { style: 'display:grid;gap:16px' });
 
 // ── material tiles ──
+// Each tile shows what the material IS: the element symbol and atomic number for the metals, the mineral's formula for the stones.
+const CHEM = {
+  oro: ['Au', 'Z 79'],
+  plata: ['Ag', 'Z 47'],
+  platino: ['Pt', 'Z 78'],
+  diamante: ['C', 'carbono'],
+  esmeralda: ['Be₃Al₂Si₆O₁₈', 'berilo + Cr'],
+  rubi: ['Al₂O₃', 'corindón + Cr'],
+  zafiro: ['Al₂O₃', 'corindón + Fe, Ti'],
+  otra_gema: ['···', 'otra composición'],
+  no_se: ['?', 'por determinar'],
+};
+const chem = (key) => el('span', { class: `chem${key === 'no_se' ? ' chem-unknown' : ''}`, 'aria-hidden': 'true' },
+  el('span', { class: `chem-sym${(CHEM[key] || ['·'])[0].length > 6 ? ' long' : ''}` }, (CHEM[key] || ['·'])[0]), el('span', { class: 'chem-note' }, (CHEM[key] || ['', ''])[1]));
 const tiles = el('div', { class: 'tiles', role: 'radiogroup', 'aria-label': 'Material' },
   RUBRIC.materials.map((m) => el('label', { class: 'tile' },
     el('input', { type: 'radio', name: 'material', value: m.key, onchange: () => pick(m.key) }),
-    el('span', { class: 'tile-face' }, el('i', { class: `swatch sw-${m.key}`, 'aria-hidden': 'true' }), el('b', {}, m.name), el('small', {}, m.kind === 'metal' ? 'Metal' : m.key === 'no_se' ? 'Sin definir' : 'Piedra')))));
+    el('span', { class: 'tile-face' }, chem(m.key), el('b', {}, m.name), el('small', {}, m.kind === 'metal' ? 'Metal' : m.key === 'no_se' ? 'Sin definir' : 'Piedra')))));
 
 function pick(key) {
   state.material = RUBRIC.materials.find((m) => m.key === key);
