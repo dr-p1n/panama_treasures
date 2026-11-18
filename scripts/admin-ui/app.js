@@ -182,6 +182,17 @@ function renderBatches() {
       ' · ', `${batch.count} rows`,
       batch.previous ? ` · previous: ${batch.previous}` : ' · (first batch)',
     ),
+    batch.pdf
+      ? el('div', { class: 'batch-pdf-line' },
+          el('span', { class: 'pdf-icon' }, '📄'),
+          ' Canva PDF: ',
+          el('code', {}, batch.pdf),
+          el('span', { class: 'badge-pdf' }, 'cross-ref available'),
+        )
+      : el('div', { class: 'batch-pdf-line batch-pdf-missing' },
+          el('span', { class: 'pdf-icon' }, '📄'),
+          ' No adjacent PDF (drop one in the same folder for cross-reference)',
+        ),
   );
   main.appendChild(header);
 
@@ -237,6 +248,56 @@ function renderBatches() {
     main.appendChild(el('p', { class: 'panel-hint' }, 'This is the first catalog on record — no previous batch to diff against.'));
   }
 
+  // ---- Cross-reference section (Piece D) ----
+  if (batch.pdf) {
+    const xrefWrap = el('section', { class: 'batch-xref' });
+    xrefWrap.appendChild(el('h3', {}, 'Canva PDF cross-reference'));
+    xrefWrap.appendChild(el('p', { class: 'panel-hint' },
+      'Match every CSV row against its Canva PDF page, extract the watch photo, ',
+      'and flag discrepancies (price/size/movement mismatches). ',
+      'Photos that pass land in ', el('code', {}, '_staging/'), ' for one-click approval.',
+    ));
+
+    const xrefStatus = el('div', { class: 'xref-status' });
+    const extractBtn = el('button', { class: 'btn btn-primary' }, '🔍 Extract photos + cross-reference');
+    extractBtn.style.padding = '10px 20px';
+    extractBtn.onclick = () => handleExtract(batch.name, extractBtn, xrefStatus, xrefBody);
+
+    const refreshBtn = el('button', { class: 'btn' }, '↻ Reload latest report');
+    refreshBtn.style.padding = '10px 20px';
+    refreshBtn.style.marginLeft = '8px';
+    refreshBtn.onclick = async () => {
+      try {
+        const r = await api(`/api/batches/${encodeURIComponent(batch.name)}/xref`);
+        state.xrefReport = r;
+        renderXrefBody(xrefBody, r);
+        xrefStatus.textContent = `Last extracted: ${r.extracted_at}`;
+      } catch (e) {
+        toast(`No report yet — click Extract`, 'info');
+      }
+    };
+
+    const xrefControls = el('div', { class: 'xref-controls' }, extractBtn, refreshBtn, xrefStatus);
+    xrefWrap.appendChild(xrefControls);
+
+    const xrefBody = el('div', { class: 'xref-body' });
+    xrefWrap.appendChild(xrefBody);
+    main.appendChild(xrefWrap);
+
+    // Try to load any existing report on first render
+    api(`/api/batches/${encodeURIComponent(batch.name)}/xref`).then((r) => {
+      state.xrefReport = r;
+      renderXrefBody(xrefBody, r);
+      xrefStatus.textContent = `Last extracted: ${r.extracted_at}`;
+    }).catch(() => {
+      xrefBody.appendChild(el('p', { class: 'panel-hint xref-empty' },
+        'No cross-reference report yet. Click ',
+        el('strong', {}, 'Extract'),
+        ' to dump the PDF photos, match them to CSV rows, and surface any field discrepancies. This takes about 5-15 minutes the first time.',
+      ));
+    });
+  }
+
   // Full row listing (collapsible)
   const fullWrap = el('details', { class: 'batch-rows' });
   fullWrap.appendChild(el('summary', {}, `All ${batch.rows.length} rows in this batch`));
@@ -256,6 +317,188 @@ function renderBatches() {
 
   layout.appendChild(main);
   panel.appendChild(layout);
+}
+
+// ---------- Cross-reference (PDF↔CSV) ----------
+
+async function handleExtract(batchName, button, statusEl, bodyEl) {
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = '⏳ Extracting… (this can take several minutes)';
+  statusEl.textContent = 'Running pdftotext + pdfimages + rembg pipeline. Safe to leave tab.';
+  try {
+    const result = await api(`/api/batches/${encodeURIComponent(batchName)}/extract`, { method: 'POST' });
+    state.xrefReport = result.report;
+    renderXrefBody(bodyEl, result.report);
+    const pr = result.report.photo_results || { staged: 0, failed: 0, no_image: 0 };
+    statusEl.textContent = `Done at ${result.report.extracted_at} — ${pr.staged} photos staged, ${pr.failed} failed, ${pr.no_image} pages without an image.`;
+    toast(`Extract complete: ${pr.staged} photos staged`, 'success');
+  } catch (e) {
+    statusEl.textContent = `Extract failed: ${e.message}`;
+    toast(`Extract failed: ${e.message}`, 'error');
+  } finally {
+    button.disabled = false;
+    button.textContent = original;
+  }
+}
+
+function renderXrefBody(bodyEl, report) {
+  bodyEl.replaceChildren();
+  if (!report || !report.matches) {
+    bodyEl.appendChild(el('p', { class: 'panel-hint' }, 'Report unavailable.'));
+    return;
+  }
+  const matches = report.matches;
+  const cleanCount = matches.filter((m) => !m.discrepancies.length && m.staged_png).length;
+  const discrepancyCount = matches.filter((m) => m.discrepancies.length).length;
+  const missingPhotos = matches.filter((m) => !m.staged_png).length;
+
+  const summary = el('div', { class: 'xref-summary' });
+  summary.append(
+    el('span', { class: 'diff-chip added' }, `${cleanCount} clean`),
+    el('span', { class: 'diff-chip changed' }, `${discrepancyCount} discrepancies`),
+    el('span', { class: 'diff-chip removed' }, `${missingPhotos} no photo`),
+    el('span', { class: 'diff-chip' }, `${report.unmatched_pdf.length} PDF refs not in CSV`),
+    el('span', { class: 'diff-chip' }, `${report.unmatched_csv.length} CSV refs not in PDF`),
+  );
+  bodyEl.appendChild(summary);
+
+  // Bulk approve: only the clean ones (no discrepancies + photo staged).
+  // Discrepancies require human eyeballs; missing photos can't be approved.
+  if (cleanCount > 0) {
+    const bulkBar = el('div', { class: 'xref-bulk-bar' });
+    const bulkBtn = el('button', { class: 'btn btn-approve' },
+      `✓ Approve all ${cleanCount} clean photos in one click`);
+    bulkBtn.style.padding = '10px 20px';
+    bulkBtn.onclick = () => handleBulkApprove(bodyEl, report, bulkBtn);
+    bulkBar.append(
+      bulkBtn,
+      el('span', { class: 'xref-status' },
+        `Skips ${discrepancyCount} with field mismatches (manual review) and ${missingPhotos} without photos.`),
+    );
+    bodyEl.appendChild(bulkBar);
+  }
+
+  // Card grid: one per matched watch
+  const grid = el('div', { class: 'xref-grid' });
+  for (const m of matches) grid.appendChild(xrefCard(m));
+  bodyEl.appendChild(grid);
+}
+
+function xrefCard(match) {
+  const card = el('div', { class: 'xref-card' + (match.discrepancies.length ? ' has-discrepancy' : '') });
+
+  // Photo (left)
+  const photoCol = el('div', { class: 'xref-photo' });
+  if (match.staged_png) {
+    photoCol.appendChild(el('img', {
+      src: `/images/watches/catalog/${match.staged_png}?t=${Date.now()}`,
+      alt: match.slug,
+      loading: 'lazy',
+    }));
+  } else {
+    photoCol.appendChild(el('div', { class: 'xref-photo-missing' }, '(no photo)'));
+    if (match.staged_reason) {
+      photoCol.appendChild(el('div', { class: 'xref-photo-reason' }, match.staged_reason));
+    }
+  }
+  card.appendChild(photoCol);
+
+  // CSV side (middle)
+  const csvCol = el('div', { class: 'xref-side xref-csv' });
+  csvCol.append(
+    el('h5', {}, 'CSV (source of truth)'),
+    el('div', { class: 'kv' },
+      el('div', { class: 'k' }, 'Brand'), el('div', { class: 'v' }, match.csv.brand),
+      el('div', { class: 'k' }, 'Model'), el('div', { class: 'v' }, match.csv.model),
+      el('div', { class: 'k' }, 'Ref'), el('div', { class: 'v' }, match.csv.reference),
+      el('div', { class: 'k' }, 'Size'), el('div', { class: 'v' + fieldHl(match, 'size') }, `${match.csv.size}mm`),
+      el('div', { class: 'k' }, 'Mvmt'), el('div', { class: 'v' + fieldHl(match, 'movement') }, match.csv.movement),
+      el('div', { class: 'k' }, 'Price'), el('div', { class: 'v' + fieldHl(match, 'price') }, `$${match.csv.price ?? '?'}`),
+      el('div', { class: 'k' }, 'Box'), el('div', { class: 'v' }, match.csv.caja),
+      el('div', { class: 'k' }, 'Papers'), el('div', { class: 'v' }, match.csv.papeles),
+    ),
+  );
+  card.appendChild(csvCol);
+
+  // Canva side (right)
+  const canvaCol = el('div', { class: 'xref-side xref-canva' });
+  canvaCol.append(
+    el('h5', {}, `Canva PDF (page ${match.page})`),
+    el('div', { class: 'kv' },
+      el('div', { class: 'k' }, 'Ref'), el('div', { class: 'v' }, match.canva.ref + (match.match_kind === 'prefix' ? ' (truncated)' : '')),
+      el('div', { class: 'k' }, 'Model'), el('div', { class: 'v' }, match.canva.model || '—'),
+      el('div', { class: 'k' }, 'Size'), el('div', { class: 'v' + fieldHl(match, 'size') }, match.canva.size ? `${match.canva.size}mm` : '—'),
+      el('div', { class: 'k' }, 'Mvmt'), el('div', { class: 'v' + fieldHl(match, 'movement') }, match.canva.movement || '—'),
+      el('div', { class: 'k' }, 'Price'), el('div', { class: 'v' + fieldHl(match, 'price') }, match.canva.price != null ? `$${match.canva.price}` : '—'),
+    ),
+  );
+  card.appendChild(canvaCol);
+
+  // Actions
+  const actions = el('div', { class: 'xref-actions' });
+  if (match.staged_png) {
+    const approve = el('button', { class: 'btn btn-approve' }, 'Approve photo');
+    const reject = el('button', { class: 'btn btn-reject' }, 'Reject photo');
+    approve.onclick = () => handleReview(match.slug, 'approve', card, [approve, reject]);
+    reject.onclick = () => handleReview(match.slug, 'reject', card, [approve, reject]);
+    actions.append(approve, reject);
+  }
+  const editLink = el('button', { class: 'edit-link' }, 'Edit CSV row →');
+  editLink.onclick = () => { state.editSlug = match.slug; setActiveTab('edit'); };
+  actions.append(editLink);
+  card.appendChild(actions);
+
+  return card;
+}
+
+function fieldHl(match, fieldName) {
+  return match.discrepancies.some((d) => d.field === fieldName) ? ' xref-mismatch' : '';
+}
+
+// Bulk-approve photos that pass both gates: photo extracted AND no discrepancies.
+// Discrepancies need human review; missing photos can't be approved.
+async function handleBulkApprove(bodyEl, report, button) {
+  const targets = report.matches.filter((m) => !m.discrepancies.length && m.staged_png);
+  if (!targets.length) {
+    toast('No clean photos to approve', 'info');
+    return;
+  }
+  const originalText = button.textContent;
+  button.disabled = true;
+  let ok = 0;
+  let fail = 0;
+  for (let i = 0; i < targets.length; i++) {
+    const m = targets[i];
+    button.textContent = `Approving ${i + 1}/${targets.length}: ${m.slug}…`;
+    try {
+      await api('/api/staged', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slug: m.slug, action: 'approve' }),
+      });
+      ok++;
+      // Mark the card visually
+      const cards = bodyEl.querySelectorAll('.xref-card');
+      const card = cards[report.matches.indexOf(m)];
+      if (card) {
+        card.style.opacity = '0.4';
+        const stamp = el('div', { class: 'xref-approved-stamp' }, '✓ Approved');
+        card.appendChild(stamp);
+      }
+    } catch (e) {
+      fail++;
+      console.error('approve failed:', m.slug, e);
+    }
+  }
+  button.textContent = originalText;
+  button.disabled = false;
+  toast(`Bulk approve done: ${ok} succeeded, ${fail} failed`, fail === 0 ? 'success' : 'error');
+  // Refresh staged state so the Photo Review tab updates too
+  try {
+    const staged = await api('/api/staged');
+    state.staged = staged;
+  } catch (e) { /* noop */ }
 }
 
 function diffList(rows, kind) {
