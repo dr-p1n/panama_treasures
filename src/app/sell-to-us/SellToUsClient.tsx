@@ -461,6 +461,12 @@ function SellToUsContent() {
                 </svg>
                 {t('Consultar por WhatsApp', 'Inquire via WhatsApp')}
               </a>
+              <Link
+                href="/appointments?type=sell"
+                className="btn-outline flex items-center justify-center w-full mt-3"
+              >
+                {t('Agendar una cita en el cuarto VIP', 'Book an appointment in the VIP room')}
+              </Link>
             </div>
           </div>
         </div>

@@ -1,0 +1,10 @@
+{
+  "name": "pt-admin",
+  "private": true,
+  "type": "module",
+  "description": "Panama Treasures admin Worker. Vanilla JS, no build, no runtime dependencies; wrangler is the only tool.",
+  "scripts": {
+    "dev": "npx wrangler dev --port 8788",
+    "test": "node --test test/*.test.mjs"
+  }
+}

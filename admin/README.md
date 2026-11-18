@@ -1,0 +1,156 @@
+# pt-admin
+
+The Panama Treasures admin: one Cloudflare Worker at `admin.panamatreasures.com`, vanilla JS, no build,
+no npm runtime dependencies (`wrangler` is the only tool). It is a separate deployment from the Next site
+on Pages and never touches it. Same D1 (`pt-inventory`); migrations stay in the repo's root `migrations/`.
+
+Status: **Steps 1 to 3 built; deployed to production on 2026-11-13** (see Environments for what was and was not verified).
+Access verification, roles, headers, shell, and the inventory
+editor (list, one-tap Disponible / Reservado / Vendido with undo, price, box, papers, specs for editors,
+history, Publicar) and the content editor (Contenido: FAQs, About commitments, what the counter buys, buying steps,
+articles, Spanish and English side by side). Catálogo (photos) and Consultas y VIP group (leads) are still "en construcción". There is no Usuarios screen: people are added through `admin_users` and `OWNER_EMAILS`.
+
+## Environments
+
+| | Production | Testing / staging |
+|---|---|---|
+| Git branch | `main` (a push deploys the public site) | `staging`; `feat/*` branches start from it and PR into it |
+| Cloudflare account | Dario's `33dbf148af67da679f786bb131f21914` | dev account `183b9a43d519556ac6cf31da8f58da77` (`panamatreasurestech@gmail.com`) |
+| D1 | `pt-inventory` `ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1` (an empty `pt_admin` `5087bc63…` is unused) | `pt-inventory-staging` `58371380-aa62-42c1-b906-65d060d78ac4` (created 2026-11-16: migrations 0001 to 0007, 70 pieces, 26 content records, 0 users; **0007 applied 2026-11-16**, read back: 7 migrations, counts unchanged). An empty `pt_admin` `ff4c49fc…` and `panama-treasures-enquiries` `4564ff83…` also exist; do not reuse without Julio |
+| R2 | `pt-photos`, served at `media.panamatreasures.com` | not enabled |
+| Admin | Worker `pt-admin` at `https://admin.panamatreasures.com`, behind Access (team `panamatreasures-staff`, app `admin`) | the static demo Workers on workers.dev (assets only, no D1) |
+| Public site | Pages project `panamatreasures-ecommerce` | a Pages project `panamatreasures` builds PR previews |
+| Publish workflow | runs on `main`, token `CLOUDFLARE_API_TOKEN`, variable `D1_DATABASE_ID` | runs with `--ref staging`; needs `STAGING_CLOUDFLARE_ACCOUNT_ID` and `STAGING_D1_DATABASE_ID` (both set as repo variables 2026-11-16) and the secret `STAGING_CLOUDFLARE_API_TOKEN` (set; a real staging publish ran 2026-11-16) |
+
+Rules: one D1 and one token per environment; a staging token must not be able to touch production; never run `wrangler deploy` for a
+production resource from a feature branch without Julio's word; pin `CLOUDFLARE_ACCOUNT_ID` (or `account_id`) on every command, because
+the wrangler login sees both accounts.
+
+**Verified on production, 2026-11-13:** migrations 0001 to 0005 applied; seeds read back (70 pieces `pt-001`..`pt-070`, 26 content records,
+no admin users); Access redirects every unauthenticated request (shell, API, asset) to the team login and the redirect carries the AUD in
+the secret; a real sign-in from a phone as owner shows the Spanish shell and all 70 pieces; the media domain is connected with minimum TLS 1.2.
+**Not verified yet:** saving an edit and its history on the real D1, Contenido on real data, an editor or sales login, Publicar (no
+`GITHUB_DISPATCH_TOKEN`), any `publish-inventory.yml` run on GitHub, the Pages `DB` binding (the enquiries log still no-ops). People
+sign in with Cloudflare or a one-time PIN on the Access app (Dario's usual way); the Worker still needs an `OWNER_EMAILS` or `admin_users` entry.
+
+## Inventory and publishing
+
+- `GET /admin/api/inventory`, `GET|PATCH /admin/api/inventory/<id>`: watches only; ids and slugs are never editable.
+  Sales may change status, price, box and papers; owner and editor also brand, model, reference, movement, case size.
+  Every changed field writes an `item_events` row (who, when, old, new) and bumps `meta.last_change_at`, in one guarded
+  batch: a concurrent edit makes the whole save a no-op (409), and `expectedUpdatedAt` catches a stale phone screen.
+- **"On the site" badges** come from `meta.published_state`, which `scripts/record-publish-to-d1.py` writes at the end of
+  every `publish-inventory.yml` run (slug -> status, price, box, papers of what the importer kept). A piece missing from it
+  that passes every local rule is shown as "sin foto". Local rules (price $50 to $50,000, excluded brands, no model) are
+  mirrored from the importer and a test fails if they drift.
+- **Publicar** = `POST /admin/api/publish` dispatches `publish-inventory.yml` through the GitHub API. Needs the secret
+  `GITHUB_DISPATCH_TOKEN` (fine-grained PAT, Actions: read & write on this repo, nothing else); without it the button is
+  disabled and the API answers 503. One dispatch a minute. Optional vars: `GITHUB_REPO`, `GITHUB_WORKFLOW`, `GITHUB_REF`, `GITHUB_API_BASE`.
+  **Environments:** `GITHUB_REF` decides which branch the workflow runs on (default `main` = production). A testing admin sets
+  `GITHUB_REF=staging`; `publish-inventory.yml` then commits to `staging`, never dispatches the production deploy, and needs its own
+  `STAGING_CLOUDFLARE_ACCOUNT_ID`, `STAGING_D1_DATABASE_ID` and `STAGING_CLOUDFLARE_API_TOKEN` (it refuses the production account).
+  `npm run test:publish-workflow` fails if a change would let a staging run reach `main`.
+
+## How a request is decided
+
+1. **Access** (`src/lib/access.js`): the `Cf-Access-Jwt-Assertion` must verify inside the Worker
+   (RS256, signature against the team's certs, audience, issuer, expiry). No Access config means 503 on
+   every host, assets included (`run_worker_first`).
+2. **Host**: must be `ADMIN_HOST` (or localhost in dev).
+3. **Role** (`src/lib/roles.js`): `OWNER_EMAILS` (bootstrap, cannot be lowered) or an active
+   `admin_users` row. Anyone else gets 403, so adding someone in Access alone gives them nothing.
+   Owner: everything. Editor: inventory, content, photos. Sales: inventory and leads. Unknown routes: owner only.
+4. **Writes** need `X-Requested-With: admin` and a same-origin `Origin`.
+
+Everything a shop owner can see is Spanish first; the English `code` in an error is for whoever sets it up.
+
+## Local
+
+```bash
+cd admin
+cp .dev.vars.example .dev.vars                      # DEV_ADMIN_EMAIL=dev@localhost (localhost only)
+npx --yes wrangler@4.69.0 d1 migrations apply DB --local
+npx --yes wrangler@4.69.0 dev --port 8788 --local-upstream localhost   # http://localhost:8788/admin/
+curl -H 'X-Dev-Email: someone@x.com' localhost:8788/admin/api/me   # act as another user (needs an admin_users row)
+npm test                                            # node --test, no dependencies
+```
+
+The dev bypass is ignored as soon as `ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` are set. `--local-upstream localhost` is needed because the
+`routes` line makes `wrangler dev` present requests as `admin.panamatreasures.com`, which the dev bypass (localhost only) refuses. Do not
+add an `[ai]` binding to this file until the photo step: it is remote-only and makes `wrangler dev` need a Cloudflare session.
+
+## Deploy
+
+Done for production on 2026-11-13: `database_id` in `wrangler.toml`, the Access application for `admin.panamatreasures.com`, the
+secrets `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `OWNER_EMAILS` (`wrangler secret put`, piped, never echoed), and the custom-domain `routes` line
+on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f21914 npx wrangler deploy`; it is a production change.
+
+## Campañas (seasonal landing pages)
+
+- Migration `0006_campaigns.sql`: `campaigns`, `campaign_items`, `campaign_events`. Ids `cmp-001`, `cmp-002`... are never reused; slugs never change.
+  **Applied to production on 2026-11-16** (staging too); apply it to any new D1 before its first publish: `publish-inventory.yml` now runs `scripts/export-campaigns-from-d1.mjs`, which fails if the table is missing.
+- `GET|POST /admin/api/campaigns`, `GET|PATCH /admin/api/campaigns/<id>`, `PUT /admin/api/campaigns/<id>/items`. Owner and editor only; same guard,
+  history and 409 rules as the rest. Dates are typed in Panama time (UTC-5, no DST); `phase` (upcoming / live / ended) is computed from them.
+- Warnings never block: the shared copy lint, no window, no terms, no hero image, no pieces, a sold piece, a piece not on the site, a campaign price
+  above the catalog price, and every previous price ("confirm it was a real price"). Nothing here invents a price, a date or a term.
+- The publish job writes `src/data/campaigns.json` from `ready` campaigns only; one that still holds a `[[CONFIRM]]` is held back.
+  `npm run test:campaigns-export` is the gate.
+- **The public page `/campaigns/<slug>`** (Next site, not this Worker): prerendered from `src/data/campaigns.json`, black and gold, ES/EN. The phase
+  (upcoming / live / ended) is computed in the visitor's browser from the dates, so no second publish opens or closes it. Before the start the campaign
+  price is not shown (a "from <date>" line instead), and a previous price appears only when the shop entered one. `CollectionPage` + `ItemList` of `Product`
+  with `Offer` (`validFrom` / `priceValidUntil` only for a piece with a real campaign price, never `Review`), sitemap entry only while not ended. With no
+  campaign at all it prerenders a placeholder slug `__none__` that answers 404 (without it the Pages build fails). Registration form: `POST
+  /api/campaigns/register` (a Pages edge route using the `DB` binding), rules in `src/lib/campaign-logic.ts`: honeypot, 20 new registrations per campaign per
+  minute counted inside the insert, a repeat number is a quiet success, no IP stored. The consent text is fixed in that file (v1, **needs the shop's
+  read-through**). Gate: `npm run test:campaign-page`. The form needs migration `0007` on the D1 the Pages project is bound to.
+- **Registration form** (migration `0007_campaign_forms.sql`, **applied to staging 2026-11-16, not yet to production**): the campaign screen has a "Formulario de registro"
+  block (switch, optional e-mail and message, heading / button / thanks in ES and EN; the Ley 81 consent text is fixed in code, never edited here).
+  Under it, **Registros**: status new / contacted / closed (who and when), CSV for Excel (`GET .../registrations.csv`, formulas neutralised, the
+  download itself is logged), and delete for an ARCO cancellation. `GET .../registrations`, `PATCH|DELETE .../registrations/<n>`; owner and editor only.
+  These actions do not bump the campaign's `updated_at` or `last_change_at` (nothing to publish), and their events carry the registration id and
+  status, never a name, number or e-mail. Gate: `admin/test/registrations.test.mjs`. The public form and its endpoint are not built yet.
+- **Staging test campaign `calibre-102` (`cmp-001`)**: created 2026-11-16 in the staging D1 only (status ready, Fri 2026-11-27 00:00 to Mon 2026-11-30 23:59 Panama time = 95.98 h, six real pieces, no campaign prices, test copy, form on with e-mail). It exists to test Publicar and the public page on `staging`. **It must never reach `main`:** a staging publish commits it to `src/data/campaigns.json`, so reset `staging` to `main` (or empty that file) before the `staging -> main` PR.
+- **Campaign image**: the screen uploads the file (`PUT /admin/api/upload/campaigns/<id>`, raw body, owner and editor) to R2 `pt-photos` as
+  `campaigns/<slug>/<hash>.<ext>`; the address fills the image field and nothing changes until "Guardar campaña". The type is decided by the file's first
+  bytes (JPG, PNG, WebP, AVIF; SVG and GIF are refused), 6 MB cap, the same bytes are one object, an `image_uploaded` event records who. The admin CSP
+  `img-src` now allows `https://media.panamatreasures.com` (and only that; `test/security.test.mjs` pins it, `public/_headers` mirrors it).
+  Verified 2026-11-16 that `PHOTOS` -> `pt-photos` is bound on the active production version. An upload that is never saved leaves an unused object (no cleanup yet).
+  Locally `wrangler dev` emulates R2; the preview cannot load there because the object is not on the real media host. Gate: `admin/test/uploads.test.mjs`.
+
+## Citas (appointments at the VIP room)
+
+- Migration `0008_appointments.sql` (`appointments`, `appointment_events`). **Not applied anywhere yet** (apply to the staging D1 first; production waits for Julio's OK). The public page `/appointments` and the edge route `GET|POST /api/appointments` need it on the D1 the Pages project is bound to.
+- A visitor **requests** a slot; the shop **confirms** by WhatsApp and has the last word. Slots are one hour on the shop's hours grid (Panama time; `HOURS` in `src/lib/appointment-logic.ts`, Mon-Fri 10-17, Sat 10-15, **not yet confirmed by the shop**), from 12 h ahead to 28 days. A slot holds at most **2 confirmed** appointments; requests never count, and the confirmation re-checks it inside the same statement. Free slots are read live from D1.
+- Public limits live inside the insert: 20 requests per minute overall, 6 open requests per slot, 3 open per WhatsApp number; a repeat for the same slot is a quiet success; honeypot; no IP stored; fixed Ley 81 consent text **v1 (a draft, needs the shop's read-through)**.
+- The admin tab **Citas** (`GET /admin/api/leads/appointments`, `PATCH|DELETE .../<id>`; **owner and sales only**, the editor never sees them): Por confirmar / Confirmadas / Pasadas, a "confirmar" that fails with "slot full" or "slot passed", a WhatsApp link with the confirmation message prefilled, a **quote** (price, valid-until, note) the shop records on a *sell* appointment (the client never sees it), and ARCO delete. Events carry the id, statuses and the quote amount, never a name, number or e-mail.
+- Gates: `npm run test:appointments` (public rules against real SQLite) and `admin/test/appointments.test.mjs`.
+
+## Catálogo público (`/catalog`)
+
+- Prerendered, `noindex`, prices shown: the pieces the site lists today (sold ones left out), dated with the **build date** (a publish triggers a build, but so does any deploy). The visitor picks a printable page (print stylesheet; "Save as PDF" in the browser's dialog) or an Excel file (CSV with BOM, formulas neutralised, filename and a column carry the date), and can filter by brand. `/compare` is the comparison sheet. No paid rendering. Gate: `npm run test:catalog-export`.
+
+## VIP (invite-only menu)
+
+- Migration `0009_vip.sql` (`vip_invites`, `vip_entries`, `vip_events`, and `appointments.invite_id`). **Not applied to any D1 yet.**
+- **Why separate tables:** the publish job exports `items` and `campaigns` into the public site (watches.json, catalog.json, llms.txt, sitemap). A private piece kept there could leak, so the VIP menu lives apart and is fetched at request time with an invite code. Nothing in it is prerendered, indexed (`/vip` is `noindex`, disallowed in robots, not in the sitemap) or in a feed.
+- **Invite = a code per client**, 12 Crockford characters (60 bits), made in the admin and shown **once** as a link `https://panamatreasures.com/vip#t=CODE`; only a SHA-256 hash is stored. The part after `#` never reaches a server or a log; the page reads it and removes it from the address bar. A wrong, revoked or expired code is the same 404. The invite has a shop note (`label`, personal data: admin only, never in an event) and an optional expiry; revoke closes it at once; `uses` and `last_seen_at` are kept (no IP).
+- **Public:** `/vip` (gate: type or paste the code; or open the link) and `POST /api/vip/menu` (edge, `DB` binding, same-origin only). The menu has pieces and offers (ES/EN, optional price, optional picture). **Book a private appointment** links to `/appointments#vip=CODE`; the appointment stores `invite_id` and the Citas board shows "Invitación VIP" with the note and lists those first. It does not promise a faster answer.
+- **Admin tab VIP** (`/admin/api/vip...`, **owner and editor**; sales never): create/revoke invites; add, edit, hide, delete entries; picture upload to R2 as `vip/<hash>.<ext>` (anyone holding that link can open it, so nothing confidential). Events carry ids and field names only.
+- Brute force: 60 bits make guessing infeasible; a WAF rate limit on `POST /api/vip/menu` is a good second line (dashboard, Julio).
+- Gates: `npm run test:vip` (public rules, SQLite) and `admin/test/vip.test.mjs` (including a drift test: the admin's code format and hash must match the public side).
+
+## Content (site copy)
+
+- `src/data/{faqs,about,precious-metals,articles}.ts` keep their types, comments and helpers in git; **D1 owns the text of the
+  managed exports** (`scripts/content-modules.mjs` lists them). Once the first publish has run, do not hand-edit those literals:
+  the next publish regenerates them from `content_records` and your edit is lost.
+- `node scripts/seed-content-from-data.mjs --out seed.sql`, then `wrangler d1 execute pt-inventory --remote --config
+  wrangler.d1.toml --file seed.sql` (once; `INSERT OR IGNORE`, never overwrites an admin edit).
+- `node scripts/export-content-from-d1.mjs` (run by `publish-inventory.yml`) replaces just the exported literals and formats
+  with prettier 3.5.3. `npm run test:content-roundtrip` is the gate: unchanged D1 regenerates the files byte-for-byte, one edit
+  changes one line. Needs Node 22.18+ (reads `.ts` and `node:sqlite` without flags).
+- The editor changes only `xxxEs` / `xxxEn` fields. Ids, slugs, tags, dates and tabs are structure and cannot be edited here.
+  Saves are guarded like inventory (409 on a stale screen) and write `content_events`.
+- **Hard-rule warnings** (`public/admin/lint.js`, shared by the Worker and the browser, never blocking): guarantee or
+  certification wording (a negation in the same sentence is a disclaimer, not a claim), review markup, hype, a missing
+  Spanish or English half, mismatched paragraph counts, `[[CONFIRM]]` placeholders.

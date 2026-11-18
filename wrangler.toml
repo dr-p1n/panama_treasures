@@ -1,0 +1,39 @@
+# Cloudflare Pages configuration, read by `wrangler pages deploy` and by the dev project's Git builds.
+#
+# WARNING: with this file present, Pages treats it as the source of truth for compatibility flags, vars
+# and bindings, and the dashboard stops being editable for them. Secrets are NOT affected (they stay in
+# the dashboard). `[env.production]` below is an exact copy of what the production project
+# `panamatreasures-ecommerce` (account 33dbf148...) had in the dashboard on 2026-11-16, taken with
+# `wrangler pages download config`. If you change production's flags or binding in the dashboard, change
+# them here too, or the next deploy from `main` reverts them.
+#
+# Why it exists: the dev project `panamatreasures` (account 183b9a43...) had `nodejs_compat` only on its
+# Production environment, so every staging preview answered 503 "no nodejs_compat compatibility flag".
+# `[env.preview]` adds the flag and binds `DB` to the STAGING database for those previews.
+
+name = "panamatreasures-ecommerce"
+pages_build_output_dir = ".vercel/output/static"
+compatibility_date = "2026-03-27"
+
+[vars]
+NODE_VERSION = "20"
+
+# Preview deployments (any branch other than the project's production branch, e.g. `staging`).
+[env.preview]
+compatibility_date = "2026-03-27"
+compatibility_flags = [ "nodejs_compat" ]
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "DB"
+database_id = "58371380-aa62-42c1-b906-65d060d78ac4" # pt-inventory-staging (dev account)
+
+# Production = exactly the dashboard values of panamatreasures-ecommerce.
+[env.production]
+compatibility_date = "2024-09-23"
+compatibility_flags = [ "nodejs_compat" ]
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "DB"
+database_id = "ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1" # pt-inventory (production)

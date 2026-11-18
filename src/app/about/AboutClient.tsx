@@ -142,7 +142,7 @@ function AboutContent() {
               photograph of the actual store carries the "we have a physical
               store" argument the surrounding copy is making; three convincing
               fakes actively undermine it. */}
-          <div className="rounded-organic overflow-hidden aspect-[3/2] relative">
+          <div className="rounded-xl overflow-hidden aspect-[3/2] relative">
             <AppImage
               src="/images/store-front-street.jpg"
               alt={t(

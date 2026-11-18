@@ -1,0 +1,118 @@
+// Inventory rules, pure (no SQL, no I/O): what a patch may change, who may change it, and whether a
+// piece will actually be on the public site. SQL lives in admin-db.js.
+import { cleanText, intIn, oneOf, toBool } from './validate.js';
+
+export const STATUSES = ['Available', 'Reserved', 'Sold'];
+export const MOVEMENTS = ['Automatic', 'Quartz', 'Mechanic'];
+
+// The importer (scripts/import-catalog-csv.py) silently drops a piece in these cases. The admin shows
+// why a saved piece is not on the site instead of leaving it a mystery. test/inventory.test.mjs fails
+// if these constants drift from the importer's.
+export const PRICE_MIN = 50;
+export const PRICE_MAX = 50000;
+export const EXCLUDED_BRANDS = ['BULOVA', 'CITIZEN', 'EDOX', 'SEIKO', 'TISSOT', 'VICTORINOX'];
+
+/** Fields each role may change. Sales marks Sold/Reserved and prices from a phone; the rest is for editors. */
+export const SALES_FIELDS = ['status', 'priceUsd', 'hasBox', 'hasPapers'];
+export const SPEC_FIELDS = ['brand', 'model', 'reference', 'movement', 'caseSizeMm'];
+export const EDITOR_FIELDS = [...SALES_FIELDS, ...SPEC_FIELDS];
+export const fieldsFor = (role) => (role === 'owner' || role === 'editor' ? EDITOR_FIELDS : role === 'sales' ? SALES_FIELDS : []);
+
+// Request field -> D1 column, the name written to item_events.field.
+export const COLUMN = {
+  status: 'status', priceUsd: 'price_usd', hasBox: 'has_box', hasPapers: 'has_papers',
+  brand: 'brand', model: 'model', reference: 'reference', movement: 'movement', caseSizeMm: 'case_size_mm',
+};
+
+
+/**
+ * Validate a PATCH body for a role.
+ * Returns { d } (clean values for the fields present) or { err: { status, code, fields } }.
+ * Unknown fields are a 400; a known field the role may not touch is a 403.
+ */
+export function parsePatch(body, role) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { err: { status: 400, code: 'invalid', fields: { body: 'object' } } };
+  const allowed = fieldsFor(role);
+  const unknown = Object.keys(body).filter((k) => k !== 'expectedUpdatedAt' && !EDITOR_FIELDS.includes(k));
+  if (unknown.length) return { err: { status: 400, code: 'invalid', fields: Object.fromEntries(unknown.map((k) => [k, 'unknown'])) } };
+  const denied = Object.keys(body).filter((k) => EDITOR_FIELDS.includes(k) && !allowed.includes(k));
+  if (denied.length) return { err: { status: 403, code: 'forbidden_field', fields: Object.fromEntries(denied.map((k) => [k, 'forbidden'])) } };
+
+  const d = {};
+  const f = {};
+  if ('status' in body) { const v = oneOf(body.status, STATUSES); if (v) d.status = v; else f.status = 'invalid'; }
+  if ('priceUsd' in body) { const v = intIn(body.priceUsd, 0, 10_000_000); if (v !== null) d.priceUsd = v; else f.priceUsd = 'invalid'; }
+  for (const k of ['hasBox', 'hasPapers']) {
+    if (k in body) { const v = toBool(body[k]); if (v === undefined) f[k] = 'invalid'; else d[k] = v; }
+  }
+  if ('brand' in body) { const v = cleanText(body.brand, 60); if (v) d.brand = v; else f.brand = 'required'; }
+  if ('model' in body) { const v = cleanText(body.model, 80); if (v) d.model = v; else f.model = 'required'; }
+  if ('reference' in body) d.reference = cleanText(body.reference, 40);
+  if ('movement' in body) { const v = oneOf(body.movement, MOVEMENTS); if (v) d.movement = v; else f.movement = 'invalid'; }
+  if ('caseSizeMm' in body) {
+    const n = typeof body.caseSizeMm === 'string' ? Number(body.caseSizeMm.replace(',', '.')) : body.caseSizeMm;
+    if (typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100) d.caseSizeMm = Math.round(n * 10) / 10; else f.caseSizeMm = 'invalid';
+  }
+  if ('expectedUpdatedAt' in body && intIn(body.expectedUpdatedAt, 0, 1e15) === null) f.expectedUpdatedAt = 'invalid';
+  if (Object.keys(f).length) return { err: { status: 400, code: 'invalid', fields: f } };
+  if (!Object.keys(d).length) return { err: { status: 400, code: 'invalid', fields: { body: 'empty' } } };
+  return { d, expectedUpdatedAt: 'expectedUpdatedAt' in body ? intIn(body.expectedUpdatedAt, 0, 1e15) : null };
+}
+
+/** Current piece in API shape (camelCase) from a joined D1 row. */
+export const toItem = (r) => ({
+  id: r.id, slug: r.slug, kind: r.kind, status: r.status, priceUsd: r.price_usd, sortOrder: r.sort_order,
+  updatedAt: r.updated_at, soldAt: r.sold_at ?? null,
+  brand: r.brand, model: r.model, reference: r.reference || '', movement: r.movement,
+  caseSizeMm: r.case_size_mm, hasBox: Boolean(r.has_box), hasPapers: Boolean(r.has_papers),
+});
+
+/** Changes a validated patch makes to `item`: [{ field (request name), column, old, new }]. No-ops are dropped. */
+export function diff(item, d) {
+  const out = [];
+  for (const [field, value] of Object.entries(d)) {
+    if (item[field] !== value) out.push({ field, column: COLUMN[field], old: item[field], new: value });
+  }
+  return out;
+}
+
+/** What goes into item_events.old_value / new_value: text, booleans as 1/0. */
+export const eventValue = (v) => (v === true ? '1' : v === false ? '0' : v == null ? null : String(v));
+
+/**
+ * Hard-rule warnings for a piece (shown after saving, never blocking). Codes; the client words them in Spanish.
+ */
+export function warningsFor(item) {
+  return localReasons(item).map((r) => `off_site:${r}`);
+}
+
+/** Why the importer would drop this piece, from what the Worker can see. */
+export function localReasons(item) {
+  const r = [];
+  if (!String(item.model || '').trim()) r.push('no_model');
+  if (EXCLUDED_BRANDS.includes(String(item.brand || '').toUpperCase())) r.push('excluded_brand');
+  if (item.priceUsd < PRICE_MIN || item.priceUsd > PRICE_MAX) r.push('price_out_of_range');
+  return r;
+}
+
+/**
+ * Is the piece on the public site?
+ *   live     in the published snapshot, identical to D1
+ *   pending  D1 differs from what was published (or the piece is new): the next publish will carry it
+ *   off      the importer will not publish it; `reasons` says why (no_photo is inferred: the piece is
+ *            old, passes every other rule, and is missing from the snapshot)
+ *   unknown  no publish has been recorded yet, so nothing can be said
+ * `published` is meta.published_state (slug -> {s,p,b,a}) or null; `lastPublishedAt` is unix ms or null.
+ */
+export function onSite(item, published, lastPublishedAt) {
+  const reasons = localReasons(item);
+  if (reasons.length) return { state: 'off', reasons };
+  if (!published) return { state: 'unknown' };
+  const p = published[item.slug];
+  if (p) {
+    const same = p.s === item.status && p.p === item.priceUsd && p.b === item.hasBox && p.a === item.hasPapers;
+    return { state: same ? 'live' : 'pending' };
+  }
+  if (lastPublishedAt == null || item.updatedAt > lastPublishedAt) return { state: 'pending', isNew: true };
+  return { state: 'off', reasons: [item.status === 'Available' ? 'no_photo' : 'not_published'] };
+}

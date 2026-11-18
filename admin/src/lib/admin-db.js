@@ -1,0 +1,360 @@
+// D1 queries for the admin. All SQL lives in this file; routes never build SQL.
+
+/** The active admin_users row for an email, or null. */
+export const getAdminUser = (db, email) =>
+  db.prepare(`SELECT id, email, name, role, active FROM admin_users WHERE email = ? AND active = 1`).bind(email).first();
+
+// ── Inventory ──
+const ITEM_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.updated_at, i.sold_at,
+       w.brand, w.model, w.reference, w.movement, w.case_size_mm, w.has_box, w.has_papers
+  FROM items i JOIN watch_specs w ON w.item_id = i.id`;
+
+export const listWatchRows = async (db) => (await db.prepare(`${ITEM_SELECT} WHERE i.kind = 'watch' ORDER BY i.sort_order, i.id`).all()).results;
+export const getWatchRow = (db, id) => db.prepare(`${ITEM_SELECT} WHERE i.kind = 'watch' AND i.id = ?`).bind(id).first();
+
+/** meta rows as { key: value } for the given keys. */
+export async function getMeta(db, keys) {
+  const { results } = await db.prepare(`SELECT key, value FROM meta WHERE key IN (${keys.map(() => '?').join(',')})`).bind(...keys).all();
+  return Object.fromEntries(results.map((r) => [r.key, r.value]));
+}
+export const setMeta = (db, key, value) =>
+  db.prepare(`INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(key, String(value)).run();
+
+export const listEvents = async (db, itemId, limit = 25) =>
+  (await db.prepare(`SELECT id, field, old_value, new_value, actor, at FROM item_events WHERE item_id = ? ORDER BY at DESC, id DESC LIMIT ?`).bind(itemId, limit).all()).results;
+
+const ITEM_COLUMNS = ['status', 'price_usd'];
+const SPEC_COLUMNS = ['brand', 'model', 'reference', 'movement', 'case_size_mm', 'has_box', 'has_papers'];
+
+/**
+ * Apply already-validated changes to one piece, atomically: the changed columns, one item_events row per
+ * field, updated_at / sold_at, and meta.last_change_at. Every statement is guarded by the updated_at the
+ * caller read, so a concurrent edit makes the whole batch a no-op. Returns true if it applied, false if
+ * the piece changed underneath (the caller answers 409).
+ * `changes` is [{ column, old, new }] with values already in D1 form (booleans as 0/1) and `eventOld`/`eventNew` as text.
+ */
+export async function applyChanges(db, { id, seenUpdatedAt, now, changes, actor, sold }) {
+  const guard = `EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)`;
+  const stmts = [];
+  for (const c of changes) {
+    stmts.push(db.prepare(
+      `INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}`,
+    ).bind(id, c.column, c.eventOld, c.eventNew, actor, now, id, seenUpdatedAt));
+  }
+  const spec = changes.filter((c) => SPEC_COLUMNS.includes(c.column));
+  if (spec.length) {
+    stmts.push(db.prepare(
+      `UPDATE watch_specs SET ${spec.map((c) => `${c.column} = ?`).join(', ')} WHERE item_id = ? AND ${guard}`,
+    ).bind(...spec.map((c) => c.value), id, id, seenUpdatedAt));
+  }
+  const item = changes.filter((c) => ITEM_COLUMNS.includes(c.column));
+  const sets = [...item.map((c) => `${c.column} = ?`), 'updated_at = ?'];
+  const args = [...item.map((c) => c.value), now];
+  if (sold === 'set') { sets.push('sold_at = ?'); args.push(now); }
+  if (sold === 'clear') sets.push('sold_at = NULL');
+  stmts.push(db.prepare(`UPDATE items SET ${sets.join(', ')} WHERE id = ? AND updated_at = ?`).bind(...args, id, seenUpdatedAt));
+  // Last, and only if the item update took (its updated_at is now `now`).
+  stmts.push(db.prepare(
+    `INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  ).bind(String(now), id, now));
+  const results = await db.batch(stmts);
+  return results[results.length - 2].meta.changes === 1;
+}
+
+// ── Content (site copy) ──
+export const listContentRows = async (db) =>
+  (await db.prepare(`SELECT file, export_name, key, position, data, updated_at FROM content_records ORDER BY file, export_name, position, key`).all()).results;
+
+export const getContentRow = (db, file, name, key) =>
+  db.prepare(`SELECT file, export_name, key, position, data, updated_at, updated_by FROM content_records WHERE file = ? AND export_name = ? AND key = ?`).bind(file, name, key).first();
+
+export const listContentEvents = async (db, file, name, key, limit = 25) =>
+  (await db.prepare(`SELECT field, old_value, new_value, actor, at FROM content_events WHERE file = ? AND export_name = ? AND key = ? ORDER BY at DESC, id DESC LIMIT ?`).bind(file, name, key, limit).all()).results;
+
+/**
+ * Replace a record's data and log one event per changed field, atomically and guarded by the updated_at the
+ * caller read (a concurrent edit makes the whole batch a no-op). Returns true if it applied.
+ */
+export async function applyContentChange(db, { file, name, key, seenUpdatedAt, now, data, changes, actor }) {
+  const guard = `EXISTS (SELECT 1 FROM content_records WHERE file = ? AND export_name = ? AND key = ? AND updated_at = ?)`;
+  const stmts = changes.map((c) => db.prepare(
+    `INSERT INTO content_events (file, export_name, key, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ${guard}`,
+  ).bind(file, name, key, c.field, JSON.stringify(c.old), JSON.stringify(c.new), actor, now, file, name, key, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `UPDATE content_records SET data = ?, updated_at = ?, updated_by = ? WHERE file = ? AND export_name = ? AND key = ? AND updated_at = ?`,
+  ).bind(JSON.stringify(data), now, actor, file, name, key, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE EXISTS (SELECT 1 FROM content_records WHERE file = ? AND export_name = ? AND key = ? AND updated_at = ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  ).bind(String(now), file, name, key, now));
+  const results = await db.batch(stmts);
+  return results[results.length - 2].meta.changes === 1;
+}
+
+// ── Campaigns (seasonal landing pages) ──
+export const listCampaignRows = async (db) =>
+  (await db.prepare(
+    `SELECT c.*, (SELECT COUNT(*) FROM campaign_items i WHERE i.campaign_id = c.id) AS piece_count FROM campaigns c ORDER BY c.id DESC`,
+  ).all()).results;
+
+export const getCampaignRow = (db, id) => db.prepare(`SELECT * FROM campaigns WHERE id = ?`).bind(id).first();
+
+export const listCampaignItemRows = async (db, id) =>
+  (await db.prepare(
+    `SELECT ci.item_id, ci.position, ci.price_usd, ci.was_price_usd FROM campaign_items ci WHERE ci.campaign_id = ? ORDER BY ci.position, ci.item_id`,
+  ).bind(id).all()).results;
+
+export const listCampaignEvents = async (db, id, limit = 25) =>
+  (await db.prepare(`SELECT field, old_value, new_value, actor, at FROM campaign_events WHERE campaign_id = ? ORDER BY at DESC, id DESC LIMIT ?`).bind(id, limit).all()).results;
+
+/** Watches by id with what a campaign needs to judge them: current price, status and the joined spec row. */
+export async function getWatchRowsByIds(db, ids) {
+  if (!ids.length) return [];
+  return (await db.prepare(`${ITEM_SELECT} WHERE i.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results;
+}
+
+// camelCase field -> D1 column. Paragraph arrays are stored as JSON text.
+export const CAMPAIGN_COLUMN = {
+  slug: 'slug', status: 'status', titleEs: 'title_es', titleEn: 'title_en', subtitleEs: 'subtitle_es', subtitleEn: 'subtitle_en',
+  introEs: 'intro_es', introEn: 'intro_en', termsEs: 'terms_es', termsEn: 'terms_en',
+  ctaLabelEs: 'cta_label_es', ctaLabelEn: 'cta_label_en', ctaMessageEs: 'cta_message_es', ctaMessageEn: 'cta_message_en',
+  heroImage: 'hero_image', startsAt: 'starts_at', endsAt: 'ends_at',
+  formEnabled: 'form_enabled', formHeadingEs: 'form_heading_es', formHeadingEn: 'form_heading_en', formButtonEs: 'form_button_es', formButtonEn: 'form_button_en',
+  formThanksEs: 'form_thanks_es', formThanksEn: 'form_thanks_en', formAskEmail: 'form_ask_email', formAskMessage: 'form_ask_message',
+};
+const FLAG_FIELDS = new Set(['formEnabled', 'formAskEmail', 'formAskMessage']);
+const JSON_FIELDS = new Set(['introEs', 'introEn', 'termsEs', 'termsEn']);
+const dbValue = (field, v) => (JSON_FIELDS.has(field) ? JSON.stringify(v) : FLAG_FIELDS.has(field) ? (v ? 1 : 0) : v);
+
+/**
+ * Create a campaign. The id is the next free `cmp-NNN` (campaigns are archived, never deleted, so an id is
+ * never reused), taken inside the insert so two creators cannot get the same one. Returns the new id, or
+ * null when the slug is already taken.
+ */
+export async function createCampaign(db, { d, now, actor }) {
+  const fields = Object.keys(d);
+  const cols = fields.map((f) => CAMPAIGN_COLUMN[f]);
+  try {
+    await db.batch([
+      db.prepare(
+        `INSERT INTO campaigns (id, ${cols.join(', ')}, created_at, updated_at, updated_by)
+         SELECT 'cmp-' || printf('%03d', COALESCE(MAX(CAST(substr(id, 5) AS INTEGER)), 0) + 1), ${fields.map(() => '?').join(', ')}, ?, ?, ?
+         FROM campaigns`,
+      ).bind(...fields.map((f) => dbValue(f, d[f])), now, now, actor),
+      db.prepare(
+        `INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at)
+         SELECT id, 'created', NULL, json_quote(slug), ?, ? FROM campaigns WHERE slug = ?`,
+      ).bind(actor, now, d.slug),
+      db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
+    ]);
+  } catch (err) {
+    if (/UNIQUE/i.test(String(err?.message || err))) return null;
+    throw err;
+  }
+  return (await db.prepare(`SELECT id FROM campaigns WHERE slug = ?`).bind(d.slug).first()).id;
+}
+
+/** Apply changed campaign fields atomically, guarded by the updated_at the caller read. `changes` is [{ field, old, new }]. */
+export async function applyCampaignChange(db, { id, seenUpdatedAt, now, changes, actor }) {
+  const guard = `EXISTS (SELECT 1 FROM campaigns WHERE id = ? AND updated_at = ?)`;
+  const stmts = changes.map((c) => db.prepare(
+    `INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}`,
+  ).bind(id, c.field, JSON.stringify(c.old ?? null), JSON.stringify(c.new ?? null), actor, now, id, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `UPDATE campaigns SET ${changes.map((c) => `${CAMPAIGN_COLUMN[c.field]} = ?`).join(', ')}, updated_at = ?, updated_by = ? WHERE id = ? AND updated_at = ?`,
+  ).bind(...changes.map((c) => dbValue(c.field, c.new)), now, actor, id, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE EXISTS (SELECT 1 FROM campaigns WHERE id = ? AND updated_at = ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  ).bind(String(now), id, now));
+  const results = await db.batch(stmts);
+  return results[results.length - 2].meta.changes === 1;
+}
+
+/** One history line that is not a field edit (an image uploaded, say). Values are stored as JSON text like the others. */
+export const logCampaignEvent = (db, { campaignId, field, oldValue = null, newValue = null, actor, now }) =>
+  db.prepare(`INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(campaignId, field, oldValue === null ? null : JSON.stringify(oldValue), newValue === null ? null : JSON.stringify(newValue), actor, now).run();
+
+// ── Campaign registrations ──
+// Written by the public site; the admin reads them, marks one handled and deletes one on request (ARCO). These actions
+// do not touch `campaigns.updated_at` (a registration is not an edit of the page) nor `last_change_at` (nothing to publish).
+// Their events carry the registration id and status only, never a name, number or e-mail.
+export const listRegistrationRows = async (db, campaignId) =>
+  (await db.prepare(`SELECT * FROM campaign_registrations WHERE campaign_id = ? ORDER BY created_at DESC, id DESC`).bind(campaignId).all()).results;
+
+export const getRegistrationRow = (db, campaignId, id) =>
+  db.prepare(`SELECT * FROM campaign_registrations WHERE id = ? AND campaign_id = ?`).bind(id, campaignId).first();
+
+/** Move a registration to another status, with its event. Returns false when it is gone or already in that status. */
+export async function setRegistrationStatus(db, { campaignId, id, status, now, actor }) {
+  const [, upd] = await db.batch([
+    db.prepare(
+      `INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at)
+       SELECT campaign_id, 'registration_status', json_object('id', id, 'status', status), json_object('id', id, 'status', ?), ?, ?
+       FROM campaign_registrations WHERE id = ? AND campaign_id = ? AND status != ?`,
+    ).bind(status, actor, now, id, campaignId, status),
+    db.prepare(
+      `UPDATE campaign_registrations SET status = ?, handled_by = ?, handled_at = ? WHERE id = ? AND campaign_id = ? AND status != ?`,
+    ).bind(status, status === 'new' ? null : actor, status === 'new' ? null : now, id, campaignId, status),
+  ]);
+  return upd.meta.changes === 1;
+}
+
+/** Delete one registration (an ARCO cancellation) and log that it happened, without what it said. */
+export async function deleteRegistration(db, { campaignId, id, now, actor }) {
+  const [, del] = await db.batch([
+    db.prepare(
+      `INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at)
+       SELECT campaign_id, 'registration_deleted', json_object('id', id), NULL, ?, ? FROM campaign_registrations WHERE id = ? AND campaign_id = ?`,
+    ).bind(actor, now, id, campaignId),
+    db.prepare(`DELETE FROM campaign_registrations WHERE id = ? AND campaign_id = ?`).bind(id, campaignId),
+  ]);
+  return del.meta.changes === 1;
+}
+
+/** Record that someone downloaded the list (it is personal data, so the history says who and when). */
+export const logRegistrationsExport = (db, { campaignId, count, now, actor }) =>
+  db.prepare(`INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) VALUES (?, 'registrations_exported', NULL, ?, ?, ?)`)
+    .bind(campaignId, JSON.stringify({ count }), actor, now).run();
+
+/** Replace a campaign's piece list (order = array order), logging one `pieces` event; guarded like the others. */
+export async function replaceCampaignItems(db, { id, seenUpdatedAt, now, items, before, actor }) {
+  const guard = `EXISTS (SELECT 1 FROM campaigns WHERE id = ? AND updated_at = ?)`;
+  const stmts = [
+    db.prepare(`INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) SELECT ?, 'pieces', ?, ?, ?, ? WHERE ${guard}`)
+      .bind(id, JSON.stringify(before), JSON.stringify(items), actor, now, id, seenUpdatedAt),
+    db.prepare(`DELETE FROM campaign_items WHERE campaign_id = ? AND ${guard}`).bind(id, id, seenUpdatedAt),
+    ...items.map((it, i) => db.prepare(
+      `INSERT INTO campaign_items (campaign_id, item_id, position, price_usd, was_price_usd) SELECT ?, ?, ?, ?, ? WHERE ${guard}`,
+    ).bind(id, it.itemId, i + 1, it.priceUsd, it.wasPriceUsd, id, seenUpdatedAt)),
+    db.prepare(`UPDATE campaigns SET updated_at = ?, updated_by = ? WHERE id = ? AND updated_at = ?`).bind(now, actor, id, seenUpdatedAt),
+    db.prepare(
+      `INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE EXISTS (SELECT 1 FROM campaigns WHERE id = ? AND updated_at = ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    ).bind(String(now), id, now),
+  ];
+  const results = await db.batch(stmts);
+  return results[results.length - 2].meta.changes === 1;
+}
+
+// ── Appointments ──
+// Requested on the public site; the shop confirms (by WhatsApp) and has the last word. A slot holds at most CAPACITY CONFIRMED
+// appointments, and the confirmation re-checks that inside the same statement that sets the status, so two staff members confirming
+// at once cannot overfill it. Events carry the appointment id, statuses and the quote amount, never a name, number or e-mail.
+export const listAppointmentRows = async (db) =>
+  (await db.prepare(`SELECT a.*, v.label AS invite_label FROM appointments a LEFT JOIN vip_invites v ON v.id = a.invite_id ORDER BY a.slot_start DESC, a.id DESC LIMIT 500`).all()).results;
+
+export const getAppointmentRow = (db, id) => db.prepare(`SELECT * FROM appointments WHERE id = ?`).bind(id).first();
+
+/**
+ * Move an appointment from `from` to `to` (the caller has checked the transition is allowed). Returns true when it changed.
+ * Confirming also needs a slot that has not started and fewer than `capacity` confirmed appointments in it.
+ */
+export async function setAppointmentStatus(db, { id, from, to, now, actor, capacity }) {
+  const guard = to === 'confirmed'
+    ? ` AND slot_start > ? AND (SELECT COUNT(*) FROM appointments o WHERE o.slot_start = appointments.slot_start AND o.status = 'confirmed') < ?`
+    : '';
+  const guardArgs = to === 'confirmed' ? [now, capacity] : [];
+  const reopened = to === 'requested';
+  const [, upd] = await db.batch([
+    db.prepare(
+      `INSERT INTO appointment_events (appointment_id, field, old_value, new_value, actor, at)
+       SELECT id, 'status', ?, ?, ?, ? FROM appointments WHERE id = ? AND status = ?${guard}`,
+    ).bind(JSON.stringify(from), JSON.stringify(to), actor, now, id, from, ...guardArgs),
+    db.prepare(
+      `UPDATE appointments SET status = ?, handled_by = ?, handled_at = ? WHERE id = ? AND status = ?${guard}`,
+    ).bind(to, reopened ? null : actor, reopened ? null : now, id, from, ...guardArgs),
+  ]);
+  return upd.meta.changes === 1;
+}
+
+/** How many confirmed appointments a slot holds (to tell a full slot apart from a change made by somebody else). */
+export const confirmedInSlot = async (db, slotStart) =>
+  Number((await db.prepare(`SELECT COUNT(*) AS n FROM appointments WHERE slot_start = ? AND status = 'confirmed'`).bind(slotStart).first())?.n ?? 0);
+
+/** Record or replace the quote on an appointment. Returns false when it is gone. */
+export async function setAppointmentQuote(db, { id, quote, now, actor }) {
+  const [, upd] = await db.batch([
+    db.prepare(
+      `INSERT INTO appointment_events (appointment_id, field, old_value, new_value, actor, at)
+       SELECT id, 'quote', NULL, ?, ?, ? FROM appointments WHERE id = ?`,
+    ).bind(JSON.stringify({ usd: quote.usd, validUntil: quote.validUntil }), actor, now, id),
+    db.prepare(
+      `UPDATE appointments SET quote_usd = ?, quote_valid_until = ?, quote_note = ?, quoted_by = ?, quoted_at = ? WHERE id = ?`,
+    ).bind(quote.usd, quote.validUntil, quote.note, actor, now, id),
+  ]);
+  return upd.meta.changes === 1;
+}
+
+/** Delete one appointment on request (an ARCO cancellation); the event keeps only its id. */
+export async function deleteAppointment(db, { id, now, actor }) {
+  const [, del] = await db.batch([
+    db.prepare(
+      `INSERT INTO appointment_events (appointment_id, field, old_value, new_value, actor, at)
+       SELECT id, 'appointment_deleted', NULL, NULL, ?, ? FROM appointments WHERE id = ?`,
+    ).bind(actor, now, id),
+    db.prepare(`DELETE FROM appointments WHERE id = ?`).bind(id),
+  ]);
+  return del.meta.changes === 1;
+}
+
+// ── VIP menu (invites + private entries) ──
+// Everything here is admin-only. Events carry ids and field names, never a client's label or an invite code.
+const vipEvent = (db, entity, entityId, field, oldValue, newValue, actor, now) =>
+  db.prepare(`INSERT INTO vip_events (entity, entity_id, field, old_value, new_value, actor, at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .bind(entity, entityId, field, oldValue === null ? null : JSON.stringify(oldValue), newValue === null ? null : JSON.stringify(newValue), actor, now);
+
+export const listInviteRows = async (db) => (await db.prepare(`SELECT * FROM vip_invites ORDER BY created_at DESC, id DESC LIMIT 500`).all()).results;
+
+/** Store a new invite (only the hash of its code) and its event. Returns the new id. */
+export async function createInvite(db, { codeHash, label, expiresAt, actor, now }) {
+  const res = await db.prepare(`INSERT INTO vip_invites (code_hash, label, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`)
+    .bind(codeHash, label, actor, now, expiresAt).run();
+  const id = Number(res.meta?.last_row_id);
+  await vipEvent(db, 'invite', id, 'created', null, { expiresAt }, actor, now).run();
+  return id;
+}
+
+/** Revoke an invite (the code stops opening the menu at once). False when it is gone or already revoked. */
+export async function revokeInvite(db, { id, actor, now }) {
+  const [, upd] = await db.batch([
+    db.prepare(`INSERT INTO vip_events (entity, entity_id, field, old_value, new_value, actor, at) SELECT 'invite', id, 'revoked', NULL, NULL, ?, ? FROM vip_invites WHERE id = ? AND revoked_at IS NULL`).bind(actor, now, id),
+    db.prepare(`UPDATE vip_invites SET revoked_at = ?, revoked_by = ? WHERE id = ? AND revoked_at IS NULL`).bind(now, actor, id),
+  ]);
+  return upd.meta.changes === 1;
+}
+
+export const listEntryRows = async (db) => (await db.prepare(`SELECT * FROM vip_entries ORDER BY sort, id`).all()).results;
+export const getEntryRow = (db, id) => db.prepare(`SELECT * FROM vip_entries WHERE id = ?`).bind(id).first();
+
+const ENTRY_COLUMN = { kind: 'kind', titleEs: 'title_es', titleEn: 'title_en', bodyEs: 'body_es', bodyEn: 'body_en', priceUsd: 'price_usd', image: 'image', active: 'active', sort: 'sort' };
+
+export async function createEntry(db, { d, actor, now }) {
+  const res = await db.prepare(
+    `INSERT INTO vip_entries (kind, title_es, title_en, body_es, body_en, price_usd, image, active, sort, created_at, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(d.kind, d.titleEs, d.titleEn, d.bodyEs, d.bodyEn, d.priceUsd, d.image, d.active, d.sort, now, now, actor).run();
+  const id = Number(res.meta?.last_row_id);
+  await vipEvent(db, 'entry', id, 'entry_saved', null, { fields: Object.keys(d) }, actor, now).run();
+  return id;
+}
+
+export async function updateEntry(db, { id, d, actor, now }) {
+  const cols = Object.keys(d).map((k) => ENTRY_COLUMN[k]);
+  const [, upd] = await db.batch([
+    vipEvent(db, 'entry', id, 'entry_saved', null, { fields: Object.keys(d) }, actor, now),
+    db.prepare(`UPDATE vip_entries SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ?, updated_by = ? WHERE id = ?`).bind(...Object.values(d), now, actor, id),
+  ]);
+  return upd.meta.changes === 1;
+}
+
+export async function deleteEntry(db, { id, actor, now }) {
+  const [, del] = await db.batch([
+    db.prepare(`INSERT INTO vip_events (entity, entity_id, field, old_value, new_value, actor, at) SELECT 'entry', id, 'entry_deleted', NULL, NULL, ?, ? FROM vip_entries WHERE id = ?`).bind(actor, now, id),
+    db.prepare(`DELETE FROM vip_entries WHERE id = ?`).bind(id),
+  ]);
+  return del.meta.changes === 1;
+}
+
+export const logVipImage = (db, { key, bytes, actor, now }) => vipEvent(db, 'entry', 0, 'image_uploaded', null, { key, bytes }, actor, now).run();
