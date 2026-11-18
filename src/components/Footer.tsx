@@ -26,7 +26,7 @@ export default function Footer() {
             <div className="flex items-center">
               <AppLogo size={76} className="opacity-80" />
             </div>
-            <p className="text-offwhite/40 text-xs tracking-widest uppercase font-light">
+            <p className="text-offwhite/55 text-xs tracking-widest uppercase font-light">
               {t('Metales preciosos · Joyería · Relojes · Monedas Antiguas', 'Precious Metals · Jewelry · Watches · Antique Coins')}
             </p>
             <address className="not-italic text-offwhite/60 text-xs leading-relaxed font-light mt-1">
@@ -144,7 +144,7 @@ export default function Footer() {
 
         <ul className="grid grid-cols-1 md:grid-cols-3 gap-4 list-none p-0 m-0">
           {googleReviews.map((r) => (
-            <li key={r.name} className="flex flex-col justify-between gap-5 border border-gold/10 bg-navy-mid p-6">
+            <li key={r.name} className="flex flex-col justify-between gap-5 border border-white/15 bg-white/[0.05] p-6">
               <div>
                 <span className="flex gap-0.5 text-gold mb-4" role="img" aria-label={t(`${r.stars} de 5 estrellas`, `${r.stars} out of 5 stars`)}>
                   {Array.from({ length: r.stars }).map((_, i) => (

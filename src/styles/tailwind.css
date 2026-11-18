@@ -565,26 +565,29 @@ body:has(.compare-tray) {
   }
 }
 
-/* Liquid-glass panel: the navigation bar's recipe (translucent navy, blur, a hairline of gold) with a soft inner highlight.
-   It reads as glass only over something, so the footer carries two faint gold glows behind it. */
+/* Liquid glass: light, translucent, see-through but heavily blurred (so nothing behind it is legible). A faint white sheen, a bright
+   hairline and a soft inner highlight; no dark fill. It reads as glass only over something, so the footer carries soft glows behind it. */
 .glass-panel {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012)),
-    rgba(15, 14, 12, 0.55);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(212, 180, 131, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 40px rgba(0, 0, 0, 0.35);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.05) 42%, rgba(255, 255, 255, 0.1) 100%);
+  -webkit-backdrop-filter: blur(30px) saturate(175%) brightness(1.06);
+  backdrop-filter: blur(30px) saturate(175%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 50px rgba(0, 0, 0, 0.32);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-panel {
-    background: rgba(15, 14, 12, 0.95);
+    background: rgba(40, 38, 34, 0.94);
   }
 }
 .glass-glow {
   background:
-    radial-gradient(40rem 22rem at 12% 18%, rgba(212, 180, 131, 0.16), transparent 70%),
-    radial-gradient(34rem 20rem at 88% 82%, rgba(212, 180, 131, 0.1), transparent 70%);
+    radial-gradient(38rem 24rem at 10% 20%, rgba(212, 180, 131, 0.26), transparent 70%),
+    radial-gradient(32rem 22rem at 90% 80%, rgba(255, 255, 255, 0.1), transparent 70%),
+    radial-gradient(26rem 18rem at 55% 10%, rgba(212, 180, 131, 0.12), transparent 70%);
 }
 @media print {
   .glass-panel,
@@ -593,7 +596,7 @@ body:has(.compare-tray) {
   }
 }
 
-/* The mobile menu drops in like a glass sheet rather than snapping open. */
+/* The mobile menu drops in like a sheet of glass rather than snapping open. A little more white than the footer, because it floats over text. */
 @keyframes glass-drop-in {
   from { opacity: 0; transform: translateY(-8px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -602,8 +605,7 @@ body:has(.compare-tray) {
   transform-origin: top center;
   animation: glass-drop-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)),
-    rgba(15, 14, 12, 0.62);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(255, 255, 255, 0.14) 100%);
 }
 @media (prefers-reduced-motion: reduce) {
   .glass-drop { animation: none; }
