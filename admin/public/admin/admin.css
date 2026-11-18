@@ -167,3 +167,38 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
   .soon { display: none; }
   .tab:has(.soon) { opacity: 0.6; }
 }
+
+/* ── Workstation shell: sidebar (grouped screens) + main (breadcrumb bar, then the screen). Phone keeps one strip. ── */
+.app.ws { max-width: none; padding: 0; display: block; }
+.side { padding: 12px var(--gutter) 0; border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand h1 { font-size: 1.05rem; }
+.brand-sub { margin: 0; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.nav { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; margin: 8px 0 0; padding-bottom: 8px; }
+.nav::-webkit-scrollbar { display: none; }
+.nav-group { flex: none; }
+.nav-label { display: none; margin: 0 0 4px; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.nav .tabs { margin: 0; }
+.side .who { display: none; }
+.topbar { display: none; }
+.tab-body { padding: 0 var(--gutter) 24px; }
+
+@media (min-width: 960px) {
+  .app.ws { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+  .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 24px 12px 16px; border-bottom: 0; border-right: 1px solid var(--line); overflow-y: auto; }
+  .brand { padding: 0 12px 20px; border-bottom: 1px solid var(--line); }
+  .nav { flex: 1; flex-direction: column; gap: 20px; overflow: visible; margin: 20px 0 0; padding: 0; }
+  .nav-label { display: block; padding: 0 12px; }
+  .nav .tabs { flex-direction: column; gap: 2px; overflow: visible; margin: 0; }
+  .nav .tab { width: 100%; min-height: 40px; border-color: transparent; border-radius: 6px; justify-content: space-between; }
+  .nav .tab:hover { background: var(--bg); color: var(--text); }
+  .nav .tab[aria-current="page"] { background: var(--bg); border-color: var(--line); color: var(--white); box-shadow: inset 3px 0 0 var(--accent); }
+  .side .who { display: grid; gap: 2px; padding: 12px; border-top: 1px solid var(--line); font-size: 0.85rem; overflow-wrap: anywhere; }
+  .side .who .role { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .main { min-width: 0; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 32px; height: 56px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  .crumb { margin: 0; font-size: 0.95rem; font-weight: 500; color: var(--muted); }
+  .tab-body { padding: 8px 32px 48px; max-width: 1440px; }
+  .toast { left: 280px; }
+}
+@media (min-width: 1280px) { .list { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1680px) { .list { grid-template-columns: repeat(4, 1fr); } }
