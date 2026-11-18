@@ -214,3 +214,58 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .sum-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
 .sum-card .badge { margin: 0 0 8px; }
 .sum-list .badge { margin: 0; }
+
+/* ── Desktop finish: deeper black, off-white ink, frosted glass ──
+   Off-white (--paper) carries the focus: headings, numbers, the primary button, the active screen. Silver stays for secondary text.
+   Panels are translucent with a Gaussian blur over a soft grey ambient light, so the page has depth without colour (still no gold). */
+:root {
+  --paper: #ecebe7;
+  --ink: #050506;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(10, 10, 11, 0.62);
+  --glass-line: rgba(255, 255, 255, 0.09);
+  --blur: blur(20px) saturate(140%);
+}
+@media (min-width: 960px) {
+  body { background: #050506; }
+  .app.ws { position: relative; isolation: isolate; }
+  .app.ws::before {
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(60rem 36rem at 88% -8%, rgba(236, 235, 231, 0.15), transparent 62%),
+      radial-gradient(48rem 40rem at 12% 108%, rgba(196, 200, 206, 0.12), transparent 60%),
+      linear-gradient(180deg, #08080a, #050506);
+  }
+  h2, .nav .tab[aria-current="page"], .stat strong, .brand h1 { color: var(--paper); }
+  .crumb { color: var(--accent); }
+  .btn.primary { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+  .btn.primary:hover { background: #fff; }
+  .chip[aria-pressed="true"], .seg-btn[aria-pressed="true"] { color: var(--ink); background: var(--paper); border-color: var(--paper); }
+
+  .side { background: var(--glass-strong); border-right-color: var(--glass-line); }
+  .topbar { background: rgba(8, 8, 10, 0.55); border-bottom-color: var(--glass-line); }
+  .nav .tab:hover { background: var(--glass); }
+  .nav .tab[aria-current="page"] { background: rgba(236, 235, 231, 0.08); border-color: var(--glass-line); box-shadow: inset 3px 0 0 var(--paper); }
+
+  .card, .item, .collection, .pair, .banner, .toast {
+    background: var(--glass); border-color: var(--glass-line); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  .sum-list li, .record { background: rgba(0, 0, 0, 0.32); border-color: var(--glass-line); }
+  input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="tel"], input[type="number"],
+  input[type="date"], input[type="time"], input[type="datetime-local"], select, textarea { background: rgba(0, 0, 0, 0.38); border-color: var(--glass-line); }
+  .btn { background: var(--glass); border-color: var(--glass-line); }
+  .btn.primary { background: var(--paper); }
+  .toast { background: rgba(14, 14, 16, 0.7); }
+}
+/* Blur only where the browser can do it; otherwise the panels fall back to a solid dark fill. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (min-width: 960px) {
+    .side, .topbar, .card, .item, .collection, .pair, .banner, .toast, .btn:not(.primary) { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (min-width: 960px) { .card, .item, .collection, .pair, .banner, .side, .topbar { background: #121214; } }
+}
+@media (prefers-reduced-transparency: reduce) {
+  @media (min-width: 960px) { .card, .item, .collection, .pair, .banner, .side, .topbar, .toast { background: #121214; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+}
