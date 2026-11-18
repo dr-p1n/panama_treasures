@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function CookieBanner() {
@@ -8,6 +8,7 @@ export default function CookieBanner() {
   const [showManage, setShowManage] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const consent = localStorage.getItem('pt-cookie-consent');
@@ -29,14 +30,32 @@ export default function CookieBanner() {
     setVisible(false);
   };
 
+  // Publish the banner's height so the WhatsApp button can sit above it instead of on top of it.
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = barRef.current;
+    if (!visible || !el) {
+      root.style.removeProperty('--cookie-h');
+      return;
+    }
+    const sync = () => root.style.setProperty('--cookie-h', `${el.offsetHeight}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--cookie-h');
+    };
+  }, [visible, showManage]);
+
   if (!visible) return null;
 
   return (
-    <div className="cookie-banner">
-      <div className="max-w-7xl mx-auto px-6 py-5">
+    <div className="cookie-banner" ref={barRef}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 sm:py-4">
         {!showManage ? (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
-            <p className="text-offwhite/70 text-xs leading-relaxed max-w-2xl">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 justify-between">
+            <p className="text-offwhite/70 text-[11px] sm:text-xs leading-snug sm:leading-relaxed max-w-2xl">
               {t(
                 'Utilizamos cookies para mejorar su experiencia. Al continuar, acepta nuestra política de privacidad.',
                 'We use cookies to enhance your experience. By continuing, you agree to our privacy policy.'
@@ -45,7 +64,7 @@ export default function CookieBanner() {
                 {t('Más información', 'Learn more')}
               </a>
             </p>
-            <div className="flex items-center gap-3 flex-shrink-0">
+            <div className="flex items-center gap-3 flex-shrink-0 pr-14 sm:pr-0">
               <button
                 onClick={() => setShowManage(true)}
                 className="text-offwhite/50 text-2xs tracking-wide uppercase hover:text-offwhite transition-colors"
@@ -60,7 +79,7 @@ export default function CookieBanner() {
               </button>
               <button
                 onClick={acceptAll}
-                className="bg-gold text-navy text-2xs tracking-wide uppercase px-5 py-2 font-semibold hover:bg-gold-light transition-colors"
+                className="bg-gold text-navy text-2xs tracking-wide uppercase px-4 py-1.5 sm:px-5 sm:py-2 font-semibold hover:bg-gold-light transition-colors"
               >
                 {t('Aceptar todo', 'Accept all')}
               </button>
