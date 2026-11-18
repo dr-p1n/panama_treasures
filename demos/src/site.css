@@ -163,3 +163,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   .evid li.ok > i { background: #7a5c24 !important; color: #fff !important; }
   .print-foot { margin-top: 12px; padding-top: 8px; border-top: 1px solid #bbb; color: #555; }
 }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }

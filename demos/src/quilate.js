@@ -5,6 +5,8 @@ import { el, choices, field, group, list, ribbon, svg, polar, arcPath } from './
 
 const RUBRIC = window.__DEMO__.quilate;
 const T = RUBRIC.texts;
+// This is Daniel's desk, not an appointment form: people share what they have and he answers; anything in person happens at the shop.
+for (const k of Object.keys(T)) T[k] = T[k].replace(/en la cita/g, 'en el local');
 const app = document.getElementById('app');
 
 const HALLMARK_OPTIONS = {
@@ -243,13 +245,19 @@ const printHead = (input) => el('div', { class: 'print-only print-head' },
   el('dl', { class: 'answers' }, answers(input).flatMap(([q, a]) => [el('dt', {}, q), el('dd', {}, a)])));
 
 const printFoot = () => el('p', { class: 'print-only small print-foot' },
-  'Lectura preliminar hecha con lo que la persona respondió, sin ver la pieza. No es un avalúo, no es un precio ni una oferta de compra. La confirma Daniel con la pieza en la mano. panamatreasures.com');
+  'Lectura preliminar hecha con lo que la persona respondió, sin ver la pieza. No es un avalúo ni una oferta de compra. Los precios solo se dan en el local. Daniel la confirma con la pieza en la mano. panamatreasures.com');
 
-const download = () => el('div', { class: 'gcard download no-print' },
-  el('h3', {}, 'Descarga gratis tu reporte'),
-  el('p', { class: 'small' }, 'Un reporte de una página con tus respuestas, la lectura y qué traer a la cita. Gratis, sin registro: se arma en tu dispositivo y no se guarda nada.'),
-  el('button', { type: 'button', class: 'btn primary', onclick: () => window.print() }, 'Descargar reporte (PDF)'),
-  el('p', { class: 'hint' }, 'Se abre la ventana de impresión: elige «Guardar como PDF».'));
+const SHARE_URL = 'https://panamatreasures.com/api/go/whatsapp'; // the site's own redirect: it holds the shop number and logs only the click
+const shareMessage = (input, r) => ['Hola Daniel, te comparto una pieza desde Quilate.',
+  ...answers(input).map(([q, a]) => `${q}: ${a}`), `Lectura preliminar: ${T[`certainty_${r.certainty.level}`] ?? ''}`.trim()].join('\n');
+
+const download = (input, r) => el('div', { class: 'gcard download no-print' },
+  el('h3', {}, 'Comparte tu mercancía'),
+  el('p', { class: 'small' }, 'Mándale a Daniel lo que tienes y te responderemos. Tu reporte es gratis: descárgalo o envíalo por WhatsApp. Lo armamos en tu dispositivo y no se guarda nada.'),
+  el('div', { class: 'actions' },
+    el('a', { class: 'btn primary', href: `${SHARE_URL}?channel=sell-to-us&msg=${encodeURIComponent(shareMessage(input, r))}`, target: '_blank', rel: 'noopener noreferrer' }, 'Compartir con Daniel'),
+    el('button', { type: 'button', class: 'btn', onclick: () => window.print() }, 'Descargar reporte gratis (PDF)')),
+  el('p', { class: 'hint' }, 'Los precios solo se dan en el local. Para el PDF se abre la ventana de impresión: elige «Guardar como PDF».'));
 
 function evaluate() {
   if (!state.material) { report.replaceChildren(placeholder()); return; }
@@ -264,15 +272,15 @@ function evaluate() {
   report.replaceChildren(
     printHead(input),
     el('div', { class: 'report-head' },
-      el('p', { class: 'eyebrow' }, 'Tu lectura · preliminar'),
+      el('p', { class: 'eyebrow' }, 'Lectura preliminar'),
       el('h2', {}, r.material.name),
       el('p', { class: 'small no-print' }, 'Se actualiza mientras respondes.')),
-    download(),
+    download(input, r),
     gauge(r), purity(input, r), evidence(input, r),
     el('section', { class: 'gcard' }, el('h3', {}, 'En palabras'), el('p', {}, r.reading), list('Qué define su valor', r.valueBullets)),
-    el('section', { class: 'gcard' }, list(`Qué hará ${r.reviewer.name} en la cita`, r.checks), list('Qué traer', r.bring), el('p', { class: 'quote' }, r.reviewer.line)),
-    el('p', { class: 'small' }, r.limits),
-    el('p', { class: 'small no-print' }, 'En la versión real, la conversación sigue por WhatsApp con un código de esta lectura. Aquí no se guarda nada.'),
+    el('section', { class: 'gcard' }, list(`Qué mirará ${r.reviewer.name} en tu pieza`, r.checks), list('Si pasas por el local, trae', r.bring), el('p', { class: 'quote' }, r.reviewer.line)),
+    el('p', { class: 'small' }, r.limits, ' Los precios solo se dan en el local.'),
+    el('p', { class: 'small no-print' }, 'Aquí no se guarda nada: si compartes por WhatsApp, el mensaje lo envías tú.'),
     printFoot());
 }
 
@@ -302,26 +310,27 @@ function learn() {
         el('div', { style: 'overflow-x:auto' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['Sello', 'Metal', 'Quilates', 'Metal puro'].map((h) => el('th', {}, h)))), el('tbody', {}, rows)))),
       el('article', { class: 'gcard' },
         el('h3', {}, '2. La certeza se gana con papeles'),
-        el('p', { class: 'small' }, 'Quilate usa tres niveles. Para llegar al más alto necesita algo escrito o grabado en la pieza.'),
+        el('p', { class: 'small' }, 'La lectura tiene tres niveles. Para llegar al más alto necesita algo escrito o grabado en la pieza.'),
         el('ul', { class: 'evid' }, LEVELS.slice().reverse().map((l) => el('li', {}, el('i', { 'aria-hidden': 'true' }, l === 'documentada' ? '3' : l === 'probable' ? '2' : '1'), el('span', {}, T[`certainty_${l}`]), el('small', {}, LEVEL_WHY[l]))))),
       el('article', { class: 'gcard' },
         el('h3', {}, '3. Piedras: tratamiento y laboratorio'),
         el('p', { class: 'small' }, 'Los tratamientos, como el aceite en las esmeraldas o el calor en los zafiros, son comunes y aceptados. Lo que importa es que se digan.'),
-        el('p', { class: 'small' }, 'Distinguir un diamante natural de uno de laboratorio puede requerir un laboratorio, y Daniel te dirá si hace falta.')),
+        el('p', { class: 'small' }, 'Distinguir un diamante natural de uno de laboratorio puede requerir un laboratorio. Si hace falta, Daniel te lo dirá.')),
       el('article', { class: 'gcard' },
         el('h3', {}, '4. Es una lectura, no un precio'),
-        el('p', { class: 'small' }, 'Quilate dice de qué está hecha tu pieza. Buril dice por qué vale más que eso. Ninguna de las dos da precios ni es un avalúo.'))));
+        el('p', { class: 'small' }, 'Quilate dice de qué está hecha tu pieza. Buril dice por qué vale más que eso. Ninguna de las dos da precios ni es un avalúo: los precios solo se dan en el local.'))));
 }
 
 app.replaceChildren(
   ribbon('Vista previa · borrador de textos pendiente de aprobación de Daniel y Dario · no se guarda nada'),
   el('main', { class: 'wrap wide' },
     el('header', { style: 'display:grid;gap:12px' },
-      el('p', { class: 'eyebrow' }, 'Panama Treasures · Herramienta'),
-      el('h1', {}, 'Quilate: de qué está hecha tu pieza'),
-      el('p', { class: 'lede' }, 'Una evaluación visual, hecha sin ver la pieza. Responde lo que sepas: verás qué tan segura es la lectura, qué la respalda y qué revisará Daniel con la pieza en la mano.')),
+      el('p', { class: 'eyebrow' }, 'Panama Treasures · Quilate'),
+      el('h1', {}, 'El escritorio de Daniel'),
+      el('p', { class: 'lede' }, '¿No tienes tiempo de pasarte por el local? Compártenos tu mercancía y te responderemos. Cuéntale a Daniel qué tienes: él la mira desde su escritorio y te dice qué ve.'),
+      el('p', { class: 'small' }, 'Los precios solo se dan en el local.')),
     el('div', { class: 'split' },
-      el('div', { class: 'card' }, el('div', { class: 'field', role: 'group' }, el('p', { class: 'label' }, '¿De qué crees que está hecha?'), tiles), dynamic),
+      el('div', { class: 'card' }, el('div', { class: 'field', role: 'group' }, el('p', { class: 'label' }, '¿De qué crees que está hecha tu pieza?'), tiles), dynamic),
       report),
     learn()));
 evaluate();

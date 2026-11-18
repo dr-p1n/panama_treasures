@@ -103,7 +103,7 @@ async function site(name, entry, data, meta) {
   return dir;
 }
 
-await site('quilate', 'quilate.js', { quilate: rubric.quilate }, { title: 'Quilate · Panama Treasures', description: 'Vista previa de Quilate: de qué está hecha tu pieza.' });
+await site('quilate', 'quilate.js', { quilate: rubric.quilate }, { title: 'El escritorio de Daniel · Panama Treasures', description: 'Vista previa: comparte tu mercancía con Daniel y te responderemos. Los precios solo se dan en el local.' });
 await site('buril', 'buril.js', { buril: { joyeria: { rubric: rubric.buril.joyeria.rubric, form: rubric.buril.joyeria.form }, reloj: { rubric: rubric.buril.reloj.rubric, form: rubric.buril.reloj.form } } }, { title: 'Buril · Panama Treasures', description: 'Vista previa de Buril: por qué una pieza vale más que su material.' });
 await site('clientes', 'clientes.js', { clientes: { code: 'INVITACION', pieces } }, { title: 'Clientes privados · Panama Treasures', description: 'Vista previa del portal privado para clientes VIP.' });
 
