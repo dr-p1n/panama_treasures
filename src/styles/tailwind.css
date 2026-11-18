@@ -532,3 +532,35 @@ body:has(.compare-tray) .whatsapp-float {
 body:has(.compare-tray) {
   padding-bottom: 5.5rem;
 }
+
+/* Printable catalog (/catalog): the page prints as a light, ink-friendly sheet without the site chrome. */
+@media print {
+  .no-print,
+  .whatsapp-float,
+  .compare-tray,
+  .cookie-banner {
+    display: none !important;
+  }
+  body,
+  .catalog-page {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .catalog-page * {
+    color: #111 !important;
+    border-color: #ccc !important;
+  }
+  .catalog-head {
+    padding-top: 0 !important;
+  }
+  .catalog-row {
+    break-inside: avoid;
+    grid-template-columns: 72px 2fr 1fr 1fr 1fr auto !important;
+  }
+  .catalog-row .md\:block {
+    display: block !important;
+  }
+  .catalog-sheet a {
+    text-decoration: none;
+  }
+}
