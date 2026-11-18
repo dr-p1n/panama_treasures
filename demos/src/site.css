@@ -135,3 +135,31 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .weights div:nth-child(1) { background: #d4b483; } .weights div:nth-child(2) { background: #b89a6b; } .weights div:nth-child(3) { background: #8f7650; color: var(--text); } .weights div:nth-child(4) { background: #6a583b; color: var(--text); }
 .anch { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
 .anch b { color: var(--text); font-weight: 500; }
+
+/* ── Free report: on screen the download card; on paper only the reading (white page, dark ink) ── */
+.print-only { display: none; }
+.download .btn { justify-self: start; }
+@media print {
+  @page { margin: 16mm; }
+  html, body { background: #fff !important; color: #111 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ribbon { position: static; background: none; color: #555; border: 0; border-bottom: 1px solid #ccc; }
+  .no-print, .learn, #app header, .split > .card, .report-head { display: none !important; }
+  .print-only { display: block; }
+  .wrap, .wide { max-width: none; padding: 0; }
+  .split { display: block; }
+  .print-head h1 { font-size: 1.6rem; margin: 4px 0; color: #111; }
+  .eyebrow { color: #7a5c24; }
+  .answers { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 8px 0 0; font-size: 0.9rem; }
+  .answers dt { color: #555; } .answers dd { margin: 0; color: #111; }
+  .gcard, .report-head { background: #fff !important; border: 1px solid #bbb !important; color: #111 !important; break-inside: avoid; box-shadow: none; }
+  .gcard h3, .report-head h2, h2 { color: #111; } .small, .hint, .gcard p { color: #333; }
+  [stroke="#f8f6f1"] { stroke: #111; } [fill="#f8f6f1"] { fill: #111; } [stroke="#2a2a2a"] { stroke: #ddd; } .gfx .t-text, .gfx text { fill: #111 !important; } [fill="#2a2a2a"] { fill: #ddd; }
+  .gcard { padding: 10px 12px; gap: 6px; margin-bottom: 8px; }
+  .gfx { max-height: 120px; } .gfx-row { grid-template-columns: 80px 1fr; }
+  .seg, .seg.on, .seg.now { background: #f4f4f4 !important; color: #444 !important; border: 1px solid #ccc !important; font-weight: 400; }
+  .seg.now { background: #e9dcc0 !important; color: #111 !important; border-color: #7a5c24 !important; font-weight: 600; }
+  .bar, .evid li, .mini { background: #f7f7f7 !important; border-color: #ccc !important; }
+  .bar-fill { background: #d9c08f !important; color: #111 !important; } .bar-rest, .evid li small { color: #444 !important; }
+  .evid li.ok > i { background: #7a5c24 !important; color: #fff !important; }
+  .print-foot { margin-top: 12px; padding-top: 8px; border-top: 1px solid #bbb; color: #555; }
+}

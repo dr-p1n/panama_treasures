@@ -210,6 +210,47 @@ function purity(input, r) {
   return el('section', { class: 'gcard' }, parts);
 }
 
+// ── free report: the reading, on paper or as a PDF, made on this device (nothing is sent or stored) ──
+const ANSWER_LABEL = {
+  condition: { entera: 'Entera', danada: 'Dañada', fragmentos: 'Fragmentos' },
+  sizeBand: { menos_05: 'Menos de 0.5 ct', '05_1': '0.5 a 1 ct', '1_2': '1 a 2 ct', mas_2: 'Más de 2 ct', no_se: 'No sé' },
+  certificate: { ninguno: 'No tiene', laboratorio: 'Sí tiene' },
+  treatment: { si: 'Sí', no: 'No', no_se: 'No sé' },
+  origin: { si: 'Sí', no: 'No' },
+  mounting: { montada: 'Montada', suelta: 'Suelta' },
+};
+const label = (field, v) => ANSWER_LABEL[field]?.[v] ?? v;
+
+/** The answers the person gave, as [question, answer] pairs, for the printed report. */
+function answers(input) {
+  const rows = [['Material', state.material.name]];
+  if (state.material.kind === 'metal') {
+    const f = input.fineness;
+    rows.push(['Sello (ley)', f === 'sin_sello' ? 'Sin sello' : f === 'no_se' ? 'No sé' : f]);
+    rows.push(['Peso', input.grams ? `${input.grams} g` : 'No indicado']);
+    rows.push(['Estado', label('condition', input.condition)]);
+  } else if (state.material.kind === 'gem') {
+    rows.push(['Tamaño', label('sizeBand', input.sizeBand)], ['Certificado de laboratorio', label('certificate', input.certificate)],
+      ['Tratamiento declarado', label('treatment', input.treatment)], ['Origen conocido', label('origin', input.origin)], ['Montada o suelta', label('mounting', input.mounting)]);
+  }
+  return rows;
+}
+
+const printHead = (input) => el('div', { class: 'print-only print-head' },
+  el('p', { class: 'eyebrow' }, 'Panama Treasures · Quilate'),
+  el('h1', {}, 'Tu reporte de lectura'),
+  el('p', { class: 'small' }, `Preliminar · ${new Date().toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric' })}`),
+  el('dl', { class: 'answers' }, answers(input).flatMap(([q, a]) => [el('dt', {}, q), el('dd', {}, a)])));
+
+const printFoot = () => el('p', { class: 'print-only small print-foot' },
+  'Lectura preliminar hecha con lo que la persona respondió, sin ver la pieza. No es un avalúo, no es un precio ni una oferta de compra. La confirma Daniel con la pieza en la mano. panamatreasures.com');
+
+const download = () => el('div', { class: 'gcard download no-print' },
+  el('h3', {}, 'Descarga gratis tu reporte'),
+  el('p', { class: 'small' }, 'Un reporte de una página con tus respuestas, la lectura y qué traer a la cita. Gratis, sin registro: se arma en tu dispositivo y no se guarda nada.'),
+  el('button', { type: 'button', class: 'btn primary', onclick: () => window.print() }, 'Descargar reporte (PDF)'),
+  el('p', { class: 'hint' }, 'Se abre la ventana de impresión: elige «Guardar como PDF».'));
+
 function evaluate() {
   if (!state.material) { report.replaceChildren(placeholder()); return; }
   const input = currentInput();
@@ -221,15 +262,18 @@ function evaluate() {
     return;
   }
   report.replaceChildren(
+    printHead(input),
     el('div', { class: 'report-head' },
       el('p', { class: 'eyebrow' }, 'Tu lectura · preliminar'),
       el('h2', {}, r.material.name),
-      el('p', { class: 'small' }, 'Se actualiza mientras respondes.')),
+      el('p', { class: 'small no-print' }, 'Se actualiza mientras respondes.')),
+    download(),
     gauge(r), purity(input, r), evidence(input, r),
     el('section', { class: 'gcard' }, el('h3', {}, 'En palabras'), el('p', {}, r.reading), list('Qué define su valor', r.valueBullets)),
     el('section', { class: 'gcard' }, list(`Qué hará ${r.reviewer.name} en la cita`, r.checks), list('Qué traer', r.bring), el('p', { class: 'quote' }, r.reviewer.line)),
     el('p', { class: 'small' }, r.limits),
-    el('p', { class: 'small' }, 'En la versión real, la conversación sigue por WhatsApp con un código de esta lectura. Aquí no se guarda nada.'));
+    el('p', { class: 'small no-print' }, 'En la versión real, la conversación sigue por WhatsApp con un código de esta lectura. Aquí no se guarda nada.'),
+    printFoot());
 }
 
 const placeholder = () => el('div', { class: 'gcard empty' },
