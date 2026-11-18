@@ -15,8 +15,10 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="bg-navy border-t border-gold/10 py-16 px-6">
-      <div className="max-w-7xl mx-auto">
+    <footer className="relative overflow-hidden bg-navy px-4 md:px-6 py-10 md:py-14">
+      {/* Two faint glows give the glass panel something to blur. */}
+      <div className="glass-glow absolute inset-0 pointer-events-none" aria-hidden="true" />
+      <div className="glass-panel relative max-w-7xl mx-auto rounded-2xl px-6 md:px-10 py-12 md:py-14">
         {/* Main row: logo+tagline left, links right */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 mb-10">
           {/* Left: Logo + tagline */}
@@ -162,6 +164,14 @@ export default function Footer() {
           <p className="text-offwhite/20 text-2xs tracking-wide uppercase">
             {t('Protegido bajo Ley 81 de 2019', 'Protected under Ley 81 de 2019')}
           </p>
+          {/* For the shop's own staff. The admin is behind Cloudflare Access: a visitor who follows this link meets a sign-in wall, nothing else. */}
+          <a
+            href="https://admin.panamatreasures.com"
+            rel="nofollow noopener noreferrer"
+            className="text-offwhite/30 hover:text-gold text-2xs tracking-wide uppercase transition-colors"
+          >
+            {t('Acceso del equipo', 'Team access')}
+          </a>
         </div>
       </div>
     </footer>
