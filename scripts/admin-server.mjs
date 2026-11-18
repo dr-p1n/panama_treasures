@@ -38,6 +38,8 @@ const UI_DIR = path.join(__dirname, 'admin-ui');
 const EDIT_SCRIPT = path.join(__dirname, 'edit-catalog-row.py');
 const PROCESS_PHOTO_SCRIPT = path.join(__dirname, 'process-photo.py');
 const ROTATE_SCRIPT = path.join(__dirname, 'rotate-staged.py');
+const EXTRACT_PDF_SCRIPT = path.join(__dirname, 'extract-pdf-photos.py');
+const XREF_REPORTS_DIR = path.join(__dirname, '_xref-reports');
 const ISSUES_FILE = path.join(__dirname, '_photo-issues.json');
 
 function getLanIps() {
@@ -326,12 +328,18 @@ function parseDateFromName(name) {
       return { iso: `${y}-${pad2(mo)}-${pad2(d)}`, label: `${MONTH_NAMES_ES[mo]} ${d}, ${y}`, precision: 'day' };
     }
   }
-  // M.D.YYYY or M-D-YYYY
+  // M.D.YYYY or M-D-YYYY (US-style) — if the first number is invalid as month,
+  // retry as D.M.YYYY (Panama / international convention).
   m = lower.match(/(\d{1,2})[.\-/](\d{1,2})[.\-/](20\d{2})/);
   if (m) {
-    const mo = +m[1], d = +m[2], y = +m[3];
-    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
-      return { iso: `${y}-${pad2(mo)}-${pad2(d)}`, label: `${MONTH_NAMES_ES[mo]} ${d}, ${y}`, precision: 'day' };
+    const a = +m[1], b = +m[2], y = +m[3];
+    // First try M.D.YYYY
+    if (a >= 1 && a <= 12 && b >= 1 && b <= 31) {
+      return { iso: `${y}-${pad2(a)}-${pad2(b)}`, label: `${MONTH_NAMES_ES[a]} ${b}, ${y}`, precision: 'day' };
+    }
+    // Fallback: D.M.YYYY (e.g. "24.5.2026" → May 24, 2026)
+    if (b >= 1 && b <= 12 && a >= 1 && a <= 31) {
+      return { iso: `${y}-${pad2(b)}-${pad2(a)}`, label: `${MONTH_NAMES_ES[b]} ${a}, ${y}`, precision: 'day' };
     }
   }
   // Spanish month + year only (no day): "MAYO 2026" — try BEFORE the day pattern so
@@ -363,28 +371,72 @@ function parseDateFromName(name) {
   return null;
 }
 
+// Recursively walk CATALOGS_DIR up to maxDepth, returning ABSOLUTE file paths.
+// Catalog batches may live in subdirectories (e.g. `mayo 24/CATALOGO RELOJES …`)
+// for organization. Max depth 3 is plenty and bounds the worst case.
+async function walkCatalogsDir(maxDepth = 3) {
+  const out = [];
+  async function walk(dir, depth) {
+    if (depth > maxDepth) return;
+    let entries;
+    try {
+      entries = await fs.readdir(dir, { withFileTypes: true });
+    } catch (e) {
+      if (e.code === 'ENOENT') return;
+      throw e;
+    }
+    for (const entry of entries) {
+      // Skip hidden dirs/files at every depth
+      if (entry.name.startsWith('.')) continue;
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(abs, depth + 1);
+      } else if (entry.isFile()) {
+        out.push(abs);
+      }
+    }
+  }
+  await walk(CATALOGS_DIR, 0);
+  return out;
+}
+
 async function listBatchesMetadata() {
-  let entries;
+  let files;
   try {
-    entries = await fs.readdir(CATALOGS_DIR);
+    files = await walkCatalogsDir();
   } catch (e) {
     if (e.code === 'ENOENT') return [];
     throw e;
   }
+  // Bucket files by directory so each batch can find sibling PDFs in O(1).
+  const byDir = new Map();
+  for (const abs of files) {
+    const dir = path.dirname(abs);
+    if (!byDir.has(dir)) byDir.set(dir, []);
+    byDir.get(dir).push(abs);
+  }
+
   const out = [];
-  for (const name of entries) {
-    if (!isLikelyCsvFile(name)) continue;
-    const abs = path.join(CATALOGS_DIR, name);
+  for (const abs of files) {
+    const basename = path.basename(abs);
+    if (!isLikelyCsvFile(basename)) continue;
     const stat = await fs.stat(abs);
     if (!stat.isFile()) continue;
-    const parsedDate = parseDateFromName(name);
+    const relPath = path.relative(CATALOGS_DIR, abs);
+    const parsedDate = parseDateFromName(basename);
+    // Find an adjacent PDF (sibling file with .pdf extension). First match wins —
+    // each batch dir is expected to hold at most one catalog PDF.
+    const siblings = byDir.get(path.dirname(abs)) || [];
+    const pdfAbs = siblings.find((s) => s.toLowerCase().endsWith('.pdf'));
+    const pdf = pdfAbs ? path.relative(CATALOGS_DIR, pdfAbs) : null;
     out.push({
-      name,
+      name: relPath, // relative path; may include `/` for subdir-organized batches
       mtime: stat.mtimeMs,
       size: stat.size,
       parsedDate, // {iso, label, precision} or null
       // Sort key: parsed date if available, else mtime. ISO format sorts lexicographically.
       sortKey: parsedDate ? parsedDate.iso : new Date(stat.mtimeMs).toISOString().slice(0, 10),
+      pdf, // relative path to adjacent PDF or null — set up for the cross-reference workflow
     });
   }
   // Newest first: by sortKey desc, fallback to mtime desc when keys equal
@@ -436,7 +488,13 @@ async function handleBatchesList() {
 }
 
 async function handleBatchDetail(name) {
-  if (!isLikelyCsvFile(name) || name.includes('/') || name.includes('..')) {
+  // `name` is a CATALOGS_DIR-relative path; may include `/` for subdir batches
+  // (e.g. `mayo 24/CATALOGO RELOJES 24.5.2026`). Reject `..` segments and
+  // absolute paths; verify the resolved abs stays inside CATALOGS_DIR.
+  if (typeof name !== 'string' || !name || name.includes('..') || path.isAbsolute(name)) {
+    throw Object.assign(new Error('invalid batch name'), { status: 400 });
+  }
+  if (!isLikelyCsvFile(path.basename(name))) {
     throw Object.assign(new Error('invalid batch name'), { status: 400 });
   }
   const abs = path.join(CATALOGS_DIR, name);
@@ -452,6 +510,7 @@ async function handleBatchDetail(name) {
   const meta = await listBatchesMetadata();
   const idx = meta.findIndex((b) => b.name === name);
   const previous = idx >= 0 && idx + 1 < meta.length ? meta[idx + 1] : null;
+  const pdf = idx >= 0 ? meta[idx].pdf : null;
   const { rows, header } = await readCsvBatch(abs);
   let diff = null;
   if (previous) {
@@ -464,11 +523,70 @@ async function handleBatchDetail(name) {
     size: stat.size,
     active: idx === 0,
     previous: previous ? previous.name : null,
+    pdf, // relative path to adjacent PDF or null
     count: rows.length,
     header,
     rows,
     diff,
   };
+}
+
+// ---- Cross-reference (PDF↔CSV) helpers ----
+
+// One report per batch CSV. Sanitize the relative path into a filesystem-safe id.
+function xrefReportPathForBatch(batchName) {
+  const sanitized = batchName.replace(/[^a-zA-Z0-9._-]+/g, '_');
+  return path.join(XREF_REPORTS_DIR, `${sanitized}.json`);
+}
+
+async function readXrefReport(batchName) {
+  const p = xrefReportPathForBatch(batchName);
+  try {
+    const text = await fs.readFile(p, 'utf-8');
+    return JSON.parse(text);
+  } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  }
+}
+
+async function runExtractPdf(batchName) {
+  // batchName is a CATALOGS_DIR-relative path. The adjacent PDF must already
+  // be exposed via the batch metadata (Piece A).
+  const meta = await listBatchesMetadata();
+  const batch = meta.find((b) => b.name === batchName);
+  if (!batch) {
+    throw Object.assign(new Error('batch not found'), { status: 404 });
+  }
+  if (!batch.pdf) {
+    throw Object.assign(new Error('batch has no adjacent PDF; drop one in the batch dir and refresh'), { status: 400 });
+  }
+  await fs.mkdir(XREF_REPORTS_DIR, { recursive: true });
+  const reportPath = xrefReportPathForBatch(batchName);
+  const csvAbs = path.join(CATALOGS_DIR, batchName);
+  const pdfAbs = path.join(CATALOGS_DIR, batch.pdf);
+
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      'python3',
+      [EXTRACT_PDF_SCRIPT, '--pdf', pdfAbs, '--csv', csvAbs, '--report', reportPath],
+      { cwd: REPO },
+    );
+    let stderr = '';
+    child.stderr.on('data', (d) => (stderr += d.toString()));
+    child.on('close', async (code) => {
+      if (code !== 0) {
+        return reject(Object.assign(new Error(stderr || `extract-pdf-photos.py exited ${code}`), { status: 500 }));
+      }
+      try {
+        const report = JSON.parse(await fs.readFile(reportPath, 'utf-8'));
+        resolve({ ok: true, log: stderr, report });
+      } catch (e) {
+        reject(Object.assign(e, { status: 500 }));
+      }
+    });
+    child.on('error', (e) => reject(Object.assign(e, { status: 500 })));
+  });
 }
 
 function parseDataUrl(dataUrl) {
@@ -670,6 +788,19 @@ async function handle(req, res) {
   }
   if (pathname === '/api/batches' && method === 'GET') {
     return sendJson(res, 200, await handleBatchesList());
+  }
+  // Order matters: more specific routes (with action suffixes) before the generic one.
+  const xrefGet = pathname.match(/^\/api\/batches\/(.+)\/xref$/);
+  if (xrefGet && method === 'GET') {
+    const batchName = decodeURIComponent(xrefGet[1]);
+    const report = await readXrefReport(batchName);
+    return sendJson(res, report ? 200 : 404, report ?? { error: 'no report yet — run /extract first' });
+  }
+  const extractPost = pathname.match(/^\/api\/batches\/(.+)\/extract$/);
+  if (extractPost && method === 'POST') {
+    const batchName = decodeURIComponent(extractPost[1]);
+    const result = await runExtractPdf(batchName);
+    return sendJson(res, 200, result);
   }
   const batchMatch = pathname.match(/^\/api\/batches\/(.+)$/);
   if (batchMatch && method === 'GET') {

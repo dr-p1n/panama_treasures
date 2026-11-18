@@ -347,6 +347,103 @@ main { padding: 24px; max-width: 1600px; margin: 0 auto; }
   .issue-textarea { font-size: 16px; } /* prevents iOS zoom-on-focus */
 }
 
+/* ---- Cross-reference (PDF↔CSV) view ---- */
+.batch-xref {
+  margin-top: 32px; padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.batch-xref > h3 { margin-top: 0; color: var(--gold); }
+.xref-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.xref-status { color: var(--muted); font-size: 11px; margin-left: 12px; }
+.xref-summary { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.xref-empty { background: var(--navy-mid); border-left: 2px solid var(--gold); padding: 16px; }
+
+.xref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
+  gap: 12px;
+}
+.xref-card {
+  display: grid;
+  grid-template-columns: 140px 1fr 1fr;
+  gap: 16px;
+  padding: 12px;
+  background: var(--navy-mid);
+  border: 1px solid var(--line);
+  position: relative;
+}
+.xref-card.has-discrepancy { border-color: var(--danger); border-width: 2px; padding: 11px; }
+.xref-photo {
+  aspect-ratio: 1;
+  background: var(--navy-light);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.xref-photo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.xref-photo-missing {
+  color: var(--muted); font-size: 11px; text-align: center;
+  border: 1px dashed var(--line); padding: 8px;
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+}
+.xref-photo-reason { font-size: 10px; color: var(--muted); margin-top: 4px; }
+.xref-side h5 {
+  margin: 0 0 6px;
+  font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--gold);
+}
+.xref-side .kv { font-size: 11px; }
+.xref-mismatch {
+  background: rgba(196, 106, 90, 0.18);
+  border-bottom: 1px dashed var(--danger);
+  padding: 0 4px;
+}
+.xref-actions {
+  grid-column: 1 / -1;
+  display: flex; gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.xref-actions .btn { flex: 0 1 auto; padding: 6px 14px; font-size: 10px; }
+.xref-actions .edit-link { margin-left: auto; padding-right: 4px; }
+
+.xref-bulk-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px;
+  background: var(--navy);
+  border: 1px solid var(--gold);
+  margin-bottom: 16px;
+}
+.xref-approved-stamp {
+  position: absolute; top: 8px; right: 8px;
+  background: var(--ok); color: var(--navy);
+  padding: 4px 10px; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.15em; text-transform: uppercase;
+}
+
+/* ---- Batch PDF line ---- */
+.batch-pdf-line {
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: var(--navy);
+  border-left: 2px solid var(--gold);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.batch-pdf-line code { color: var(--gold-soft); background: transparent; font-size: 11px; }
+.batch-pdf-line .pdf-icon { font-size: 14px; opacity: 0.8; }
+.batch-pdf-line.batch-pdf-missing { border-left-color: var(--line-strong); color: var(--muted); }
+.badge-pdf {
+  background: var(--ok); color: var(--navy);
+  padding: 2px 8px; font-size: 10px;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  margin-left: auto;
+}
+
 /* ---- Rotate controls on staged photo ---- */
 .staged-with-rotate { display: flex; flex-direction: column; gap: 6px; }
 .rotate-bar { display: flex; gap: 6px; justify-content: center; }
