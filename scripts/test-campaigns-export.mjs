@@ -20,8 +20,8 @@ test.after(() => rmSync(work, { recursive: true, force: true }));
 function fixture(name, seed) {
   const root = join(work, name);
   mkdirSync(join(root, 'src', 'data'), { recursive: true });
-  const committed = readFileSync(join(REPO, 'src', 'data', 'campaigns.json'), 'utf8');
-  writeFileSync(join(root, 'src', 'data', 'campaigns.json'), committed);
+  // Every case starts from the empty committed file, whatever the repo's own copy holds (a staging publish changes it).
+  writeFileSync(join(root, 'src', 'data', 'campaigns.json'), '[]\n');
   const path = join(work, `${name}.db`);
   const db = new DatabaseSync(path);
   for (const f of readdirSync(join(REPO, 'migrations')).sort()) db.exec(readFileSync(join(REPO, 'migrations', f), 'utf8'));
