@@ -27,6 +27,22 @@ export default function Footer() {
             <p className="text-offwhite/40 text-xs tracking-widest uppercase font-light">
               {t('Metales preciosos · Joyería · Relojes · Monedas Antiguas', 'Precious Metals · Jewelry · Watches · Antique Coins')}
             </p>
+            <address className="not-italic text-offwhite/60 text-xs leading-relaxed font-light mt-1">
+              Vía Belisario Porras, Frente a, C. Belén<br />
+              Panamá, Provincia de Panamá
+              <br />
+              <a
+                href={trackedWhatsAppHref({
+                  channel: 'footer',
+                  message: t('Hola, me gustaría información.', 'Hello, I would like some information.'),
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-gold transition-colors"
+              >
+                WhatsApp +507 6731-3004
+              </a>
+            </address>
           </div>
 
           {/* Right: links */}
@@ -162,6 +178,22 @@ export default function Footer() {
           <p className="text-offwhite/20 text-2xs tracking-wide uppercase">
             {t('Protegido bajo Ley 81 de 2019', 'Protected under Ley 81 de 2019')}
           </p>
+          {/* For the shop's own staff. The admin is behind Cloudflare Access: a visitor who follows this link meets a sign-in wall, nothing else. */}
+          <a
+            href="https://admin.panamatreasures.com"
+            rel="nofollow noopener noreferrer"
+            className="inline-flex items-center gap-2 border border-gold/70 px-3 py-1.5 text-offwhite/45 hover:text-gold hover:bg-gold/10 hover:border-gold text-2xs font-bold tracking-ultra uppercase transition-colors"
+            aria-label={t('STAFF: acceso del equipo', 'STAFF: team access')}
+          >
+            {/* Treasure chest */}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 11V8a5 5 0 015-5h8a5 5 0 015 5v3" />
+              <rect x="3" y="11" width="18" height="9" rx="1" />
+              <path d="M3 14h18" />
+              <rect x="10.5" y="12.5" width="3" height="3.5" rx="0.6" fill="currentColor" />
+            </svg>
+            STAFF
+          </a>
         </div>
       </div>
     </footer>
