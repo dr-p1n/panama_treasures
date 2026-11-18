@@ -8,7 +8,7 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 test('the CSP has no unsafe-inline, no unsafe-eval, no wildcard, and no remote origin except the media host for images', () => {
   // The one deliberate widening: a campaign image is shown from the media bucket. Nothing else may leave 'self'.
   const imgSrc = CSP.split('; ').find((d) => d.startsWith('img-src '));
-  assert.equal(imgSrc, "img-src 'self' https://media.panamatreasures.com");
+  assert.equal(imgSrc, "img-src 'self' https://media.panamatreasures.com https://panamatreasures.com");
   assert.doesNotMatch(CSP.replace(imgSrc, ''), /unsafe-|\*|https?:/);
   assert.doesNotMatch(imgSrc, /unsafe-|\*|data:|blob:/);
   for (const d of ["default-src 'none'", "script-src 'self'", "style-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "object-src 'none'"]) {

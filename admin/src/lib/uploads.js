@@ -54,3 +54,12 @@ export function vipImageKey(hash, ext) {
   const key = `vip/${hash}.${ext}`;
   return { key, url: `${MEDIA_BASE}/${key}` };
 }
+
+/** Watch photos: the importer reads PNG and JPEG headers only, so nothing else is accepted for a piece. */
+export const WATCH_PHOTO_EXT = ['jpg', 'png'];
+
+/** `watches/<slug>/<hash>.<ext>`: the piece's catalog photo. Content-addressed like the others, so a new photo is a new object. */
+export function watchPhotoKey(slug, hash, ext) {
+  const key = `watches/${slug}/${hash}.${ext}`;
+  return { key, url: `${MEDIA_BASE}/${key}` };
+}

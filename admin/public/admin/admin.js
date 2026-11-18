@@ -8,7 +8,7 @@ import { renderVip } from './vip.js';
 import { confirmLeave, setDirty } from './guard.js';
 
 const TAB_LABEL = { inventory: 'Inventario', content: 'Contenido', campaigns: 'Campañas', photos: 'Catálogo', leads: 'Citas', vip: 'VIP' };
-const BUILT = new Set(['inventory', 'content', 'campaigns', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -28,6 +28,9 @@ function render(me) {
     if (tab === 'campaigns') return renderCampaigns(body);
     if (tab === 'leads') return renderAppointments(body);
     if (tab === 'vip') return renderVip(body);
+    if (tab === 'photos') return body.replaceChildren(el('section', { class: 'card' },
+      el('h2', {}, 'Fotos del catálogo'),
+      el('p', { class: 'muted' }, 'Las fotos de cada reloj se ven y se cambian en Inventario: abra la pieza con Editar, sección Foto. Para un reloj nuevo, use Nueva pieza.')));
     if (PREVIEW[tab]) return PREVIEW[tab](body, me); // only the static demo registers any (see admin/demo)
     body.replaceChildren(el('section', { class: 'card' },
       el('h2', {}, 'En construcción'),

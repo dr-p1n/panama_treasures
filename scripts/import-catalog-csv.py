@@ -414,16 +414,17 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
             watch_id = f'pt-{idx:03d}'
 
         # Photo selection priority:
-        #   1. /public/images/watches/catalog/<slug>.png exists on disk (real photo)
+        #   1. /public/images/watches/catalog/<slug>.png (or .jpg) exists on disk (real photo)
         #   2. existing watches.ts entry pointed at something else that ALSO still
         #      exists on disk (e.g. a JPG variant or external URL)
         #   3. brand placeholder SVG
         # Critical: never trust a watches.ts path that has been deleted from disk —
         # that's the bug that lets bad photos linger after manual cleanup.
         public_dir = REPO / 'public'
-        catalog_png = CATALOG_PHOTO_DIR / f'{slug}.png'
-        if catalog_png.exists():
-            images = [f'/images/watches/catalog/{slug}.png']
+        # A photo uploaded from the admin may be a JPG (scripts/fetch-watch-photos-from-d1.mjs puts it here); PNG wins if both exist.
+        catalog_photo = next((ext for ext in ('png', 'jpg') if (CATALOG_PHOTO_DIR / f'{slug}.{ext}').exists()), None)
+        if catalog_photo:
+            images = [f'/images/watches/catalog/{slug}.{catalog_photo}']
         else:
             inherited = existing_images.get(slug, [])
             valid_inherited = []

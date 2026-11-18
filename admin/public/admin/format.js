@@ -48,7 +48,7 @@ export function filterItems(items, { q = '', status = 'all' } = {}) {
 export const itemTitle = (i) => [i.brand, i.model, i.reference].filter(Boolean).join(' ');
 
 const FIELD_LABEL = {
-  created: 'Alta', status: 'Estado', price_usd: 'Precio', has_box: 'Caja', has_papers: 'Papeles',
+  created: 'Alta', photo: 'Foto', status: 'Estado', price_usd: 'Precio', has_box: 'Caja', has_papers: 'Papeles',
   brand: 'Marca', model: 'Modelo', reference: 'Referencia', movement: 'Movimiento', case_size_mm: 'Tamaño (mm)',
 };
 const yesNo = (v) => (v === '1' ? 'Sí' : 'No');
@@ -67,7 +67,7 @@ export const formatWhen = when;
 /** One line of history: "12 nov, 14:03 · ventas@x.com · Precio: $9,000 → $8,500". */
 export function eventLine(e) {
   const label = FIELD_LABEL[e.field] || e.field;
-  const change = e.field === 'created' ? 'Alta del registro' : `${label}: ${eventValue(e.field, e.old)} → ${eventValue(e.field, e.new)}`;
+  const change = e.field === 'created' ? 'Alta del registro' : e.field === 'photo' ? (e.old ? 'Foto reemplazada' : 'Foto subida') : `${label}: ${eventValue(e.field, e.old)} → ${eventValue(e.field, e.new)}`;
   return `${when(e.at)} · ${e.actor} · ${change}`;
 }
 
