@@ -129,6 +129,16 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
 
 - Prerendered, `noindex`, prices shown: the pieces the site lists today (sold ones left out), dated with the **build date** (a publish triggers a build, but so does any deploy). The visitor picks a printable page (print stylesheet; "Save as PDF" in the browser's dialog) or an Excel file (CSV with BOM, formulas neutralised, filename and a column carry the date), and can filter by brand. `/compare` is the comparison sheet. No paid rendering. Gate: `npm run test:catalog-export`.
 
+## VIP (invite-only menu)
+
+- Migration `0009_vip.sql` (`vip_invites`, `vip_entries`, `vip_events`, and `appointments.invite_id`). **Not applied to any D1 yet.**
+- **Why separate tables:** the publish job exports `items` and `campaigns` into the public site (watches.json, catalog.json, llms.txt, sitemap). A private piece kept there could leak, so the VIP menu lives apart and is fetched at request time with an invite code. Nothing in it is prerendered, indexed (`/vip` is `noindex`, disallowed in robots, not in the sitemap) or in a feed.
+- **Invite = a code per client**, 12 Crockford characters (60 bits), made in the admin and shown **once** as a link `https://panamatreasures.com/vip#t=CODE`; only a SHA-256 hash is stored. The part after `#` never reaches a server or a log; the page reads it and removes it from the address bar. A wrong, revoked or expired code is the same 404. The invite has a shop note (`label`, personal data: admin only, never in an event) and an optional expiry; revoke closes it at once; `uses` and `last_seen_at` are kept (no IP).
+- **Public:** `/vip` (gate: type or paste the code; or open the link) and `POST /api/vip/menu` (edge, `DB` binding, same-origin only). The menu has pieces and offers (ES/EN, optional price, optional picture). **Book a private appointment** links to `/appointments#vip=CODE`; the appointment stores `invite_id` and the Citas board shows "Invitación VIP" with the note and lists those first. It does not promise a faster answer.
+- **Admin tab VIP** (`/admin/api/vip...`, **owner and editor**; sales never): create/revoke invites; add, edit, hide, delete entries; picture upload to R2 as `vip/<hash>.<ext>` (anyone holding that link can open it, so nothing confidential). Events carry ids and field names only.
+- Brute force: 60 bits make guessing infeasible; a WAF rate limit on `POST /api/vip/menu` is a good second line (dashboard, Julio).
+- Gates: `npm run test:vip` (public rules, SQLite) and `admin/test/vip.test.mjs` (including a drift test: the admin's code format and hash must match the public side).
+
 ## Content (site copy)
 
 - `src/data/{faqs,about,precious-metals,articles}.ts` keep their types, comments and helpers in git; **D1 owns the text of the

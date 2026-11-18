@@ -25,6 +25,7 @@ const AREAS = [
   ['photos', ['owner', 'editor']],
   ['upload', ['owner', 'editor']],
   ['leads', ['owner', 'sales']],
+  ['vip', ['owner', 'editor']], // invites and the private menu; the people who curate the site, not the floor staff
 ];
 
 /** Roles allowed for an admin API call. Unknown routes need an owner (deny by default). */
@@ -44,7 +45,7 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
   if (role === 'sales') return ['inventory', 'leads'];
-  if (role === 'editor') return ['inventory', 'content', 'campaigns', 'photos'];
-  if (role === 'owner') return ['inventory', 'content', 'campaigns', 'photos', 'leads']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'editor') return ['inventory', 'content', 'campaigns', 'photos', 'vip'];
+  if (role === 'owner') return ['inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

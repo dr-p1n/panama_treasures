@@ -162,8 +162,9 @@ export async function handleSlots(args: { db: Db | undefined; now: number }): Pr
  * stores nothing. Every limit (the minute's cap, the slot's confirmed and open places, the person's open requests) is part of the
  * insert itself, so two requests at once cannot both slip under it.
  */
-export async function handleAppointment(args: { body: unknown; db: Db | undefined; now: number }): Promise<HandlerResult> {
+export async function handleAppointment(args: { body: unknown; db: Db | undefined; now: number; inviteId?: number | null }): Promise<HandlerResult> {
   const { body, db, now } = args;
+  const inviteId = args.inviteId ?? null; // resolved by the route from a VIP code (src/lib/vip-logic.ts); an unknown code is simply no invite
   const raw = body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
   if (typeof raw.website === 'string' && raw.website.trim() !== '') return ok; // the field only a bot fills in
 
@@ -175,8 +176,8 @@ export async function handleAppointment(args: { body: unknown; db: Db | undefine
   try {
     const res = await db
       .prepare(
-        `INSERT INTO appointments (kind, piece, slot_start, name, whatsapp, email, message, lang, consent_at, consent_version, created_at)
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        `INSERT INTO appointments (kind, piece, slot_start, name, whatsapp, email, message, lang, consent_at, consent_version, created_at, invite_id)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
          WHERE (SELECT COUNT(*) FROM appointments WHERE created_at > ?) < ?
            AND (SELECT COUNT(*) FROM appointments WHERE slot_start = ? AND status = 'confirmed') < ?
            AND (SELECT COUNT(*) FROM appointments WHERE slot_start = ? AND status = 'requested') < ?
@@ -184,7 +185,7 @@ export async function handleAppointment(args: { body: unknown; db: Db | undefine
            AND NOT EXISTS (SELECT 1 FROM appointments WHERE whatsapp = ? AND slot_start = ? AND status IN ('requested', 'confirmed'))`,
       )
       .bind(
-        r.kind, r.piece, r.slot, r.name, r.whatsapp, r.email, r.message, r.lang, now, CONSENT_VERSION, now,
+        r.kind, r.piece, r.slot, r.name, r.whatsapp, r.email, r.message, r.lang, now, CONSENT_VERSION, now, inviteId,
         now - 60_000, RATE_PER_MINUTE,
         r.slot, CAPACITY,
         r.slot, PENDING_PER_SLOT,

@@ -23,6 +23,7 @@ function AppointmentsContent() {
   const [kind, setKind] = useState<Kind>('view');
   const [piece, setPiece] = useState('');
   const [pieceSlug, setPieceSlug] = useState('');
+  const [vip, setVip] = useState('');
   const [day, setDay] = useState('');
   const [slot, setSlot] = useState<number | null>(null);
   const [state, setState] = useState<FormState>('idle');
@@ -35,6 +36,9 @@ function AppointmentsContent() {
     const p = q.get('piece');
     if (p && /^[a-z0-9][a-z0-9-]{2,79}$/.test(p)) setPieceSlug(p);
     if (q.get('type') === 'sell') setKind('sell');
+    // From the VIP page: /appointments#vip=CODE (a fragment, so the code never reaches a log). It rides along with the request.
+    const v = /(?:^|[#&])vip=([^&]+)/.exec(window.location.hash);
+    if (v) setVip(decodeURIComponent(v[1]));
     let off = false;
     fetch('/api/appointments', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -70,7 +74,7 @@ function AppointmentsContent() {
           kind, slot,
           piece: kind === 'sell' ? piece : pieceSlug,
           name: data.get('name'), whatsapp: data.get('whatsapp'), email: data.get('email') ?? '', message: data.get('message') ?? '',
-          website: data.get('website') ?? '', consent: data.get('consent') === 'on', lang,
+          website: data.get('website') ?? '', consent: data.get('consent') === 'on', lang, ...(vip ? { vip } : {}),
         }),
       });
       const out = await res.json().catch(() => ({}));
@@ -115,6 +119,7 @@ function AppointmentsContent() {
             </div>
           ) : (
             <form onSubmit={submit} noValidate className="space-y-6">
+              {vip ? <p className="text-xs text-gold tracking-wide-lg uppercase">{t('Invitación VIP: su solicitud llegará marcada a la tienda.', 'VIP invitation: your request will reach the shop marked as an invitation.')}</p> : null}
               <fieldset>
                 <legend className="text-xs uppercase tracking-widest text-offwhite/60 mb-2">{t('Tipo de cita', 'Kind of appointment')}</legend>
                 <div className="grid grid-cols-2 gap-3">

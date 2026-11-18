@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
   // to be read and cited, and — because a named group replaces the wildcard for
   // that agent — it also guarantees they inherit the same three exclusions
   // instead of a laxer default.
-  const disallow = ['/api/', '/_next/', '/admin/', '/portal/', '/cdn-cgi/'];
+  const disallow = ['/api/', '/_next/', '/admin/', '/portal/', '/cdn-cgi/', '/vip'];
   const aiAgents = [
     'GPTBot',
     'OAI-SearchBot',
