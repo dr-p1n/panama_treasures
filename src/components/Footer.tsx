@@ -15,11 +15,7 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="relative overflow-hidden bg-navy">
-      {/* Soft light behind the glass so the blur has something to work on. */}
-      <div className="glass-glow absolute inset-0 pointer-events-none" aria-hidden="true" />
-      {/* A full-width glass band, like the navigation bar: no inset card around the text. */}
-      <div className="glass-band relative px-6 py-16">
+    <footer className="bg-navy border-t border-gold/10 py-16 px-6">
       <div className="max-w-7xl mx-auto">
         {/* Main row: logo+tagline left, links right */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 mb-10">
@@ -28,7 +24,7 @@ export default function Footer() {
             <div className="flex items-center">
               <AppLogo size={76} className="opacity-80" />
             </div>
-            <p className="text-offwhite/55 text-xs tracking-widest uppercase font-light">
+            <p className="text-offwhite/40 text-xs tracking-widest uppercase font-light">
               {t('Metales preciosos · Joyería · Relojes · Monedas Antiguas', 'Precious Metals · Jewelry · Watches · Antique Coins')}
             </p>
             <address className="not-italic text-offwhite/60 text-xs leading-relaxed font-light mt-1">
@@ -145,7 +141,7 @@ export default function Footer() {
 
         <ul className="grid grid-cols-1 md:grid-cols-3 gap-4 list-none p-0 m-0">
           {googleReviews.map((r) => (
-            <li key={r.name} className="flex flex-col justify-between gap-5 border border-white/15 bg-white/[0.05] p-6">
+            <li key={r.name} className="flex flex-col justify-between gap-5 border border-gold/10 bg-navy-mid p-6">
               <div>
                 <span className="flex gap-0.5 text-gold mb-4" role="img" aria-label={t(`${r.stars} de 5 estrellas`, `${r.stars} out of 5 stars`)}>
                   {Array.from({ length: r.stars }).map((_, i) => (
@@ -199,7 +195,6 @@ export default function Footer() {
             STAFF
           </a>
         </div>
-      </div>
       </div>
     </footer>
   );

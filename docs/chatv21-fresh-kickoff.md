@@ -1,8 +1,8 @@
-# Panama Treasures — chat v22 kickoff: release to production, roles, hosted staging admin
+# Panama Treasures — chat v21 kickoff (fresh context): release to production, roles, hosted staging admin
 
 Paste everything below the line as the first message of a new session. It assumes no memory of earlier chats.
-**Numbering:** this follows chat v20 (verify the staging preview, appointments, catalog, VIP). `docs/chatv21-kickoff.md` is a different lineage (home-page copy,
-pre-admin); ignore it unless Julio says otherwise. You need this file, `docs/chatv20-kickoff.md` (on branch `docs/chatv20-kickoff`; its **Rules** and
+**Numbering:** this is chat v21, following chat v20 (verify the staging preview, appointments, catalog, VIP, footer). The file name is `chatv21-fresh-kickoff.md` because
+`docs/chatv21-kickoff.md` already exists from a different lineage (home-page copy, pre-admin); ignore that one unless Julio says otherwise. You need this file, `docs/chatv20-kickoff.md` (on branch `docs/chatv20-kickoff`; its **Rules** and
 **Lessons** still bind), `docs/chatv19-kickoff.md` back to `docs/chatv15-kickoff.md`, `docs/entrega-pago2.md`, `docs/runbook-staff-login-and-admin-deploy.md`
 and `admin/README.md` (current as of 2026-11-18).
 
@@ -22,7 +22,7 @@ Repo `github.com/dr-p1n/panama_treasures`. I write in Spanish or English; answer
 - `origin/staging` = `567ab0e` (PR #16: main merged into staging, `.gitignore` conflict resolved, **`src/data/campaigns.json` set back to `[]` so calibre-102 cannot reach main**;
   `wrangler.toml` from PR #13 kept). Merged this session: #13 (`wrangler.toml`), #14 (appointments + catalog), #16.
 - **Open PRs:** **#15** `staging -> main` (mergeable; Julio merges it; it redeploys the public site) · **#17** VIP menu + runbook (against `staging`, checks green, verified on its
-  staging preview) · the footer PR (glass footer + "Team access" link + this file; against `staging`). Do not run a staging publish before #15 merges: it would write calibre-102 back
+  staging preview) · **#18** site chrome (STAFF link, address + WhatsApp in the footer, glass mobile menu, tighter photo corners, this file; against `staging`). Do not run a staging publish before #15 merges: it would write calibre-102 back
   into `campaigns.json`.
 - Gates (Node 22.18+; run before trusting): `test:admin-worker` (163 on the VIP branch), `test:content-roundtrip` (9), `test:d1-roundtrip` (A-D), `test:record-publish` (3),
   `test:publish-workflow` (6), `test:campaigns-export` (5), `test:campaign-page` (7), `test:catalog-export` (4), `test:appointments` (7), `test:vip` (7), `test:jsonld`
@@ -37,13 +37,17 @@ Repo `github.com/dr-p1n/panama_treasures`. I write in Spanish or English; answer
   appointments, ARCO delete. Hours (Mon-Fri 10-17, Sat 10-15) and consent text v1 are **unconfirmed** (`src/lib/appointment-logic.ts`).
 - **VIP menu** (PR #17): migration `0009_vip.sql`, separate tables (never exported), `/vip` gate + `POST /api/vip/menu`, admin tab **VIP** (owner + editor), invite = code shown once
   (only a hash stored), `/vip#t=CODE`; private pieces/offers ES/EN; VIP appointments are flagged on the Citas board. See `admin/README.md`.
-- Footer: a liquid-glass panel (`.glass-panel` / `.glass-glow` in `src/styles/tailwind.css`) and a small "Team access" link to `https://admin.panamatreasures.com` (the Access wall).
+- Site chrome (PR #18): the **footer is the original look** (Julio rejected the glass footer and the gold gradients) plus the shop's address (Vía Belisario Porras, Frente a, C. Belén; Panamá;
+  "Al lado de Repostería Aida" was removed from the footer only, it is still on the About page and in `layout.tsx`/`schema.ts`), the WhatsApp number (+507 6731-3004, via `/api/go/whatsapp`),
+  and a **STAFF** link (bold, dark, gold rectangle, chest icon) to `https://admin.panamatreasures.com`. The **mobile menu** is a light translucent liquid-glass sheet (`.glass-panel` /
+  `.glass-drop`, tuned until Julio liked the "light, see-through, not detailed" look). The About page's shop photo has tight (12 px) corners instead of the old organic shape.
+  Julio dislikes: dark fills, gold gradients, rounded cards around footer text, wide corners.
 
 ## Environments, as verified on 2026-11-18
 - **Production** (Dario's account `33dbf148af67da679f786bb131f21914`): D1 `pt-inventory` `ddbd4549-c83d-4bd2-98d0-f0bbd1ff0ec1` has migrations **0001 to 0008** (0007 and 0008 applied
   2026-11-18 with Julio's OK; **0009 is not applied**), 70 pieces, 26 records, 0 campaigns, 0 appointments. Worker `pt-admin` still runs version `6df3ba28` (old code; has the leftover
   `AI` binding). Pages project `panamatreasures-ecommerce` (direct upload, deploy from GitHub Actions `deploy.yml`) has `nodejs_compat` + `DB` on its Production environment.
-- **Staging** (dev account `183b9a43d519556ac6cf31da8f58da77`): D1 `pt-inventory-staging` `58371380-aa62-42c1-b906-65d060d78ac4` has migrations **0001 to 0009**; campaign `calibre-102`
+- **Staging** (dev account `183b9a43d519556ac6cf31da8f58da77`): D1 `pt-inventory-staging` `58371380-aa62-42c1-b906-65d060d78ac4` has migrations **0001 to 0009** (0009 applied with Julio's yes; VIP verified on the PR #17 preview with a test invite that was then deleted); campaign `calibre-102`
   still in the D1 (test); 0 registrations, 0 appointments, 0 VIP rows. Dev Pages project `panamatreasures` (Git integration; previews per push). Branch aliases are cut to 28 characters
   (`feat-v20-appointments-catalo...`). **No hosted staging admin Worker.**
 - `wrangler.toml` (repo root) now makes the files the source of truth for Pages flags/bindings: `[env.production]` mirrors production's dashboard (nodejs_compat, 2024-09-23, DB),
@@ -54,7 +58,7 @@ Repo `github.com/dr-p1n/panama_treasures`. I write in Spanish or English; answer
 - Earlier decisions in `docs/chatv20-kickoff.md` stand (roles, bulk edit / Vaciar, "Dónde se ve", appointments, catalog, hosted staging admin, YouTube TBD).
 - **VIP:** invite links only (no client accounts); the secret menu = private pieces, private offers, and a private booking route; staff login branding = Cloudflare Access dashboard steps
   (no custom login in code). VIP admin access is owner + editor (sales never) unless Julio changes it.
-- Footer "Team access" link to the admin: yes. Footer mirrors the nav's glass: yes.
+- Footer: original look, with address + WhatsApp + STAFF link. Mobile menu: liquid glass (light, translucent).
 - Billing: Julio planned to bill Pago 2 on 2026-11-19. Be honest about status: catalog + appointments + VIP + campaigns are built and verified on staging, **not** in production; YouTube
   panel, roles/Usuarios, a real production Publicar, and the Mother's Day content are not done.
 
