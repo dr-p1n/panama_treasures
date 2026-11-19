@@ -85,7 +85,7 @@ export const printFoot = (owner = 'Daniel') => el('p', { class: 'print-only smal
 // ── Material tiles: what the material IS (element symbol and atomic number for the metals, the mineral's formula for the stones) ──
 export const CHEM = {
   oro: ['Au', 'Z 79'], plata: ['Ag', 'Z 47'], platino: ['Pt', 'Z 78'], diamante: ['C', 'carbono'],
-  esmeralda: ['Be₃Al₂Si₆O₁₈', 'berilo + Cr'], rubi: ['Al₂O₃', 'corindón + Cr'], zafiro: ['Al₂O₃', 'corindón + Fe, Ti'],
+  esmeralda: ['Be₃Al₂Si₆O₁₈', 'berilo + Cr, V'], rubi: ['Al₂O₃', 'corindón + Cr'], zafiro: ['Al₂O₃', 'corindón + Fe, Ti'],
   otra_gema: ['···', 'otra composición'], no_se: ['?', 'por determinar'],
 };
 export const chem = (key) => el('span', { class: `chem${key === 'no_se' ? ' chem-unknown' : ''}`, 'aria-hidden': 'true' },
