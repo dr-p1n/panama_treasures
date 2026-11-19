@@ -225,7 +225,7 @@ function ResourcesContent() {
               </div>
               <p className="text-offwhite/30 text-xs mt-3 leading-relaxed">
                 {t('Al suscribirte, aceptas nuestra ', 'By subscribing, you accept our ')}
-                <Link href="/privacy-policy" className="text-gold/60 underline underline-offset-2 hover:text-gold/80">
+                <Link href="/privacy-policy" className="text-gold underline underline-offset-2 hover:text-gold">
                   {t('Política de Privacidad', 'Privacy Policy')}
                 </Link>
                 .

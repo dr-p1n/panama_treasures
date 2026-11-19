@@ -17,7 +17,7 @@ interface Service {
 }
 
 const ServiceIcon = ({ children }: { children: React.ReactNode }) => (
-  <div className="w-10 h-10 mb-5 text-gold/80">
+  <div className="w-10 h-10 mb-5 text-gold">
     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
       {children}
     </svg>
