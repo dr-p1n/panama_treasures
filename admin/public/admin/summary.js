@@ -33,6 +33,12 @@ export async function renderSummary(body, me, go) {
       : off('No se dio de alta ninguna pieza en los últimos 14 días.'),
     el('div', { class: 'row' }, goBtn('Revisar inventario', 'inventory', true)));
 
+  const dr = s.drafts;
+  const drafts = dr && dr.pending ? block('Piezas por aprobar',
+    el('div', { class: 'stats' }, stat(dr.pending, dr.pending === 1 ? 'Esperando aprobación' : 'Esperando aprobación')),
+    off(me.role === 'owner' ? 'Estas piezas todavía no están en el catálogo ni en el sitio: solo usted puede aprobarlas.' : 'Estas piezas esperan que un propietario las apruebe.'),
+    el('div', { class: 'row' }, goBtn(me.role === 'owner' ? 'Revisar y aprobar' : 'Ver la lista', 'drafts', true))) : null;
+
   const pu = s.purchases;
   const purchases = pu ? block('Compras por revisar',
     el('div', { class: 'stats' }, stat(pu.requested, 'Por responder'), stat(pu.upcoming, 'Citas próximas'), stat(pu.unquoted, 'Sin cotizar')),
@@ -55,5 +61,5 @@ export async function renderSummary(body, me, go) {
     el('p', { class: 'badge' }, 'Sin conectar'),
     off('Quilate y Buril hoy son demos: no guardan prospectos todavía, así que no hay nada que revisar aquí. Cuando estén en vivo, sus solicitudes llegarán a este bloque.'));
 
-  body.replaceChildren(el('div', { class: 'sum-grid' }, ...[inventory, purchases, campaigns, visits, prospects].filter(Boolean)));
+  body.replaceChildren(el('div', { class: 'sum-grid' }, ...[drafts, inventory, purchases, campaigns, visits, prospects].filter(Boolean)));
 }

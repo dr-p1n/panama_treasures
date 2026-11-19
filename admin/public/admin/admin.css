@@ -262,3 +262,23 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 @media (prefers-reduced-transparency: reduce) {
   @media (min-width: 960px) { .card, .item, .collection, .pair, .banner, .side, .topbar, .toast { background: #121214; backdrop-filter: none; -webkit-backdrop-filter: none; } }
 }
+
+/* ── Por aprobar: the approval queue and the file import ── */
+.dr-h { margin: 16px 0 0; }
+.dr-batch h3 { margin: 0; font-size: 1rem; }
+.dr-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.dr-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.dr-main { flex: 1 1 auto; min-width: 0; }
+.dr-main p { margin: 0; }
+.dr-title { font-weight: 600; overflow-wrap: anywhere; }
+.dr-check { flex: none; width: 24px; height: 24px; margin: 10px 0 0; accent-color: var(--accent); }
+.dr-thumb { display: block; width: 72px; height: 72px; margin-top: 8px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.dr-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+.dr-photo { position: relative; display: inline-block; }
+.dr-photo input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.dr-toolbar { position: sticky; top: 0; z-index: 2; margin-top: 8px; }
+.dr-toolbar input[type="text"] { flex: 1 1 12rem; }
+.dr-preview { margin-top: 12px; display: grid; gap: 8px; }
+.dr-preview p { margin: 0; }
+.dr-skipped h4 { margin: 8px 0 0; font-size: 0.9rem; color: var(--accent); }
+.dr-skipped .sum-list li { align-items: flex-start; }

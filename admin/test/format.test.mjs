@@ -93,3 +93,14 @@ test('our own inventory number is the piece id, upper-cased, and is searchable',
   assert.deepEqual(filterItems(rows, { q: 'PT-002' }).map((i) => i.id), ['pt-002']);
   assert.equal(filterItems(rows, { q: '1170902' }).length, 2); // a shared reference no longer identifies a piece; the number does
 });
+
+test('rowProblem: why an import row was left out, in the shop\'s words', async () => {
+  const { rowProblem, approvalFailure } = await import('../public/admin/format.js');
+  assert.match(rowProblem({ code: 'exists' }), /Ya está en el catálogo/);
+  assert.match(rowProblem({ code: 'pending_exists' }), /esperando aprobación/);
+  assert.match(rowProblem({ code: 'duplicate_in_file' }), /Repetida en el archivo/);
+  assert.equal(rowProblem({ code: 'invalid', fields: { model: 'required', priceUsd: 'invalid' } }), 'Modelo: Obligatorio · Precio: Valor no válido');
+  assert.match(rowProblem({ code: 'whatever' }), /No se pudo leer esta fila/);
+  assert.match(approvalFailure('slug_taken'), /ya existe una pieza igual/);
+  assert.match(approvalFailure('not_pending'), /ya no estaba pendiente/);
+});

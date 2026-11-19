@@ -2,6 +2,7 @@
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
   confirmedInSlot, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
+  approveDraft, closeDraft, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countWatchesByStatus, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
@@ -11,6 +12,8 @@ import { countByStatus, parseRegistrationPatch, presentRegistration, registratio
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
 import { diff, eventValue, onSite, parseNewItem, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
+import { MAX_DRAFT_BODY, canDecide, canSubmit, parseDraftBatch, parseIds, presentDraft } from '../lib/drafts.js';
+import { cleanText } from '../lib/validate.js';
 import { dispatchPublish, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 
@@ -23,10 +26,10 @@ export const json = (data, status = 200) =>
 export const fail = (status, error, extra = {}) => ({ __fail: true, status, error, ...extra });
 
 /** Read a small JSON body. Returns { body } or { err }. */
-async function readJson(request) {
+async function readJson(request, max = MAX_BODY) {
   if (!String(request.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json')) return { err: fail(415, 'bad_json') };
   const text = await request.text();
-  if (text.length > MAX_BODY) return { err: fail(413, 'body_too_large') };
+  if (text.length > max) return { err: fail(413, 'body_too_large') };
   try { return { body: JSON.parse(text) }; } catch { return { err: fail(400, 'bad_json') }; }
 }
 
@@ -65,12 +68,31 @@ async function postInventory(request, env, user) {
   if (parsed.err) return parsed.err;
   const p = parseNewItem(parsed.body, user.role);
   if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  // Only an owner puts a piece straight into the catalog. Anyone else's piece waits in the approval queue (catalog_drafts).
+  if (!canDecide(user.role)) {
+    const [draftId] = await insertDrafts(env.DB, { pieces: [p.d], source: 'manual', batch: '', label: '', actor: user.email, now: Date.now() });
+    if (draftId === null) return fail(409, 'slug_taken', { fields: { reference: 'taken' } });
+    const draft = presentDraft(await getDraftRow(env.DB, draftId));
+    return json({ pending: true, draft, warnings: draft.warnings }, 202);
+  }
   const id = await createWatch(env.DB, { d: p.d, now: Date.now(), actor: user.email });
   if (!id) return fail(409, 'slug_taken', { fields: { reference: 'taken' } });
   const row = await getWatchRow(env.DB, id);
   const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
   const item = present(row, ctx);
   return json({ item, warnings: [...warningsFor(toItem(row)), ...(item.photo ? [] : ['off_site:no_photo'])] }, 201);
+}
+
+/** The raw image body of a watch photo, checked by its first bytes: { bytes, kind } or { err }. */
+async function readWatchPhoto(request) {
+  if (Number(request.headers.get('Content-Length')) > MAX_IMAGE_BYTES) return { err: fail(413, 'image_too_large') };
+  const bytes = await readBounded(request);
+  if (bytes === null) return { err: fail(413, 'image_too_large') };
+  if (!bytes.length) return { err: fail(400, 'empty_image') };
+  const kind = sniffImage(bytes);
+  if (!kind) return { err: fail(415, 'unsupported_image') };
+  if (!WATCH_PHOTO_EXT.includes(kind.ext)) return { err: fail(415, 'unsupported_watch_photo') };
+  return { bytes, kind };
 }
 
 /**
@@ -81,13 +103,9 @@ async function uploadWatchPhoto(request, env, id, user) {
   if (!env.PHOTOS) return fail(503, 'photos_not_configured');
   const row = await getWatchRow(env.DB, id);
   if (!row) return fail(404, 'not_found');
-  if (Number(request.headers.get('Content-Length')) > MAX_IMAGE_BYTES) return fail(413, 'image_too_large');
-  const bytes = await readBounded(request);
-  if (bytes === null) return fail(413, 'image_too_large');
-  if (!bytes.length) return fail(400, 'empty_image');
-  const kind = sniffImage(bytes);
-  if (!kind) return fail(415, 'unsupported_image');
-  if (!WATCH_PHOTO_EXT.includes(kind.ext)) return fail(415, 'unsupported_watch_photo');
+  const img = await readWatchPhoto(request);
+  if (img.err) return img.err;
+  const { bytes, kind } = img;
   const { key } = watchPhotoKey(row.slug, await shortHash(bytes), kind.ext);
   try {
     await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
@@ -104,6 +122,122 @@ async function uploadWatchPhoto(request, env, id, user) {
   const after = await getWatchRow(env.DB, id);
   const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
   return json({ item: present(after, ctx), bytes: bytes.length, type: kind.type });
+}
+
+// ── Approval queue for new pieces (catalog_drafts) ──
+// A piece enters the catalog in two steps: submitted (manual or file import), then approved by an owner. Only approval writes `items`.
+
+/** The queue screen: what waits, and the latest decisions. Editors see the same list so they can tell a piece is already waiting. */
+async function listDrafts(request, env, user) {
+  const { pending, decided } = await listDraftRows(env.DB);
+  return json({ pending: pending.map(presentDraft), decided: decided.map(presentDraft), canDecide: canDecide(user.role) });
+}
+
+/**
+ * Queue pieces. `?dry=1` only checks them (the import preview): nothing is written. Otherwise every valid row becomes a pending
+ * draft, and an owner may pass `autoApprove` to approve them in the same call. Rows are independent: a bad or repeated row is reported
+ * with its position in the file and never blocks the rest.
+ */
+async function postDrafts(request, env, user, dry) {
+  const parsed = await readJson(request, MAX_DRAFT_BODY);
+  if (parsed.err) return parsed.err;
+  const p = parseDraftBatch(parsed.body, user.role);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+
+  const good = p.rows.filter((r) => r.d);
+  const taken = await takenSlugs(env.DB, good.map((r) => r.d.slug));
+  const skipped = p.rows.filter((r) => r.error).map((r) => ({ index: r.index, ...r.error }));
+  const ready = [];
+  for (const r of good) {
+    if (taken.items.has(r.d.slug)) skipped.push({ index: r.index, code: 'exists', fields: { reference: 'taken' } });
+    else if (taken.pending.has(r.d.slug)) skipped.push({ index: r.index, code: 'pending_exists', fields: { reference: 'taken' } });
+    else ready.push(r);
+  }
+  const warn = (d) => presentDraft({ brand: d.brand, model: d.model, price_usd: d.priceUsd }).warnings;
+  if (dry) {
+    return json({ dry: true, total: p.rows.length, ok: ready.map((r) => ({ index: r.index, slug: r.d.slug, warnings: warn(r.d) })), skipped: skipped.sort((a, b) => a.index - b.index) });
+  }
+  if (!ready.length) return json({ batch: '', created: [], skipped: skipped.sort((a, b) => a.index - b.index), approved: [], failed: [] }, 200);
+
+  const now = Date.now();
+  const batch = p.source === 'import' ? `imp-${now}` : '';
+  const ids = await insertDrafts(env.DB, { pieces: ready.map((r) => r.d), source: p.source, batch, label: p.label, actor: user.email, now });
+  const created = [];
+  ready.forEach((r, i) => (ids[i] === null ? skipped.push({ index: r.index, code: 'pending_exists', fields: { reference: 'taken' } }) : created.push({ index: r.index, id: ids[i] })));
+  console.log(JSON.stringify({ msg: 'drafts.submitted', by: user.email, source: p.source, n: created.length, skipped: skipped.length }));
+
+  const approved = [];
+  const failed = [];
+  if (p.autoApprove) {
+    for (const c of created) {
+      const out = await approveDraft(env.DB, { draft: await getDraftRow(env.DB, c.id), now: Math.max(Date.now(), now), actor: user.email });
+      if (out.ok) approved.push({ id: c.id, itemId: out.itemId }); else failed.push({ id: c.id, code: out.code });
+    }
+  }
+  return json({ batch, created, skipped: skipped.sort((a, b) => a.index - b.index), approved, failed }, 201);
+}
+
+/** Owner: approve pending drafts. Each one is its own atomic step, so one bad row (a slug taken meanwhile) never holds up the others. */
+async function approveDrafts(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const ids = parseIds(parsed.body);
+  if (!ids) return fail(400, 'invalid', { fields: { ids: 'invalid' } });
+  const approved = [];
+  const failed = [];
+  for (const id of ids) {
+    const draft = await getDraftRow(env.DB, id);
+    if (!draft) { failed.push({ id, code: 'not_found' }); continue; }
+    const out = await approveDraft(env.DB, { draft, now: Date.now(), actor: user.email });
+    if (out.ok) approved.push({ id, itemId: out.itemId }); else failed.push({ id, code: out.code });
+  }
+  console.log(JSON.stringify({ msg: 'drafts.approved', by: user.email, n: approved.length, failed: failed.length }));
+  return json({ approved, failed });
+}
+
+/** Owner: turn pending drafts down, with a reason the submitter can read. */
+async function rejectDrafts(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const ids = parseIds(parsed.body);
+  if (!ids) return fail(400, 'invalid', { fields: { ids: 'invalid' } });
+  const reason = cleanText(parsed.body.reason, 200);
+  const rejected = [];
+  const failed = [];
+  for (const id of ids) {
+    if (await closeDraft(env.DB, { id, status: 'rejected', reason, actor: user.email, now: Date.now() })) rejected.push(id); else failed.push({ id, code: 'not_pending' });
+  }
+  return json({ rejected, failed });
+}
+
+/** Withdraw a pending draft: its submitter, or any owner. Nothing was in the catalog, so there is nothing to undo. */
+async function withdrawDraft(request, env, id, user) {
+  const draft = await getDraftRow(env.DB, id);
+  if (!draft) return fail(404, 'not_found');
+  if (!canDecide(user.role) && draft.submitted_by !== user.email) return fail(403, 'forbidden_role');
+  if (!(await closeDraft(env.DB, { id, status: 'withdrawn', actor: user.email, now: Date.now() }))) return fail(409, 'not_pending');
+  return json({ ok: true });
+}
+
+/** The photo of a pending draft (JPG or PNG, 6 MB): stored where the approved piece's photo will live, and attached to the piece on approval. */
+async function uploadDraftPhoto(request, env, id, user) {
+  if (!env.PHOTOS) return fail(503, 'photos_not_configured');
+  if (!canSubmit(user.role)) return fail(403, 'forbidden_role');
+  const draft = await getDraftRow(env.DB, id);
+  if (!draft) return fail(404, 'not_found');
+  if (draft.status !== 'pending') return fail(409, 'not_pending');
+  if (!canDecide(user.role) && draft.submitted_by !== user.email) return fail(403, 'forbidden_role');
+  const img = await readWatchPhoto(request);
+  if (img.err) return img.err;
+  const { key } = watchPhotoKey(draft.slug, await shortHash(img.bytes), img.kind.ext);
+  try {
+    await env.PHOTOS.put(key, img.bytes, { httpMetadata: { contentType: img.kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
+  } catch (err) {
+    console.error(JSON.stringify({ msg: 'admin.upload_failed', err: String(err?.message || err) }));
+    return fail(502, 'storage_error');
+  }
+  if (!(await setDraftPhoto(env.DB, { id, key, ext: img.kind.ext, bytes: img.bytes.length }))) return fail(409, 'not_pending');
+  return json({ draft: presentDraft(await getDraftRow(env.DB, id)) });
 }
 
 async function patchInventory(request, env, id, user) {
@@ -489,6 +623,7 @@ async function getSummary(env, user) {
       next: rows.map((r) => ({ id: r.id, piece: r.piece, slotStart: r.slot_start, status: r.status, quoted: r.quote_usd != null })),
     };
   }
+  if (roleCan('drafts')) out.drafts = { pending: await countPendingDrafts(env.DB) };
   if (roleCan('campaigns')) {
     const rows = await listCampaignRows(env.DB);
     const latest = rows[0];
@@ -514,6 +649,15 @@ export async function handleApi(request, env, user, url) {
 
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
   if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);
+  if (path === '/admin/api/drafts' && GET) return listDrafts(request, env, user);
+  if (path === '/admin/api/drafts' && method === 'POST') return postDrafts(request, env, user, url.searchParams.get('dry') === '1');
+  if (path === '/admin/api/drafts/approve') return method === 'POST' ? approveDrafts(request, env, user) : fail(405, 'method_not_allowed');
+  if (path === '/admin/api/drafts/reject') return method === 'POST' ? rejectDrafts(request, env, user) : fail(405, 'method_not_allowed');
+  const dr = path.match(/^\/admin\/api\/drafts\/(\d{1,12})(\/photo)?$/);
+  if (dr) {
+    if (dr[2]) return method === 'PUT' ? uploadDraftPhoto(request, env, Number(dr[1]), user) : fail(405, 'method_not_allowed');
+    return method === 'DELETE' ? withdrawDraft(request, env, Number(dr[1]), user) : fail(405, 'method_not_allowed');
+  }
   const ph = path.match(/^\/admin\/api\/photos\/([^/]+)$/);
   if (ph) {
     if (!ITEM_ID_RE.test(ph[1])) return fail(404, 'not_found');

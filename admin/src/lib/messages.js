@@ -31,6 +31,8 @@ export const MESSAGES = {
   image_too_large: 'La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.',
   unsupported_image: 'Solo se aceptan imágenes JPG, PNG, WebP o AVIF.',
   unsupported_watch_photo: 'La foto de un reloj debe ser JPG o PNG.',
+  not_pending: 'Esa pieza ya no está pendiente: otra persona la aprobó, la rechazó o la retiró.',
+  too_many_rows: 'El archivo trae demasiadas filas. Envíelo en partes de 300 como máximo.',
   slug_taken: 'Ya existe una pieza con esa marca, modelo y referencia. Cambie la referencia para distinguirla.',
   storage_error: 'No se pudo guardar la imagen. Intente de nuevo en un minuto.',
   internal_error: 'Algo salió mal. Intente de nuevo; si sigue igual, avise a quien lo administra.',
