@@ -1,11 +1,11 @@
 // Quilate demo: a graphic evaluation that also teaches. The real engine (src/lib/arqueo/quilate.ts) and the
 // draft rubric run in the browser; the reading updates as the visitor answers, so they see what moves it.
 import { evaluateQuilate, HALLMARKS } from '@arqueo/quilate';
-import { el, choices, field, group, list, ribbon, svg, polar, arcPath } from './ui.js';
+import { el, choices, field, group, list, ribbon, svg, polar, arcPath, shareMessage, reportCard, printHead, printFoot } from './ui.js';
 
 const RUBRIC = window.__DEMO__.quilate;
 const T = RUBRIC.texts;
-// This is Daniel's desk, not an appointment form: people share what they have and he answers; anything in person happens at the shop.
+// This is Dario's algorithm, not an appointment form: people share what they have and we answer; anything in person happens at the shop.
 for (const k of Object.keys(T)) T[k] = T[k].replace(/en la cita/g, 'en el local');
 const app = document.getElementById('app');
 
@@ -238,27 +238,6 @@ function answers(input) {
   return rows;
 }
 
-const printHead = (input) => el('div', { class: 'print-only print-head' },
-  el('p', { class: 'eyebrow' }, 'Panama Treasures · Quilate'),
-  el('h1', {}, 'Tu reporte de lectura'),
-  el('p', { class: 'small' }, `Preliminar · ${new Date().toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric' })}`),
-  el('dl', { class: 'answers' }, answers(input).flatMap(([q, a]) => [el('dt', {}, q), el('dd', {}, a)])));
-
-const printFoot = () => el('p', { class: 'print-only small print-foot' },
-  'Lectura preliminar hecha con lo que la persona respondió, sin ver la pieza. No es un avalúo ni una oferta de compra. Los precios solo se dan en el local. Daniel la confirma con la pieza en la mano. panamatreasures.com');
-
-const SHARE_URL = 'https://panamatreasures.com/api/go/whatsapp'; // the site's own redirect: it holds the shop number and logs only the click
-const shareMessage = (input, r) => ['Hola Daniel, te comparto una pieza desde Quilate.',
-  ...answers(input).map(([q, a]) => `${q}: ${a}`), `Lectura preliminar: ${T[`certainty_${r.certainty.level}`] ?? ''}`.trim()].join('\n');
-
-const download = (input, r) => el('div', { class: 'gcard download no-print' },
-  el('h3', {}, 'Comparte tu mercancía'),
-  el('p', { class: 'small' }, 'Mándale a Daniel lo que tienes y te responderemos. Tu reporte es gratis: descárgalo o envíalo por WhatsApp. Lo armamos en tu dispositivo y no se guarda nada.'),
-  el('div', { class: 'actions' },
-    el('a', { class: 'btn primary', href: `${SHARE_URL}?channel=sell-to-us&msg=${encodeURIComponent(shareMessage(input, r))}`, target: '_blank', rel: 'noopener noreferrer' }, 'Compartir con Daniel'),
-    el('button', { type: 'button', class: 'btn', onclick: () => window.print() }, 'Descargar reporte gratis (PDF)')),
-  el('p', { class: 'hint' }, 'Los precios solo se dan en el local. Para el PDF se abre la ventana de impresión: elige «Guardar como PDF».'));
-
 function evaluate() {
   if (!state.material) { report.replaceChildren(placeholder()); return; }
   const input = currentInput();
@@ -270,12 +249,12 @@ function evaluate() {
     return;
   }
   report.replaceChildren(
-    printHead(input),
+    printHead('Quilate', answers(input)),
     el('div', { class: 'report-head' },
       el('p', { class: 'eyebrow' }, 'Lectura preliminar'),
       el('h2', {}, r.material.name),
       el('p', { class: 'small no-print' }, 'Se actualiza mientras respondes.')),
-    download(input, r),
+    reportCard(shareMessage('Hola Daniel, te comparto una pieza desde Quilate.', answers(input), `Lectura preliminar: ${T[`certainty_${r.certainty.level}`] ?? ''}`)),
     gauge(r), purity(input, r), evidence(input, r),
     el('section', { class: 'gcard' }, el('h3', {}, 'En palabras'), el('p', {}, r.reading), list('Qué define su valor', r.valueBullets)),
     el('section', { class: 'gcard' }, list(`Qué mirará ${r.reviewer.name} en tu pieza`, r.checks), list('Si pasas por el local, trae', r.bring), el('p', { class: 'quote' }, r.reviewer.line)),
@@ -326,8 +305,8 @@ app.replaceChildren(
   el('main', { class: 'wrap wide' },
     el('header', { style: 'display:grid;gap:12px' },
       el('p', { class: 'eyebrow' }, 'Panama Treasures · Quilate'),
-      el('h1', {}, 'El escritorio de Daniel'),
-      el('p', { class: 'lede' }, '¿No tienes tiempo de pasarte por el local? Compártenos tu mercancía y te responderemos. Cuéntale a Daniel qué tienes: él la mira desde su escritorio y te dice qué ve.'),
+      el('h1', {}, 'El algoritmo de Dario'),
+      el('p', { class: 'lede' }, '¿No tienes tiempo de pasarte por el local? Compártenos tu mercancía y te responderemos. El algoritmo de Dario lee lo que nos cuentas y te da una primera lectura de la pieza; Daniel la confirma con la pieza en la mano.'),
       el('p', { class: 'small' }, 'Los precios solo se dan en el local.')),
     el('div', { class: 'split' },
       el('div', { class: 'card' }, el('div', { class: 'field', role: 'group' }, el('p', { class: 'label' }, '¿De qué crees que está hecha tu pieza?'), tiles), dynamic),

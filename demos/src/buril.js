@@ -1,7 +1,7 @@
 // Buril demo: a graphic evaluation that also teaches. The real engine (src/lib/arqueo/buril.ts) and the draft
 // rubric run in the browser; the radar and the score track move as the visitor answers.
 import { evaluateBuril } from '@arqueo/buril';
-import { el, list, ribbon, svg, polar } from './ui.js';
+import { el, list, ribbon, svg, polar, shareMessage, reportCard, printHead, printFoot } from './ui.js';
 
 const DATA = window.__DEMO__.buril; // { joyeria: { rubric, form }, reloj: { rubric, form } }
 const CATS = [['joyeria', 'Joyería'], ['reloj', 'Reloj']];
@@ -13,6 +13,19 @@ let signals = new Set();
 const formHost = el('div', { class: 'card' });
 const report = el('div', { class: 'report', 'aria-live': 'polite' });
 const learnHost = el('div');
+
+// This is Daniel's workshop, not an appointment form: people share what they have and we answer; anything in person happens at the shop.
+for (const cat of Object.values(DATA)) for (const k of Object.keys(cat.rubric.texts || {})) if (typeof cat.rubric.texts[k] === 'string') cat.rubric.texts[k] = cat.rubric.texts[k].replace(/en la cita/g, 'en el local');
+
+/** The person's answers as [question, answer] pairs: the category, each factor with the level they picked, and the signals they ticked. */
+function answers() {
+  const { form } = DATA[category];
+  const rows = [['Categoría', CATS.find(([v]) => v === category)[1]],
+    ...form.factors.map((f) => [f.name, `${scores[f.key]} de 5 · ${f.anchors[scores[f.key] - 1]}`])];
+  const sig = form.signals.filter((s) => signals.has(s.key)).map((s) => s.label);
+  if (sig.length) rows.push(['Señales', sig.join(', ')]);
+  return rows;
+}
 
 const pctOf = (w) => Math.round(w * 100);
 
@@ -99,10 +112,12 @@ function evaluate() {
   }
   const tiers = form.tiers;
   report.replaceChildren(
+    printHead('Buril', answers()),
     el('div', { class: 'report-head' },
-      el('p', { class: 'eyebrow' }, 'Tu lectura · preliminar'),
+      el('p', { class: 'eyebrow' }, 'Lectura preliminar'),
       el('h2', {}, r.tier.name),
-      el('p', { class: 'small' }, 'Se actualiza mientras respondes.')),
+      el('p', { class: 'small no-print' }, 'Se actualiza mientras respondes.')),
+    reportCard(shareMessage('Hola Daniel, te comparto una pieza desde Buril.', answers(), `Lectura preliminar: ${r.tier.name}`)),
     el('section', { class: 'gcard' },
       el('h3', {}, 'Dónde cae la pieza'),
       el('div', {},
@@ -111,9 +126,10 @@ function evaluate() {
       scoreTrack(rubric, r),
       el('p', {}, r.tier.description)),
     el('section', { class: 'gcard' }, el('h3', {}, 'Qué pesó'), radar(form, rubric, r), list('', r.drivers.lines)),
-    el('section', { class: 'gcard' }, el('h3', {}, 'En palabras'), el('p', {}, r.reading), list('Qué traer', r.bring), el('p', { class: 'quote' }, r.reviewer.line)),
-    el('p', { class: 'small' }, r.limits),
-    el('p', { class: 'small' }, 'En la versión real, la conversación sigue por WhatsApp con un código de esta lectura. Aquí no se guarda nada.'));
+    el('section', { class: 'gcard' }, el('h3', {}, 'En palabras'), el('p', {}, r.reading), list('Si pasas por el local, trae', r.bring), el('p', { class: 'quote' }, r.reviewer.line)),
+    el('p', { class: 'small' }, r.limits, ' Los precios solo se dan en el local.'),
+    el('p', { class: 'small no-print' }, 'Aquí no se guarda nada: si compartes por WhatsApp, el mensaje lo envías tú.'),
+    printFoot());
 }
 
 // ── the teaching part ──
@@ -137,10 +153,10 @@ function drawLearn() {
       el('article', { class: 'gcard' },
         el('h3', {}, '4. Cuando hay duda, se baja un escalón'),
         el('p', { class: 'small' }, 'Si una lectura queda justo por encima de un escalón, la mostramos en el de abajo y decimos que puede subir con la pieza en mano.'),
-        el('p', { class: 'small' }, 'Buril no da precios, no es un avalúo y no es una propuesta de compra.')))));
+        el('p', { class: 'small' }, 'Buril no da precios, no es un avalúo y no es una propuesta de compra: los precios solo se dan en el local.')))));
 }
 
-const tabs = el('div', { class: 'tabs', role: 'group', 'aria-label': 'Categoría' },
+const tabs = el('div', { class: 'tabs no-print', role: 'group', 'aria-label': 'Categoría' },
   CATS.map(([v, l]) => el('button', { type: 'button', class: 'tab', 'aria-pressed': String(v === category), onclick: (e) => {
     category = v;
     for (const b of tabs.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
@@ -152,9 +168,10 @@ app.replaceChildren(
   ribbon('Vista previa · borrador de textos pendiente de aprobación de Daniel y Dario · no se guarda nada'),
   el('main', { class: 'wrap wide' },
     el('header', { style: 'display:grid;gap:12px' },
-      el('p', { class: 'eyebrow' }, 'Panama Treasures · Herramienta'),
-      el('h1', {}, 'Buril: por qué una pieza vale más que su material'),
-      el('p', { class: 'lede' }, 'Una evaluación visual de la pieza en sí: cuánto oficio tiene, qué tan exclusiva es, cuánto se pregunta por ella hoy y qué historia lleva. Con eso la ubica en una escala de cuatro escalones.')),
+      el('p', { class: 'eyebrow' }, 'Panama Treasures · Buril'),
+      el('h1', {}, 'El workshop de Daniel'),
+      el('p', { class: 'lede' }, '¿No tienes tiempo de pasarte por el local? Compártenos tu mercancía y te responderemos. En el workshop, Daniel mide cuánto oficio tiene tu pieza, qué tan exclusiva es, cuánto se pregunta por ella hoy y qué historia lleva.'),
+      el('p', { class: 'small' }, 'Los precios solo se dan en el local.')),
     tabs,
     el('div', { class: 'split' }, formHost, report),
     learnHost));

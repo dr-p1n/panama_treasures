@@ -161,6 +161,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   .bar, .evid li, .mini { background: #f7f7f7 !important; border-color: #ccc !important; }
   .bar-fill { background: #d9c08f !important; color: #111 !important; } .bar-rest, .evid li small { color: #444 !important; }
   .evid li.ok > i { background: #7a5c24 !important; color: #fff !important; }
+  .gfx[viewBox="0 0 340 290"] { max-height: 260px; }
+  .meter div, .zone, .zone-track { background: #f1f1f1 !important; border-color: #ccc !important; color: #333 !important; }
+  .meter div.on, .zone.on { background: #e9dcc0 !important; border-color: #7a5c24 !important; color: #111 !important; }
+  .meter-labels span, .zone span { color: #333 !important; } .meter-labels span.on { color: #111 !important; font-weight: 600; }
+  .marker { border-bottom-color: #7a5c24 !important; }
   .print-foot { margin-top: 12px; padding-top: 8px; border-top: 1px solid #bbb; color: #555; }
 }
 
