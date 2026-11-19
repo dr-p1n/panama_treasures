@@ -406,3 +406,30 @@ export async function deleteEntry(db, { id, actor, now }) {
 }
 
 export const logVipImage = (db, { key, bytes, actor, now }) => vipEvent(db, 'entry', 0, 'image_uploaded', null, { key, bytes }, actor, now).run();
+
+// ── Summary (landing screen): read-only counts and short lists ──
+/** Pieces created from the admin since `since` (the seed and import scripts are not "new inventory"), newest first. */
+export const listRecentNewPieces = async (db, since, limit = 6) =>
+  (await db.prepare(
+    `SELECT i.id, w.brand, w.model, w.reference, i.status, i.price_usd, e.at AS created_at, (p.item_id IS NOT NULL) AS has_photo
+       FROM item_events e JOIN items i ON i.id = e.item_id JOIN watch_specs w ON w.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id
+      WHERE e.field = 'created' AND e.at >= ? AND e.actor NOT IN ('seed', 'script') AND i.kind = 'watch'
+      ORDER BY e.at DESC, e.id DESC LIMIT ?`,
+  ).bind(since, limit).all()).results;
+
+export const countWatchesByStatus = async (db) =>
+  (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind = 'watch' GROUP BY status`).all()).results;
+
+/** Purchases (the shop buys a piece): open 'sell' appointments, those awaiting an answer first, then the soonest slots. No names or numbers. */
+export const listOpenPurchases = async (db, limit = 6) =>
+  (await db.prepare(
+    `SELECT id, piece, slot_start, status, quote_usd FROM appointments WHERE kind = 'sell' AND status IN ('requested', 'confirmed')
+      ORDER BY (status = 'requested') DESC, slot_start LIMIT ?`,
+  ).bind(limit).all()).results;
+
+export const countOpenPurchases = (db, now) =>
+  db.prepare(
+    `SELECT SUM(status = 'requested') AS requested, SUM(status = 'confirmed' AND slot_start >= ?) AS upcoming,
+            SUM(status = 'confirmed' AND quote_usd IS NULL) AS unquoted
+       FROM appointments WHERE kind = 'sell' AND status IN ('requested', 'confirmed')`,
+  ).bind(now).first();

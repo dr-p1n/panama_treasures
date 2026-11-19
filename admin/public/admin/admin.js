@@ -5,24 +5,41 @@ import { renderCampaigns } from './campaigns.js';
 import { renderContent } from './content.js';
 import { renderInventory } from './inventory.js';
 import { renderVip } from './vip.js';
+import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
 
-const TAB_LABEL = { inventory: 'Inventario', content: 'Contenido', campaigns: 'Campañas', photos: 'Catálogo', leads: 'Citas', vip: 'VIP' };
-const BUILT = new Set(['inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
+const TAB_LABEL = { summary: 'Resumen', inventory: 'Inventario', content: 'Contenido', campaigns: 'Campañas', photos: 'Fotos', leads: 'Citas', vip: 'VIP' };
+// The workstation groups screens by the job they do. A tab the role does not have is simply not drawn;
+// a group left empty disappears; a tab no group names lands in "Otros" so nothing is ever hidden by mistake.
+const GROUPS = [
+  { label: 'General', tabs: ['summary'] },
+  { label: 'Operación', tabs: ['inventory', 'photos'] },
+  { label: 'Clientes', tabs: ['leads', 'vip'] },
+  { label: 'Marketing', tabs: ['campaigns'] },
+  { label: 'Sitio web', tabs: ['content'] },
+];
+const groupOf = (tab) => (GROUPS.find((g) => g.tabs.includes(tab)) || { label: 'Otros' }).label;
+const BUILT = new Set(['summary', 'inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
 
 function render(me) {
   const body = el('div', { class: 'tab-body' });
-  const tabs = el('ul', { class: 'tabs' });
-  let current = me.tabs[0];
+  const crumb = el('h2', { class: 'crumb' });
+  const nav = el('nav', { class: 'nav', 'aria-label': 'Secciones del panel' });
+  const fromHash = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  let current = me.tabs.includes(fromHash) ? fromHash : me.tabs[0];
 
   function show(tab) {
     if (tab !== current && !confirmLeave()) return;
     setDirty(false);
     current = tab;
-    for (const b of tabs.querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
+    for (const b of nav.querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
+    crumb.textContent = `${groupOf(tab)} / ${TAB_LABEL[tab] || tab}`;
+    try { history.replaceState(null, '', `#/${tab}`); } catch { /* the preview iframe may forbid it */ }
+    body.scrollTop = 0;
+    if (tab === 'summary') return renderSummary(body, me, show);
     if (tab === 'inventory') return renderInventory(body, me);
     if (tab === 'content') return renderContent(body);
     if (tab === 'campaigns') return renderCampaigns(body);
@@ -37,20 +54,29 @@ function render(me) {
       el('p', { class: 'muted' }, `${TAB_LABEL[tab] || tab} todavía no se puede usar desde aquí.`)));
   }
 
-  for (const t of me.tabs) {
-    tabs.append(el('li', {}, el('button', {
-      class: 'tab', type: 'button', 'data-tab': t, 'aria-current': t === current ? 'page' : 'false', onclick: () => show(t),
-    }, TAB_LABEL[t] || t, BUILT.has(t) ? null : el('span', { class: 'soon' }, PREVIEW[t] ? 'vista previa' : 'en construcción'))));
+  const labels = [...GROUPS.map((g) => g.label), 'Otros'];
+  for (const label of labels) {
+    const inGroup = me.tabs.filter((t) => groupOf(t) === label);
+    if (!inGroup.length) continue;
+    const list = el('ul', { class: 'tabs' });
+    for (const t of inGroup) {
+      list.append(el('li', {}, el('button', {
+        class: 'tab', type: 'button', 'data-tab': t, 'aria-current': t === current ? 'page' : 'false', onclick: () => show(t),
+      }, TAB_LABEL[t] || t, BUILT.has(t) ? null : el('span', { class: 'soon' }, PREVIEW[t] ? 'vista previa' : 'en construcción'))));
+    }
+    nav.append(el('div', { class: 'nav-group' }, el('p', { class: 'nav-label' }, label), list));
   }
 
   // append(null) would write the text "null", so absent parts are filtered out first.
+  app.className = 'app ws';
   app.replaceChildren(...[
-    el('header', { class: 'bar' },
-      el('h1', {}, 'Panama Treasures · Panel'),
-      el('div', { class: 'who' }, el('strong', {}, me.email), ` · ${me.roleLabel}`)),
-    me.dev ? el('p', { class: 'notice' }, 'Modo local: sin Cloudflare Access.') : null,
-    tabs,
-    body,
+    el('aside', { class: 'side' },
+      el('div', { class: 'brand' }, el('h1', {}, 'Panama Treasures'), el('p', { class: 'brand-sub' }, 'Panel del equipo')),
+      nav,
+      el('div', { class: 'who' }, el('strong', {}, me.email), el('span', { class: 'role' }, me.roleLabel))),
+    el('main', { class: 'main' },
+      el('header', { class: 'topbar' }, crumb, me.dev ? el('span', { class: 'badge' }, 'Modo local') : null),
+      body),
   ].filter(Boolean));
   if (current) show(current);
 }

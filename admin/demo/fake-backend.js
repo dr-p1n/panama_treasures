@@ -116,6 +116,16 @@ function route(path, method, init) {
   }
   if (!can(role, method, path)) return refuse(403, 'forbidden_role');
 
+  if (path === '/admin/api/summary' && GET) {
+    const n = (st) => db.items.filter((r) => r.status === st).length;
+    return json({
+      now: Date.now(),
+      inventory: { available: n('Available'), reserved: n('Reserved'), sold: n('Sold'), newPieces: [], unpublished: false },
+      visits: { connected: false }, prospects: { connected: false },
+      ...(can(role, 'GET', '/admin/api/leads') ? { purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
+      ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 0, latest: null } } : {}),
+    });
+  }
   if (path === '/admin/api/inventory' && GET) {
     return json({ items: db.items.map(present), publish: publishState() });
   }

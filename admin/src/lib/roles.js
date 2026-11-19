@@ -18,6 +18,7 @@ const ALL = ['owner', 'editor', 'sales'];
 // Areas by path segment: `/admin/api/<area>` and everything under it. First match wins.
 const AREAS = [
   ['users', ['owner']],
+  ['summary', ALL],     // the landing screen; each block inside is filtered by role in the handler
   ['inventory', ALL],   // Sold/Reserved from a phone is the point; field-level limits arrive with the editor
   ['publish', ALL],
   ['content', ['owner', 'editor']],
@@ -44,8 +45,8 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
-  if (role === 'sales') return ['inventory', 'leads'];
-  if (role === 'editor') return ['inventory', 'content', 'campaigns', 'photos', 'vip'];
-  if (role === 'owner') return ['inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'sales') return ['summary', 'inventory', 'leads'];
+  if (role === 'editor') return ['summary', 'inventory', 'content', 'campaigns', 'photos', 'vip'];
+  if (role === 'owner') return ['summary', 'inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

@@ -167,3 +167,98 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
   .soon { display: none; }
   .tab:has(.soon) { opacity: 0.6; }
 }
+
+/* ── Workstation shell: sidebar (grouped screens) + main (breadcrumb bar, then the screen). Phone keeps one strip. ── */
+.app.ws { max-width: none; padding: 0; display: block; }
+.side { padding: 12px var(--gutter) 0; border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand h1 { font-size: 1.05rem; }
+.brand-sub { margin: 0; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.nav { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; margin: 8px 0 0; padding-bottom: 8px; }
+.nav::-webkit-scrollbar { display: none; }
+.nav-group { flex: none; }
+.nav-label { display: none; margin: 0 0 4px; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.nav .tabs { margin: 0; }
+.side .who { display: none; }
+.topbar { display: none; }
+.tab-body { padding: 0 var(--gutter) 24px; }
+
+@media (min-width: 960px) {
+  .app.ws { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+  .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 24px 12px 16px; border-bottom: 0; border-right: 1px solid var(--line); overflow-y: auto; }
+  .brand { padding: 0 12px 20px; border-bottom: 1px solid var(--line); }
+  .nav { flex: 1; flex-direction: column; gap: 20px; overflow: visible; margin: 20px 0 0; padding: 0; }
+  .nav-label { display: block; padding: 0 12px; }
+  .nav .tabs { flex-direction: column; gap: 2px; overflow: visible; margin: 0; }
+  .nav .tab { width: 100%; min-height: 40px; border-color: transparent; border-radius: 6px; justify-content: space-between; }
+  .nav .tab:hover { background: var(--bg); color: var(--text); }
+  .nav .tab[aria-current="page"] { background: var(--bg); border-color: var(--line); color: var(--white); box-shadow: inset 3px 0 0 var(--accent); }
+  .side .who { display: grid; gap: 2px; padding: 12px; border-top: 1px solid var(--line); font-size: 0.85rem; overflow-wrap: anywhere; }
+  .side .who .role { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .main { min-width: 0; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 32px; height: 56px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  .crumb { margin: 0; font-size: 0.95rem; font-weight: 500; color: var(--muted); }
+  .tab-body { padding: 8px 32px 48px; max-width: 1440px; }
+  .toast { left: 280px; }
+}
+@media (min-width: 1280px) { .list { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1680px) { .list { grid-template-columns: repeat(4, 1fr); } }
+
+/* ── Resumen ── */
+.sum-grid { display: grid; gap: 12px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 1100px) { .sum-grid { grid-template-columns: 1fr 1fr; gap: 16px; } }
+.sum-card { margin-top: 0; }
+.stats { display: flex; gap: 32px; flex-wrap: wrap; margin: 4px 0 12px; }
+.stat { display: grid; }
+.stat strong { font-size: 1.9rem; line-height: 1.1; color: var(--white); }
+.sum-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 6px; }
+.sum-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.sum-card .badge { margin: 0 0 8px; }
+.sum-list .badge { margin: 0; }
+
+/* ── Desktop finish: deeper black, off-white ink, frosted glass ──
+   Off-white (--paper) carries the focus: headings, numbers, the primary button, the active screen. Silver stays for secondary text.
+   Panels are translucent with a Gaussian backdrop blur over a flat black page: frosted glass, no gradients, no colour (still no gold). */
+:root {
+  --paper: #ecebe7;
+  --ink: #050506;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(10, 10, 11, 0.62);
+  --glass-line: rgba(255, 255, 255, 0.09);
+  --blur: blur(20px) saturate(140%);
+}
+@media (min-width: 960px) {
+  body { background: #050506; }
+  .app.ws { position: relative; isolation: isolate; }
+  h2, .nav .tab[aria-current="page"], .stat strong, .brand h1 { color: var(--paper); }
+  .crumb { color: var(--accent); }
+  .btn.primary { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+  .btn.primary:hover { background: #fff; }
+  .chip[aria-pressed="true"], .seg-btn[aria-pressed="true"] { color: var(--ink); background: var(--paper); border-color: var(--paper); }
+
+  .side { background: var(--glass-strong); border-right-color: var(--glass-line); }
+  .topbar { background: rgba(8, 8, 10, 0.55); border-bottom-color: var(--glass-line); }
+  .nav .tab:hover { background: var(--glass); }
+  .nav .tab[aria-current="page"] { background: rgba(236, 235, 231, 0.08); border-color: var(--glass-line); box-shadow: inset 3px 0 0 var(--paper); }
+
+  .card, .item, .collection, .pair, .banner, .toast {
+    background: var(--glass); border-color: var(--glass-line); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  .sum-list li, .record { background: rgba(0, 0, 0, 0.32); border-color: var(--glass-line); }
+  input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="tel"], input[type="number"],
+  input[type="date"], input[type="time"], input[type="datetime-local"], select, textarea { background: rgba(0, 0, 0, 0.38); border-color: var(--glass-line); }
+  .btn { background: var(--glass); border-color: var(--glass-line); }
+  .btn.primary { background: var(--paper); }
+  .toast { background: rgba(14, 14, 16, 0.7); }
+}
+/* Blur only where the browser can do it; otherwise the panels fall back to a solid dark fill. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (min-width: 960px) {
+    .side, .topbar, .card, .item, .collection, .pair, .banner, .toast, .btn:not(.primary) { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (min-width: 960px) { .card, .item, .collection, .pair, .banner, .side, .topbar { background: #121214; } }
+}
+@media (prefers-reduced-transparency: reduce) {
+  @media (min-width: 960px) { .card, .item, .collection, .pair, .banner, .side, .topbar, .toast { background: #121214; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+}

@@ -2,7 +2,7 @@
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
   confirmedInSlot, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
-  listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
+  listRecentNewPieces, countWatchesByStatus, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseEntry, parseInvite, presentEntry, presentInvite } from '../lib/vip.js';
@@ -12,7 +12,7 @@ import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaign
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
 import { diff, eventValue, onSite, parseNewItem, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
 import { dispatchPublish, publishState } from '../lib/publish.js';
-import { ROLE_LABEL, tabsFor } from '../lib/roles.js';
+import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 
 const MAX_BODY = 16 * 1024;
 const ITEM_ID_RE = /^[a-z0-9-]{3,24}$/;
@@ -457,6 +457,49 @@ async function publishNow(request, env, user) {
   return json({ ok: true, at: r.at }, 202);
 }
 
+const WEEK_MS = 7 * 24 * 3600_000;
+
+/**
+ * The landing screen. Every number comes from D1; a block that has no source yet says so (`connected: false`) instead of showing
+ * a made-up figure. Blocks a role may not use are left out, the same way the tabs are.
+ */
+async function getSummary(env, user) {
+  const now = Date.now();
+  const roleCan = (area) => can(user.role, 'GET', `/admin/api/${area}`);
+  const [counts, recent, meta] = await Promise.all([
+    countWatchesByStatus(env.DB),
+    listRecentNewPieces(env.DB, now - 2 * WEEK_MS),
+    getMeta(env.DB, ['last_change_at', 'last_published_at']),
+  ]);
+  const by = Object.fromEntries(counts.map((r) => [r.status, r.n]));
+  const out = {
+    now,
+    inventory: {
+      available: by.Available || 0, reserved: by.Reserved || 0, sold: by.Sold || 0,
+      newPieces: recent.map((r) => ({ id: r.id, title: [r.brand, r.model, r.reference].filter(Boolean).join(' '), status: r.status, priceUsd: r.price_usd, createdAt: r.created_at, hasPhoto: Boolean(r.has_photo) })),
+      unpublished: Number(meta.last_change_at || 0) > Number(meta.last_published_at || 0),
+    },
+    visits: { connected: false },     // no analytics source is wired to the admin yet
+    prospects: { connected: false },  // Quilate and Buril exist only as demos; there is no lead table to read
+  };
+  if (roleCan('leads')) {
+    const [c, rows] = await Promise.all([countOpenPurchases(env.DB, now), listOpenPurchases(env.DB)]);
+    out.purchases = {
+      requested: c?.requested || 0, upcoming: c?.upcoming || 0, unquoted: c?.unquoted || 0,
+      next: rows.map((r) => ({ id: r.id, piece: r.piece, slotStart: r.slot_start, status: r.status, quoted: r.quote_usd != null })),
+    };
+  }
+  if (roleCan('campaigns')) {
+    const rows = await listCampaignRows(env.DB);
+    const latest = rows[0];
+    out.campaigns = {
+      total: rows.length,
+      latest: latest ? { id: latest.id, title: latest.title_es || latest.slug, status: latest.status, phase: phaseOf({ status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at }, now) } : null,
+    };
+  }
+  return json(out);
+}
+
 /** Returns a Response, or a `fail(...)` object that index.js turns into a Spanish refusal. */
 export async function handleApi(request, env, user, url) {
   const path = url.pathname;
@@ -467,6 +510,7 @@ export async function handleApi(request, env, user, url) {
     return json({ email: user.email, role: user.role, roleLabel: ROLE_LABEL[user.role], tabs: tabsFor(user.role), dev: Boolean(user.dev) });
   }
   if (!env.DB) return fail(503, 'db_not_configured');
+  if (path === '/admin/api/summary' && GET) return getSummary(env, user);
 
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
   if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);
