@@ -1,10 +1,12 @@
 // Quilate demo: a graphic evaluation that also teaches. The real engine (src/lib/arqueo/quilate.ts) and the
 // draft rubric run in the browser; the reading updates as the visitor answers, so they see what moves it.
 import { evaluateQuilate, HALLMARKS } from '@arqueo/quilate';
-import { el, choices, field, group, list, ribbon, svg, polar, arcPath } from './ui.js';
+import { el, choices, field, group, list, ribbon, svg, polar, arcPath, shareMessage, reportCard, printHead, printFoot, chem } from './ui.js';
 
 const RUBRIC = window.__DEMO__.quilate;
 const T = RUBRIC.texts;
+// This is Daniel's algorithm (he is the jeweler), not an appointment form: people share what they have and we answer; anything in person happens at the shop.
+for (const k of Object.keys(T)) T[k] = T[k].replace(/en la cita/g, 'en el local');
 const app = document.getElementById('app');
 
 const HALLMARK_OPTIONS = {
@@ -30,7 +32,7 @@ const dynamic = el('div', { style: 'display:grid;gap:16px' });
 const tiles = el('div', { class: 'tiles', role: 'radiogroup', 'aria-label': 'Material' },
   RUBRIC.materials.map((m) => el('label', { class: 'tile' },
     el('input', { type: 'radio', name: 'material', value: m.key, onchange: () => pick(m.key) }),
-    el('span', { class: 'tile-face' }, el('i', { class: `swatch sw-${m.key}`, 'aria-hidden': 'true' }), el('b', {}, m.name), el('small', {}, m.kind === 'metal' ? 'Metal' : m.key === 'no_se' ? 'Sin definir' : 'Piedra')))));
+    el('span', { class: 'tile-face' }, chem(m.key), el('b', {}, m.name), el('small', {}, m.kind === 'metal' ? 'Metal' : m.key === 'no_se' ? 'Sin definir' : 'Piedra')))));
 
 function pick(key) {
   state.material = RUBRIC.materials.find((m) => m.key === key);
@@ -196,6 +198,32 @@ function purity(input, r) {
   return el('section', { class: 'gcard' }, parts);
 }
 
+// ── free report: the reading, on paper or as a PDF, made on this device (nothing is sent or stored) ──
+const ANSWER_LABEL = {
+  condition: { entera: 'Entera', danada: 'Dañada', fragmentos: 'Fragmentos' },
+  sizeBand: { menos_05: 'Menos de 0.5 ct', '05_1': '0.5 a 1 ct', '1_2': '1 a 2 ct', mas_2: 'Más de 2 ct', no_se: 'No sé' },
+  certificate: { ninguno: 'No tiene', laboratorio: 'Sí tiene' },
+  treatment: { si: 'Sí', no: 'No', no_se: 'No sé' },
+  origin: { si: 'Sí', no: 'No' },
+  mounting: { montada: 'Montada', suelta: 'Suelta' },
+};
+const label = (field, v) => ANSWER_LABEL[field]?.[v] ?? v;
+
+/** The answers the person gave, as [question, answer] pairs, for the printed report. */
+function answers(input) {
+  const rows = [['Material', state.material.name]];
+  if (state.material.kind === 'metal') {
+    const f = input.fineness;
+    rows.push(['Sello (ley)', f === 'sin_sello' ? 'Sin sello' : f === 'no_se' ? 'No sé' : f]);
+    rows.push(['Peso', input.grams ? `${input.grams} g` : 'No indicado']);
+    rows.push(['Estado', label('condition', input.condition)]);
+  } else if (state.material.kind === 'gem') {
+    rows.push(['Tamaño', label('sizeBand', input.sizeBand)], ['Certificado de laboratorio', label('certificate', input.certificate)],
+      ['Tratamiento declarado', label('treatment', input.treatment)], ['Origen conocido', label('origin', input.origin)], ['Montada o suelta', label('mounting', input.mounting)]);
+  }
+  return rows;
+}
+
 function evaluate() {
   if (!state.material) { report.replaceChildren(placeholder()); return; }
   const input = currentInput();
@@ -207,15 +235,18 @@ function evaluate() {
     return;
   }
   report.replaceChildren(
+    printHead('Quilate', answers(input)),
     el('div', { class: 'report-head' },
-      el('p', { class: 'eyebrow' }, 'Tu lectura · preliminar'),
+      el('p', { class: 'eyebrow' }, 'Lectura preliminar'),
       el('h2', {}, r.material.name),
-      el('p', { class: 'small' }, 'Se actualiza mientras respondes.')),
+      el('p', { class: 'small no-print' }, 'Se actualiza mientras respondes.')),
+    reportCard(shareMessage('Hola Daniel, te comparto una pieza desde Quilate.', answers(input), `Lectura preliminar: ${T[`certainty_${r.certainty.level}`] ?? ''}`)),
     gauge(r), purity(input, r), evidence(input, r),
     el('section', { class: 'gcard' }, el('h3', {}, 'En palabras'), el('p', {}, r.reading), list('Qué define su valor', r.valueBullets)),
-    el('section', { class: 'gcard' }, list(`Qué hará ${r.reviewer.name} en la cita`, r.checks), list('Qué traer', r.bring), el('p', { class: 'quote' }, r.reviewer.line)),
-    el('p', { class: 'small' }, r.limits),
-    el('p', { class: 'small' }, 'En la versión real, la conversación sigue por WhatsApp con un código de esta lectura. Aquí no se guarda nada.'));
+    el('section', { class: 'gcard' }, list(`Qué mirará ${r.reviewer.name} en tu pieza`, r.checks), list('Si pasas por el local, trae', r.bring), el('p', { class: 'quote' }, r.reviewer.line)),
+    el('p', { class: 'small' }, r.limits, ' Los precios solo se dan en el local.'),
+    el('p', { class: 'small no-print' }, 'Aquí no se guarda nada: si compartes por WhatsApp, el mensaje lo envías tú.'),
+    printFoot());
 }
 
 const placeholder = () => el('div', { class: 'gcard empty' },
@@ -244,26 +275,27 @@ function learn() {
         el('div', { style: 'overflow-x:auto' }, el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ['Sello', 'Metal', 'Quilates', 'Metal puro'].map((h) => el('th', {}, h)))), el('tbody', {}, rows)))),
       el('article', { class: 'gcard' },
         el('h3', {}, '2. La certeza se gana con papeles'),
-        el('p', { class: 'small' }, 'Quilate usa tres niveles. Para llegar al más alto necesita algo escrito o grabado en la pieza.'),
+        el('p', { class: 'small' }, 'La lectura tiene tres niveles. Para llegar al más alto necesita algo escrito o grabado en la pieza.'),
         el('ul', { class: 'evid' }, LEVELS.slice().reverse().map((l) => el('li', {}, el('i', { 'aria-hidden': 'true' }, l === 'documentada' ? '3' : l === 'probable' ? '2' : '1'), el('span', {}, T[`certainty_${l}`]), el('small', {}, LEVEL_WHY[l]))))),
       el('article', { class: 'gcard' },
         el('h3', {}, '3. Piedras: tratamiento y laboratorio'),
         el('p', { class: 'small' }, 'Los tratamientos, como el aceite en las esmeraldas o el calor en los zafiros, son comunes y aceptados. Lo que importa es que se digan.'),
-        el('p', { class: 'small' }, 'Distinguir un diamante natural de uno de laboratorio puede requerir un laboratorio, y Daniel te dirá si hace falta.')),
+        el('p', { class: 'small' }, 'Distinguir un diamante natural de uno de laboratorio puede requerir un laboratorio. Si hace falta, Daniel te lo dirá.')),
       el('article', { class: 'gcard' },
         el('h3', {}, '4. Es una lectura, no un precio'),
-        el('p', { class: 'small' }, 'Quilate dice de qué está hecha tu pieza. Buril dice por qué vale más que eso. Ninguna de las dos da precios ni es un avalúo.'))));
+        el('p', { class: 'small' }, 'Quilate dice de qué está hecha tu pieza. Buril dice por qué vale más que eso. Ninguna de las dos da precios ni es un avalúo: los precios solo se dan en el local.'))));
 }
 
 app.replaceChildren(
   ribbon('Vista previa · borrador de textos pendiente de aprobación de Daniel y Dario · no se guarda nada'),
   el('main', { class: 'wrap wide' },
     el('header', { style: 'display:grid;gap:12px' },
-      el('p', { class: 'eyebrow' }, 'Panama Treasures · Herramienta'),
-      el('h1', {}, 'Quilate: de qué está hecha tu pieza'),
-      el('p', { class: 'lede' }, 'Una evaluación visual, hecha sin ver la pieza. Responde lo que sepas: verás qué tan segura es la lectura, qué la respalda y qué revisará Daniel con la pieza en la mano.')),
+      el('p', { class: 'eyebrow' }, 'Panama Treasures · Quilate'),
+      el('h1', {}, 'El algoritmo de Daniel'),
+      el('p', { class: 'lede' }, '¿No tienes tiempo de pasarte por el local? Compártenos tu mercancía y te responderemos. El algoritmo de Daniel lee lo que nos cuentas y te da una primera lectura de la pieza; él la confirma con la pieza en la mano.'),
+      el('p', { class: 'small' }, 'Los precios solo se dan en el local.')),
     el('div', { class: 'split' },
-      el('div', { class: 'card' }, el('div', { class: 'field', role: 'group' }, el('p', { class: 'label' }, '¿De qué crees que está hecha?'), tiles), dynamic),
+      el('div', { class: 'card' }, el('div', { class: 'field', role: 'group' }, el('p', { class: 'label' }, '¿De qué crees que está hecha tu pieza?'), tiles), dynamic),
       report),
     learn()));
 evaluate();

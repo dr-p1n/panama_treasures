@@ -57,9 +57,9 @@ test('prefix matching is by path segment: "/admin/api/users-x" is not "/admin/ap
 });
 
 test('tabs follow the same rules', () => {
-  assert.deepEqual(tabsFor('sales'), ['inventory', 'leads']);
-  assert.deepEqual(tabsFor('editor'), ['inventory', 'content', 'campaigns', 'photos', 'vip']);
-  assert.deepEqual(tabsFor('owner'), ['inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']);
+  assert.deepEqual(tabsFor('sales'), ['summary', 'inventory', 'leads']);
+  assert.deepEqual(tabsFor('editor'), ['summary', 'inventory', 'content', 'campaigns', 'photos', 'vip']);
+  assert.deepEqual(tabsFor('owner'), ['summary', 'inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']);
   assert.deepEqual(tabsFor('nobody'), []);
 });
 

@@ -5,3 +5,6 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Cross-Origin-Resource-Policy: same-origin
+
+/staff-seal.png
+  ! Cross-Origin-Resource-Policy
