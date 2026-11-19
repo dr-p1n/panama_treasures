@@ -295,7 +295,7 @@ function ProductDetailContent({ watch, related }: Props) {
                   strokeWidth="1.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="text-gold/80 flex-shrink-0"
+                  className="text-gold flex-shrink-0"
                 >
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                   <polyline points="9 12 11 14 15 10" />
@@ -314,7 +314,7 @@ function ProductDetailContent({ watch, related }: Props) {
                   strokeWidth="1.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="text-gold/80 flex-shrink-0"
+                  className="text-gold flex-shrink-0"
                 >
                   <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
                   <polyline points="9 22 9 12 15 12 15 22" />
@@ -400,7 +400,7 @@ function ProductDetailContent({ watch, related }: Props) {
                   <p className="text-2xs text-offwhite/50 tracking-ultra uppercase mt-0.5">
                     {w.model}
                   </p>
-                  <p className="text-xs text-gold/70 mt-1">${w.priceUsd.toLocaleString()} USD</p>
+                  <p className="text-xs text-gold mt-1">${w.priceUsd.toLocaleString()} USD</p>
                 </Link>
               ))}
             </div>

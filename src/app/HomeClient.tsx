@@ -270,7 +270,7 @@ function HomepageContent() {
                 ] as { silhouette: SilhouetteName; name: string; sells: boolean }[]).map((item, i) => (
                   <div key={i} className="grid grid-cols-3 items-center px-6 py-5 border-b border-gold/5 last:border-b-0 hover:bg-white/5 transition-colors">
                     <div className="flex items-center gap-3">
-                      <Silhouette size={26} className="w-[26px] h-[26px] shrink-0 text-gold/60">
+                      <Silhouette size={26} className="w-[26px] h-[26px] shrink-0 text-gold">
                         {SILHOUETTES[item.silhouette]}
                       </Silhouette>
                       <span className="text-offwhite/80 text-sm">{item.name}</span>

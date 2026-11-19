@@ -95,7 +95,7 @@ export default function CompareTray() {
   };
 
   return (
-    <div className="compare-tray fixed bottom-0 left-0 right-0 z-[1000] bg-navy-mid/95 backdrop-blur border-t border-gold/20">
+    <div className="compare-tray fixed bottom-0 left-0 right-0 z-[1000] glass border-t">
       {expanded && (
         <>
           {/* Resize handle */}

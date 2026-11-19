@@ -299,7 +299,7 @@ function RegistrationForm({ campaign, form, waHref }: { campaign: Campaign; form
 
             <div>
               <label className="flex items-start gap-3 text-sm text-offwhite/80 leading-relaxed cursor-pointer">
-                <input name="consent" type="checkbox" required className="mt-1 h-5 w-5 flex-none accent-[#d4b483]" />
+                <input name="consent" type="checkbox" required className="mt-1 h-5 w-5 flex-none accent-gold" />
                 <span>{CONSENT_TEXT[lang]}</span>
               </label>
               <p className="mt-2 ml-8 text-xs text-offwhite/50">

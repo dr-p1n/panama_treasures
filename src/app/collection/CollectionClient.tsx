@@ -154,7 +154,7 @@ function CollectionContent() {
       {/* Sticky filter bar */}
       {/* 88px clears the fixed header at its scrolled height — at 60px the
           header sat over the top of the filter boxes and swallowed clicks. */}
-      <div className="sticky top-[88px] z-40 bg-navy-mid/95 backdrop-blur-sm border-b border-gold/10 shadow-sm">
+      <div className="sticky top-[88px] z-40 glass border-b">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {/* Brand */}

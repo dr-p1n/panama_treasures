@@ -58,8 +58,8 @@ test('prefix matching is by path segment: "/admin/api/users-x" is not "/admin/ap
 
 test('tabs follow the same rules', () => {
   assert.deepEqual(tabsFor('sales'), ['summary', 'inventory', 'leads']);
-  assert.deepEqual(tabsFor('editor'), ['summary', 'inventory', 'content', 'campaigns', 'photos', 'vip']);
-  assert.deepEqual(tabsFor('owner'), ['summary', 'inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']);
+  assert.deepEqual(tabsFor('editor'), ['summary', 'inventory', 'drafts', 'content', 'campaigns', 'photos', 'vip']);
+  assert.deepEqual(tabsFor('owner'), ['summary', 'inventory', 'drafts', 'content', 'campaigns', 'photos', 'leads', 'vip']);
   assert.deepEqual(tabsFor('nobody'), []);
 });
 
@@ -75,5 +75,18 @@ test('campaigns: owner and editor only; sales never', () => {
     assert.equal(can('owner', m, p), true, p);
     assert.equal(can('editor', m, p), true, p);
     assert.equal(can('sales', m, p), false, p);
+  }
+});
+
+test('drafts (the approval queue): owner and editor use it, only an owner decides, sales never', () => {
+  for (const [m, p] of [['GET', '/admin/api/drafts'], ['POST', '/admin/api/drafts'], ['DELETE', '/admin/api/drafts/4'], ['PUT', '/admin/api/drafts/4/photo']]) {
+    assert.equal(can('owner', m, p), true, p);
+    assert.equal(can('editor', m, p), true, p);
+    assert.equal(can('sales', m, p), false, p);
+  }
+  for (const p of ['/admin/api/drafts/approve', '/admin/api/drafts/reject']) {
+    assert.equal(can('owner', 'POST', p), true, p);
+    assert.equal(can('editor', 'POST', p), false, p);
+    assert.equal(can('sales', 'POST', p), false, p);
   }
 });

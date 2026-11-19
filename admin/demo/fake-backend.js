@@ -5,6 +5,7 @@
 import { can, tabsFor, ROLE_LABEL } from '../src/lib/roles.js';
 import { messageFor } from '../src/lib/messages.js';
 import { diff, eventValue, onSite, parsePatch, toItem, warningsFor } from '../src/lib/inventory.js';
+import { canDecide, parseDraftBatch, parseIds, presentDraft } from '../src/lib/drafts.js';
 import { KEY_RE, changedFields, findCollection, COLLECTIONS, parseContentPatch, recordLabel, warningsOf } from '../src/lib/content.js';
 
 const DEMO_EMAIL = { owner: 'propietario@ejemplo.com', editor: 'editor@ejemplo.com', sales: 'ventas@ejemplo.com' };
@@ -26,6 +27,7 @@ export function resetDemo() {
     events: [],
     content: seed.content.map((r) => ({ ...r, data: clone(r.data), updated_at: base - 1000, updated_by: 'seed' })),
     contentEvents: [],
+    drafts: [],
     meta: { last_change_at: base - 1000, last_published_at: base, published_state: published },
   };
 }
@@ -49,6 +51,92 @@ const present = (row) => {
   const item = toItem(row);
   return { ...item, onSite: onSite(item, db.meta.published_state, db.meta.last_published_at) };
 };
+
+/** The approval queue, in memory: the Worker's own validation and rules, rows kept as D1 would (snake_case). */
+function demoDrafts(path, method, init) {
+  const actor = DEMO_EMAIL[role];
+  const live = db.items.map((r) => r.slug);
+  const pendingSlugs = () => db.drafts.filter((d) => d.status === 'pending').map((d) => d.slug);
+  if (path === '/admin/api/drafts' && (method === 'GET' || method === 'HEAD')) {
+    const decided = db.drafts.filter((d) => d.status !== 'pending').sort((a, b) => (b.decided_at || 0) - (a.decided_at || 0)).slice(0, 50);
+    return json({ pending: db.drafts.filter((d) => d.status === 'pending').map(presentDraft), decided: decided.map(presentDraft), canDecide: canDecide(role) });
+  }
+  if (path === '/admin/api/drafts' && method === 'POST') {
+    const body = readBody(init);
+    if (body === undefined) return refuse(400, 'bad_json');
+    const p = parseDraftBatch(body, role);
+    if (p.err) return refuse(p.err.status, p.err.code, { fields: p.err.fields });
+    const skipped = p.rows.filter((r) => r.error).map((r) => ({ index: r.index, ...r.error }));
+    const ready = [];
+    for (const r of p.rows.filter((x) => x.d)) {
+      if (live.includes(r.d.slug)) skipped.push({ index: r.index, code: 'exists', fields: { reference: 'taken' } });
+      else if (pendingSlugs().includes(r.d.slug)) skipped.push({ index: r.index, code: 'pending_exists', fields: { reference: 'taken' } });
+      else ready.push(r);
+    }
+    skipped.sort((a, b) => a.index - b.index);
+    if (init.dry) return json({ dry: true, total: p.rows.length, ok: ready.map((r) => ({ index: r.index, slug: r.d.slug, warnings: presentDraft({ brand: r.d.brand, model: r.d.model, price_usd: r.d.priceUsd }).warnings })), skipped });
+    const now = Date.now();
+    const batch = p.source === 'import' ? `imp-${now}` : '';
+    const created = ready.map((r) => {
+      const id = (db.drafts.at(-1)?.id || 0) + 1;
+      db.drafts.push({ id, status: 'pending', source: p.source, batch, batch_label: p.label, slug: r.d.slug, brand: r.d.brand, model: r.d.model, reference: r.d.reference,
+        movement: r.d.movement, case_size_mm: r.d.caseSizeMm, has_box: r.d.hasBox ? 1 : 0, has_papers: r.d.hasPapers ? 1 : 0, price_usd: r.d.priceUsd,
+        item_status: r.d.status, photo_key: null, submitted_by: actor, submitted_at: now, decided_by: null, decided_at: null, reject_reason: '', item_id: null });
+      return { index: r.index, id };
+    });
+    const approved = p.autoApprove ? created.map((c) => ({ id: c.id, itemId: approveDemo(c.id, actor) })) : [];
+    return json({ batch, created, skipped, approved, failed: [] }, 201);
+  }
+  if (path === '/admin/api/drafts/approve' && method === 'POST') {
+    const ids = parseIds(readBody(init));
+    if (!ids) return refuse(400, 'invalid', { fields: { ids: 'invalid' } });
+    const out = { approved: [], failed: [] };
+    for (const id of ids) {
+      const itemId = approveDemo(id, actor);
+      if (itemId) out.approved.push({ id, itemId }); else out.failed.push({ id, code: 'not_pending' });
+    }
+    return json(out);
+  }
+  if (path === '/admin/api/drafts/reject' && method === 'POST') {
+    const body = readBody(init);
+    const ids = parseIds(body);
+    if (!ids) return refuse(400, 'invalid', { fields: { ids: 'invalid' } });
+    const out = { rejected: [], failed: [] };
+    for (const id of ids) {
+      const d = db.drafts.find((x) => x.id === id && x.status === 'pending');
+      if (!d) { out.failed.push({ id, code: 'not_pending' }); continue; }
+      Object.assign(d, { status: 'rejected', reject_reason: String(body.reason || '').slice(0, 200), decided_by: actor, decided_at: Date.now() });
+      out.rejected.push(id);
+    }
+    return json(out);
+  }
+  const m = path.match(/^\/admin\/api\/drafts\/(\d+)$/);
+  if (m && method === 'DELETE') {
+    const d = db.drafts.find((x) => x.id === Number(m[1]));
+    if (!d) return refuse(404, 'not_found');
+    if (!canDecide(role) && d.submitted_by !== actor) return refuse(403, 'forbidden_role');
+    if (d.status !== 'pending') return refuse(409, 'not_pending');
+    Object.assign(d, { status: 'withdrawn', decided_by: actor, decided_at: Date.now() });
+    return json({ ok: true });
+  }
+  return refuse(404, 'not_found');
+}
+
+/** Approve one pending draft in the demo: the piece enters db.items (next pt- id) and the draft closes. Returns the new id or null. */
+function approveDemo(id, actor) {
+  const d = db.drafts.find((x) => x.id === id && x.status === 'pending');
+  if (!d || db.items.some((r) => r.slug === d.slug)) return null;
+  const now = Date.now();
+  const n = Math.max(0, ...db.items.map((r) => Number(String(r.id).replace(/\D/g, '')) || 0)) + 1;
+  const itemId = `pt-${String(n).padStart(3, '0')}`;
+  db.items.push({ id: itemId, slug: d.slug, kind: 'watch', status: d.item_status, price_usd: d.price_usd, sort_order: Math.max(0, ...db.items.map((r) => r.sort_order)) + 1,
+    created_at: now, updated_at: now, sold_at: null, brand: d.brand, model: d.model, reference: d.reference, movement: d.movement,
+    case_size_mm: d.case_size_mm, has_box: d.has_box, has_papers: d.has_papers });
+  db.events.push({ item_id: itemId, field: 'created', old_value: null, new_value: d.slug, actor, at: now });
+  db.meta.last_change_at = now;
+  Object.assign(d, { status: 'approved', decided_by: actor, decided_at: now, item_id: itemId });
+  return itemId;
+}
 
 function readBody(init) {
   try { return JSON.parse(init.body); } catch { return undefined; }
@@ -124,8 +212,10 @@ function route(path, method, init) {
       visits: { connected: false }, prospects: { connected: false },
       ...(can(role, 'GET', '/admin/api/leads') ? { purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
       ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 0, latest: null } } : {}),
+      ...(can(role, 'GET', '/admin/api/drafts') ? { drafts: { pending: db.drafts.filter((d) => d.status === 'pending').length } } : {}),
     });
   }
+  if (path === '/admin/api/drafts' || path.startsWith('/admin/api/drafts/')) return demoDrafts(path, method, init);
   if (path === '/admin/api/inventory' && GET) {
     return json({ items: db.items.map(present), publish: publishState() });
   }
@@ -194,7 +284,7 @@ export function installDemo(data) {
     if (!url.pathname.startsWith('/admin/api/')) return realFetch(input, init);
     await new Promise((r) => setTimeout(r, 60)); // a little latency so saves feel like saves
     try {
-      return route(url.pathname, (init.method || 'GET').toUpperCase(), init);
+      return route(url.pathname, (init.method || 'GET').toUpperCase(), { ...init, dry: url.searchParams.get('dry') === '1' });
     } catch (err) {
       console.error(err);
       return refuse(500, 'internal_error');

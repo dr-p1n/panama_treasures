@@ -24,6 +24,24 @@ export const setMeta = (db, key, value) =>
 export const listEvents = async (db, itemId, limit = 25) =>
   (await db.prepare(`SELECT id, field, old_value, new_value, actor, at FROM item_events WHERE item_id = ? ORDER BY at DESC, id DESC LIMIT ?`).bind(itemId, limit).all()).results;
 
+/** The four statements of a new piece (see createWatch); an approval adds a `guard` ({ sql, args }) so the insert only happens while its draft is pending. */
+export function watchStatements(db, { d, now, actor, guard = null }) {
+  return [
+    db.prepare(
+      `INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at, sold_at)
+       SELECT 'pt-' || printf('%03d', COALESCE(MAX(CAST(substr(id, 4) AS INTEGER)), 0) + 1), 'watch', ?, ?, ?,
+              COALESCE((SELECT MAX(sort_order) FROM items), 0) + 1, ?, ?, ?
+       FROM items WHERE id GLOB 'pt-[0-9]*'${guard ? ` HAVING ${guard.sql}` : ''}`,
+    ).bind(d.slug, d.status, d.priceUsd, now, now, d.status === 'Sold' ? now : null, ...(guard ? guard.args : [])),
+    db.prepare(
+      `INSERT INTO watch_specs (item_id, brand, model, reference, movement, case_size_mm, has_box, has_papers)
+       SELECT id, ?, ?, ?, ?, ?, ?, ? FROM items WHERE slug = ?`,
+    ).bind(d.brand, d.model, d.reference, d.movement, d.caseSizeMm, d.hasBox ? 1 : 0, d.hasPapers ? 1 : 0, d.slug),
+    db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'created', NULL, slug, ?, ? FROM items WHERE slug = ?`).bind(actor, now, d.slug),
+    db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
+  ];
+}
+
 /**
  * Create a watch. The id is the next free `pt-NNN` and the sort order the next free position, both taken inside the insert so two
  * creators cannot collide; ids and slugs are never reused (a sold piece keeps its row). Returns the new id, or null when the slug exists.
@@ -31,25 +49,121 @@ export const listEvents = async (db, itemId, limit = 25) =>
  */
 export async function createWatch(db, { d, now, actor }) {
   try {
-    await db.batch([
-      db.prepare(
-        `INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at, sold_at)
-         SELECT 'pt-' || printf('%03d', COALESCE(MAX(CAST(substr(id, 4) AS INTEGER)), 0) + 1), 'watch', ?, ?, ?,
-                COALESCE((SELECT MAX(sort_order) FROM items), 0) + 1, ?, ?, ?
-         FROM items WHERE id GLOB 'pt-[0-9]*'`,
-      ).bind(d.slug, d.status, d.priceUsd, now, now, d.status === 'Sold' ? now : null),
-      db.prepare(
-        `INSERT INTO watch_specs (item_id, brand, model, reference, movement, case_size_mm, has_box, has_papers)
-         SELECT id, ?, ?, ?, ?, ?, ?, ? FROM items WHERE slug = ?`,
-      ).bind(d.brand, d.model, d.reference, d.movement, d.caseSizeMm, d.hasBox ? 1 : 0, d.hasPapers ? 1 : 0, d.slug),
-      db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'created', NULL, slug, ?, ? FROM items WHERE slug = ?`).bind(actor, now, d.slug),
-      db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
-    ]);
+    await db.batch(watchStatements(db, { d, now, actor }));
   } catch (err) {
-    if (/UNIQUE/i.test(String(err?.message || err))) return null;
+    if (/UNIQUE|PRIMARY KEY/i.test(String(err?.message || err))) return null;
     throw err;
   }
-  return (await db.prepare(`SELECT id FROM items WHERE slug = ?`).bind(d.slug).first()).id;
+  return (await db.prepare(`SELECT id FROM items WHERE slug = ?`).bind(d.slug).first())?.id ?? null;
+}
+
+// ── Catalog drafts (the approval queue, migration 0011) ──
+const DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, brand, model, reference, movement, case_size_mm, has_box, has_papers,
+  price_usd, item_status, photo_key, photo_ext, photo_bytes, submitted_by, submitted_at, decided_by, decided_at, reject_reason, item_id`;
+
+export const getDraftRow = (db, id) => db.prepare(`SELECT ${DRAFT_COLUMNS} FROM catalog_drafts WHERE id = ?`).bind(id).first();
+
+/** Pending rows (oldest first) plus the most recent decided ones, for the queue screen. */
+export async function listDraftRows(db, { decidedLimit = 50 } = {}) {
+  const pending = (await db.prepare(`SELECT ${DRAFT_COLUMNS} FROM catalog_drafts WHERE status = 'pending' ORDER BY submitted_at, id`).all()).results;
+  const decided = (await db.prepare(`SELECT ${DRAFT_COLUMNS} FROM catalog_drafts WHERE status <> 'pending' ORDER BY COALESCE(decided_at, submitted_at) DESC, id DESC LIMIT ?`).bind(decidedLimit).all()).results;
+  return { pending, decided };
+}
+
+export async function countPendingDrafts(db) {
+  return (await db.prepare(`SELECT COUNT(*) AS n FROM catalog_drafts WHERE status = 'pending'`).first())?.n || 0;
+}
+
+/** Slugs (from `slugs`) that already belong to a catalog piece or wait in the queue: { items: Set, pending: Set }. D1 allows 100 bound values a statement. */
+export async function takenSlugs(db, slugs) {
+  const out = { items: new Set(), pending: new Set() };
+  for (let i = 0; i < slugs.length; i += 80) {
+    const part = slugs.slice(i, i + 80);
+    const marks = part.map(() => '?').join(',');
+    for (const r of (await db.prepare(`SELECT slug FROM items WHERE slug IN (${marks})`).bind(...part).all()).results) out.items.add(r.slug);
+    for (const r of (await db.prepare(`SELECT slug FROM catalog_drafts WHERE status = 'pending' AND slug IN (${marks})`).bind(...part).all()).results) out.pending.add(r.slug);
+  }
+  return out;
+}
+
+/**
+ * Queue validated pieces as pending drafts. Each insert is skipped (not failed) when the slug is a catalog piece or already pending,
+ * so a race between two submitters costs a row, not the whole file. Returns the draft id per piece, in order: a number, or null when skipped.
+ * Statements go in chunks of 100; every row is independent, so a chunk boundary loses nothing.
+ */
+export async function insertDrafts(db, { pieces, source, batch, label, actor, now }) {
+  const ids = [];
+  for (let i = 0; i < pieces.length; i += 100) {
+    const chunk = pieces.slice(i, i + 100);
+    const results = await db.batch(chunk.map((d) => db.prepare(
+      `INSERT INTO catalog_drafts (status, source, batch, batch_label, slug, brand, model, reference, movement, case_size_mm, has_box, has_papers,
+                                   price_usd, item_status, submitted_by, submitted_at)
+       SELECT 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE NOT EXISTS (SELECT 1 FROM items WHERE slug = ?)
+       ON CONFLICT DO NOTHING`,
+    ).bind(source, batch, label, d.slug, d.brand, d.model, d.reference, d.movement, d.caseSizeMm, d.hasBox ? 1 : 0, d.hasPapers ? 1 : 0,
+      d.priceUsd, d.status, actor, now, d.slug)));
+    for (const r of results) ids.push(r.meta.changes === 1 ? r.meta.last_row_id : null);
+  }
+  return ids;
+}
+
+/** Attach (or replace) the photo of a pending draft. False when the draft is not pending any more. */
+export async function setDraftPhoto(db, { id, key, ext, bytes }) {
+  const r = await db.prepare(`UPDATE catalog_drafts SET photo_key = ?, photo_ext = ?, photo_bytes = ? WHERE id = ? AND status = 'pending'`).bind(key, ext, bytes, id).run();
+  return r.meta.changes === 1;
+}
+
+/** Close a pending draft without creating a piece: 'rejected' (an owner, with a reason) or 'withdrawn' (its submitter or an owner). */
+export async function closeDraft(db, { id, status, reason = '', actor, now }) {
+  const r = await db.prepare(
+    `UPDATE catalog_drafts SET status = ?, reject_reason = ?, decided_by = ?, decided_at = ? WHERE id = ? AND status = 'pending'`,
+  ).bind(status, reason, actor, now, id).run();
+  return r.meta.changes === 1;
+}
+
+/**
+ * Approve one pending draft: create the piece (the same insert as "Nueva pieza"), copy the draft's photo into item_photos, record who
+ * submitted and who approved, and close the draft, all in one batch. The insert is guarded by "this draft is still pending", so two
+ * owners approving at once create one piece. Returns { ok: true, itemId } or { ok: false, code } ('not_pending' | 'slug_taken').
+ */
+export async function approveDraft(db, { draft, now, actor }) {
+  const piece = {
+    slug: draft.slug, brand: draft.brand, model: draft.model, reference: draft.reference || '', movement: draft.movement,
+    caseSizeMm: draft.case_size_mm, hasBox: Boolean(draft.has_box), hasPapers: Boolean(draft.has_papers), priceUsd: draft.price_usd, status: draft.item_status,
+  };
+  const bySlug = `FROM items WHERE slug = ?`;
+  const after = [];
+  if (draft.photo_key) {
+    after.push(db.prepare(`INSERT OR IGNORE INTO item_photos (item_id, key, ext, bytes, uploaded_at, uploaded_by) SELECT id, ?, ?, ?, ?, ? ${bySlug}`)
+      .bind(draft.photo_key, draft.photo_ext, draft.photo_bytes ?? 0, now, draft.submitted_by, draft.slug));
+    after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'photo', NULL, ?, ?, ? ${bySlug}`)
+      .bind(draft.photo_key, draft.submitted_by, now, draft.slug));
+  }
+  after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'submitted_by', NULL, ?, ?, ? ${bySlug}`)
+    .bind(`draft:${draft.id}`, draft.submitted_by, draft.submitted_at, draft.slug));
+  after.push(db.prepare(
+    `UPDATE catalog_drafts SET status = 'approved', decided_by = ?, decided_at = ?, item_id = (SELECT id ${bySlug})
+     WHERE id = ? AND status = 'pending' AND EXISTS (SELECT 1 ${bySlug})`,
+  ).bind(actor, now, draft.slug, draft.id, draft.slug));
+  const update = after.length - 1; // the draft UPDATE is the last of `after`
+  const base = watchStatements(db, {
+    d: piece, now, actor,
+    guard: { sql: `EXISTS (SELECT 1 FROM catalog_drafts WHERE id = ? AND status = 'pending')`, args: [draft.id] },
+  });
+  let results;
+  try {
+    results = await db.batch([...base, ...after]);
+  } catch (err) {
+    if (/UNIQUE|PRIMARY KEY/i.test(String(err?.message || err))) {
+      const fresh = await getDraftRow(db, draft.id);
+      return { ok: false, code: fresh?.status === 'pending' ? 'slug_taken' : 'not_pending' };
+    }
+    throw err;
+  }
+  // Only the call whose own batch closed the draft succeeded: a second approver's guard found it already decided.
+  if (results[base.length + update].meta.changes !== 1) return { ok: false, code: 'not_pending' };
+  return { ok: true, itemId: (await getDraftRow(db, draft.id)).item_id };
 }
 
 /**

@@ -48,7 +48,7 @@ export function filterItems(items, { q = '', status = 'all' } = {}) {
 export const itemTitle = (i) => [i.brand, i.model, i.reference].filter(Boolean).join(' ');
 
 const FIELD_LABEL = {
-  created: 'Alta', photo: 'Foto', status: 'Estado', price_usd: 'Precio', has_box: 'Caja', has_papers: 'Papeles',
+  created: 'Alta', submitted_by: 'Propuesta', photo: 'Foto', status: 'Estado', price_usd: 'Precio', has_box: 'Caja', has_papers: 'Papeles',
   brand: 'Marca', model: 'Modelo', reference: 'Referencia', movement: 'Movimiento', case_size_mm: 'Tamaño (mm)',
 };
 const yesNo = (v) => (v === '1' ? 'Sí' : 'No');
@@ -67,9 +67,23 @@ export const formatWhen = when;
 /** One line of history: "12 nov, 14:03 · ventas@x.com · Precio: $9,000 → $8,500". */
 export function eventLine(e) {
   const label = FIELD_LABEL[e.field] || e.field;
-  const change = e.field === 'created' ? 'Alta del registro' : e.field === 'photo' ? (e.old ? 'Foto reemplazada' : 'Foto subida') : `${label}: ${eventValue(e.field, e.old)} → ${eventValue(e.field, e.new)}`;
+  const change = e.field === 'created' ? 'Alta del registro' : e.field === 'submitted_by' ? 'Propuesta para aprobación' : e.field === 'photo' ? (e.old ? 'Foto reemplazada' : 'Foto subida') : `${label}: ${eventValue(e.field, e.old)} → ${eventValue(e.field, e.new)}`;
   return `${when(e.at)} · ${e.actor} · ${change}`;
 }
+
+/** Why a row of an import (or a piece) did not go into the approval queue, in the shop's words. `fields` is the server's per-field map. */
+export function rowProblem(row) {
+  if (row.code === 'exists') return 'Ya está en el catálogo (misma marca, modelo y referencia).';
+  if (row.code === 'pending_exists') return 'Ya está esperando aprobación.';
+  if (row.code === 'duplicate_in_file') return 'Repetida en el archivo (misma marca, modelo y referencia).';
+  if (row.code === 'invalid' && row.fields && Object.keys(row.fields).length) return fieldErrors(row.fields);
+  return 'No se pudo leer esta fila.';
+}
+
+export const DRAFT_STATUS_LABEL = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada', withdrawn: 'Retirada' };
+
+/** Spanish text for the outcome of one approval ({ code } from the server's `failed` list). */
+export const approvalFailure = (code) => (code === 'slug_taken' ? 'ya existe una pieza igual en el catálogo' : code === 'not_found' ? 'ya no existe' : 'ya no estaba pendiente');
 
 /** Banner copy from the publish state. */
 export function publishBanner(p) {
