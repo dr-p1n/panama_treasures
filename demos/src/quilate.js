@@ -1,11 +1,11 @@
 // Quilate demo: a graphic evaluation that also teaches. The real engine (src/lib/arqueo/quilate.ts) and the
 // draft rubric run in the browser; the reading updates as the visitor answers, so they see what moves it.
 import { evaluateQuilate, HALLMARKS } from '@arqueo/quilate';
-import { el, choices, field, group, list, ribbon, svg, polar, arcPath, shareMessage, reportCard, printHead, printFoot } from './ui.js';
+import { el, choices, field, group, list, ribbon, svg, polar, arcPath, shareMessage, reportCard, printHead, printFoot, chem } from './ui.js';
 
 const RUBRIC = window.__DEMO__.quilate;
 const T = RUBRIC.texts;
-// This is Dario's algorithm, not an appointment form: people share what they have and we answer; anything in person happens at the shop.
+// This is Daniel's algorithm (he is the jeweler), not an appointment form: people share what they have and we answer; anything in person happens at the shop.
 for (const k of Object.keys(T)) T[k] = T[k].replace(/en la cita/g, 'en el local');
 const app = document.getElementById('app');
 
@@ -29,20 +29,6 @@ const report = el('div', { class: 'report', 'aria-live': 'polite' });
 const dynamic = el('div', { style: 'display:grid;gap:16px' });
 
 // ── material tiles ──
-// Each tile shows what the material IS: the element symbol and atomic number for the metals, the mineral's formula for the stones.
-const CHEM = {
-  oro: ['Au', 'Z 79'],
-  plata: ['Ag', 'Z 47'],
-  platino: ['Pt', 'Z 78'],
-  diamante: ['C', 'carbono'],
-  esmeralda: ['Be₃Al₂Si₆O₁₈', 'berilo + Cr'],
-  rubi: ['Al₂O₃', 'corindón + Cr'],
-  zafiro: ['Al₂O₃', 'corindón + Fe, Ti'],
-  otra_gema: ['···', 'otra composición'],
-  no_se: ['?', 'por determinar'],
-};
-const chem = (key) => el('span', { class: `chem${key === 'no_se' ? ' chem-unknown' : ''}`, 'aria-hidden': 'true' },
-  el('span', { class: `chem-sym${(CHEM[key] || ['·'])[0].length > 6 ? ' long' : ''}` }, (CHEM[key] || ['·'])[0]), el('span', { class: 'chem-note' }, (CHEM[key] || ['', ''])[1]));
 const tiles = el('div', { class: 'tiles', role: 'radiogroup', 'aria-label': 'Material' },
   RUBRIC.materials.map((m) => el('label', { class: 'tile' },
     el('input', { type: 'radio', name: 'material', value: m.key, onchange: () => pick(m.key) }),
@@ -305,8 +291,8 @@ app.replaceChildren(
   el('main', { class: 'wrap wide' },
     el('header', { style: 'display:grid;gap:12px' },
       el('p', { class: 'eyebrow' }, 'Panama Treasures · Quilate'),
-      el('h1', {}, 'El algoritmo de Dario'),
-      el('p', { class: 'lede' }, '¿No tienes tiempo de pasarte por el local? Compártenos tu mercancía y te responderemos. El algoritmo de Dario lee lo que nos cuentas y te da una primera lectura de la pieza; Daniel la confirma con la pieza en la mano.'),
+      el('h1', {}, 'El algoritmo de Daniel'),
+      el('p', { class: 'lede' }, '¿No tienes tiempo de pasarte por el local? Compártenos tu mercancía y te responderemos. El algoritmo de Daniel lee lo que nos cuentas y te da una primera lectura de la pieza; él la confirma con la pieza en la mano.'),
       el('p', { class: 'small' }, 'Los precios solo se dan en el local.')),
     el('div', { class: 'split' },
       el('div', { class: 'card' }, el('div', { class: 'field', role: 'group' }, el('p', { class: 'label' }, '¿De qué crees que está hecha tu pieza?'), tiles), dynamic),
