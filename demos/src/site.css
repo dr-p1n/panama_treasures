@@ -136,38 +136,25 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .anch { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
 .anch b { color: var(--text); font-weight: 500; }
 
-/* ── Free report: on screen the download card; on paper only the reading (white page, dark ink) ── */
+/* ── Free report: on screen the share card; on paper (or "Save as PDF") only the reading, in the same black as the site ── */
 .print-only { display: none; }
 .download .btn { justify-self: start; }
 @media print {
-  @page { margin: 16mm; }
-  html, body { background: #fff !important; color: #111 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .ribbon { position: static; background: none; color: #555; border: 0; border-bottom: 1px solid #ccc; }
+  @page { margin: 14mm; background: var(--bg); }
+  html, body { background: var(--bg) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ribbon { position: static; }
   .no-print, .learn, #app header, .split > .card, .report-head { display: none !important; }
   .print-only { display: block; }
   .wrap, .wide { max-width: none; padding: 0; }
   .split { display: block; }
-  .print-head h1 { font-size: 1.6rem; margin: 4px 0; color: #111; }
-  .eyebrow { color: #7a5c24; }
+  .print-head { margin-bottom: 12px; }
+  .print-head h1 { font-size: 1.6rem; margin: 4px 0; }
   .answers { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 8px 0 0; font-size: 0.9rem; }
-  .answers dt { color: #555; } .answers dd { margin: 0; color: #111; }
-  .gcard, .report-head { background: #fff !important; border: 1px solid #bbb !important; color: #111 !important; break-inside: avoid; box-shadow: none; }
-  .gcard h3, .report-head h2, h2 { color: #111; } .small, .hint, .gcard p { color: #333; }
-  [stroke="#f8f6f1"] { stroke: #111; } [fill="#f8f6f1"] { fill: #111; } [stroke="#2a2a2a"] { stroke: #ddd; } .gfx .t-text, .gfx text { fill: #111 !important; } [fill="#2a2a2a"] { fill: #ddd; }
-  .gcard { padding: 10px 12px; gap: 6px; margin-bottom: 8px; }
-  .gfx { max-height: 120px; } .gfx-row { grid-template-columns: 80px 1fr; }
-  .seg, .seg.on, .seg.now { background: #f4f4f4 !important; color: #444 !important; border: 1px solid #ccc !important; font-weight: 400; }
-  .seg.now { background: #e9dcc0 !important; color: #111 !important; border-color: #7a5c24 !important; font-weight: 600; }
-  .bar, .evid li, .mini { background: #f7f7f7 !important; border-color: #ccc !important; }
-  .bar-fill { background: #d9c08f !important; color: #111 !important; } .bar-rest, .evid li small { color: #444 !important; }
-  .evid li.ok > i { background: #7a5c24 !important; color: #fff !important; }
-  .gfx[viewBox="0 0 340 290"] { max-height: 260px; }
-  .meter div, .zone, .zone-track { background: #f1f1f1 !important; border-color: #ccc !important; color: #333 !important; }
-  .meter div.on, .zone.on { background: #e9dcc0 !important; border-color: #7a5c24 !important; color: #111 !important; }
-  .meter-labels span, .zone span { color: #333 !important; } .meter-labels span.on { color: #111 !important; font-weight: 600; }
-  .marker { border-bottom-color: #7a5c24 !important; }
-  .print-foot { margin-top: 12px; padding-top: 8px; border-top: 1px solid #bbb; color: #555; }
+  .answers dt { color: var(--muted); } .answers dd { margin: 0; color: var(--text); }
+  .gcard { break-inside: avoid; padding: 10px 12px; gap: 6px; margin-bottom: 8px; }
+  .gfx { max-height: 120px; } .gfx[viewBox="0 0 340 290"] { max-height: 260px; } .gfx-row { grid-template-columns: 80px 1fr; }
+  .print-foot { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); }
 }
-
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 a.btn { display: inline-flex; align-items: center; text-decoration: none; }
