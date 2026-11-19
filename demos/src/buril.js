@@ -21,6 +21,11 @@ const learnHost = el('div');
 for (const cat of Object.values(DATA)) for (const k of Object.keys(cat.rubric.texts || {})) if (typeof cat.rubric.texts[k] === 'string') cat.rubric.texts[k] = cat.rubric.texts[k].replace(/en la cita/g, 'en el local');
 for (const k of Object.keys(QRUBRIC.texts)) QRUBRIC.texts[k] = QRUBRIC.texts[k].replace(/en la cita/g, 'en el local').replace(/Daniel/g, OWNER);
 for (const cat of Object.values(DATA)) cat.rubric.reviewerKey = 'dario'; // Buril's reviewer is Dario in every category
+// Tier names without price language ("prima" read as a surcharge), and no sales line in the first tier's text. Approved by Julio on 2026-11-18;
+// the draft rubric in the other worktree is untouched, so the real app needs the same change when Buril goes live.
+const TIER_NAME = { 'Prima moderada': 'Con oficio', 'Prima alta': 'De oficio reconocido' };
+const fixTier = (t) => { t.name = TIER_NAME[t.name] ?? t.name; t.description = t.description.replace(/ También compramos oro, y te explicamos cómo lo medimos\./, ''); };
+for (const cat of Object.values(DATA)) { cat.rubric.tiers.forEach(fixTier); cat.form.tiers.forEach(fixTier); }
 
 /** The person's answers as [question, answer] pairs: the category, each factor with the level they picked, and the signals they ticked. */
 function answers() {
