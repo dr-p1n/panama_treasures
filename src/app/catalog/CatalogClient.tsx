@@ -38,6 +38,8 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
   const { t, lang } = useLanguage();
   const [brand, setBrand] = useState<string>('');
   const [preparing, setPreparing] = useState(false);
+  // The brochure's photos stay unloaded (no src) until the print button is pressed, so opening /catalog costs nothing extra.
+  const [armed, setArmed] = useState(false);
 
   const brands = useMemo(() => Array.from(new Set(pieces.map((p) => p.brand))), [pieces]);
   const shown = useMemo(() => (brand ? pieces.filter((p) => p.brand === brand) : pieces), [pieces, brand]);
@@ -51,9 +53,12 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
   // The brochure carries the photos, so wait for them (up to 20 s) before the print dialog freezes the page.
   const print = async () => {
     setPreparing(true);
+    setArmed(true);
     try {
+      // Let React put the src on the brochure's images before looking for them.
+      await new Promise((r) => setTimeout(r, 50));
       const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('.catalog-print img'));
-      const ready = Promise.all(imgs.map((i) => (i.complete ? Promise.resolve() : i.decode().catch(() => undefined))));
+      const ready = Promise.all(imgs.map((i) => (i.complete && i.naturalWidth ? Promise.resolve() : i.decode().catch(() => undefined))));
       await Promise.race([ready, new Promise((r) => setTimeout(r, 20000))]);
     } finally {
       setPreparing(false);
@@ -234,7 +239,7 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
         {groups.map(([b, list]) => (
           <React.Fragment key={b}>
             <div className="cp-pg cp-dark cp-divider">
-              {list[0]?.image && <img className="cp-hero" src={list[0].image} alt="" loading="eager" />}
+              {list[0]?.image && <img className="cp-hero" src={armed ? list[0].image : undefined} alt="" loading="eager" />}
               <h2 className="cp-brandname">{b}</h2>
             </div>
             {Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2)).map((pair) => (
@@ -262,7 +267,7 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
                       </dl>
                       <p className="cp-price">{formatPrice(p.priceUsd)}</p>
                     </div>
-                    <div className="cp-photo">{p.image && <img src={p.image} alt="" loading="eager" />}</div>
+                    <div className="cp-photo">{p.image && <img src={armed ? p.image : undefined} alt="" loading="eager" />}</div>
                   </div>
                 ))}
                 <p className="cp-bar">
