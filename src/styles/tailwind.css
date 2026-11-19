@@ -549,35 +549,294 @@ body:has(.compare-tray) {
   padding-bottom: 5.5rem;
 }
 
-/* Printable catalog (/catalog): the page prints as a light, ink-friendly sheet without the site chrome. */
+/* Printable catalog (/catalog): the PDF is a brochure in the shop's own order: cover, about, brand index, a divider and
+   two-piece pages per brand, contact. Black, white and one gold (#d4af37), drawn with gradients instead of artwork;
+   Nunito headings, Roboto text. The on-screen list and the site chrome do not print. */
+.catalog-print {
+  display: none;
+}
 @media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
   .no-print,
   .whatsapp-float,
   .compare-tray,
-  .cookie-banner {
+  .cookie-banner,
+  .catalog-head,
+  .catalog-onscreen {
     display: none !important;
   }
+  html,
   body,
   .catalog-page {
-    background: #fff !important;
-    color: #111 !important;
+    background: #000 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
-  .catalog-page * {
-    color: #111 !important;
-    border-color: #ccc !important;
+  .catalog-print {
+    display: block;
+    font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
-  .catalog-head {
-    padding-top: 0 !important;
-  }
-  .catalog-row {
+  .cp-pg {
+    position: relative;
+    box-sizing: border-box;
+    width: 210mm;
+    height: 296mm;
+    overflow: hidden;
+    break-after: page;
     break-inside: avoid;
-    grid-template-columns: 72px 2fr 1fr 1fr 1fr auto !important;
+    padding: 22mm 20mm;
   }
-  .catalog-row .md\:block {
-    display: block !important;
+  .cp-pg:last-child {
+    break-after: auto;
   }
-  .catalog-sheet a {
-    text-decoration: none;
+  .cp-pg h2,
+  .cp-pg p {
+    margin: 0;
+  }
+
+  /* Black pages: a gold glow from one corner, a faint one from the other, over a graphite-to-black base. */
+  .cp-dark {
+    color: #f5f1e6;
+    background:
+      radial-gradient(120% 70% at 88% -8%, rgba(212, 175, 55, 0.34), rgba(212, 175, 55, 0) 58%),
+      radial-gradient(90% 55% at -10% 108%, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0) 62%),
+      linear-gradient(165deg, #141414 0%, #050505 55%, #000 100%);
+  }
+  .cp-dark::after {
+    content: '';
+    position: absolute;
+    left: 20mm;
+    right: 20mm;
+    bottom: 14mm;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(212, 175, 55, 0), #d4af37 50%, rgba(212, 175, 55, 0));
+  }
+  .cp-h {
+    font-family: Nunito, sans-serif;
+    font-size: 34pt;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    margin-bottom: 14mm !important;
+  }
+
+  .cp-cover {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .cp-seal {
+    width: 46mm;
+    height: auto;
+    margin-bottom: 20mm;
+  }
+  .cp-kicker {
+    font-family: Nunito, sans-serif;
+    font-size: 20pt;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    font-weight: 300;
+  }
+  .cp-title {
+    font-family: Nunito, sans-serif;
+    font-size: 58pt;
+    font-weight: 800;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    margin: 4mm 0 12mm !important;
+    padding-left: 0.34em;
+  }
+  .cp-date {
+    font-size: 11pt;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: #d4af37;
+  }
+  .cp-count {
+    margin-top: 3mm !important;
+    font-size: 9pt;
+    letter-spacing: 0.18em;
+    opacity: 0.6;
+  }
+
+  .cp-about p {
+    font-size: 12.5pt;
+    line-height: 1.75;
+    margin-bottom: 8mm !important;
+    max-width: 150mm;
+    font-weight: 300;
+  }
+  .cp-about .cp-h,
+  .cp-index .cp-h,
+  .cp-contact .cp-h {
+    margin-top: 18mm !important;
+  }
+
+  .cp-index ul,
+  .cp-contact ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .cp-index li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 3.2mm 0;
+    font-family: Nunito, sans-serif;
+    font-size: 15pt;
+    border-bottom: 0.5pt solid rgba(212, 175, 55, 0.35);
+  }
+  .cp-n {
+    font-family: Roboto, sans-serif;
+    font-size: 9pt;
+    color: #d4af37;
+    letter-spacing: 0.1em;
+  }
+  .cp-contact li {
+    padding: 5mm 0;
+    font-size: 15pt;
+    font-weight: 300;
+    border-bottom: 0.5pt solid rgba(212, 175, 55, 0.35);
+  }
+  .cp-fine {
+    margin-top: 16mm !important;
+    font-size: 8.5pt;
+    opacity: 0.55;
+    letter-spacing: 0.06em;
+  }
+
+  .cp-divider {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 30mm 20mm 34mm;
+  }
+  .cp-hero {
+    order: 2;
+    max-width: 128mm;
+    max-height: 150mm;
+    object-fit: contain;
+    filter: drop-shadow(0 8mm 10mm rgba(0, 0, 0, 0.7));
+  }
+  .cp-brandname {
+    font-family: Nunito, sans-serif;
+    font-size: 38pt;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    text-align: center;
+    padding-left: 0.3em;
+  }
+
+  /* White pages: silver light from the top, fading to white; a black pill per model, a gold hairline and a black foot bar. */
+  .cp-light {
+    color: #000;
+    background:
+      radial-gradient(110% 40% at 50% -6%, #e4e4e4, rgba(228, 228, 228, 0) 70%),
+      linear-gradient(180deg, #f6f6f6 0%, #fff 40%);
+    padding: 16mm 16mm 22mm;
+  }
+  .cp-wordmark {
+    font-family: Nunito, sans-serif;
+    font-size: 26pt;
+    font-weight: 800;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 0 0 7mm 0.3em;
+    margin-bottom: 8mm !important;
+    border-bottom: 1px solid #d4af37;
+  }
+  .cp-card {
+    display: grid;
+    grid-template-columns: 1fr 78mm;
+    gap: 6mm;
+    align-items: center;
+    height: 105mm;
+  }
+  .cp-card + .cp-card {
+    margin-top: 6mm;
+  }
+  .cp-pill {
+    display: inline-block;
+    padding: 2.4mm 9mm 2.4mm 5mm;
+    margin-bottom: 6mm !important;
+    border-radius: 0 999px 999px 0;
+    margin-left: -16mm !important;
+    padding-left: 16mm;
+    background: linear-gradient(90deg, #000, #1a1a1a);
+    color: #fff;
+    font-family: Nunito, sans-serif;
+    font-size: 15pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .cp-info dl {
+    display: grid;
+    grid-template-columns: 26mm 1fr;
+    row-gap: 2.2mm;
+    margin: 0 0 7mm;
+    font-size: 10pt;
+  }
+  .cp-info dt {
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8a6d12;
+    align-self: center;
+  }
+  .cp-info dd {
+    margin: 0;
+  }
+  .cp-price {
+    font-family: Nunito, sans-serif;
+    font-size: 21pt;
+    font-weight: 800;
+    padding-top: 3mm;
+    border-top: 1px solid #d4af37;
+    display: inline-block;
+    min-width: 40mm;
+  }
+  .cp-photo {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3mm;
+    background: radial-gradient(80% 70% at 50% 40%, #fff, #ececec 100%);
+    box-shadow: inset 0 0 0 0.5pt rgba(0, 0, 0, 0.1);
+  }
+  .cp-photo img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .cp-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 13mm;
+    padding: 0 16mm;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(90deg, #000, #181818 60%, #000);
+    color: #d4af37;
+    font-size: 7.5pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
   }
 }
 

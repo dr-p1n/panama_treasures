@@ -26,6 +26,14 @@ export interface CatalogPieceView {
   image: string;
 }
 
+/** "santos LARGE" and "SANTOS" both print as "Santos"; a word with a digit (a reference), a short all-caps one with no vowel (GMT, XL) or a roman numeral (II) is left as typed. Print only; the data is untouched. */
+export function printModel(model: string): string {
+  return model
+    .split(/\s+/)
+    .map((w) => (/\d/.test(w) || /^[IVX]+$/.test(w) || (w.length <= 3 && w === w.toUpperCase() && !/[AEIOU]/.test(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+    .join(' ');
+}
+
 function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: string }) {
   const { t, lang } = useLanguage();
   const [brand, setBrand] = useState<string>('');
@@ -40,18 +48,29 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
   const movement = (m: CatalogPieceView['movement']) =>
     m === 'Automatic' ? t('Automático', 'Automatic') : m === 'Quartz' ? t('Cuarzo', 'Quartz') : t('Mecánico', 'Mechanical');
 
-  // Photos load lazily; a printout needs all of them, so they are fetched first (with a ceiling, so a slow one never blocks the print).
+  // The brochure carries the photos, so wait for them (up to 20 s) before the print dialog freezes the page.
   const print = async () => {
     setPreparing(true);
-    await new Promise((r) => setTimeout(r, 50));
-    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('.catalog-sheet img'));
-    await Promise.race([
-      Promise.all(imgs.map((i) => (i.complete ? Promise.resolve() : new Promise<void>((r) => { i.onload = i.onerror = () => r(); })))),
-      new Promise((r) => setTimeout(r, 10_000)),
-    ]);
-    setPreparing(false);
+    try {
+      const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('.catalog-print img'));
+      const ready = Promise.all(imgs.map((i) => (i.complete ? Promise.resolve() : i.decode().catch(() => undefined))));
+      await Promise.race([ready, new Promise((r) => setTimeout(r, 20000))]);
+    } finally {
+      setPreparing(false);
+    }
     window.print();
   };
+
+  // Alphabetical by brand, like the index of the shop's own brochure; two pieces to a page.
+  const groups = useMemo(() => {
+    const m = new Map<string, CatalogPieceView[]>();
+    for (const p of shown) {
+      const list = m.get(p.brand);
+      if (list) list.push(p);
+      else m.set(p.brand, [p]);
+    }
+    return Array.from(m.entries()).sort((a, b) => a[0].localeCompare(b[0], 'en', { sensitivity: 'base' }));
+  }, [shown]);
 
   const download = () => {
     const text = catalogCsv(
@@ -91,8 +110,8 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
           </p>
 
           <div className="no-print mt-8 grid gap-4 md:grid-cols-2 max-w-3xl">
-            <button type="button" onClick={print} disabled={preparing} className="btn-primary text-left" aria-label={t('Página imprimible', 'Printable page')}>
-              {preparing ? t('Preparando…', 'Preparing…') : t('Página imprimible', 'Printable page')}
+            <button type="button" onClick={print} disabled={preparing} className="btn-primary text-left">
+              {preparing ? t('Preparando fotos…', 'Preparing photos…') : t('Catálogo en PDF', 'Catalog as PDF')}
             </button>
             <button type="button" onClick={download} className="btn-outline text-left">
               {t('Archivo descargable (Excel)', 'Downloadable file (Excel)')}
@@ -100,8 +119,8 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
           </div>
           <p className="no-print text-offwhite/40 text-xs mt-3 max-w-3xl">
             {t(
-              'Para guardar la página imprimible como PDF, elija “Guardar como PDF” en el diálogo de impresión.',
-              'To save the printable page as a PDF, choose “Save as PDF” in the print dialog.'
+              'Se abre el diálogo de impresión: elija “Guardar como PDF” y active “Gráficos de fondo”. Sale como folleto: portada, índice por marca, dos piezas por página con foto y precio.',
+              'The print dialog opens: choose “Save as PDF” and turn on “Background graphics”. It comes out as a brochure: cover, brand index, two pieces per page with photo and price.'
             )}
           </p>
 
@@ -128,13 +147,13 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
         </div>
       </section>
 
-      <section className="px-6 pb-16">
+      <section className="px-6 pb-16 catalog-onscreen">
         <div className="max-w-7xl mx-auto catalog-sheet">
           <ul className="divide-y divide-gold/10 border-y border-gold/10">
             {shown.map((p) => (
               <li key={p.id} className="catalog-row grid grid-cols-[72px_1fr_auto] md:grid-cols-[72px_2fr_1fr_1fr_1fr_auto] items-center gap-4 py-3">
                 <div className="relative w-[72px] h-[72px] bg-navy-light overflow-hidden">
-                  {p.image && <AppImage src={p.image} alt={`${p.brand} ${p.model} ${p.reference}`} fill sizes="72px" className="object-cover" priority={preparing} loading={preparing ? 'eager' : 'lazy'} />}
+                  {p.image && <AppImage src={p.image} alt={`${p.brand} ${p.model} ${p.reference}`} fill sizes="72px" className="object-cover" loading="lazy" />}
                 </div>
                 <div className="min-w-0">
                   <p className="text-offwhite">
@@ -163,6 +182,107 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
           <p className="catalog-foot text-offwhite/40 text-xs mt-6">
             Panama Treasures · panamatreasures.com · {t('Catálogo al', 'Catalog as of')} {dateLabel}
           </p>
+        </div>
+      </section>
+
+      {/* The PDF: a brochure in the shop's own order (cover, about, brand index, brand pages, contact). Hidden on screen. */}
+      <section className="catalog-print" aria-hidden="true">
+        <div className="cp-pg cp-dark cp-cover">
+          <img className="cp-seal" src="/logo-gold.png" alt="" />
+          <p className="cp-kicker">{t('Catálogo de', 'Catalog of')}</p>
+          <h2 className="cp-title">{t('Relojes', 'Watches')}</h2>
+          <p className="cp-date">{dateLabel}</p>
+          <p className="cp-count">
+            {shown.length} {shown.length === 1 ? t('pieza', 'piece') : t('piezas', 'pieces')}
+          </p>
+        </div>
+
+        <div className="cp-pg cp-dark cp-about">
+          <h2 className="cp-h">{t('¿Quiénes somos?', 'Who we are')}</h2>
+          <p>
+            {t(
+              'Panama Treasures es una tienda dedicada a la compra, venta y colección de artículos únicos y de valor. Nos especializamos en piezas que cuentan historia y conservan su esencia con el paso del tiempo.',
+              'Panama Treasures is a shop devoted to buying, selling and collecting unique pieces of value. We specialise in pieces that tell a story and keep their essence over time.'
+            )}
+          </p>
+          <p>
+            {t(
+              'Adquirimos y comercializamos oro, plata, relojes de gama media y alta, diamantes, monedas y billetes de colección, ofreciendo siempre una experiencia segura, confiable y transparente a cada cliente.',
+              'We acquire and trade gold, silver, mid-range and high-end watches, diamonds, and collectible coins and banknotes, always offering a safe, reliable and transparent experience to every client.'
+            )}
+          </p>
+          <p>
+            {t(
+              'Nuestro objetivo es conectar a los amantes de las piezas exclusivas con verdaderos tesoros, garantizando autenticidad, valoración justa y un servicio personalizado.',
+              'Our aim is to connect lovers of exclusive pieces with true treasures, guaranteeing authenticity, fair valuation and personal service.'
+            )}
+          </p>
+        </div>
+
+        <div className="cp-pg cp-dark cp-index">
+          <h2 className="cp-h">{t('Índice', 'Index')}</h2>
+          <ul>
+            {groups.map(([b, list]) => (
+              <li key={b}>
+                <span>{b}</span>
+                <span className="cp-n">{list.length}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {groups.map(([b, list]) => (
+          <React.Fragment key={b}>
+            <div className="cp-pg cp-dark cp-divider">
+              {list[0]?.image && <img className="cp-hero" src={list[0].image} alt="" loading="eager" />}
+              <h2 className="cp-brandname">{b}</h2>
+            </div>
+            {Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2)).map((pair) => (
+              <div className="cp-pg cp-light" key={pair[0].id}>
+                <p className="cp-wordmark">{b}</p>
+                {pair.map((p) => (
+                  <div className="cp-card" key={p.id}>
+                    <div className="cp-info">
+                      <p className="cp-pill">{printModel(p.model)}</p>
+                      <dl>
+                        {p.reference && (
+                          <>
+                            <dt>REF</dt>
+                            <dd>{p.reference}</dd>
+                          </>
+                        )}
+                        <dt>{t('Tamaño', 'Size')}</dt>
+                        <dd>{p.caseSizeMm} mm</dd>
+                        <dt>{t('Movimiento', 'Movement')}</dt>
+                        <dd>{movement(p.movement)}</dd>
+                        <dt>{t('Caja', 'Box')}</dt>
+                        <dd>{p.hasBox ? t('Sí', 'Yes') : t('No', 'No')}</dd>
+                        <dt>{t('Papeles', 'Papers')}</dt>
+                        <dd>{p.hasPapers ? t('Sí', 'Yes') : t('No', 'No')}</dd>
+                      </dl>
+                      <p className="cp-price">{formatPrice(p.priceUsd)}</p>
+                    </div>
+                    <div className="cp-photo">{p.image && <img src={p.image} alt="" loading="eager" />}</div>
+                  </div>
+                ))}
+                <p className="cp-bar">
+                  <span>Panama Treasures</span>
+                  <span>panamatreasures.com · {dateLabel}</span>
+                </p>
+              </div>
+            ))}
+          </React.Fragment>
+        ))}
+
+        <div className="cp-pg cp-dark cp-contact">
+          <h2 className="cp-h">{t('Contáctanos', 'Contact us')}</h2>
+          <ul>
+            <li>WhatsApp · +507 6731-3004</li>
+            <li>Instagram · @panama.treasures</li>
+            <li>TikTok · @panama.treasures</li>
+            <li>darioberbeyc@panamatreasures.com</li>
+          </ul>
+          <p className="cp-fine">{t('Precios en USD, sujetos a disponibilidad. Confirme siempre con la tienda.', 'Prices in USD, subject to availability. Always confirm with the shop.')}</p>
         </div>
       </section>
 
