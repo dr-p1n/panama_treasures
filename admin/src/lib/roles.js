@@ -23,6 +23,9 @@ const AREAS = [
   ['publish', ALL],
   ['content', ['owner', 'editor']],
   ['campaigns', ['owner', 'editor']],
+  ['drafts/approve', ['owner']], // only an owner lets a piece into the catalog
+  ['drafts/reject', ['owner']],
+  ['drafts', ['owner', 'editor']], // the approval queue: editors submit and withdraw their own, owners decide
   ['photos', ['owner', 'editor']],
   ['upload', ['owner', 'editor']],
   ['leads', ['owner', 'sales']],
@@ -46,7 +49,7 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
   if (role === 'sales') return ['summary', 'inventory', 'leads'];
-  if (role === 'editor') return ['summary', 'inventory', 'content', 'campaigns', 'photos', 'vip'];
-  if (role === 'owner') return ['summary', 'inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'editor') return ['summary', 'inventory', 'drafts', 'content', 'campaigns', 'photos', 'vip'];
+  if (role === 'owner') return ['summary', 'inventory', 'drafts', 'content', 'campaigns', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

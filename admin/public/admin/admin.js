@@ -3,23 +3,24 @@ import { api, el } from './dom.js';
 import { renderAppointments } from './appointments.js';
 import { renderCampaigns } from './campaigns.js';
 import { renderContent } from './content.js';
+import { renderDrafts } from './drafts.js';
 import { renderInventory } from './inventory.js';
 import { renderVip } from './vip.js';
 import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
 
-const TAB_LABEL = { summary: 'Resumen', inventory: 'Inventario', content: 'Contenido', campaigns: 'Campañas', photos: 'Fotos', leads: 'Citas', vip: 'VIP' };
+const TAB_LABEL = { summary: 'Resumen', inventory: 'Inventario', drafts: 'Por aprobar', content: 'Contenido', campaigns: 'Campañas', photos: 'Fotos', leads: 'Citas', vip: 'VIP' };
 // The workstation groups screens by the job they do. A tab the role does not have is simply not drawn;
 // a group left empty disappears; a tab no group names lands in "Otros" so nothing is ever hidden by mistake.
 const GROUPS = [
   { label: 'General', tabs: ['summary'] },
-  { label: 'Operación', tabs: ['inventory', 'photos'] },
+  { label: 'Operación', tabs: ['inventory', 'drafts', 'photos'] },
   { label: 'Clientes', tabs: ['leads', 'vip'] },
   { label: 'Marketing', tabs: ['campaigns'] },
   { label: 'Sitio web', tabs: ['content'] },
 ];
 const groupOf = (tab) => (GROUPS.find((g) => g.tabs.includes(tab)) || { label: 'Otros' }).label;
-const BUILT = new Set(['summary', 'inventory', 'content', 'campaigns', 'photos', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'drafts', 'content', 'campaigns', 'photos', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -41,6 +42,7 @@ function render(me) {
     body.scrollTop = 0;
     if (tab === 'summary') return renderSummary(body, me, show);
     if (tab === 'inventory') return renderInventory(body, me);
+    if (tab === 'drafts') return renderDrafts(body, me);
     if (tab === 'content') return renderContent(body);
     if (tab === 'campaigns') return renderCampaigns(body);
     if (tab === 'leads') return renderAppointments(body);

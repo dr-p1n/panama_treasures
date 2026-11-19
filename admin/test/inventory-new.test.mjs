@@ -46,9 +46,9 @@ test('parseNewItem: required fields, role, defaults, unknown fields', () => {
   assert.equal(parseNewItem({ ...NEW, color: 'blue' }, 'owner').err.fields.color, 'unknown');
 });
 
-test('POST /admin/api/inventory creates the piece, its specs and a "created" event, with the next pt- id', async () => {
+test('POST /admin/api/inventory (an owner) creates the piece, its specs and a "created" event, with the next pt- id', async () => {
   const { db, create, call } = fixture();
-  const res = await create('ed@x.com', NEW);
+  const res = await create('ow@x.com', NEW);
   assert.equal(res.status, 201);
   const { item, warnings } = await res.json();
   assert.equal(item.id, 'pt-007');
@@ -60,7 +60,7 @@ test('POST /admin/api/inventory creates the piece, its specs and a "created" eve
   assert.equal(item.photo, null);
   assert.ok(warnings.includes('off_site:no_photo'));
   const ev = db.raw.prepare(`SELECT field, new_value, actor FROM item_events WHERE item_id = 'pt-007'`).all();
-  assert.deepEqual(ev.map((e) => [e.field, e.new_value, e.actor]), [['created', 'rolex-submariner-124060', 'ed@x.com']]);
+  assert.deepEqual(ev.map((e) => [e.field, e.new_value, e.actor]), [['created', 'rolex-submariner-124060', 'ow@x.com']]);
   assert.ok(Number(db.raw.prepare(`SELECT value FROM meta WHERE key = 'last_change_at'`).get().value) > T0);
   const list = await (await call('ed@x.com', '/admin/api/inventory')).json();
   assert.equal(list.items.length, 7);
@@ -93,7 +93,7 @@ test('sales cannot add a piece; a bad body is a 400 with the fields named', asyn
 
 test('photo upload: a JPG goes to the bucket as watches/<slug>/<hash>.jpg and is recorded with an event', async () => {
   const { db, env, create, upload } = fixture();
-  const { item } = await (await create('ed@x.com', NEW)).json();
+  const { item } = await (await create('ow@x.com', NEW)).json();
   const res = await upload('ed@x.com', item.id, JPEG);
   assert.equal(res.status, 200);
   const out = await res.json();
@@ -141,7 +141,7 @@ test('photo upload for a piece that does not exist is a 404 and writes nothing',
 test('a new piece with no photo says "sin foto"; once it has one it is pending for the next publish', async () => {
   const { db, call, create, upload } = fixture();
   db.raw.exec(`INSERT INTO meta (key, value) VALUES ('last_published_at', '${T0 + 1000}'), ('published_state', '{}')`);
-  const { item } = await (await create('ed@x.com', NEW)).json();
+  const { item } = await (await create('ow@x.com', NEW)).json();
   assert.deepEqual(item.onSite, { state: 'off', reasons: ['no_photo'] });
   await upload('ed@x.com', item.id, PNG);
   const after = (await (await call('ed@x.com', `/admin/api/inventory/${item.id}`)).json()).item;

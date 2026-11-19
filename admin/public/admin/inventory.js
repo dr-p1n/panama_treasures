@@ -129,6 +129,17 @@ export async function renderInventory(root, me) {
           priceUsd: f.priceUsd.value.trim().replace(/[$,\s]/g, ''), movement: f.movement.value,
           caseSizeMm: f.caseSizeMm.value || '0', hasBox: box.checked, hasPapers: papers.checked,
         } });
+        if (out.pending) {
+          // Not an owner: the piece waits for approval ("Por aprobar"); nothing changed in the catalog.
+          let note = '';
+          if (file) {
+            try { await uploadFile(`/admin/api/drafts/${out.draft.id}/photo`, file); } catch (err) { note = ` La foto no se pudo subir (${err.message}); agréguela desde Por aprobar.`; }
+          }
+          setDirty(false);
+          newBox.replaceChildren();
+          toast(`${itemTitle(out.draft)} se envió a aprobación. Un propietario la revisa en Por aprobar.${note}`, { tone: note ? 'warn' : 'ok' });
+          return;
+        }
         bar.markChanged();
         let item = out.item;
         let photoNote = '';
@@ -153,7 +164,9 @@ export async function renderInventory(root, me) {
       }
     } },
       el('h3', {}, 'Nueva pieza'),
-      el('p', { class: 'hint' }, 'Marca, modelo y precio son obligatorios. Se guarda con un número nuevo (PT-…) que no se reutiliza. Sale en el sitio con la próxima publicación, y solo si tiene foto.'),
+      el('p', { class: 'hint' }, me.role === 'owner'
+        ? 'Marca, modelo y precio son obligatorios. Se guarda con un número nuevo (PT-…) que no se reutiliza. Sale en el sitio con la próxima publicación, y solo si tiene foto.'
+        : 'Marca, modelo y precio son obligatorios. La pieza no entra al catálogo hasta que un propietario la apruebe (Por aprobar). Para varias piezas a la vez, use la importación de archivo en Por aprobar.'),
       field('Marca', f.brand), field('Modelo', f.model), field('Referencia', f.reference),
       field('Precio (USD)', f.priceUsd), field('Movimiento', f.movement), field('Tamaño de caja (mm)', f.caseSizeMm),
       el('div', { class: 'checks' },
@@ -161,7 +174,7 @@ export async function renderInventory(root, me) {
         el('label', { class: 'check' }, papers, el('span', {}, 'Con papeles'))),
       field('Foto (opcional ahora; JPG o PNG, hasta 6 MB)', photo),
       errors);
-    const submit = el('button', { type: 'submit', class: 'btn primary' }, 'Agregar pieza');
+    const submit = el('button', { type: 'submit', class: 'btn primary' }, me.role === 'owner' ? 'Agregar pieza' : 'Enviar a aprobación');
     form.append(el('div', { class: 'row' }, submit, el('button', { type: 'button', class: 'btn', onclick: () => { if (!confirmLeave()) return; setDirty(false); newBox.replaceChildren(); } }, 'Cancelar')));
     trackForm(form);
     newBox.replaceChildren(form);
