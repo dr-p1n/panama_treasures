@@ -17,7 +17,7 @@ import React from 'react';
 export const Silhouette = ({
   children,
   size = 44,
-  className = 'w-11 h-11 mb-5 text-gold/70',
+  className = 'w-11 h-11 mb-5 text-gold',
 }: {
   children: React.ReactNode;
   size?: number;

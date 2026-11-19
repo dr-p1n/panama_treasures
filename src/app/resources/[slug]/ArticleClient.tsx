@@ -21,7 +21,7 @@ function ArticleContent({ article }: { article: Article }) {
         <div className="relative max-w-3xl mx-auto">
           <Link
             href="/resources"
-            className="text-2xs text-gold tracking-ultra uppercase hover:text-gold/70 transition-colors"
+            className="text-2xs text-gold tracking-ultra uppercase hover:text-gold transition-colors"
           >
             ← {t('Recursos', 'Resources')}
           </Link>

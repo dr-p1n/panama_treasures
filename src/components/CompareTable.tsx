@@ -164,7 +164,7 @@ export default function CompareTable({
                   />
                 </div>
                 <h2
-                  className={`font-display text-offwhite leading-tight hover:text-gold/80 transition-colors ${
+                  className={`font-display text-offwhite leading-tight hover:text-gold transition-colors ${
                     compact ? 'text-sm' : 'text-lg'
                   }`}
                 >

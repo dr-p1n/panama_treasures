@@ -21,7 +21,7 @@ export default function Header() {
         menuOpen
           ? 'bg-black/70 backdrop-blur-md border-b border-white/10 py-3'
           : scrolled
-            ? 'bg-navy/95 backdrop-blur-md border-b border-gold/10 py-3' :'bg-transparent py-6'
+            ? 'glass border-b py-3' :'bg-transparent py-6'
       }`}
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">

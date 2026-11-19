@@ -7,18 +7,28 @@ module.exports = {
   ],
   theme: {
     extend: {
+      // Palette: neutral black, off-white, one gold. Nothing else (no warm brown-black, no olive or copper
+      // gold, no tinted greys). The token NAMES are older than the palette ("navy" is black now); they stay
+      // so the ~300 class names in the components do not change. Values live here and in src/styles/tailwind.css
+      // (:root); change both together. WhatsApp green stays: it is that brand's colour, not ours.
       colors: {
         navy: {
-          DEFAULT: '#0A0A0A',
+          DEFAULT: '#0A0A0A', // the page: neutral black
           mid: '#111111',
           light: '#1A1A1A',
           lighter: '#222222',
         },
+        // The lighter black, for mirror / liquid-glass surfaces only (headers, trays, bars that float over
+        // content). Always translucent and blurred, with a pale edge; see .glass in tailwind.css.
+        graphite: {
+          DEFAULT: '#1C1C1E',
+          hi: '#2A2A2D',
+        },
         gold: {
-          DEFAULT: '#D4B483',
-          light: '#DCC088',
-          dark: '#A8864A',
-          pale: '#E8D9B8',
+          DEFAULT: '#D4AF37',
+          light: '#E6C65C',
+          dark: '#B8922A',
+          pale: '#EFE1A4',
         },
         offwhite: {
           DEFAULT: '#F8F6F1',
@@ -26,8 +36,8 @@ module.exports = {
           deeper: '#333333',
         },
         charcoal: {
-          DEFAULT: '#A8A5A0',
-          light: '#97948F',
+          DEFAULT: '#A6A6A6',
+          light: '#8F8F8F',
           muted: '#999999',
         },
       },
@@ -58,10 +68,11 @@ module.exports = {
         '5xl': '2.5rem',
       },
       boxShadow: {
-        'luxury': '0 20px 60px rgba(10, 22, 40, 0.12), 0 4px 20px rgba(201, 169, 110, 0.08)',
-        'luxury-lg': '0 40px 80px rgba(10, 22, 40, 0.18), 0 8px 30px rgba(201, 169, 110, 0.1)',
-        'gold': '0 4px 20px rgba(201, 169, 110, 0.3)',
-        'navy': '0 4px 20px rgba(10, 22, 40, 0.4)',
+        'luxury': '0 20px 60px rgba(0, 0, 0, 0.12), 0 4px 20px rgba(212, 175, 55, 0.08)',
+        'luxury-lg': '0 40px 80px rgba(0, 0, 0, 0.18), 0 8px 30px rgba(212, 175, 55, 0.1)',
+        'gold': '0 4px 20px rgba(212, 175, 55, 0.3)',
+        'navy': '0 4px 20px rgba(0, 0, 0, 0.4)',
+        'glass': 'inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 10px 40px rgba(0, 0, 0, 0.45)',
       },
       transitionTimingFunction: {
         'luxury': 'cubic-bezier(0.16, 1, 0.3, 1)',
