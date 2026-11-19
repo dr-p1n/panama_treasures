@@ -547,3 +547,35 @@ export const countOpenPurchases = (db, now) =>
             SUM(status = 'confirmed' AND quote_usd IS NULL) AS unquoted
        FROM appointments WHERE kind = 'sell' AND status IN ('requested', 'confirmed')`,
   ).bind(now).first();
+
+// ── Próximamente (migration 0012): manual entries, plus a read of what waits in the approval queue ──
+const PIPE_COLUMN = { kind: 'kind', title: 'title', notes: 'notes', link: 'link', dueOn: 'due_on', status: 'status' };
+
+export const listPipelineRows = async (db) =>
+  (await db.prepare(`SELECT * FROM pipeline_items ORDER BY COALESCE(due_on, '9999-12-31'), id`).all()).results;
+export const getPipelineRow = (db, id) => db.prepare(`SELECT * FROM pipeline_items WHERE id = ?`).bind(id).first();
+
+export async function createPipelineItem(db, { d, actor, now }) {
+  const res = await db.prepare(
+    `INSERT INTO pipeline_items (kind, title, notes, link, due_on, status, created_by, created_at, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(d.kind, d.title, d.notes, d.link, d.dueOn, d.status, actor, now, now, actor).run();
+  return Number(res.meta?.last_row_id);
+}
+
+export async function updatePipelineItem(db, { id, d, actor, now }) {
+  const cols = Object.keys(d).map((k) => PIPE_COLUMN[k]);
+  const res = await db.prepare(`UPDATE pipeline_items SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ?, updated_by = ? WHERE id = ?`)
+    .bind(...Object.values(d), now, actor, id).run();
+  return res.meta.changes === 1;
+}
+
+export async function deletePipelineItem(db, id) {
+  return (await db.prepare(`DELETE FROM pipeline_items WHERE id = ?`).bind(id).run()).meta.changes === 1;
+}
+
+/** Pending queue rows grouped by import file (or the hand-typed ones together): { label, source, n, since }. */
+export async function listPendingBatches(db) {
+  return (await db.prepare(
+    `SELECT batch, batch_label, source, COUNT(*) AS n, MIN(submitted_at) AS since FROM catalog_drafts WHERE status = 'pending' GROUP BY batch, batch_label, source ORDER BY since`,
+  ).all()).results;
+}
