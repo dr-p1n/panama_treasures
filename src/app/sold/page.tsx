@@ -5,6 +5,12 @@ import { soldWatches } from '@/lib/sold';
 import { absolute, webPage, watchImage } from '@/lib/schema';
 import SoldClient from './SoldClient';
 
+// Rendered on request, not prerendered. A prerendered /sold with nothing sold is a static file, and Cloudflare serves a
+// static file with status 200 even though Next recorded it as a 404 (a soft 404: the 404 page under HTTP 200). On the
+// edge, notFound() answers a real 404, and once a piece is sold the same route serves the archive.
+export const dynamic = 'force-dynamic';
+export const runtime = 'edge';
+
 const TITLE = 'Sold Watches — Pieces We Have Sold in Panama City | Panama Treasures';
 const DESCRIPTION = 'Watches that have passed through Panama Treasures, Panama City: brand, model and reference of each sold piece. Ask us for a similar one.';
 
