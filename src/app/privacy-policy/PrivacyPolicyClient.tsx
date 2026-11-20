@@ -151,7 +151,7 @@ function PrivacyContent() {
           <h1 className="font-display text-5xl text-offwhite font-light mb-4">
             {t('Política de Privacidad', 'Privacy Policy')}
           </h1>
-          <p className="text-offwhite/40 text-xs tracking-wide">
+          <p className="text-offwhite/60 text-xs tracking-wide">
             {t('Última actualización: marzo 2026', 'Last updated: March 2026')}
           </p>
         </div>

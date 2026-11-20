@@ -24,7 +24,7 @@ export default function Footer() {
             <div className="flex items-center">
               <AppLogo size={76} className="opacity-80" />
             </div>
-            <p className="text-offwhite/40 text-xs tracking-widest uppercase font-light">
+            <p className="text-offwhite/60 text-xs tracking-widest uppercase font-light">
               {t('Metales preciosos · Joyería · Relojes · Monedas Antiguas', 'Precious Metals · Jewelry · Watches · Antique Coins')}
             </p>
             <address className="not-italic text-offwhite/60 text-xs leading-relaxed font-light mt-1">
@@ -156,8 +156,8 @@ export default function Footer() {
               </div>
               <p className="text-offwhite/60 text-2xs tracking-wide-md uppercase">
                 {r.name}
-                <span className="text-offwhite/40"> · {t('Reseña de Google', 'Google review')}</span>
-                <span className="text-offwhite/40">
+                <span className="text-offwhite/60"> · {t('Reseña de Google', 'Google review')}</span>
+                <span className="text-offwhite/60">
                   {r.originalLanguage === 'es'
                     ? t('', ' · translated from Spanish')
                     : r.originalLanguage === 'en'
@@ -172,17 +172,17 @@ export default function Footer() {
 
         {/* Bottom row */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-offwhite/30 text-2xs tracking-ultra uppercase">
+          <p className="text-offwhite/60 text-2xs tracking-ultra uppercase">
             © {year} Panama Treasures. {t('Todos los derechos reservados.', 'All rights reserved.')}
           </p>
-          <p className="text-offwhite/20 text-2xs tracking-wide uppercase">
+          <p className="text-offwhite/60 text-2xs tracking-wide uppercase">
             {t('Protegido bajo Ley 81 de 2019', 'Protected under Ley 81 de 2019')}
           </p>
           {/* For the shop's own staff. The admin is behind Cloudflare Access: a visitor who follows this link meets a sign-in wall, nothing else. */}
           <a
             href="https://admin.panamatreasures.com"
             rel="nofollow noopener noreferrer"
-            className="inline-flex items-center gap-2 border border-gold/70 px-3 py-1.5 text-offwhite/45 hover:text-gold hover:bg-gold/10 hover:border-gold text-2xs font-bold tracking-ultra uppercase transition-colors"
+            className="inline-flex items-center gap-2 border border-gold/70 px-3 py-1.5 text-offwhite/60 hover:text-gold hover:bg-gold/10 hover:border-gold text-2xs font-bold tracking-ultra uppercase transition-colors"
             aria-label={t('STAFF: acceso del equipo', 'STAFF: team access')}
           >
             {/* Treasure chest */}

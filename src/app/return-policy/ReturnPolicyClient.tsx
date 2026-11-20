@@ -145,7 +145,7 @@ function ReturnPolicyContent() {
             <h1 className="font-display text-5xl text-offwhite font-light mb-4">
               {t('Política de Devoluciones', 'Return Policy')}
             </h1>
-            <p className="text-offwhite/40 text-xs tracking-wide">
+            <p className="text-offwhite/60 text-xs tracking-wide">
               {t('Última actualización: mayo 2026', 'Last updated: May 2026')}
             </p>
           </div>

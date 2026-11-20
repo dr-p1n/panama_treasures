@@ -187,7 +187,7 @@ function CompareBody() {
                     className={`px-3 py-1.5 text-2xs tracking-wide-lg uppercase transition-colors ${
                       enlarged === opt.large
                         ? 'bg-gold/15 text-gold'
-                        : 'text-offwhite/40 hover:text-offwhite'
+                        : 'text-offwhite/60 hover:text-offwhite'
                     }`}
                   >
                     {t(opt.es, opt.en)}
@@ -214,7 +214,7 @@ function CompareBody() {
                 <button
                   type="button"
                   onClick={clear}
-                  className="text-2xs text-offwhite/40 tracking-wide-lg uppercase hover:text-offwhite transition-colors"
+                  className="text-2xs text-offwhite/60 tracking-wide-lg uppercase hover:text-offwhite transition-colors"
                 >
                   {t('Limpiar selección', 'Clear selection')}
                 </button>
@@ -234,7 +234,7 @@ function CompareBody() {
       <section className="px-6 pb-16 compare-screen">
         <div className="max-w-7xl mx-auto">
           {watches.length > 1 && (
-            <p className="lg:hidden text-2xs text-offwhite/40 tracking-wide uppercase mb-3 flex items-center gap-2">
+            <p className="lg:hidden text-2xs text-offwhite/60 tracking-wide uppercase mb-3 flex items-center gap-2">
               <span aria-hidden="true">→</span>
               {t('Desliza para ver los demás', 'Swipe to see the rest')}
             </p>

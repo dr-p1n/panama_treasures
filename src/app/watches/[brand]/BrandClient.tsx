@@ -68,7 +68,7 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
       {/* Hero */}
       <section className="bg-navy pt-36 pb-12 px-6">
         <div className="max-w-7xl mx-auto">
-          <nav className="text-2xs text-offwhite/40 tracking-wide uppercase mb-6 flex items-center gap-2">
+          <nav className="text-2xs text-offwhite/60 tracking-wide uppercase mb-6 flex items-center gap-2">
             <Link href="/" className="hover:text-gold transition-colors">{t('Inicio', 'Home')}</Link>
             <span>·</span>
             <Link href="/collection" className="hover:text-gold transition-colors">{t('Colección', 'Collection')}</Link>
@@ -91,7 +91,7 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
             {t(intro.es, intro.en)}
           </p>
 
-          <p className="text-offwhite/40 text-2xs tracking-wide-lg uppercase mt-4">
+          <p className="text-offwhite/60 text-2xs tracking-wide-lg uppercase mt-4">
             {items.length} {t('piezas disponibles', 'pieces available')}
           </p>
         </div>
