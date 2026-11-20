@@ -407,6 +407,9 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         used_slugs.add(slug)
 
         fixed_id = (row[8] or '').strip() if len(row) > 8 else ''
+        # Column 11 (Vendido): the Panama day a piece was marked Sold, YYYY-MM-DD; only read for Sold pieces.
+        sold_raw = (row[10] or '').strip() if len(row) > 10 else ''
+        sold_at = sold_raw if re.fullmatch(r'\d{4}-\d{2}-\d{2}', sold_raw) else ''
         if fixed_id:
             watch_id = fixed_id
         else:
@@ -464,6 +467,8 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         if status != 'Available':
             featured = False
 
+        sold_extra = {'soldAt': sold_at} if (status == 'Sold' and sold_at) else {}
+
         watches.append({
             'id': watch_id,
             'slug': slug,
@@ -485,6 +490,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
             ],
             'status': status,
             'featured': featured,
+            **sold_extra,
         })
 
     print(f'Skipped (no model): {skipped_no_model}')
@@ -531,6 +537,8 @@ def emit_ts(watches) -> str:
     lines.append('  imageSizes?: [number, number][];')
     lines.append("  category?: 'Sport' | 'Dress' | 'Vintage' | 'Complication';")
     lines.append("  status: 'Available' | 'Sold' | 'Reserved';")
+    lines.append('  /** Panama day the piece was marked Sold (YYYY-MM-DD); only on Sold pieces. */')
+    lines.append('  soldAt?: string;')
     lines.append('  featured?: boolean;')
     lines.append('}')
     lines.append('')
@@ -538,7 +546,7 @@ def emit_ts(watches) -> str:
 
     key_order = [
         'id', 'slug', 'brand', 'model', 'reference', 'movement', 'caseSizeMm',
-        'priceUsd', 'hasBox', 'hasPapers', 'images', 'imageSizes', 'status', 'featured',
+        'priceUsd', 'hasBox', 'hasPapers', 'images', 'imageSizes', 'status', 'soldAt', 'featured',
     ]
     for w in watches:
         lines.append('  {')

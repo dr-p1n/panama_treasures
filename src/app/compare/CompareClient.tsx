@@ -93,7 +93,8 @@ function CompareBody() {
       slugs
         .slice(0, MAX_COMPARE)
         .map((s) => getWatchBySlug(s))
-        .filter((w): w is Watch => Boolean(w)),
+        // A link may carry a piece that has since sold (or is reserved): compare shows only what is for sale.
+        .filter((w): w is Watch => Boolean(w) && w!.status === 'Available'),
     [slugs]
   );
 

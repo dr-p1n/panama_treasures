@@ -20,6 +20,7 @@ Sources:
     python3 scripts/import-catalog-csv.py /tmp/d1-catalog.csv
 """
 import argparse
+from datetime import datetime, timezone
 import csv
 import json
 import os
@@ -33,7 +34,7 @@ REPO = Path(__file__).resolve().parent.parent
 OVERRIDES_PATH = REPO / 'scripts' / '_status-overrides.json'
 
 QUERY = """
-SELECT i.id, i.slug, i.status, i.price_usd,
+SELECT i.id, i.slug, i.status, i.price_usd, i.sold_at,
        w.brand, w.model, w.reference, w.movement, w.case_size_mm, w.has_box, w.has_papers
 FROM items i
 JOIN watch_specs w ON w.item_id = i.id
@@ -41,7 +42,7 @@ WHERE i.kind = 'watch'
 ORDER BY i.sort_order, i.id
 """
 
-HEADER = ['Marca', 'Referencia', 'Modelo', 'Size (MM)', 'Movement', 'Caja', 'Papeles', 'Precio', 'Id', 'Slug']
+HEADER = ['Marca', 'Referencia', 'Modelo', 'Size (MM)', 'Movement', 'Caja', 'Papeles', 'Precio', 'Id', 'Slug', 'Vendido']
 
 
 def fetch_sqlite(path: str):
@@ -78,11 +79,19 @@ def fmt_size(v) -> str:
     return str(int(v)) if v == int(v) else repr(v)
 
 
+def sold_day(r) -> str:
+    """The Panama calendar day (UTC-5, no DST) a piece was marked Sold, as YYYY-MM-DD; empty for any other status."""
+    ms = r.get('sold_at')
+    if r['status'] != 'Sold' or not ms:
+        return ''
+    return datetime.fromtimestamp(int(ms) / 1000 - 5 * 3600, tz=timezone.utc).strftime('%Y-%m-%d')
+
+
 def to_row(r) -> list:
     return [
         r['brand'], r['reference'] or '', r['model'], fmt_size(r['case_size_mm']), r['movement'],
         'SI' if r['has_box'] else 'NO', 'SI' if r['has_papers'] else 'NO',
-        str(int(r['price_usd'])), r['id'], r['slug'],
+        str(int(r['price_usd'])), r['id'], r['slug'], sold_day(r),
     ]
 
 

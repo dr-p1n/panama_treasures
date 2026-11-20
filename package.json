@@ -66,6 +66,7 @@
     "test:catalog-export": "node --test scripts/test-catalog-export.mjs",
     "test:appointments": "node --test scripts/test-appointments.mjs",
     "test:watch-photos": "node --test scripts/test-watch-photos.mjs",
+    "test:sold-pieces": "node --test scripts/test-sold-pieces.mjs",
     "test:vip": "node --test scripts/test-vip.mjs"
   },
   "dependencies": {

@@ -4,6 +4,11 @@ import Link from 'next/link';
 import AppLogo from '@/components/ui/AppLogo';
 import { useLanguage } from '@/context/LanguageContext';
 import { trackedWhatsAppHref } from '@/lib/tracking';
+import { watches } from '@/data/watches';
+import { soldWatches } from '@/lib/sold';
+
+// The archive page exists only once something is sold.
+const HAS_SOLD = soldWatches(watches).length > 0;
 import { googleReviews, GOOGLE_RATING, GOOGLE_REVIEW_COUNT, GOOGLE_REVIEWS_URL } from '@/data/google-reviews';
 
 export default function Footer() {
@@ -56,6 +61,11 @@ export default function Footer() {
             <Link href="/catalog" className="nav-link text-xs">
               {t('Catálogo', 'Catalog')}
             </Link>
+            {HAS_SOLD && (
+              <Link href="/sold" className="nav-link text-xs">
+                {t('Vendidas', 'Sold')}
+              </Link>
+            )}
             <Link href="/services" className="nav-link text-xs">
               {t('Servicios', 'Services')}
             </Link>
