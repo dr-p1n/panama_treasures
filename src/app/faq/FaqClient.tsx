@@ -31,7 +31,7 @@ function FaqContent() {
       <section className="relative bg-navy pt-36 pb-16 px-6 overflow-hidden">
         <div className="grid-overlay-subtle" />
         <div className="relative max-w-3xl mx-auto">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-6">
             {t('Preguntas frecuentes', 'Frequently asked questions')}
           </p>
           <h1 className="font-display text-4xl md:text-6xl text-offwhite font-light leading-tight mb-6">
@@ -47,7 +47,7 @@ function FaqContent() {
       </section>
 
       <section className="px-6 pb-20">
-        <div className="max-w-3xl mx-auto grid gap-px bg-gold/10 border border-gold/10">
+        <div className="max-w-3xl mx-auto grid gap-px bg-white/10 border border-white/10">
           {FAQS.map((faq) => (
             <article key={faq.questionEn} className="bg-navy p-7 md:p-9">
               <h2 className="faq-question font-display text-xl md:text-2xl text-offwhite mb-3 leading-snug">

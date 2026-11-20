@@ -111,7 +111,7 @@ function ServicesContent() {
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Lo que ofrecemos', 'What we offer')}
             </p>
           </div>
@@ -135,7 +135,7 @@ function ServicesContent() {
             {services.map((service, i) =>
             <div
               key={i}
-              className="bg-navy-mid border border-gold/10 p-8 hover:border-gold/30 transition-all duration-300 group">
+              className="panel-glass p-8 hover:border-gold/30 transition-all duration-300 group">
               
                 {service.icon}
                 <h2 className="font-display text-2xl text-offwhite mb-4 group-hover:text-gold transition-colors duration-300">
@@ -155,7 +155,7 @@ function ServicesContent() {
         <div className="max-w-3xl mx-auto text-center">
           <div className="flex items-center justify-center gap-4 mb-6">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Contáctenos', 'Contact Us')}
             </p>
 

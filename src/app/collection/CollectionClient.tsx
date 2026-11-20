@@ -129,7 +129,7 @@ function CollectionContent() {
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-4">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Piezas seleccionadas', 'Curated pieces')}
             </p>
           </div>
@@ -297,7 +297,7 @@ function CollectionContent() {
 
         {/* Browse by brand — SSR-rendered internal links for crawlers + users */}
         <section className="mt-24 pt-12 border-t border-gold/10">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-3">
             {t('Explorar por marca', 'Browse by brand')}
           </p>
           <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-8">

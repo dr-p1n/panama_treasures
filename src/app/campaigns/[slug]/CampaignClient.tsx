@@ -162,7 +162,7 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
   });
 
   return (
-    <li className="bg-navy-mid border border-gold/10 flex flex-col">
+    <li className="panel-glass flex flex-col">
       <div className="relative aspect-square bg-navy-light">
         {p.image ? <AppImage src={p.image} alt={`${p.brand} ${p.model} ${p.reference}`} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-contain p-4" /> : null}
         {!available ? (

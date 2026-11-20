@@ -11,17 +11,17 @@
   --navy: #0a0a0a;
   --navy-mid: #111111;
   --navy-light: #1a1a1a;
-  --gold: #d4af37;
-  --gold-light: #e6c65c;
-  --gold-dark: #b8922a;
+  --gold: #d2b787;
+  --gold-light: #e6d6b4;
+  --gold-dark: #a88460;
   --offwhite: #f8f6f1;
   --offwhite-dark: #222222;
   --charcoal: #a6a6a6;
   --charcoal-light: #8f8f8f;
   --charcoal-muted: #999999;
   --muted: #888888;
-  --border: rgba(212, 175, 55, 0.2);
-  --border-light: rgba(212, 175, 55, 0.1);
+  --border: rgba(168, 132, 96, 0.2);
+  --border-light: rgba(168, 132, 96, 0.1);
   /* The lighter black, for glass and mirror surfaces only. */
   --graphite: #1c1c1e;
   --graphite-hi: #2a2a2d;
@@ -52,7 +52,7 @@ body {
 
 /* Gold gradient text */
 .text-gold-gradient {
-  background: linear-gradient(135deg, #b8922a 0%, #f0d878 38%, #d4af37 68%, #f6e7a6 100%);
+  background: linear-gradient(135deg, #a88460 0%, #e6d6b4 38%, #d2b787 68%, #efe3c8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -85,7 +85,7 @@ body {
 .watch-card:hover {
   box-shadow:
     0 20px 60px rgba(0, 0, 0, 0.4),
-    0 4px 20px rgba(212, 175, 55, 0.08);
+    0 4px 20px rgba(168, 132, 96, 0.08);
   transform: translateY(-4px);
 }
 
@@ -143,13 +143,13 @@ body {
 
 /* Condition badge */
 .badge-mint {
-  background: rgba(212, 175, 55, 0.16);
+  background: rgba(168, 132, 96, 0.16);
   color: var(--gold-light);
 }
 .badge-excellent {
   background: transparent;
   color: var(--gold);
-  box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(168, 132, 96, 0.45);
 }
 .badge-good {
   background: rgba(248, 246, 241, 0.08);
@@ -257,9 +257,9 @@ body {
 }
 
 .btn-primary:hover {
-  background: var(--gold-light);
+  background: var(--gold-dark);
   color: var(--navy);
-  border-color: var(--gold-light);
+  border-color: var(--gold-dark);
 }
 
 .btn-outline {
@@ -277,6 +277,7 @@ body {
 .btn-outline:hover {
   background: var(--navy);
   color: var(--gold);
+  border-color: var(--gold-dark);
 }
 
 /* WhatsApp float */
@@ -874,12 +875,25 @@ body:has(.compare-tray) {
   }
 }
 
-/* Mirror / liquid glass: the lighter black (--graphite), translucent and blurred, with a pale top edge and a faint
-   sheen. For surfaces that float over content (header once scrolled, trays, sticky bars), never for page backgrounds. */
+/* Frosted-glass panel for content boxes (cards, info boxes, tables' frames): a pale translucent fill, blurred backdrop and a
+   hairline pale edge, with a faint top highlight. Neutral on purpose: no gold tint, which read olive over black. */
+.panel-glass {
+  background: rgba(255, 255, 255, 0.045);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel-glass {
+    background: rgba(40, 40, 42, 0.9);
+  }
+}
+
+/* Mirror / liquid glass: the lighter black (--graphite), translucent and blurred, with a pale top edge; flat, no
+   gradient sheen. For surfaces that float over content (header once scrolled, trays, sticky bars), never for page backgrounds. */
 .glass {
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 38%, rgba(255, 255, 255, 0) 60%),
-    var(--glass-fill);
+  background: var(--glass-fill);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
   border-color: var(--glass-edge);

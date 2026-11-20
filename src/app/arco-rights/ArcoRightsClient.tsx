@@ -111,7 +111,7 @@ function ArcoContent() {
         <div className="max-w-3xl mx-auto relative z-10">
           <div className="flex items-center gap-4 mb-4">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Legal · Privacidad', 'Legal · Privacy')}
             </p>
           </div>
@@ -139,7 +139,7 @@ function ArcoContent() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {rights.map((right) => (
-              <div key={right.letter} className="bg-navy-mid border border-gold/10 p-6 hover:shadow-luxury transition-shadow duration-500">
+              <div key={right.letter} className="panel-glass p-6 hover:shadow-luxury transition-shadow duration-500">
                 <div className="flex items-start gap-4 mb-3">
                   <div className="w-10 h-10 bg-navy flex items-center justify-center flex-shrink-0">
                     <span className="font-display text-xl text-gold">{right.letter}</span>
@@ -153,7 +153,7 @@ function ArcoContent() {
         </div>
 
         {/* Timeline note */}
-        <div className="bg-white/5 border border-gold/10 p-6 mb-12 flex items-start gap-4">
+        <div className="panel-glass p-6 mb-12 flex items-start gap-4">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gold flex-shrink-0 mt-0.5">
             <circle cx="12" cy="12" r="10" />
             <polyline points="12 6 12 12 16 14" />
@@ -181,7 +181,7 @@ function ArcoContent() {
           </div>
 
           {submitted ? (
-            <div className="bg-navy-mid border border-gold/10 p-12 text-center">
+            <div className="panel-glass p-12 text-center">
               <div className="text-gold mb-5">
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="mx-auto">
                   <circle cx="12" cy="12" r="10" />
@@ -204,7 +204,7 @@ function ArcoContent() {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="bg-navy-mid border border-gold/10 p-8 space-y-8">
+            <form onSubmit={handleSubmit} className="panel-glass p-8 space-y-8">
               {/* Name */}
               <div>
                 <label className="text-2xs text-offwhite/50 tracking-wide uppercase block mb-2">

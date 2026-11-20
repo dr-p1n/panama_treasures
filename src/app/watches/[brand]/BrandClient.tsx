@@ -76,7 +76,7 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
             <span className="text-gold">{brand}</span>
           </nav>
 
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-3">
             {t('Por marca', 'By brand')}
           </p>
 
@@ -107,7 +107,7 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
 
         {/* Cross-link to other brands + collection */}
         <div className="mt-20 pt-10 border-t border-gold/10">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-4">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-4">
             {t('Explorar otras marcas', 'Explore other brands')}
           </p>
           <Link

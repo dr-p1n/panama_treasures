@@ -141,7 +141,7 @@ export default function Footer() {
 
         <ul className="grid grid-cols-1 md:grid-cols-3 gap-4 list-none p-0 m-0">
           {googleReviews.map((r) => (
-            <li key={r.name} className="flex flex-col justify-between gap-5 border border-gold/10 bg-navy-mid p-6">
+            <li key={r.name} className="flex flex-col justify-between gap-5 panel-glass p-6">
               <div>
                 <span className="flex gap-0.5 text-gold mb-4" role="img" aria-label={t(`${r.stars} de 5 estrellas`, `${r.stars} out of 5 stars`)}>
                   {Array.from({ length: r.stars }).map((_, i) => (

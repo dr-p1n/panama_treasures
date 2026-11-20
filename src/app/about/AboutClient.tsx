@@ -86,7 +86,7 @@ function AboutContent() {
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="flex items-center gap-4 mb-4">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Nuestra historia', 'Our story')}
             </p>
           </div>
@@ -103,7 +103,7 @@ function AboutContent() {
           <div>
             <div className="flex items-center gap-4 mb-6">
 
-              <p className="text-2xs text-gold tracking-ultra uppercase">
+              <p className="text-2xs text-gold-dark tracking-ultra uppercase">
                 {t('Desde 2024', 'Since 2024')}
               </p>
             </div>
@@ -196,7 +196,7 @@ function AboutContent() {
             return { icon: entry.icon, title: t(copy.titleEs, copy.titleEn), desc: t(copy.descEs, copy.descEn) };
           }).
             map((item, i) =>
-            <div key={i} className="bg-navy-mid p-8 border border-gold/10 hover:shadow-luxury transition-shadow duration-500">
+            <div key={i} className="panel-glass p-8 hover:shadow-luxury transition-shadow duration-500">
                 <span className="text-gold mb-5 block">{item.icon}</span>
                 <h3 className="font-subhead text-2xl text-offwhite mb-3">{item.title}</h3>
                 <p className="text-offwhite/50 text-sm leading-relaxed">{item.desc}</p>
@@ -229,7 +229,7 @@ function AboutContent() {
             </div>
             <div className="space-y-6">
               <div>
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
+                <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-2">
                   {t('Dirección', 'Address')}
                 </p>
                 <p className="text-offwhite/90 text-sm leading-relaxed">
@@ -239,7 +239,7 @@ function AboutContent() {
                 </p>
               </div>
               <div>
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
+                <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-2">
                   {t('Horario', 'Hours')}
                 </p>
                 <p className="text-offwhite/90 text-sm leading-relaxed">
@@ -249,7 +249,7 @@ function AboutContent() {
                 </p>
               </div>
               <div>
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
+                <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-2">
                   {t('Contacto', 'Contact')}
                 </p>
                 <a
@@ -290,7 +290,7 @@ function AboutContent() {
           <div className="text-center mb-12">
             <div className="flex items-center justify-center gap-4 mb-4">
 
-              <p className="text-2xs text-gold tracking-ultra uppercase">
+              <p className="text-2xs text-gold-dark tracking-ultra uppercase">
                 {t('Escríbenos', 'Write to us')}
               </p>
 
@@ -321,7 +321,7 @@ function AboutContent() {
 
           {/* Contact form */}
           {submitted ?
-          <div className="bg-navy-mid border border-gold/10 p-10 text-center">
+          <div className="panel-glass p-10 text-center">
               <div className="text-gold mb-4">
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="mx-auto">
                   <circle cx="12" cy="12" r="10" />
@@ -339,7 +339,7 @@ function AboutContent() {
               </p>
             </div> :
 
-          <form onSubmit={handleSubmit} className="bg-navy-mid border border-gold/10 p-8 space-y-8">
+          <form onSubmit={handleSubmit} className="panel-glass p-8 space-y-8">
               <div>
                 <input
                 type="text"

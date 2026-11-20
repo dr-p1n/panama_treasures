@@ -98,7 +98,7 @@ function AppointmentsContent() {
       <Header />
       <section className="pt-32 pb-16 px-6">
         <div className="max-w-xl mx-auto">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-5">{t('Cuarto VIP', 'VIP room')}</p>
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">{t('Cuarto VIP', 'VIP room')}</p>
           <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight mb-4">{t('Agende una cita', 'Book an appointment')}</h1>
           <p className="text-offwhite/60 leading-relaxed mb-8">
             {t(

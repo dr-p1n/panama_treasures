@@ -237,7 +237,7 @@ function ProductDetailContent({ watch, related }: Props) {
             </div>
 
             <div className="mb-8">
-              <p className="text-2xs text-gold tracking-ultra uppercase mb-4">
+              <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-4">
                 {t('Especificaciones', 'Specifications')}
               </p>
               <div className="space-y-0">
@@ -275,7 +275,7 @@ function ProductDetailContent({ watch, related }: Props) {
 
             <div className="mb-8">
               <div className="flex items-center justify-between mb-4">
-                <p className="text-2xs text-gold tracking-ultra uppercase">
+                <p className="text-2xs text-gold-dark tracking-ultra uppercase">
                   {t('Descripción', 'Description')}
                 </p>
               </div>
@@ -284,7 +284,7 @@ function ProductDetailContent({ watch, related }: Props) {
               </p>
             </div>
 
-            <div className="bg-white/5 border border-gold/10 p-5 mb-8 space-y-3">
+            <div className="panel-glass p-5 mb-8 space-y-3">
               <div className="flex items-center gap-3">
                 <svg
                   width="16"
