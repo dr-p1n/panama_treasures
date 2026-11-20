@@ -63,10 +63,11 @@ export function toast(message, { tone = 'ok', action } = {}) {
     box = el('div', { id: 'toast', class: 'toast', role: 'status', 'aria-live': 'polite' });
     document.body.append(box);
   }
-  const children = [el('span', {}, message)];
+  // A success shows a check mark so it reads as "done", not as a stray line of text.
+  const children = [tone === 'ok' ? el('span', { class: 'toast-mark', 'aria-hidden': 'true' }, '✓') : null, el('span', { class: 'toast-text' }, message)].filter(Boolean);
   if (action) children.push(el('button', { type: 'button', class: 'toast-action', onclick: () => { box.replaceChildren(); action.run(); } }, action.label));
   box.className = `toast ${tone}`;
   box.replaceChildren(...children);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => box.replaceChildren(), action ? 8000 : 4000);
+  toastTimer = setTimeout(() => box.replaceChildren(), action ? 8000 : tone === 'ok' ? 6000 : 4000);
 }
