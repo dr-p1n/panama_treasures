@@ -45,9 +45,9 @@ module.exports = {
       // h3 tier can be re-pointed later without touching 11 files again; it
       // sits on Nunito for now, separated from h1/h2 by size and weight.
       fontFamily: {
-        display: ['Nunito', 'sans-serif'],
-        subhead: ['Nunito', 'sans-serif'],
-        sans: ['Roboto', 'sans-serif'],
+        display: ['var(--font-nunito)', 'Nunito', 'sans-serif'],
+        subhead: ['var(--font-nunito)', 'Nunito', 'sans-serif'],
+        sans: ['var(--font-roboto)', 'Roboto', 'sans-serif'],
       },
       fontSize: {
         '2xs': ['0.625rem', { lineHeight: '1rem', letterSpacing: '0.15em' }],
