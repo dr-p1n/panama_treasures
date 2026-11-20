@@ -6,9 +6,9 @@ name: Admin Worker tests
 on:
   push:
     branches: [main, staging]
-    paths: ['admin/**', 'migrations/**', 'scripts/*content*', 'scripts/*campaigns*', 'src/data/**', '.github/workflows/admin-tests.yml', '.github/workflows/publish-inventory.yml', 'scripts/test-publish-workflow.mjs']
+    paths: ['admin/**', 'migrations/**', 'scripts/*content*', 'scripts/*campaigns*', 'src/data/**', '.github/workflows/admin-tests.yml', '.github/workflows/publish-inventory.yml', 'scripts/test-publish-workflow.mjs', 'scripts/check-release-campaigns.mjs', 'scripts/test-check-release-campaigns.mjs', '.github/release-allowed-campaigns.txt']
   pull_request:
-    paths: ['admin/**', 'migrations/**', 'scripts/*content*', 'scripts/*campaigns*', 'src/data/**', '.github/workflows/admin-tests.yml', '.github/workflows/publish-inventory.yml', 'scripts/test-publish-workflow.mjs']
+    paths: ['admin/**', 'migrations/**', 'scripts/*content*', 'scripts/*campaigns*', 'src/data/**', '.github/workflows/admin-tests.yml', '.github/workflows/publish-inventory.yml', 'scripts/test-publish-workflow.mjs', 'scripts/check-release-campaigns.mjs', 'scripts/test-check-release-campaigns.mjs', '.github/release-allowed-campaigns.txt']
 
 jobs:
   test:
@@ -24,4 +24,5 @@ jobs:
       - run: node --test scripts/test-content-roundtrip.mjs
       - run: python3 scripts/test-record-publish.py
       - run: node --test scripts/test-publish-workflow.mjs
+      - run: node --test scripts/test-check-release-campaigns.mjs
       - run: node --test scripts/test-campaigns-export.mjs

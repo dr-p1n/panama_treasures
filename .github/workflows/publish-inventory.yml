@@ -110,6 +110,12 @@ jobs:
           D1_DATABASE_ID: ${{ github.ref_name == 'main' && vars.D1_DATABASE_ID || vars.STAGING_D1_DATABASE_ID }}
         run: node scripts/export-campaigns-from-d1.mjs
 
+      # Production only: Publicar commits to main without a pull request, so a campaign that is not approved in
+      # .github/release-allowed-campaigns.txt must stop here, before anything is committed or deployed.
+      - name: Campaigns check (production only)
+        if: github.ref_name == 'main'
+        run: node scripts/check-release-campaigns.mjs
+
       # The importer diffs against the committed watches.ts to decide which pages
       # were removed (and so need a 301), so its output has to be committed or
       # older tombstones are lost on the next run.
