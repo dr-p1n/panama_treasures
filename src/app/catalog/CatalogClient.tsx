@@ -106,7 +106,7 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
           <p className="text-offwhite/60 mt-4">
             {t(`Catálogo al ${dateLabel}`, `Catalog as of ${dateLabel}`)} · {shown.length} {shown.length === 1 ? t('pieza', 'piece') : t('piezas', 'pieces')}
           </p>
-          <p className="text-offwhite/40 text-sm mt-1 max-w-2xl">
+          <p className="text-offwhite/60 text-sm mt-1 max-w-2xl">
             {t(
               'Precios en USD, sujetos a disponibilidad. Cambian con cada publicación; confirme siempre con la tienda.',
               'Prices in USD, subject to availability. They change with every publication; always confirm with the shop.'
@@ -121,7 +121,7 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
               {t('Archivo descargable (Excel)', 'Downloadable file (Excel)')}
             </button>
           </div>
-          <p className="no-print text-offwhite/40 text-xs mt-3 max-w-3xl">
+          <p className="no-print text-offwhite/60 text-xs mt-3 max-w-3xl">
             {t(
               'Se abre el diálogo de impresión: elija “Guardar como PDF” y active “Gráficos de fondo”. Sale como folleto: portada, índice por marca, dos piezas por página con foto y precio.',
               'The print dialog opens: choose “Save as PDF” and turn on “Background graphics”. It comes out as a brochure: cover, brand index, two pieces per page with photo and price.'
@@ -183,7 +183,7 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
               </li>
             ))}
           </ul>
-          <p className="catalog-foot text-offwhite/40 text-xs mt-6">
+          <p className="catalog-foot text-offwhite/60 text-xs mt-6">
             Panama Treasures · panamatreasures.com · {t('Catálogo al', 'Catalog as of')} {dateLabel}
           </p>
         </div>

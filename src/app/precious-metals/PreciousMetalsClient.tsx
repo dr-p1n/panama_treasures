@@ -48,7 +48,7 @@ function PreciousMetalsContent() {
               'We pay on the spot for your gold, silver, precious metals, diamonds and gemstones. Free expert valuation in Panama City.'
             )}
           </p>
-          <p className="text-offwhite/40 text-xs mt-4 max-w-2xl leading-relaxed">
+          <p className="text-offwhite/60 text-xs mt-4 max-w-2xl leading-relaxed">
             {t(
               'Pagamos al mejor valor por tu oro, plata y piedras preciosas. Para relojes de lujo en venta, visita nuestra colección.',
               'We pay top value for your gold, silver and gemstones. For luxury watches for sale, browse our collection.'

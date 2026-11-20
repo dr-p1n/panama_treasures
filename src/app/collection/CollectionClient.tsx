@@ -145,7 +145,7 @@ function CollectionContent() {
               'Curated pre-owned selection: Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor & more. Authenticated pieces, physical store in Panama City.'
             )}
           </p>
-          <p className="text-offwhite/40 text-2xs tracking-wide-lg uppercase mt-3">
+          <p className="text-offwhite/60 text-2xs tracking-wide-lg uppercase mt-3">
             {watches.filter(w => w.status === 'Available').length} {t('piezas disponibles', 'pieces available')}
           </p>
           <div className="mt-6">

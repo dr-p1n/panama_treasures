@@ -115,7 +115,7 @@ function VipContent() {
                   ))}
                 </ul>
               )}
-              <p className="text-offwhite/30 text-xs mt-8">{t('Código', 'Code')} {formatCode(code)}</p>
+              <p className="text-offwhite/60 text-xs mt-8">{t('Código', 'Code')} {formatCode(code)}</p>
             </div>
           )}
         </div>
