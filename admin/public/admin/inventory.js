@@ -11,6 +11,7 @@ const FILTERS = [['all', 'Todas'], ['Available', 'Disponibles'], ['Reserved', 'R
 
 export async function renderInventory(root, me) {
   const canEditSpecs = me.role === 'owner' || me.role === 'editor';
+  const isOwner = me.role === 'owner';
   const state = { items: [], q: '', status: 'all', open: new Set() };
 
   const bar = createPublishBar();
@@ -205,6 +206,33 @@ export async function renderInventory(root, me) {
     return node;
   }
 
+  /** "Eliminar pieza": owners only, and only offered for a piece that is Available and not on the site. The Worker decides again. */
+  function deleteBlock(item) {
+    const eligible = item.status === 'Available' && (item.onSite.state === 'off' || (item.onSite.state === 'pending' && item.onSite.isNew));
+    if (!isOwner || !eligible) return null;
+    const note = el('p', { class: 'hint', role: 'alert' });
+    const btn = el('button', { type: 'button', class: 'btn danger', onclick: async () => {
+      note.textContent = '';
+      if (!window.confirm(`¿Eliminar ${itemTitle(item)} (${itemNo(item)})?\n\nEsta pieza todavía no salió en el sitio. Se borra del inventario y no se puede deshacer.`)) return;
+      btn.disabled = true;
+      try {
+        await api(`/admin/api/inventory/${item.id}`, { method: 'DELETE', body: { confirm: item.id } });
+        setDirty(false);
+        state.items = state.items.filter((x) => x.id !== item.id);
+        state.open.delete(item.id);
+        drawList();
+        toast(`${itemTitle(item)} (${itemNo(item)}) se eliminó.`);
+      } catch (err) {
+        note.textContent = err.message;
+        btn.disabled = false;
+      }
+    } }, 'Eliminar pieza');
+    return el('div', { class: 'danger-zone' },
+      el('h4', {}, 'Eliminar'),
+      el('p', { class: 'hint' }, 'Solo para una pieza hecha en el panel que todavía no salió en el sitio (por ejemplo, una prueba o un error). Una pieza vendida, reservada o ya publicada no se puede eliminar.'),
+      btn, note);
+  }
+
   function field(label, input, error) {
     return el('label', { class: 'field' }, el('span', {}, label), input, error ? el('span', { class: 'field-error' }, error) : null);
   }
@@ -263,7 +291,8 @@ export async function renderInventory(root, me) {
       errors,
       el('button', { type: 'submit', class: 'btn primary' }, 'Guardar'),
       el('h4', {}, 'Historial'),
-      history);
+      history,
+      deleteBlock(item));
 
     trackForm(form);
     api(`/admin/api/inventory/${item.id}`).then((d) => {

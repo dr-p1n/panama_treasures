@@ -38,6 +38,7 @@ export function allowedRoles(method, path) {
   const p = String(path || '');
   if (p.includes('..') || p.includes('//')) return ['owner']; // never a real route
   if (p === '/admin/api/me') return ALL;
+  if (method === 'DELETE' && /^\/admin\/api\/inventory\/[^/]+$/.test(p)) return ['owner']; // deleting a piece that never reached the site: owners only
   for (const [area, roles] of AREAS) {
     const base = `/admin/api/${area}`;
     if (p === base || p.startsWith(`${base}/`)) return roles;

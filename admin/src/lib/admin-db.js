@@ -29,7 +29,7 @@ export function watchStatements(db, { d, now, actor, guard = null }) {
   return [
     db.prepare(
       `INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at, sold_at)
-       SELECT 'pt-' || printf('%03d', COALESCE(MAX(CAST(substr(id, 4) AS INTEGER)), 0) + 1), 'watch', ?, ?, ?,
+       SELECT 'pt-' || printf('%03d', MAX(COALESCE(MAX(CAST(substr(id, 4) AS INTEGER)), 0), COALESCE((SELECT CAST(value AS INTEGER) FROM meta WHERE key = 'item_seq_floor'), 0)) + 1), 'watch', ?, ?, ?,
               COALESCE((SELECT MAX(sort_order) FROM items), 0) + 1, ?, ?, ?
        FROM items WHERE id GLOB 'pt-[0-9]*'${guard ? ` HAVING ${guard.sql}` : ''}`,
     ).bind(d.slug, d.status, d.priceUsd, now, now, d.status === 'Sold' ? now : null, ...(guard ? guard.args : [])),
@@ -56,6 +56,38 @@ export async function createWatch(db, { d, now, actor }) {
   }
   return (await db.prepare(`SELECT id FROM items WHERE slug = ?`).bind(d.slug).first())?.id ?? null;
 }
+
+// A piece may be deleted only if a person made it in the panel (its 'created' event is not the seed script's) and no campaign lists it.
+const DELETABLE_SQL = `AND NOT EXISTS (SELECT 1 FROM campaign_items c WHERE c.item_id = i.id)
+  AND EXISTS (SELECT 1 FROM item_events e WHERE e.item_id = i.id AND e.field = 'created' AND e.actor <> 'seed')`;
+
+/**
+ * Delete a piece that never reached the site (an owner's cleanup of a test or a mistake). Allowed only while it is Available, made in the
+ * panel (not seeded), not in a campaign and unchanged since the caller read it (`seenUpdatedAt`); the route has already checked it is
+ * not on the published snapshot.
+ * One batch = one transaction: the 'deleted' event, the id floor and the delete land together or not at all.
+ * The floor (meta.item_seq_floor) keeps the next `pt-NNN` above the deleted one, so an id is never handed out twice. The event stays
+ * (item_events is not a foreign key); watch_specs and item_photos go with the item (ON DELETE CASCADE).
+ * Returns true when a row was deleted.
+ */
+export async function deleteWatch(db, { id, seenUpdatedAt, now, actor }) {
+  const guard = `FROM items i WHERE i.id = ? AND i.updated_at = ? AND i.status = 'Available' ${DELETABLE_SQL}`;
+  const args = [id, seenUpdatedAt];
+  const res = await db.batch([
+    db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT i.id, 'deleted', i.slug, NULL, ?, ? ${guard}`).bind(actor, now, ...args),
+    db.prepare(
+      `INSERT INTO meta (key, value)
+       SELECT 'item_seq_floor', CAST(MAX(CAST(substr(i.id, 4) AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM meta WHERE key = 'item_seq_floor'), 0)) AS TEXT) ${guard}
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    ).bind(...args),
+    db.prepare(`DELETE FROM items AS i WHERE i.id = ? AND i.updated_at = ? AND i.status = 'Available' ${DELETABLE_SQL}`).bind(...args),
+  ]);
+  return res[2].meta.changes === 1;
+}
+
+export const itemInCampaign = async (db, id) => Boolean(await db.prepare(`SELECT 1 AS x FROM campaign_items WHERE item_id = ? LIMIT 1`).bind(id).first());
+export const madeInPanel = async (db, id) =>
+  Boolean(await db.prepare(`SELECT 1 AS x FROM item_events WHERE item_id = ? AND field = 'created' AND actor <> 'seed' LIMIT 1`).bind(id).first());
 
 // ── Catalog drafts (the approval queue, migration 0011) ──
 const DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, brand, model, reference, movement, case_size_mm, has_box, has_papers,
