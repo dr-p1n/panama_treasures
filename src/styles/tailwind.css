@@ -3,8 +3,10 @@
 @tailwind utilities;
 
 /* Two families across the whole site: Nunito for headings, Roboto for
-   body and the hero subtext. */
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap');
+   body and the hero subtext. Loaded (self-hosted) by next/font in
+   src/app/layout.tsx, which sets --font-nunito and --font-roboto. A CSS
+   @import here never worked: it came after Tailwind's rules, where
+   browsers ignore it. */
 
 :root {
   /* Palette: neutral black, off-white, one gold (see tailwind.config.js, keep the two in step). */
@@ -38,7 +40,7 @@ html {
 }
 
 body {
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   background-color: var(--navy);
   color: var(--charcoal);
   -webkit-font-smoothing: antialiased;
@@ -47,7 +49,7 @@ body {
 }
 
 .font-display {
-  font-family: 'Nunito', sans-serif;
+  font-family: var(--font-nunito), 'Nunito', sans-serif;
 }
 
 /* Gold gradient text */
@@ -163,7 +165,7 @@ body {
   background: var(--navy-mid);
   transition: all 0.2s ease;
   cursor: pointer;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.75rem;
   letter-spacing: 0.05em;
   padding: 0.4rem 0.9rem;
@@ -188,7 +190,7 @@ body {
 
 .filter-box-label {
   display: block;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.65rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -223,7 +225,7 @@ body {
 .filter-box-value {
   display: block;
   color: var(--offwhite);
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.85rem;
   white-space: nowrap;
   overflow: hidden;
@@ -248,7 +250,7 @@ body {
   background: var(--gold);
   color: var(--navy);
   border: 1px solid var(--gold);
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -266,7 +268,7 @@ body {
   background: transparent;
   color: var(--offwhite);
   border: 1px solid rgba(255, 255, 255, 0.3);
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -415,7 +417,7 @@ body {
   color: var(--offwhite);
   opacity: 1;
   transition: opacity 0.3s ease;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
 }
 
 .nav-link:hover {
@@ -426,7 +428,7 @@ body {
 .lang-toggle {
   font-size: 0.6rem;
   letter-spacing: 0.2em;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
 }
 
 /* Product spec row */
@@ -514,7 +516,7 @@ body {
   border: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   padding: 0.75rem 0;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.875rem;
   color: var(--offwhite);
   outline: none;

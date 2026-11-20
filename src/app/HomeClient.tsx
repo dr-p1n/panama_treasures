@@ -119,7 +119,7 @@ function HomepageContent() {
               {/* Main headline — what the shop is, in one line */}
               <h1
                 className="font-display text-offwhite leading-[1.05] tracking-tight text-balance text-4xl md:text-6xl lg:text-7xl xl:text-[5.25rem] font-light mb-8 max-w-5xl"
-                style={{ fontFamily: 'Nunito, sans-serif' }}>
+                style={{ fontFamily: 'var(--font-nunito), Nunito, sans-serif' }}>
                 {t(
                   'La casa de relojes de colección, oro y piedras preciosas.',
                   'The house of collector watches, gold and precious stones.'
@@ -136,7 +136,7 @@ function HomepageContent() {
               <p
                 data-speakable
                 className="text-offwhite/75 text-base md:text-lg lg:text-xl font-light tracking-wide max-w-3xl leading-relaxed mb-10"
-                style={{ fontFamily: 'Roboto, sans-serif' }}>
+                style={{ fontFamily: 'var(--font-roboto), Roboto, sans-serif' }}>
                 {t(
                   'Compramos, vendemos y tasamos relojes de alta gama · oro · joyería · piedras preciosas — Compra de herencias y artículos de colección',
                   'We buy, sell and appraise designer watches · gold · jewelry · precious stones — Estate buyers and collector items'
