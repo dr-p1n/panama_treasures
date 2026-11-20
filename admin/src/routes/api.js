@@ -2,7 +2,7 @@
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
   confirmedInSlot, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
-  approveDraft, closeDraft, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
+  approveDraft, closeDraft, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countWatchesByStatus, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
@@ -14,6 +14,7 @@ import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, 
 import { diff, eventValue, onSite, parseNewItem, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
 import { MAX_DRAFT_BODY, canDecide, canSubmit, parseDraftBatch, parseIds, presentDraft } from '../lib/drafts.js';
 import { cleanText } from '../lib/validate.js';
+import { dayOf, parsePipeline, presentCampaignRow, presentPipeline } from '../lib/pipeline.js';
 import { dispatchPublish, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 
@@ -593,6 +594,45 @@ async function publishNow(request, env, user) {
 
 const WEEK_MS = 7 * 24 * 3600_000;
 
+/** "Próximamente": the team's manual entries, plus campaigns and waiting pieces read from their own tables (read-only here). */
+async function listPipeline(request, env) {
+  const now = Date.now();
+  const [rows, camps, batches] = await Promise.all([listPipelineRows(env.DB), listCampaignRows(env.DB), listPendingBatches(env.DB)]);
+  const campaigns = camps
+    .map((c) => ({ c, phase: phaseOf({ status: c.status, startsAt: c.starts_at, endsAt: c.ends_at }, now) }))
+    .filter(({ phase }) => phase !== 'archived' && phase !== 'ended')
+    .map(({ c, phase }) => presentCampaignRow(c, phase));
+  return json({
+    now,
+    today: dayOf(now),
+    items: rows.map(presentPipeline),
+    campaigns,
+    batches: batches.map((b) => ({ label: b.batch_label || '', source: b.source, count: b.n, since: b.since })),
+  });
+}
+
+async function postPipeline(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parsePipeline(parsed.body);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const id = await createPipelineItem(env.DB, { d: p.d, actor: user.email, now: Date.now() });
+  return json({ item: presentPipeline(await getPipelineRow(env.DB, id)) }, 201);
+}
+
+async function patchPipeline(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parsePipeline(parsed.body, { partial: true });
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  if (!(await updatePipelineItem(env.DB, { id, d: p.d, actor: user.email, now: Date.now() }))) return fail(404, 'not_found');
+  return json({ item: presentPipeline(await getPipelineRow(env.DB, id)) });
+}
+
+async function removePipeline(request, env, id) {
+  return (await deletePipelineItem(env.DB, id)) ? json({ ok: true }) : fail(404, 'not_found');
+}
+
 /**
  * The landing screen. Every number comes from D1; a block that has no source yet says so (`connected: false`) instead of showing
  * a made-up figure. Blocks a role may not use are left out, the same way the tabs are.
@@ -647,6 +687,14 @@ export async function handleApi(request, env, user, url) {
   if (!env.DB) return fail(503, 'db_not_configured');
   if (path === '/admin/api/summary' && GET) return getSummary(env, user);
 
+  if (path === '/admin/api/pipeline' && GET) return listPipeline(request, env);
+  if (path === '/admin/api/pipeline' && method === 'POST') return postPipeline(request, env, user);
+  const pi = path.match(/^\/admin\/api\/pipeline\/(\d{1,12})$/);
+  if (pi) {
+    if (method === 'PATCH') return patchPipeline(request, env, Number(pi[1]), user);
+    if (method === 'DELETE') return removePipeline(request, env, Number(pi[1]));
+    return fail(405, 'method_not_allowed');
+  }
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
   if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);
   if (path === '/admin/api/drafts' && GET) return listDrafts(request, env, user);

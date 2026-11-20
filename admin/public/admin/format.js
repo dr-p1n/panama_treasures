@@ -116,6 +116,7 @@ export const FIELD_NAME = {
   reference: 'Referencia', movement: 'Movimiento', caseSizeMm: 'Tamaño de caja', body: 'Solicitud', expectedUpdatedAt: 'Versión',
   slug: 'Dirección', titleEs: 'Título (español)', titleEn: 'Título (inglés)', heroImage: 'Imagen principal', startsAt: 'Inicio', endsAt: 'Cierre',
   introEs: 'Introducción (español)', introEn: 'Introducción (inglés)', termsEs: 'Términos (español)', termsEn: 'Términos (inglés)', items: 'Piezas',
+  kind: 'Tipo', title: 'Título', notes: 'Nota', link: 'Enlace (debe empezar con https://)', dueOn: 'Fecha',
 };
 
 /** "Precio: Valor no válido · Modelo: Obligatorio" from the server's `fields` map. */

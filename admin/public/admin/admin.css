@@ -282,3 +282,17 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .dr-preview p { margin: 0; }
 .dr-skipped h4 { margin: 8px 0 0; font-size: 0.9rem; color: var(--accent); }
 .dr-skipped .sum-list li { align-items: flex-start; }
+
+/* ── Próximamente: the calendar of what is coming up ── */
+.pipe-form { display: grid; gap: 8px; grid-template-columns: 1fr; margin: 8px 0; }
+@media (min-width: 900px) { .pipe-form { grid-template-columns: 9rem 2fr 10rem 2fr; } .pipe-form input[aria-label="Nota"], .pipe-form select[aria-label="Estado"] { grid-column: span 2; } }
+.pipe-group h3 { margin: 0 0 8px; font-size: 1rem; }
+.pipe-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.pipe-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.pipe-main { flex: 1 1 auto; min-width: 0; }
+.pipe-main p { margin: 0; }
+.pipe-title { font-weight: 600; overflow-wrap: anywhere; }
+.pipe-title .badge { margin: 0 0 0 4px; vertical-align: middle; }
+.pipe-kind { flex: none; min-width: 5.5rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 0.75rem; text-align: center; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.pipe-group.g-queue, .pipe-group.g-late { border-color: var(--accent); }
+details.card > summary { cursor: pointer; font-weight: 600; }

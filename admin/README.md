@@ -104,6 +104,16 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
 - **Not built:** editing a pending draft in place (withdraw and resubmit), e-mail or push notification to the owner (the Resumen shows the count), bulk price or status updates of existing pieces by file (this is for new pieces only).
 - Gates: `admin/test/drafts.test.mjs` (queue, roles, approval race, photo), `admin/test/import-parse.test.mjs` (CSV, a real byte-level `.xlsx`, zip bomb).
 
+## Próximamente (what is coming up)
+
+- Migration `0012_pipeline.sql` (`pipeline_items`). **Not applied to any D1 yet.** Additive: apply it before deploying this admin version.
+- **One list, three sources.** Campaigns (read from `campaigns`; archived and ended ones left out), new catalogs waiting in Por aprobar (read from `catalog_drafts`, grouped by import file, hand-typed pieces together) and the team's own entries (`pipeline_items`: a video to publish, a catalog that is planned but not imported yet, anything else). Only the team's own entries can be changed here; campaigns are edited in Campañas and pieces are approved in Por aprobar.
+- **Who:** owner and editor (`pipeline` in `roles.js`); sales never. `GET /admin/api/pipeline`, `POST`, `PATCH /<id>`, `DELETE /<id>`.
+- **Rules:** kind (`video`, `catalog`, `other`) and a title of 2 to 120 characters are required; the link, if any, must be `https://`; the day is a real Panama calendar day (`YYYY-MM-DD`); status is `planned`, `ready` or `published`; unknown keys are refused. The server sends `today` (Panama, UTC-5) so the buckets (Esperan aprobación, En curso, Atrasado, Próximos 7 días, Próximos 30 días, Más adelante, Sin fecha, Publicado) never depend on the browser's clock (`public/admin/pipeline-format.js`).
+- **Never public:** nothing in this table is exported, prerendered or read by the publish job. A delete is a hard delete (it is a to-do list, not catalog data) and writes no event.
+- **Not built:** a "where it is published" field for videos (YouTube, social), reminders or notices, a calendar grid.
+- Gate: `admin/test/pipeline.test.mjs`.
+
 ## Campañas (seasonal landing pages)
 
 - Migration `0006_campaigns.sql`: `campaigns`, `campaign_items`, `campaign_events`. Ids `cmp-001`, `cmp-002`... are never reused; slugs never change.
