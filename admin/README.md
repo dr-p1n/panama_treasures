@@ -114,6 +114,14 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
 - **Not built:** a "where it is published" field for videos (YouTube, social), reminders or notices, a calendar grid.
 - Gate: `admin/test/pipeline.test.mjs`.
 
+## Piezas vendidas (what "Vendido" does on the public site)
+
+- Marking a piece **Vendido** and pressing Publicar moves it out of the collection, `/catalog`, the brand pages, the feed (`catalog.json`), campaigns and compare, and into a record: its own page stays up marked "Vendido" (structured data says `SoldOut`; **no price, no Offer to buy, no shipping or returns terms**) and it appears on `/sold`, grouped by brand, newest sale first, without prices.
+- The month shown is the Panama day (UTC-5) the piece was marked Vendido (`items.sold_at`, exported as the `Vendido` column and `soldAt`).
+- `/sold` does not exist, and the sitemap and footer do not mention it, while no piece is sold. **Reservado** pieces stay hidden (404), as before.
+- To bring a piece back, mark it Disponible again: its page returns to a normal listing and it leaves `/sold`.
+- Gate: `npm run test:sold-pieces` (also in the publish workflow's self-test).
+
 ## Campañas (seasonal landing pages)
 
 - Migration `0006_campaigns.sql`: `campaigns`, `campaign_items`, `campaign_events`. Ids `cmp-001`, `cmp-002`... are never reused; slugs never change.
