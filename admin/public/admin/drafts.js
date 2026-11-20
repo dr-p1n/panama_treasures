@@ -84,8 +84,8 @@ export async function renderDrafts(root, me) {
         d.warnings.length ? el('p', { class: 'badge off' }, `No saldría en el sitio: ${d.warnings.map(warnText).join(', ')}`) : null,
         d.photo ? el('img', { class: 'dr-thumb', src: d.photo.url, alt: `Foto de ${itemTitle(d)}`, loading: 'lazy' }) : el('p', { class: 'hint' }, 'Sin foto todavía: sin foto no sale en el sitio.'),
         canTouch(d) ? el('div', { class: 'dr-actions' },
-          el('label', { class: 'dr-photo' }, el('span', { class: 'link' }, d.photo ? 'Cambiar foto' : 'Agregar foto'), photoInput),
-          el('button', { type: 'button', class: 'link', onclick: () => withdraw(d) }, 'Retirar')) : null));
+          el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photo ? 'Cambiar foto' : 'Agregar foto'), photoInput),
+          el('button', { type: 'button', class: 'btn sm', onclick: () => withdraw(d) }, 'Retirar')) : null));
   }
 
   const toolbar = el('div', { class: 'banner dr-toolbar' });
@@ -95,7 +95,7 @@ export async function renderDrafts(root, me) {
     const n = state.selected.size;
     const all = state.selected.size === state.pending.length;
     toolbar.replaceChildren(
-      el('button', { type: 'button', class: 'link', onclick: () => { state.selected = new Set(all ? [] : state.pending.map((d) => d.id)); drawQueue(); } }, all ? 'Quitar la selección' : 'Elegir todas'),
+      el('button', { type: 'button', class: 'btn sm', onclick: () => { state.selected = new Set(all ? [] : state.pending.map((d) => d.id)); drawQueue(); } }, all ? 'Quitar la selección' : 'Elegir todas'),
       el('span', { class: 'muted small' }, `${n} elegidas de ${state.pending.length}`),
       reason,
       el('button', { type: 'button', class: 'btn danger', disabled: n === 0, onclick: () => decide('reject', [...state.selected], reason.value) }, 'Rechazar'),
@@ -225,7 +225,7 @@ export async function renderDrafts(root, me) {
       : 'Suba una hoja de Excel (.xlsx) o un CSV con una pieza por fila. Primero se revisa; luego las piezas esperan aquí hasta que un propietario las apruebe.'),
     el('p', { class: 'hint' }, 'Columnas: Marca, Modelo, Referencia, Precio (obligatorias: marca, modelo y precio), y opcionales Movimiento, Tamaño (mm), Caja, Papeles, Estado. Hasta 5 MB.'),
     el('div', { class: 'row' }, fileInput,
-      el('button', { type: 'button', class: 'link', onclick: () => download('plantilla-catalogo.csv', TEMPLATE_CSV, 'text/csv;charset=utf-8') }, 'Descargar plantilla (CSV)')),
+      el('button', { type: 'button', class: 'btn', onclick: () => download('plantilla-catalogo.csv', TEMPLATE_CSV, 'text/csv;charset=utf-8') }, 'Descargar plantilla (CSV)')),
     preview);
 
   root.replaceChildren(
