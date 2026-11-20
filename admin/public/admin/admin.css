@@ -371,3 +371,18 @@ details.card > summary { color: var(--text); }
   .seg-btn:not([aria-pressed="true"]) { background: rgba(255, 255, 255, 0.04); }
   .toast { background: rgba(32, 33, 36, 0.82); }
 }
+
+/* ── Buttons: one family ──
+   Every action is a button of the same grey family: the browser's own file picker, the template download, the row actions
+   (Agregar foto, Retirar) and "Elegir todas" were loose text or an unstyled control. A disabled button is a flat grey one
+   (not a faded white pill), and the danger button keeps the grey surface with a red label. */
+.btn { font-weight: 500; }
+.btn.sm { min-height: 36px; padding: 0 12px; font-size: 0.9rem; }
+span.btn { display: inline-flex; align-items: center; }
+.row { align-items: center; }
+input[type="file"] { color: var(--text-2); font-size: 0.9rem; height: auto; min-height: 44px; padding: 0; display: inline-flex; align-items: center; }
+input[type="file"]::file-selector-button { font: inherit; font-size: 0.9rem; font-weight: 500; min-height: 36px; padding: 0 14px; margin-right: 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--text); cursor: pointer; }
+input[type="file"]:hover::file-selector-button { background: var(--raised-2); border-color: #5a5e64; }
+.btn[disabled], .btn.primary[disabled], .btn.danger[disabled] { opacity: 1; background: rgba(255, 255, 255, 0.04); border-color: var(--line); color: var(--faint); }
+.btn.danger { color: var(--danger); border-color: #6d3a30; }
+.btn.danger:hover:not([disabled]) { background: var(--fill-2); border-color: var(--danger); }
