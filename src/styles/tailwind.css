@@ -11,17 +11,17 @@
   --navy: #0a0a0a;
   --navy-mid: #111111;
   --navy-light: #1a1a1a;
-  --gold: #d4af37;
-  --gold-light: #e6c65c;
-  --gold-dark: #b8922a;
+  --gold: #cfa77a;
+  --gold-light: #d2b787;
+  --gold-dark: #a88460;
   --offwhite: #f8f6f1;
   --offwhite-dark: #222222;
   --charcoal: #a6a6a6;
   --charcoal-light: #8f8f8f;
   --charcoal-muted: #999999;
   --muted: #888888;
-  --border: rgba(212, 175, 55, 0.2);
-  --border-light: rgba(212, 175, 55, 0.1);
+  --border: rgba(207, 167, 122, 0.2);
+  --border-light: rgba(207, 167, 122, 0.1);
   /* The lighter black, for glass and mirror surfaces only. */
   --graphite: #1c1c1e;
   --graphite-hi: #2a2a2d;
@@ -52,7 +52,7 @@ body {
 
 /* Gold gradient text */
 .text-gold-gradient {
-  background: linear-gradient(135deg, #b8922a 0%, #f0d878 38%, #d4af37 68%, #f6e7a6 100%);
+  background: linear-gradient(135deg, #a88460 0%, #e6d3ab 38%, #cfa77a 68%, #f1e3c4 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -85,7 +85,7 @@ body {
 .watch-card:hover {
   box-shadow:
     0 20px 60px rgba(0, 0, 0, 0.4),
-    0 4px 20px rgba(212, 175, 55, 0.08);
+    0 4px 20px rgba(207, 167, 122, 0.08);
   transform: translateY(-4px);
 }
 
@@ -143,13 +143,13 @@ body {
 
 /* Condition badge */
 .badge-mint {
-  background: rgba(212, 175, 55, 0.16);
+  background: rgba(207, 167, 122, 0.16);
   color: var(--gold-light);
 }
 .badge-excellent {
   background: transparent;
   color: var(--gold);
-  box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(207, 167, 122, 0.45);
 }
 .badge-good {
   background: rgba(248, 246, 241, 0.08);
