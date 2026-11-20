@@ -221,7 +221,7 @@ function HomepageContent() {
             <div className="text-center mb-16">
               <div className="flex items-center justify-center gap-4 mb-6">
 
-                <p className="text-2xs text-gold tracking-ultra uppercase">
+                <p className="text-2xs text-gold-dark tracking-ultra uppercase">
                   {t('Trade-in', 'Trade-In')}
                 </p>
 
@@ -245,8 +245,8 @@ function HomepageContent() {
                 {/* Table header */}
                 <div className="grid grid-cols-3 border-b border-gold/10 px-6 py-4">
                   <span className="text-2xs text-offwhite/50 tracking-ultra uppercase">{t('Categoría', 'Category')}</span>
-                  <span className="text-2xs text-gold tracking-ultra uppercase text-center">↑ {t('Compramos', 'We Buy')}</span>
-                  <span className="text-2xs text-gold tracking-ultra uppercase text-center">↓ {t('Vendemos', 'We Sell')}</span>
+                  <span className="text-2xs text-gold-dark tracking-ultra uppercase text-center">↑ {t('Compramos', 'We Buy')}</span>
+                  <span className="text-2xs text-gold-dark tracking-ultra uppercase text-center">↓ {t('Vendemos', 'We Sell')}</span>
                 </div>
                 {/* Table rows.
                     Category names follow /precious-metals so the site calls the
@@ -293,7 +293,7 @@ function HomepageContent() {
               <div className="lg:col-span-2 bg-navy-mid border border-gold/10 p-8 flex flex-col justify-center">
                 <div className="flex items-center gap-4 mb-6">
 
-                  <p className="text-2xs text-gold tracking-ultra uppercase">
+                  <p className="text-2xs text-gold-dark tracking-ultra uppercase">
                     {t('Asesoría personalizada', 'Personalized Advisory')}
                   </p>
                 </div>
@@ -338,7 +338,7 @@ function HomepageContent() {
             <div className="bg-navy rounded-none md:rounded-[40px] overflow-hidden relative min-h-[400px] flex items-center">
               {/* Content left */}
               <div className="relative z-10 p-10 md:p-16 max-w-xl">
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
+                <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-6">
                   {t('¿Buscas algo específico?', 'Looking for something specific?')}
                 </p>
                 <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-offwhite leading-tight mb-8">

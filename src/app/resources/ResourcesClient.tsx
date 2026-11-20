@@ -97,7 +97,7 @@ function ResourcesContent() {
         <div className="relative max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Aprende y descubre', 'Learn & discover')}
             </p>
           </div>
@@ -141,7 +141,7 @@ function ResourcesContent() {
               const inner = (
                 <>
                   <div className="flex items-center gap-3 mb-4">
-                    <span className="text-2xs text-gold tracking-ultra uppercase font-semibold">
+                    <span className="text-2xs text-gold-dark tracking-ultra uppercase font-semibold">
                       {article.tag}
                     </span>
                     <span className="text-2xs text-offwhite/50">{article.date}</span>
@@ -178,7 +178,7 @@ function ResourcesContent() {
         <div className="max-w-2xl mx-auto text-center">
           <div className="flex items-center justify-center gap-4 mb-6">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Boletín', 'Newsletter')}
             </p>
 

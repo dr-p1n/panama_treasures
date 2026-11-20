@@ -35,7 +35,7 @@ function PreciousMetalsContent() {
       <section className="relative bg-navy pt-32 pb-20 px-6 overflow-hidden">
         <div className="grid-overlay-subtle" />
         <div className="relative max-w-4xl mx-auto">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-6">
             {t('Compramos', 'We Buy')}
           </p>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">

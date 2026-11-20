@@ -21,13 +21,13 @@ function ArticleContent({ article }: { article: Article }) {
         <div className="relative max-w-3xl mx-auto">
           <Link
             href="/resources"
-            className="text-2xs text-gold tracking-ultra uppercase hover:text-gold transition-colors"
+            className="text-2xs text-gold-dark tracking-ultra uppercase hover:text-gold transition-colors"
           >
             ← {t('Recursos', 'Resources')}
           </Link>
 
           <div className="flex items-center gap-3 mt-6 mb-5">
-            <span className="text-2xs text-gold tracking-ultra uppercase font-semibold">{article.tag}</span>
+            <span className="text-2xs text-gold-dark tracking-ultra uppercase font-semibold">{article.tag}</span>
             <span className="text-2xs text-offwhite/50">{article.date}</span>
           </div>
 

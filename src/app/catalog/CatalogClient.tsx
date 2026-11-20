@@ -78,7 +78,7 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
 
       <section className="pt-32 pb-8 px-6 catalog-head">
         <div className="max-w-7xl mx-auto">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-5">{t('Catálogo', 'Catalog')}</p>
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">{t('Catálogo', 'Catalog')}</p>
           <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight">Panama Treasures</h1>
           <p className="text-offwhite/60 mt-4">
             {t(`Catálogo al ${dateLabel}`, `Catalog as of ${dateLabel}`)} · {shown.length} {shown.length === 1 ? t('pieza', 'piece') : t('piezas', 'pieces')}

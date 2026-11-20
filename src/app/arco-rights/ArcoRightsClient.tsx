@@ -111,7 +111,7 @@ function ArcoContent() {
         <div className="max-w-3xl mx-auto relative z-10">
           <div className="flex items-center gap-4 mb-4">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Legal · Privacidad', 'Legal · Privacy')}
             </p>
           </div>

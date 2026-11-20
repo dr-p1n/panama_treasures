@@ -257,9 +257,9 @@ body {
 }
 
 .btn-primary:hover {
-  background: var(--gold-light);
+  background: var(--gold-dark);
   color: var(--navy);
-  border-color: var(--gold-light);
+  border-color: var(--gold-dark);
 }
 
 .btn-outline {
@@ -277,6 +277,7 @@ body {
 .btn-outline:hover {
   background: var(--navy);
   color: var(--gold);
+  border-color: var(--gold-dark);
 }
 
 /* WhatsApp float */

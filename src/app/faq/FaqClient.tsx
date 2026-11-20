@@ -31,7 +31,7 @@ function FaqContent() {
       <section className="relative bg-navy pt-36 pb-16 px-6 overflow-hidden">
         <div className="grid-overlay-subtle" />
         <div className="relative max-w-3xl mx-auto">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-6">
             {t('Preguntas frecuentes', 'Frequently asked questions')}
           </p>
           <h1 className="font-display text-4xl md:text-6xl text-offwhite font-light leading-tight mb-6">

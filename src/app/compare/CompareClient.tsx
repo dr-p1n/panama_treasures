@@ -80,7 +80,7 @@ function CompareBody() {
         <Header />
         <section className="pt-32 pb-24 px-6">
           <div className="max-w-3xl mx-auto text-center">
-            <p className="text-2xs text-gold tracking-ultra uppercase mb-5">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">
               {t('Comparar', 'Compare')}
             </p>
             <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light mb-5">
@@ -126,7 +126,7 @@ function CompareBody() {
 
       <section className="pt-32 pb-10 px-6">
         <div className="max-w-7xl mx-auto">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-5">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">
             {t('Comparar', 'Compare')}
           </p>
           <div className="flex flex-wrap items-end justify-between gap-5">

@@ -86,7 +86,7 @@ function AboutContent() {
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="flex items-center gap-4 mb-4">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Nuestra historia', 'Our story')}
             </p>
           </div>
@@ -103,7 +103,7 @@ function AboutContent() {
           <div>
             <div className="flex items-center gap-4 mb-6">
 
-              <p className="text-2xs text-gold tracking-ultra uppercase">
+              <p className="text-2xs text-gold-dark tracking-ultra uppercase">
                 {t('Desde 2024', 'Since 2024')}
               </p>
             </div>
@@ -229,7 +229,7 @@ function AboutContent() {
             </div>
             <div className="space-y-6">
               <div>
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
+                <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-2">
                   {t('Dirección', 'Address')}
                 </p>
                 <p className="text-offwhite/90 text-sm leading-relaxed">
@@ -239,7 +239,7 @@ function AboutContent() {
                 </p>
               </div>
               <div>
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
+                <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-2">
                   {t('Horario', 'Hours')}
                 </p>
                 <p className="text-offwhite/90 text-sm leading-relaxed">
@@ -249,7 +249,7 @@ function AboutContent() {
                 </p>
               </div>
               <div>
-                <p className="text-2xs text-gold tracking-ultra uppercase mb-2">
+                <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-2">
                   {t('Contacto', 'Contact')}
                 </p>
                 <a
@@ -290,7 +290,7 @@ function AboutContent() {
           <div className="text-center mb-12">
             <div className="flex items-center justify-center gap-4 mb-4">
 
-              <p className="text-2xs text-gold tracking-ultra uppercase">
+              <p className="text-2xs text-gold-dark tracking-ultra uppercase">
                 {t('Escríbenos', 'Write to us')}
               </p>
 

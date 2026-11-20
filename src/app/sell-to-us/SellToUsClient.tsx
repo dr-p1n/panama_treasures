@@ -154,7 +154,7 @@ function SellToUsContent() {
         <div className="relative max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Compramos tus piezas', 'We buy your pieces')}
             </p>
           </div>

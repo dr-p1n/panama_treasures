@@ -111,7 +111,7 @@ function ServicesContent() {
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Lo que ofrecemos', 'What we offer')}
             </p>
           </div>
@@ -155,7 +155,7 @@ function ServicesContent() {
         <div className="max-w-3xl mx-auto text-center">
           <div className="flex items-center justify-center gap-4 mb-6">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Contáctenos', 'Contact Us')}
             </p>
 
