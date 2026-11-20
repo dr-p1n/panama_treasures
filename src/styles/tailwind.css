@@ -597,12 +597,10 @@ body:has(.compare-tray) {
   }
 }
 
-/* Mirror / liquid glass: the lighter black (--graphite), translucent and blurred, with a pale top edge and a faint
-   sheen. For surfaces that float over content (header once scrolled, trays, sticky bars), never for page backgrounds. */
+/* Mirror / liquid glass: the lighter black (--graphite), translucent and blurred, with a pale top edge; flat, no
+   gradient sheen. For surfaces that float over content (header once scrolled, trays, sticky bars), never for page backgrounds. */
 .glass {
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 38%, rgba(255, 255, 255, 0) 60%),
-    var(--glass-fill);
+  background: var(--glass-fill);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
   border-color: var(--glass-edge);
