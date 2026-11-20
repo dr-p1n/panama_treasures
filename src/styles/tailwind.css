@@ -550,7 +550,7 @@ body:has(.compare-tray) {
 }
 
 /* Printable catalog (/catalog): the PDF is a brochure in the shop's own order: cover, about, brand index, a divider and
-   two-piece pages per brand, contact. Black, white and one gold (#d4af37), drawn with gradients instead of artwork;
+   two-piece pages per brand, contact. Black, white and one gold (#cfa77a), drawn with gradients instead of artwork;
    Nunito headings, Roboto text. The on-screen list and the site chrome do not print. */
 .catalog-print {
   display: none;
@@ -612,8 +612,8 @@ body:has(.compare-tray) {
   .cp-dark {
     color: #f5f1e6;
     background:
-      radial-gradient(120% 70% at 88% -8%, rgba(212, 175, 55, 0.34), rgba(212, 175, 55, 0) 58%),
-      radial-gradient(90% 55% at -10% 108%, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0) 62%),
+      radial-gradient(120% 70% at 88% -8%, rgba(207, 167, 122, 0.34), rgba(207, 167, 122, 0) 58%),
+      radial-gradient(90% 55% at -10% 108%, rgba(207, 167, 122, 0.16), rgba(207, 167, 122, 0) 62%),
       linear-gradient(165deg, #141414 0%, #050505 55%, #000 100%);
   }
   .cp-dark::after {
@@ -623,7 +623,7 @@ body:has(.compare-tray) {
     right: 20mm;
     bottom: 14mm;
     height: 1px;
-    background: linear-gradient(90deg, rgba(212, 175, 55, 0), #d4af37 50%, rgba(212, 175, 55, 0));
+    background: linear-gradient(90deg, rgba(207, 167, 122, 0), #cfa77a 50%, rgba(207, 167, 122, 0));
   }
   .cp-h {
     font-family: Nunito, sans-serif;
@@ -665,7 +665,7 @@ body:has(.compare-tray) {
     font-size: 11pt;
     letter-spacing: 0.24em;
     text-transform: uppercase;
-    color: #d4af37;
+    color: #cfa77a;
   }
   .cp-count {
     margin-top: 3mm !important;
@@ -700,19 +700,19 @@ body:has(.compare-tray) {
     padding: 3.2mm 0;
     font-family: Nunito, sans-serif;
     font-size: 15pt;
-    border-bottom: 0.5pt solid rgba(212, 175, 55, 0.35);
+    border-bottom: 0.5pt solid rgba(207, 167, 122, 0.35);
   }
   .cp-n {
     font-family: Roboto, sans-serif;
     font-size: 9pt;
-    color: #d4af37;
+    color: #cfa77a;
     letter-spacing: 0.1em;
   }
   .cp-contact li {
     padding: 5mm 0;
     font-size: 15pt;
     font-weight: 300;
-    border-bottom: 0.5pt solid rgba(212, 175, 55, 0.35);
+    border-bottom: 0.5pt solid rgba(207, 167, 122, 0.35);
   }
   .cp-fine {
     margin-top: 16mm !important;
@@ -762,7 +762,7 @@ body:has(.compare-tray) {
     text-align: center;
     padding: 0 0 7mm 0.3em;
     margin-bottom: 8mm !important;
-    border-bottom: 1px solid #d4af37;
+    border-bottom: 1px solid #cfa77a;
   }
   .cp-card {
     display: grid;
@@ -801,7 +801,7 @@ body:has(.compare-tray) {
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #8a6d12;
+    color: #8a6a45;
     align-self: center;
   }
   .cp-info dd {
@@ -812,7 +812,7 @@ body:has(.compare-tray) {
     font-size: 21pt;
     font-weight: 800;
     padding-top: 3mm;
-    border-top: 1px solid #d4af37;
+    border-top: 1px solid #cfa77a;
     display: inline-block;
     min-width: 40mm;
   }
@@ -867,7 +867,7 @@ body:has(.compare-tray) {
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #8a6d12;
+    color: #8a6a45;
   }
   .cp-cmodel {
     display: block;
@@ -887,13 +887,13 @@ body:has(.compare-tray) {
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #8a6d12;
+    color: #8a6a45;
   }
   .cp-compare .cp-total td {
     font-family: Nunito, sans-serif;
     font-size: 15pt;
     font-weight: 800;
-    border-top: 1px solid #d4af37;
+    border-top: 1px solid #cfa77a;
   }
   .cp-bar {
     position: absolute;
@@ -906,7 +906,7 @@ body:has(.compare-tray) {
     align-items: center;
     justify-content: space-between;
     background: linear-gradient(90deg, #000, #181818 60%, #000);
-    color: #d4af37;
+    color: #cfa77a;
     font-size: 7.5pt;
     letter-spacing: 0.16em;
     text-transform: uppercase;
