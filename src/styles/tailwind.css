@@ -737,7 +737,8 @@ body:has(.compare-tray) {
   .cp-light {
     color: #000;
     background: #fff;
-    padding: 16mm 16mm 22mm;
+    padding: 16mm 16mm 16mm;
+    box-shadow: 0 2mm 0 #fff; /* the page box is 1 mm short of A4; this keeps the black body from showing as a line at the foot */
   }
   .cp-wordmark {
     font-family: Nunito, sans-serif;
@@ -760,18 +761,13 @@ body:has(.compare-tray) {
     margin-top: 6mm;
   }
   .cp-pill {
-    display: inline-block;
-    padding: 2.4mm 9mm 2.4mm 5mm;
-    margin-bottom: 6mm !important;
-    border-radius: 0 999px 999px 0;
-    margin-left: -16mm !important;
-    padding-left: 16mm;
-    background: #000;
-    color: #fff;
+    margin-bottom: 7mm !important;
+    color: #000;
     font-family: Nunito, sans-serif;
-    font-size: 16pt;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-size: 20pt;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
   }
   .cp-info dl {
@@ -875,22 +871,6 @@ body:has(.compare-tray) {
     font-size: 15pt;
     font-weight: 800;
     border-top: 1px solid #cfa77a;
-  }
-  .cp-bar {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 13mm;
-    padding: 0 16mm;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #000;
-    color: #cfa77a;
-    font-size: 7.5pt;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
   }
 }
 

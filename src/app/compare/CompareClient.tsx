@@ -345,10 +345,6 @@ function CompareBody() {
               </tr>
             </tbody>
           </table>
-          <p className="cp-bar">
-            <span>Panama Treasures</span>
-            <span>panamatreasures.com</span>
-          </p>
         </div>
       </section>
     </div>

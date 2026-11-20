@@ -270,10 +270,6 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
                     <div className="cp-photo">{p.image && <img src={armed ? p.image : undefined} alt="" loading="eager" />}</div>
                   </div>
                 ))}
-                <p className="cp-bar">
-                  <span>Panama Treasures</span>
-                  <span>panamatreasures.com · {dateLabel}</span>
-                </p>
               </div>
             ))}
           </React.Fragment>
