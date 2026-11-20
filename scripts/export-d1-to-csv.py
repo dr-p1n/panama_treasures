@@ -54,7 +54,8 @@ def fetch_sqlite(path: str):
 def fetch_d1():
     try:
         account = os.environ['CLOUDFLARE_ACCOUNT_ID']
-        token = os.environ['CLOUDFLARE_API_TOKEN']
+        # A secret pasted with a trailing line break is rejected by http.client ("Invalid header value"); Node ignores it. Strip it.
+        token = os.environ['CLOUDFLARE_API_TOKEN'].strip()
         database = os.environ['D1_DATABASE_ID']
     except KeyError as e:
         raise SystemExit(f'Missing environment variable {e.args[0]} (need CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, D1_DATABASE_ID)')
