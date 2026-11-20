@@ -129,7 +129,7 @@ function CollectionContent() {
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-4">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Piezas seleccionadas', 'Curated pieces')}
             </p>
           </div>
@@ -145,9 +145,14 @@ function CollectionContent() {
               'Curated pre-owned selection: Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor & more. Authenticated pieces, physical store in Panama City.'
             )}
           </p>
-          <p className="text-offwhite/40 text-2xs tracking-wide-lg uppercase mt-3">
+          <p className="text-offwhite/60 text-2xs tracking-wide-lg uppercase mt-3">
             {watches.filter(w => w.status === 'Available').length} {t('piezas disponibles', 'pieces available')}
           </p>
+          <div className="mt-6">
+            <Link href="/catalog" className="btn-outline inline-block">
+              {t('Descargar catálogo (PDF y Excel)', 'Download catalog (PDF and Excel)')}
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -292,7 +297,7 @@ function CollectionContent() {
 
         {/* Browse by brand — SSR-rendered internal links for crawlers + users */}
         <section className="mt-24 pt-12 border-t border-gold/10">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-3">
             {t('Explorar por marca', 'Browse by brand')}
           </p>
           <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-8">

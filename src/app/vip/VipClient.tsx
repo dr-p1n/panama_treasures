@@ -55,7 +55,7 @@ function VipContent() {
       <Header />
       <section className="pt-32 pb-20 px-6">
         <div className="max-w-3xl mx-auto">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-5">{t('Solo por invitación', 'By invitation only')}</p>
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">{t('Solo por invitación', 'By invitation only')}</p>
           <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight mb-4">{t('Círculo VIP', 'VIP circle')}</h1>
 
           {phase !== 'menu' ? (
@@ -115,7 +115,7 @@ function VipContent() {
                   ))}
                 </ul>
               )}
-              <p className="text-offwhite/30 text-xs mt-8">{t('Código', 'Code')} {formatCode(code)}</p>
+              <p className="text-offwhite/60 text-xs mt-8">{t('Código', 'Code')} {formatCode(code)}</p>
             </div>
           )}
         </div>

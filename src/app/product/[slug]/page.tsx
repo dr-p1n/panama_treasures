@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { watches, getWatchBySlug, getRelatedWatches } from '@/data/watches';
 import ProductDetailClient from './ProductDetailClient';
+import SoldPieceClient from './SoldPieceClient';
+import { isPubliclyListed, soldOffer } from '@/lib/sold';
 import {
   MERCHANT_RETURN_POLICY,
   brandEntity,
@@ -15,8 +17,9 @@ export const dynamicParams = false;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com';
 
 export async function generateStaticParams() {
+  // Available pieces are listings; Sold ones stay as a record (no price, no Offer). Reserved pieces stay unlisted.
   return watches
-    .filter(w => w.status === 'Available')
+    .filter(isPubliclyListed)
     .map(w => ({ slug: w.slug }));
 }
 
@@ -29,6 +32,18 @@ function buildTitle(brand: string, model: string, reference: string, year?: numb
   const tighter = `${brand} ${model} — Panama Treasures`;
   if (tighter.length <= 60) return tighter;
   return tighter.slice(0, 57) + '...';
+}
+
+function buildSoldTitle(brand: string, model: string, reference: string): string {
+  const full = `${brand} ${model} ${reference} — Sold | Panama Treasures`;
+  if (full.length <= 60) return full;
+  const tighter = `${brand} ${model} — Sold | Panama Treasures`;
+  return tighter.length <= 60 ? tighter : tighter.slice(0, 57) + '...';
+}
+
+function buildSoldDescription(watch: NonNullable<ReturnType<typeof getWatchBySlug>>): string {
+  const text = `Sold: ${watch.brand} ${watch.model}, ref. ${watch.reference}. A piece that passed through Panama Treasures, Panama City. Ask us for a similar one.`;
+  return text.length > 155 ? text.slice(0, 152) + '...' : text;
 }
 
 function buildDescription(watch: ReturnType<typeof getWatchBySlug>): string {
@@ -47,8 +62,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!watch) {
     return { title: { absolute: '404 — Panama Treasures' }, robots: { index: false } };
   }
-  const title = buildTitle(watch.brand, watch.model, watch.reference, watch.year);
-  const description = buildDescription(watch);
+  if (!isPubliclyListed(watch)) {
+    return { title: { absolute: '404 — Panama Treasures' }, robots: { index: false } };
+  }
+  const sold = watch.status === 'Sold';
+  const title = sold ? buildSoldTitle(watch.brand, watch.model, watch.reference) : buildTitle(watch.brand, watch.model, watch.reference, watch.year);
+  const description = sold ? buildSoldDescription(watch) : buildDescription(watch);
   const canonical = `/product/${slug}`;
   const imageUrl = watch.images[0]?.startsWith('http') ? watch.images[0] : `${SITE_URL}${watch.images[0]}`;
   return {
@@ -76,8 +95,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const watch = getWatchBySlug(slug);
-  if (!watch || watch.status !== 'Available') notFound();
+  if (!watch || !isPubliclyListed(watch)) notFound();
   const related = getRelatedWatches(watch, 3);
+
+  if (watch.status === 'Sold') {
+    return <SoldPage watch={watch} related={related} />;
+  }
 
   const boxTextEn = watch.hasBox ? 'Box included' : 'No box';
   const papersTextEn = watch.hasPapers ? 'papers included' : 'no papers';
@@ -217,6 +240,56 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
       <ProductDetailClient watch={watch} related={related} />
+    </>
+  );
+}
+
+// A sold piece: a Product that says it is gone. No price, no priceValidUntil, no shipping or return terms, no buying
+// Offer: the only Offer is availability SoldOut. The "related" pieces are available ones, so the page leads somewhere.
+function SoldPage({ watch, related }: { watch: NonNullable<ReturnType<typeof getWatchBySlug>>; related: ReturnType<typeof getRelatedWatches> }) {
+  const name = `${watch.brand} ${watch.model} ${watch.reference}`;
+  const breadcrumbId = `${SITE_URL}/product/${watch.slug}#breadcrumb`;
+  const description = buildSoldDescription(watch);
+
+  const productSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    '@id': `${SITE_URL}/product/${watch.slug}#product`,
+    name,
+    brand: brandEntity(watch.brand),
+    model: watch.model,
+    mpn: watch.reference,
+    description,
+    image: watchImages(watch),
+    sku: watch.id,
+    itemCondition: 'https://schema.org/UsedCondition',
+    category: 'Luxury Watches',
+    offers: soldOffer(SITE_URL, watch.slug),
+  };
+
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    '@id': breadcrumbId,
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Sold pieces', item: `${SITE_URL}/sold` },
+      { '@type': 'ListItem', position: 3, name: `${watch.brand} ${watch.model}`, item: `${SITE_URL}/product/${watch.slug}` },
+    ],
+  };
+
+  const pageSchema = {
+    '@context': 'https://schema.org',
+    ...webPage({ path: `/product/${watch.slug}`, name, description, type: 'ItemPage', breadcrumbId }),
+    mainEntity: { '@id': `${SITE_URL}/product/${watch.slug}#product` },
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+      <SoldPieceClient watch={watch} related={related} />
     </>
   );
 }

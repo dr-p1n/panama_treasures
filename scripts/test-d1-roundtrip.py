@@ -131,6 +131,22 @@ def c_sold(tmp):
         raise AssertionError(f'unexpected changes in {diff}')
 
 
+def e_sold_day(tmp):
+    # 02:00 UTC on the 16th is 21:00 on the 15th in Panama (UTC-5, no DST): the page must say the 15th.
+    ms = 1794794400000
+    db = build_db(tmp)
+    edit(db, f"UPDATE items SET status = 'Sold', sold_at = {ms} WHERE id = '{SECOND}'")
+    regenerate(db, tmp)
+    got = watches_json()
+    expect = {k: dict(v) for k, v in BASE_BY_ID.items()}
+    expect[SECOND]['status'] = 'Sold'
+    expect[SECOND]['featured'] = False
+    expect[SECOND]['soldAt'] = '2026-11-15'
+    if got != expect:
+        diff = [k for k in expect if got.get(k) != expect[k]]
+        raise AssertionError(f'unexpected changes in {diff}: {got.get(SECOND)}')
+
+
 def d_removal(tmp):
     db = build_db(tmp)
     removed_slug = BASE_BY_ID[THIRD]['slug']
@@ -151,6 +167,7 @@ if __name__ == '__main__':
         scenario('A  unchanged D1 regenerates the committed files byte-for-byte', a_identity),
         scenario('B  one price edit changes only that price', b_price),
         scenario('C  a Sold flip changes only that status', c_sold),
+        scenario('E  a Sold piece carries the Panama day it sold', e_sold_day),
         scenario('D  a deletion keeps every other id and writes a tombstone', d_removal),
     ]
     sys.exit(0 if all(results) else 1)

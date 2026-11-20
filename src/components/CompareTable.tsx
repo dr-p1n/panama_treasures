@@ -78,7 +78,7 @@ export default function CompareTable({
           if (n === 2) return t('Caja + papeles', 'Box + papers');
           if (w.hasBox) return t('Solo caja', 'Box only');
           if (w.hasPapers) return t('Solo papeles', 'Papers only');
-          return <span className="text-offwhite/40">{t('Ninguno', 'Neither')}</span>;
+          return <span className="text-offwhite/60">{t('Ninguno', 'Neither')}</span>;
         },
         key: (w) => `${w.hasBox}-${w.hasPapers}`,
         best: (all) => {
@@ -91,7 +91,7 @@ export default function CompareTable({
       },
       {
         label: t('Año', 'Year'),
-        value: (w) => (w.year ? String(w.year) : <span className="text-offwhite/40">—</span>),
+        value: (w) => (w.year ? String(w.year) : <span className="text-offwhite/60">—</span>),
         key: (w) => w.year ?? '',
       },
       {
@@ -106,7 +106,7 @@ export default function CompareTable({
               t('Bueno', 'Good')
             )
           ) : (
-            <span className="text-offwhite/40">—</span>
+            <span className="text-offwhite/60">—</span>
           ),
         key: (w) => w.condition ?? '',
       },
@@ -192,7 +192,7 @@ export default function CompareTable({
             >
               <div
                 className={`sticky left-0 z-10 bg-navy-mid border-r border-gold/10 ${cellPad} text-2xs tracking-wide-lg uppercase ${
-                  allSame ? 'text-offwhite/25' : 'text-offwhite/50'
+                  allSame ? 'text-offwhite/50' : 'text-offwhite/50'
                 }`}
               >
                 {row.label}
@@ -201,7 +201,7 @@ export default function CompareTable({
                 <div
                   key={w.slug}
                   className={`${cellPad} border-l border-gold/5 text-sm flex items-center gap-2 ${
-                    allSame ? 'text-offwhite/40' : 'text-offwhite/90'
+                    allSame ? 'text-offwhite/50' : 'text-offwhite/90'
                   }`}
                 >
                   <span>{row.value(w)}</span>

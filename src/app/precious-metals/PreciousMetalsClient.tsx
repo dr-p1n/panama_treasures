@@ -35,7 +35,7 @@ function PreciousMetalsContent() {
       <section className="relative bg-navy pt-32 pb-20 px-6 overflow-hidden">
         <div className="grid-overlay-subtle" />
         <div className="relative max-w-4xl mx-auto">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-6">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-6">
             {t('Compramos', 'We Buy')}
           </p>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">
@@ -48,7 +48,7 @@ function PreciousMetalsContent() {
               'We pay on the spot for your gold, silver, precious metals, diamonds and gemstones. Free expert valuation in Panama City.'
             )}
           </p>
-          <p className="text-offwhite/40 text-xs mt-4 max-w-2xl leading-relaxed">
+          <p className="text-offwhite/60 text-xs mt-4 max-w-2xl leading-relaxed">
             {t(
               'Pagamos al mejor valor por tu oro, plata y piedras preciosas. Para relojes de lujo en venta, visita nuestra colección.',
               'We pay top value for your gold, silver and gemstones. For luxury watches for sale, browse our collection.'
@@ -74,7 +74,7 @@ function PreciousMetalsContent() {
           <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-12">
             {t('Qué compramos', 'What we buy')}
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-gold/10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-white/10">
             {whatWeBuy.map((item, i) => (
               <div key={i} className="bg-navy p-8">
                 <h3 className="font-subhead text-2xl text-offwhite mb-3">
@@ -89,7 +89,7 @@ function PreciousMetalsContent() {
 
           {/* Designer jewelry — a premium above melt value. Stated on its own
               because it is a claim about the piece, not about the material. */}
-          <div className="mt-px bg-gold/10 p-px">
+          <div className="mt-px bg-white/10 p-px">
             <div className="bg-navy p-8 md:p-10 flex flex-col md:flex-row md:items-start gap-6">
               <div className="shrink-0">
                 <Silhouette>{SILHOUETTES.necklace}</Silhouette>

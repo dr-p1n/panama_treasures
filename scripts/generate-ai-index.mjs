@@ -21,6 +21,8 @@ const PUBLIC = join(ROOT, 'public');
 
 const watches = JSON.parse(readFileSync(join(ROOT, 'src/data/watches.json'), 'utf8'));
 const available = watches.filter((w) => w.status === 'Available');
+const soldCount = watches.filter((w) => w.status === 'Sold').length;
+const soldLine = soldCount ? `- [Sold pieces](${SITE}/sold): ${soldCount} watches that passed through the shop, without prices.\n` : '';
 
 const brands = [...new Set(available.map((w) => w.brand))].sort();
 const byBrand = brands
@@ -100,7 +102,7 @@ const llms = `# Panama Treasures
 ## Pages
 
 - [Collection](${SITE}/collection): all available watches, filterable by brand.
-- [Schedule a session](${SITE}/sell-to-us): selling or consigning a piece — free valuation, four-step process.
+${soldLine}- [Schedule a session](${SITE}/sell-to-us): selling or consigning a piece — free valuation, four-step process.
 - [Precious metals](${SITE}/precious-metals): what the counter buys — gold in any karat, silver, diamonds and gemstones, coins and bullion.
 - [Services](${SITE}/services): authentication, consignment, sourcing a specific piece.
 - [Resources](${SITE}/resources): guides and market notes for collectors.
@@ -125,7 +127,7 @@ const llms = `# Panama Treasures
 ## Notes for citation
 
 - Every page carries JSON-LD. The business is one node, \`${SITE}/#organization\`, referenced by @id from every page rather than repeated.
-- Prices change; the catalog feed carries \`dateModified\`. Sold pieces are removed from the site rather than marked sold, so anything in the feed is available as of that date.
+- Prices change; the catalog feed carries \`dateModified\`. The feed lists only pieces for sale. Sold pieces are not in it: they stay on the site as a record at ${SITE}/sold and on their own pages (marked sold, with no price and no offer), so a piece in the feed is available as of that date.
 - There are no customer reviews on this site. Any star rating attributed to it is not from here.
 `;
 writeFileSync(join(PUBLIC, 'llms.txt'), llms);

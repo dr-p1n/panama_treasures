@@ -68,7 +68,7 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
       {/* Hero */}
       <section className="bg-navy pt-36 pb-12 px-6">
         <div className="max-w-7xl mx-auto">
-          <nav className="text-2xs text-offwhite/40 tracking-wide uppercase mb-6 flex items-center gap-2">
+          <nav className="text-2xs text-offwhite/60 tracking-wide uppercase mb-6 flex items-center gap-2">
             <Link href="/" className="hover:text-gold transition-colors">{t('Inicio', 'Home')}</Link>
             <span>·</span>
             <Link href="/collection" className="hover:text-gold transition-colors">{t('Colección', 'Collection')}</Link>
@@ -76,7 +76,7 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
             <span className="text-gold">{brand}</span>
           </nav>
 
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-3">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-3">
             {t('Por marca', 'By brand')}
           </p>
 
@@ -91,7 +91,7 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
             {t(intro.es, intro.en)}
           </p>
 
-          <p className="text-offwhite/40 text-2xs tracking-wide-lg uppercase mt-4">
+          <p className="text-offwhite/60 text-2xs tracking-wide-lg uppercase mt-4">
             {items.length} {t('piezas disponibles', 'pieces available')}
           </p>
         </div>
@@ -107,7 +107,7 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
 
         {/* Cross-link to other brands + collection */}
         <div className="mt-20 pt-10 border-t border-gold/10">
-          <p className="text-2xs text-gold tracking-ultra uppercase mb-4">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-4">
             {t('Explorar otras marcas', 'Explore other brands')}
           </p>
           <Link

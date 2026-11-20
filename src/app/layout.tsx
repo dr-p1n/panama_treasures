@@ -1,6 +1,20 @@
 import React from 'react';
 import type { Metadata, Viewport } from 'next';
+import { Nunito, Roboto } from 'next/font/google';
 import '../styles/tailwind.css';
+
+const nunito = Nunito({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-nunito',
+});
+const roboto = Roboto({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '700'],
+  display: 'swap',
+  variable: '--font-roboto',
+});
 import {
   CONTACT_POINTS,
   STORE_ID,
@@ -184,7 +198,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${nunito.variable} ${roboto.variable}`}>
       <body>
         {/* One fetch for the whole inventory, discoverable without crawling. */}
         <link rel="alternate" type="application/ld+json" href="/catalog.json" title="Panama Treasures — available inventory" />

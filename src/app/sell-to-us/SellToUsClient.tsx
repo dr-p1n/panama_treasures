@@ -154,7 +154,7 @@ function SellToUsContent() {
         <div className="relative max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-6">
 
-            <p className="text-2xs text-gold tracking-ultra uppercase">
+            <p className="text-2xs text-gold-dark tracking-ultra uppercase">
               {t('Compramos tus piezas', 'We buy your pieces')}
             </p>
           </div>
@@ -181,7 +181,7 @@ function SellToUsContent() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {steps.map((step, i) => (
-              <div key={i} className="bg-navy-mid border border-gold/10 p-8 hover:border-gold/30 transition-all duration-300 group">
+              <div key={i} className="panel-glass p-8 hover:border-gold/30 transition-all duration-300 group">
                 <Silhouette>{SILHOUETTES[step.silhouette]}</Silhouette>
                 <h3 className="font-subhead text-xl text-offwhite mb-3 group-hover:text-gold transition-colors duration-300">
                   {t(step.titleEs, step.titleEn)}
@@ -209,7 +209,7 @@ function SellToUsContent() {
               </div>
 
               {submitted ? (
-                <div className="bg-navy border border-gold/10 p-10 text-center">
+                <div className="panel-glass p-10 text-center">
                   <div className="text-gold mb-4">
                     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="mx-auto">
                       <circle cx="12" cy="12" r="10" />
@@ -378,7 +378,7 @@ function SellToUsContent() {
             {/* Sidebars */}
             <div className="space-y-8">
               {/* Turnaround Time */}
-              <div className="bg-navy border border-gold/10 p-8">
+              <div className="panel-glass p-8">
                 <h3 className="font-subhead text-xl text-offwhite mb-4">
                   {t('Tiempo de respuesta', 'Turnaround time')}
                 </h3>

@@ -138,14 +138,14 @@ function ReturnPolicyContent() {
           <div className="grid-overlay-subtle" />
           <div className="max-w-3xl mx-auto relative z-10">
             <div className="flex items-center gap-4 mb-4">
-              <p className="text-2xs text-gold tracking-ultra uppercase">
+              <p className="text-2xs text-gold-dark tracking-ultra uppercase">
                 {t('Legal', 'Legal')}
               </p>
             </div>
             <h1 className="font-display text-5xl text-offwhite font-light mb-4">
               {t('Política de Devoluciones', 'Return Policy')}
             </h1>
-            <p className="text-offwhite/40 text-xs tracking-wide">
+            <p className="text-offwhite/60 text-xs tracking-wide">
               {t('Última actualización: mayo 2026', 'Last updated: May 2026')}
             </p>
           </div>

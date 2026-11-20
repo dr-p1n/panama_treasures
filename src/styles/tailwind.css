@@ -3,25 +3,27 @@
 @tailwind utilities;
 
 /* Two families across the whole site: Nunito for headings, Roboto for
-   body and the hero subtext. */
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap');
+   body and the hero subtext. Loaded (self-hosted) by next/font in
+   src/app/layout.tsx, which sets --font-nunito and --font-roboto. A CSS
+   @import here never worked: it came after Tailwind's rules, where
+   browsers ignore it. */
 
 :root {
   /* Palette: neutral black, off-white, one gold (see tailwind.config.js, keep the two in step). */
   --navy: #0a0a0a;
   --navy-mid: #111111;
   --navy-light: #1a1a1a;
-  --gold: #d4af37;
-  --gold-light: #e6c65c;
-  --gold-dark: #b8922a;
+  --gold: #d2b787;
+  --gold-light: #e6d6b4;
+  --gold-dark: #a88460;
   --offwhite: #f8f6f1;
   --offwhite-dark: #222222;
   --charcoal: #a6a6a6;
   --charcoal-light: #8f8f8f;
   --charcoal-muted: #999999;
   --muted: #888888;
-  --border: rgba(212, 175, 55, 0.2);
-  --border-light: rgba(212, 175, 55, 0.1);
+  --border: rgba(168, 132, 96, 0.2);
+  --border-light: rgba(168, 132, 96, 0.1);
   /* The lighter black, for glass and mirror surfaces only. */
   --graphite: #1c1c1e;
   --graphite-hi: #2a2a2d;
@@ -38,7 +40,7 @@ html {
 }
 
 body {
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   background-color: var(--navy);
   color: var(--charcoal);
   -webkit-font-smoothing: antialiased;
@@ -47,12 +49,12 @@ body {
 }
 
 .font-display {
-  font-family: 'Nunito', sans-serif;
+  font-family: var(--font-nunito), 'Nunito', sans-serif;
 }
 
 /* Gold gradient text */
 .text-gold-gradient {
-  background: linear-gradient(135deg, #b8922a 0%, #f0d878 38%, #d4af37 68%, #f6e7a6 100%);
+  background: linear-gradient(135deg, #a88460 0%, #e6d6b4 38%, #d2b787 68%, #efe3c8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -85,7 +87,7 @@ body {
 .watch-card:hover {
   box-shadow:
     0 20px 60px rgba(0, 0, 0, 0.4),
-    0 4px 20px rgba(212, 175, 55, 0.08);
+    0 4px 20px rgba(168, 132, 96, 0.08);
   transform: translateY(-4px);
 }
 
@@ -143,13 +145,13 @@ body {
 
 /* Condition badge */
 .badge-mint {
-  background: rgba(212, 175, 55, 0.16);
+  background: rgba(168, 132, 96, 0.16);
   color: var(--gold-light);
 }
 .badge-excellent {
   background: transparent;
   color: var(--gold);
-  box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(168, 132, 96, 0.45);
 }
 .badge-good {
   background: rgba(248, 246, 241, 0.08);
@@ -163,7 +165,7 @@ body {
   background: var(--navy-mid);
   transition: all 0.2s ease;
   cursor: pointer;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.75rem;
   letter-spacing: 0.05em;
   padding: 0.4rem 0.9rem;
@@ -188,7 +190,7 @@ body {
 
 .filter-box-label {
   display: block;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.65rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -223,7 +225,7 @@ body {
 .filter-box-value {
   display: block;
   color: var(--offwhite);
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.85rem;
   white-space: nowrap;
   overflow: hidden;
@@ -248,7 +250,7 @@ body {
   background: var(--gold);
   color: var(--navy);
   border: 1px solid var(--gold);
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -257,16 +259,16 @@ body {
 }
 
 .btn-primary:hover {
-  background: var(--gold-light);
+  background: var(--gold-dark);
   color: var(--navy);
-  border-color: var(--gold-light);
+  border-color: var(--gold-dark);
 }
 
 .btn-outline {
   background: transparent;
   color: var(--offwhite);
   border: 1px solid rgba(255, 255, 255, 0.3);
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -277,6 +279,7 @@ body {
 .btn-outline:hover {
   background: var(--navy);
   color: var(--gold);
+  border-color: var(--gold-dark);
 }
 
 /* WhatsApp float */
@@ -415,7 +418,7 @@ body {
   color: var(--offwhite);
   opacity: 1;
   transition: opacity 0.3s ease;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
 }
 
 .nav-link:hover {
@@ -426,7 +429,7 @@ body {
 .lang-toggle {
   font-size: 0.6rem;
   letter-spacing: 0.2em;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
 }
 
 /* Product spec row */
@@ -514,7 +517,7 @@ body {
   border: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   padding: 0.75rem 0;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
   font-size: 0.875rem;
   color: var(--offwhite);
   outline: none;
@@ -549,44 +552,350 @@ body:has(.compare-tray) {
   padding-bottom: 5.5rem;
 }
 
-/* Printable catalog (/catalog): the page prints as a light, ink-friendly sheet without the site chrome. */
+/* Printable catalog (/catalog): the PDF is a brochure in the shop's own order: cover, about, brand index, a divider and
+   two-piece pages per brand, contact. Black, white and one gold (#cfa77a), flat colour, no gradients or artwork;
+   Nunito headings, Roboto text. The on-screen list and the site chrome do not print. */
+.catalog-print {
+  display: none;
+}
+/* A named page, so the brochure's full-bleed A4 never changes how any other page prints. */
+@page brochure {
+  size: A4;
+  margin: 0;
+}
+.compare-print {
+  display: none;
+}
 @media print {
   .no-print,
   .whatsapp-float,
   .compare-tray,
-  .cookie-banner {
+  .cookie-banner,
+  .catalog-head,
+  .catalog-onscreen,
+  .compare-screen {
     display: none !important;
   }
-  body,
-  .catalog-page {
-    background: #fff !important;
-    color: #111 !important;
+  html:has(.cp-pg),
+  body:has(.cp-pg),
+  .catalog-page,
+  .compare-page {
+    page: brochure; /* the whole wrapper, so there is no switch of page type before or after the brochure */
+    background: #000 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
-  .catalog-page * {
-    color: #111 !important;
-    border-color: #ccc !important;
+  .catalog-print,
+  .compare-print {
+    display: block;
+    font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
-  .catalog-head {
-    padding-top: 0 !important;
-  }
-  .catalog-row {
+  .cp-pg {
+    position: relative;
+    box-sizing: border-box;
+    width: 210mm;
+    height: 296mm;
+    overflow: hidden;
+    break-after: page;
     break-inside: avoid;
-    grid-template-columns: 72px 2fr 1fr 1fr 1fr auto !important;
+    padding: 22mm 20mm;
   }
-  .catalog-row .md\:block {
-    display: block !important;
+  .cp-pg:last-child {
+    break-after: auto;
   }
-  .catalog-sheet a {
-    text-decoration: none;
+  .cp-pg h2,
+  .cp-pg p {
+    margin: 0;
+  }
+
+  /* Black pages: flat black. */
+  .cp-dark {
+    color: #f5f1e6;
+    background: #000;
+  }
+  .cp-h {
+    font-family: Nunito, sans-serif;
+    font-size: 34pt;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    margin-bottom: 14mm !important;
+  }
+
+  .cp-cover {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .cp-seal {
+    width: 96mm;
+    margin-bottom: 20mm;
+  }
+  .cp-kicker {
+    font-family: Nunito, sans-serif;
+    font-size: 20pt;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    font-weight: 300;
+    color: #d2b787;
+  }
+  .cp-title {
+    font-family: Nunito, sans-serif;
+    font-size: 58pt;
+    font-weight: 800;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    margin: 4mm 0 12mm !important;
+    padding-left: 0.34em;
+    color: #d2b787;
+  }
+  .cp-date {
+    font-size: 11pt;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: #d2b787;
+  }
+  .cp-count {
+    margin-top: 3mm !important;
+    font-size: 9pt;
+    letter-spacing: 0.18em;
+    opacity: 0.6;
+  }
+
+  .cp-about p {
+    font-size: 12.5pt;
+    line-height: 1.75;
+    margin-bottom: 8mm !important;
+    max-width: 150mm;
+    font-weight: 300;
+  }
+  .cp-about .cp-h,
+  .cp-index .cp-h,
+  .cp-contact .cp-h {
+    margin-top: 18mm !important;
+  }
+
+  .cp-index ul,
+  .cp-contact ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .cp-index li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 3.2mm 0;
+    font-family: Nunito, sans-serif;
+    font-size: 15pt;
+    border-bottom: 0.5pt solid rgba(207, 167, 122, 0.35);
+  }
+  .cp-n {
+    font-family: Roboto, sans-serif;
+    font-size: 9pt;
+    color: #cfa77a;
+    letter-spacing: 0.1em;
+  }
+  .cp-contact li {
+    padding: 5mm 0;
+    font-size: 15pt;
+    font-weight: 300;
+    border-bottom: 0.5pt solid rgba(207, 167, 122, 0.35);
+  }
+  .cp-fine {
+    margin-top: 16mm !important;
+    font-size: 8.5pt;
+    opacity: 0.55;
+    letter-spacing: 0.06em;
+  }
+
+  /* The shop's seal in dark gold (#a88460; public/logo-dark-gold.png), big and centred; no photo on cover or dividers. */
+  .cp-logo {
+    display: block;
+    height: auto;
+  }
+  .cp-divider {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20mm;
+  }
+  .cp-brandname {
+    font-family: Nunito, sans-serif;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-align: center;
+    padding-left: 0.18em;
+    color: #f5f1e6;
+  }
+
+  /* White pages: silver light from the top, fading to white; a black pill per model, a gold hairline and a black foot bar. */
+  .cp-light {
+    color: #000;
+    background: #fff;
+    padding: 16mm 16mm 16mm;
+    box-shadow: 0 2mm 0 #fff; /* the page box is 1 mm short of A4; this keeps the black body from showing as a line at the foot */
+  }
+  .cp-wordmark {
+    font-family: Nunito, sans-serif;
+    font-size: 26pt;
+    font-weight: 800;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 0 0 0 0.3em;
+    margin-bottom: 12mm !important;
+  }
+  .cp-card {
+    display: grid;
+    grid-template-columns: 1fr 78mm;
+    gap: 6mm;
+    align-items: center;
+    height: 105mm;
+  }
+  .cp-card + .cp-card {
+    margin-top: 6mm;
+  }
+  .cp-pill {
+    margin-bottom: 7mm !important;
+    color: #000;
+    font-family: Nunito, sans-serif;
+    font-size: 20pt;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .cp-info dl {
+    display: grid;
+    grid-template-columns: 34mm 1fr;
+    row-gap: 3mm;
+    margin: 0 0 8mm;
+    font-size: 14pt;
+  }
+  .cp-info dt {
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8a6a45;
+    align-self: center;
+  }
+  .cp-info dd {
+    margin: 0;
+  }
+  .cp-price {
+    font-family: Nunito, sans-serif;
+    font-size: 14pt;
+    font-weight: 700;
+  }
+  .cp-photo {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3mm;
+    background: #f2f2f2;
+    box-shadow: inset 0 0 0 0.5pt rgba(0, 0, 0, 0.1);
+  }
+  .cp-photo img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .cp-compare table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    text-align: center;
+  }
+  .cp-compare th:first-child,
+  .cp-compare td:first-child {
+    width: 28mm;
+    text-align: left;
+  }
+  .cp-compare th {
+    vertical-align: top;
+    padding: 0 2mm 5mm;
+    font-weight: 400;
+  }
+  .cp-cphoto {
+    height: 52mm;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4mm;
+    border-radius: 3mm;
+    background: #f2f2f2;
+    box-shadow: inset 0 0 0 0.5pt rgba(0, 0, 0, 0.1);
+  }
+  .cp-cphoto img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .cp-cbrand {
+    display: block;
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8a6a45;
+  }
+  .cp-cmodel {
+    display: block;
+    margin-top: 1mm;
+    font-family: Nunito, sans-serif;
+    font-size: 12pt;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .cp-compare td {
+    padding: 3.4mm 2mm;
+    font-size: 10pt;
+    border-top: 0.5pt solid rgba(0, 0, 0, 0.15);
+  }
+  .cp-compare td:first-child {
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8a6a45;
+  }
+  .cp-compare .cp-total td {
+    font-family: Nunito, sans-serif;
+    font-size: 15pt;
+    font-weight: 800;
+    border-top: 1px solid #cfa77a;
   }
 }
 
-/* Mirror / liquid glass: the lighter black (--graphite), translucent and blurred, with a pale top edge and a faint
-   sheen. For surfaces that float over content (header once scrolled, trays, sticky bars), never for page backgrounds. */
+/* Frosted-glass panel for content boxes (cards, info boxes, tables' frames): a pale translucent fill, blurred backdrop and a
+   hairline pale edge, with a faint top highlight. Neutral on purpose: no gold tint, which read olive over black. */
+.panel-glass {
+  background: rgba(255, 255, 255, 0.045);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel-glass {
+    background: rgba(40, 40, 42, 0.9);
+  }
+}
+
+/* Mirror / liquid glass: the lighter black (--graphite), translucent and blurred, with a pale top edge; flat, no
+   gradient sheen. For surfaces that float over content (header once scrolled, trays, sticky bars), never for page backgrounds. */
 .glass {
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 38%, rgba(255, 255, 255, 0) 60%),
-    var(--glass-fill);
+  background: var(--glass-fill);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
   border-color: var(--glass-edge);

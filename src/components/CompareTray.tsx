@@ -116,7 +116,7 @@ export default function CompareTray() {
             <div className="flex items-center gap-4">
               <Link
                 href={href}
-                className="text-2xs text-offwhite/40 tracking-wide uppercase hover:text-gold transition-colors hidden sm:block"
+                className="text-2xs text-offwhite/60 tracking-wide uppercase hover:text-gold transition-colors hidden sm:block"
               >
                 {t('Vista completa', 'Full view')}
               </Link>

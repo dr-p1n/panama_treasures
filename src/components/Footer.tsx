@@ -4,6 +4,11 @@ import Link from 'next/link';
 import AppLogo from '@/components/ui/AppLogo';
 import { useLanguage } from '@/context/LanguageContext';
 import { trackedWhatsAppHref } from '@/lib/tracking';
+import { watches } from '@/data/watches';
+import { soldWatches } from '@/lib/sold';
+
+// The archive page exists only once something is sold.
+const HAS_SOLD = soldWatches(watches).length > 0;
 import { googleReviews, GOOGLE_RATING, GOOGLE_REVIEW_COUNT, GOOGLE_REVIEWS_URL } from '@/data/google-reviews';
 
 export default function Footer() {
@@ -24,7 +29,7 @@ export default function Footer() {
             <div className="flex items-center">
               <AppLogo size={76} className="opacity-80" />
             </div>
-            <p className="text-offwhite/40 text-xs tracking-widest uppercase font-light">
+            <p className="text-offwhite/60 text-xs tracking-widest uppercase font-light">
               {t('Metales preciosos · Joyería · Relojes · Monedas Antiguas', 'Precious Metals · Jewelry · Watches · Antique Coins')}
             </p>
             <address className="not-italic text-offwhite/60 text-xs leading-relaxed font-light mt-1">
@@ -56,6 +61,11 @@ export default function Footer() {
             <Link href="/catalog" className="nav-link text-xs">
               {t('Catálogo', 'Catalog')}
             </Link>
+            {HAS_SOLD && (
+              <Link href="/sold" className="nav-link text-xs">
+                {t('Vendidas', 'Sold')}
+              </Link>
+            )}
             <Link href="/services" className="nav-link text-xs">
               {t('Servicios', 'Services')}
             </Link>
@@ -141,7 +151,7 @@ export default function Footer() {
 
         <ul className="grid grid-cols-1 md:grid-cols-3 gap-4 list-none p-0 m-0">
           {googleReviews.map((r) => (
-            <li key={r.name} className="flex flex-col justify-between gap-5 border border-gold/10 bg-navy-mid p-6">
+            <li key={r.name} className="flex flex-col justify-between gap-5 panel-glass p-6">
               <div>
                 <span className="flex gap-0.5 text-gold mb-4" role="img" aria-label={t(`${r.stars} de 5 estrellas`, `${r.stars} out of 5 stars`)}>
                   {Array.from({ length: r.stars }).map((_, i) => (
@@ -156,8 +166,8 @@ export default function Footer() {
               </div>
               <p className="text-offwhite/60 text-2xs tracking-wide-md uppercase">
                 {r.name}
-                <span className="text-offwhite/40"> · {t('Reseña de Google', 'Google review')}</span>
-                <span className="text-offwhite/40">
+                <span className="text-offwhite/60"> · {t('Reseña de Google', 'Google review')}</span>
+                <span className="text-offwhite/60">
                   {r.originalLanguage === 'es'
                     ? t('', ' · translated from Spanish')
                     : r.originalLanguage === 'en'
@@ -172,17 +182,17 @@ export default function Footer() {
 
         {/* Bottom row */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-offwhite/30 text-2xs tracking-ultra uppercase">
+          <p className="text-offwhite/60 text-2xs tracking-ultra uppercase">
             © {year} Panama Treasures. {t('Todos los derechos reservados.', 'All rights reserved.')}
           </p>
-          <p className="text-offwhite/20 text-2xs tracking-wide uppercase">
+          <p className="text-offwhite/60 text-2xs tracking-wide uppercase">
             {t('Protegido bajo Ley 81 de 2019', 'Protected under Ley 81 de 2019')}
           </p>
           {/* For the shop's own staff. The admin is behind Cloudflare Access: a visitor who follows this link meets a sign-in wall, nothing else. */}
           <a
             href="https://admin.panamatreasures.com"
             rel="nofollow noopener noreferrer"
-            className="inline-flex items-center gap-2 border border-gold/70 px-3 py-1.5 text-offwhite/45 hover:text-gold hover:bg-gold/10 hover:border-gold text-2xs font-bold tracking-ultra uppercase transition-colors"
+            className="inline-flex items-center gap-2 border border-gold/70 px-3 py-1.5 text-offwhite/60 hover:text-gold hover:bg-gold/10 hover:border-gold text-2xs font-bold tracking-ultra uppercase transition-colors"
             aria-label={t('STAFF: acceso del equipo', 'STAFF: team access')}
           >
             {/* Treasure chest */}
