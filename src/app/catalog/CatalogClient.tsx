@@ -186,7 +186,7 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
       {/* The PDF: a brochure in the shop's own order (cover, about, brand index, brand pages, contact). Hidden on screen. */}
       <section className="catalog-print" aria-hidden="true">
         <div className="cp-pg cp-dark cp-cover">
-          <img className="cp-seal cp-logo" src="/logo-gold.png" alt="" />
+          <img className="cp-seal cp-logo" src="/logo-dark-gold.png" alt="" />
           <p className="cp-kicker">{t('Catálogo de', 'Catalog of')}</p>
           <h2 className="cp-title">{t('Relojes', 'Watches')}</h2>
           <p className="cp-date">{dateLabel}</p>
@@ -232,7 +232,7 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
         {groups.map(([b, list]) => (
           <React.Fragment key={b}>
             <div className="cp-pg cp-dark cp-divider">
-              <img className="cp-logo" src="/logo-gold.png" alt="" />
+              <img className="cp-logo" src="/logo-dark-gold.png" alt="" />
               <h2 className="cp-brandname">{b}</h2>
             </div>
             {Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2)).map((pair) => (
