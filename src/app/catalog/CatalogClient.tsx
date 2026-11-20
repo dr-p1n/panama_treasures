@@ -8,6 +8,7 @@ import CookieBanner from '@/components/CookieBanner';
 import AppImage from '@/components/ui/AppImage';
 import { formatPrice } from '@/data/watches';
 import { catalogCsv, catalogFileName } from '@/lib/catalog-export';
+import { printModel } from '@/lib/print-model';
 
 export interface CatalogPieceView {
   id: string;
@@ -24,14 +25,6 @@ export interface CatalogPieceView {
   hasPapers: boolean;
   status: 'Available' | 'Sold' | 'Reserved';
   image: string;
-}
-
-/** "santos LARGE" and "SANTOS" both print as "Santos"; a word with a digit (a reference), a short all-caps one with no vowel (GMT, XL) or a roman numeral (II) is left as typed. Print only; the data is untouched. */
-export function printModel(model: string): string {
-  return model
-    .split(/\s+/)
-    .map((w) => (/\d/.test(w) || /^[IVX]+$/.test(w) || (w.length <= 3 && w === w.toUpperCase() && !/[AEIOU]/.test(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
-    .join(' ');
 }
 
 function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: string }) {

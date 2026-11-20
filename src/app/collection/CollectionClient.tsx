@@ -148,6 +148,11 @@ function CollectionContent() {
           <p className="text-offwhite/40 text-2xs tracking-wide-lg uppercase mt-3">
             {watches.filter(w => w.status === 'Available').length} {t('piezas disponibles', 'pieces available')}
           </p>
+          <div className="mt-6">
+            <Link href="/catalog" className="btn-outline inline-block">
+              {t('Descargar catálogo (PDF y Excel)', 'Download catalog (PDF and Excel)')}
+            </Link>
+          </div>
         </div>
       </div>
 

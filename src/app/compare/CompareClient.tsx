@@ -10,6 +10,7 @@ import { CompareProvider, useCompare, MAX_COMPARE, compareHref } from '@/context
 import { Watch, getWatchBySlug, formatPrice } from '@/data/watches';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 import CompareTable from '@/components/CompareTable';
+import { printModel } from '@/lib/print-model';
 
 const PHOTO_KEY = 'pt-compare-photo';
 
@@ -62,6 +63,28 @@ function CompareBody() {
       localStorage.setItem(PHOTO_KEY, large ? 'large' : 'comfortable');
     } catch {
       // Preference just won't persist.
+    }
+  };
+
+  // Share: the address already carries the selection (?w=...), so sharing is sending that link.
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = window.location.origin + compareHref(slugs);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: t('Comparación — Panama Treasures', 'Comparison — Panama Treasures'), url });
+        return;
+      }
+    } catch {
+      // Dismissed, or sharing blocked: fall back to copying the link.
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      window.prompt(t('Copie este enlace', 'Copy this link'), url);
     }
   };
 
@@ -121,10 +144,12 @@ function CompareBody() {
   });
 
   return (
-    <div className="page-enter min-h-screen bg-navy">
-      <Header />
+    <div className="page-enter min-h-screen bg-navy compare-page">
+      <div className="no-print">
+        <Header />
+      </div>
 
-      <section className="pt-32 pb-10 px-6">
+      <section className="pt-32 pb-10 px-6 compare-screen">
         <div className="max-w-7xl mx-auto">
           <p className="text-2xs text-gold tracking-ultra uppercase mb-5">
             {t('Comparar', 'Compare')}
@@ -170,6 +195,21 @@ function CompareBody() {
                 ))}
               </div>
 
+              <button
+                type="button"
+                onClick={share}
+                className="text-2xs text-gold tracking-wide-lg uppercase border border-gold/30 px-3 py-1.5 hover:bg-gold/10 transition-colors"
+              >
+                {copied ? t('Enlace copiado', 'Link copied') : t('Compartir comparación', 'Share comparison')}
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="text-2xs text-gold tracking-wide-lg uppercase border border-gold/30 px-3 py-1.5 hover:bg-gold/10 transition-colors"
+              >
+                {t('Descargar comparación (PDF)', 'Download comparison (PDF)')}
+              </button>
+
               {watches.length > 1 && (
                 <button
                   type="button"
@@ -191,7 +231,7 @@ function CompareBody() {
       </section>
 
       {/* Table */}
-      <section className="px-6 pb-16">
+      <section className="px-6 pb-16 compare-screen">
         <div className="max-w-7xl mx-auto">
           {watches.length > 1 && (
             <p className="lg:hidden text-2xs text-offwhite/40 tracking-wide uppercase mb-3 flex items-center gap-2">
@@ -242,8 +282,75 @@ function CompareBody() {
         </div>
       </section>
 
-      <Footer />
-      <CookieBanner />
+      <div className="no-print">
+        <Footer />
+        <CookieBanner />
+      </div>
+
+      {/* The PDF: one A4 page with the shortlist side by side, in the brochure's look. Hidden on screen. */}
+      <section className="compare-print" aria-hidden="true">
+        <div className="cp-pg cp-light cp-compare">
+          <p className="cp-wordmark">{t('Comparación', 'Comparison')}</p>
+          <table>
+            <thead>
+              <tr>
+                <th />
+                {watches.map((w) => (
+                  <th key={w.slug}>
+                    <div className="cp-cphoto">{w.images[0] && <img src={w.images[0]} alt="" />}</div>
+                    <span className="cp-cbrand">{w.brand}</span>
+                    <span className="cp-cmodel">{printModel(w.model)}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>REF</td>
+                {watches.map((w) => (
+                  <td key={w.slug}>{w.reference || '—'}</td>
+                ))}
+              </tr>
+              <tr>
+                <td>{t('Tamaño', 'Size')}</td>
+                {watches.map((w) => (
+                  <td key={w.slug}>{w.caseSizeMm} mm</td>
+                ))}
+              </tr>
+              <tr>
+                <td>{t('Movimiento', 'Movement')}</td>
+                {watches.map((w) => (
+                  <td key={w.slug}>
+                    {w.movement === 'Automatic' ? t('Automático', 'Automatic') : w.movement === 'Quartz' ? t('Cuarzo', 'Quartz') : t('Mecánico', 'Mechanical')}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td>{t('Caja', 'Box')}</td>
+                {watches.map((w) => (
+                  <td key={w.slug}>{w.hasBox ? t('Sí', 'Yes') : t('No', 'No')}</td>
+                ))}
+              </tr>
+              <tr>
+                <td>{t('Papeles', 'Papers')}</td>
+                {watches.map((w) => (
+                  <td key={w.slug}>{w.hasPapers ? t('Sí', 'Yes') : t('No', 'No')}</td>
+                ))}
+              </tr>
+              <tr className="cp-total">
+                <td>{t('Precio', 'Price')}</td>
+                {watches.map((w) => (
+                  <td key={w.slug}>{formatPrice(w.priceUsd)}</td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+          <p className="cp-bar">
+            <span>Panama Treasures</span>
+            <span>panamatreasures.com</span>
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
