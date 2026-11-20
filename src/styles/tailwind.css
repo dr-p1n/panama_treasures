@@ -722,18 +722,15 @@ body:has(.compare-tray) {
     justify-content: center;
     padding: 20mm;
   }
-  .cp-divider .cp-logo {
-    width: 120mm;
-    margin-bottom: 14mm;
-  }
   .cp-brandname {
     font-family: Nunito, sans-serif;
-    font-size: 34pt;
-    font-weight: 700;
-    letter-spacing: 0.3em;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     text-align: center;
-    padding-left: 0.3em;
+    padding-left: 0.18em;
+    color: #f5f1e6;
   }
 
   /* White pages: silver light from the top, fading to white; a black pill per model, a gold hairline and a black foot bar. */
@@ -749,9 +746,8 @@ body:has(.compare-tray) {
     letter-spacing: 0.3em;
     text-transform: uppercase;
     text-align: center;
-    padding: 0 0 7mm 0.3em;
-    margin-bottom: 8mm !important;
-    border-bottom: 1px solid #cfa77a;
+    padding: 0 0 0 0.3em;
+    margin-bottom: 12mm !important;
   }
   .cp-card {
     display: grid;
@@ -800,10 +796,6 @@ body:has(.compare-tray) {
     font-family: Nunito, sans-serif;
     font-size: 14pt;
     font-weight: 700;
-    padding-top: 2.5mm;
-    border-top: 1px solid #cfa77a;
-    display: inline-block;
-    min-width: 40mm;
   }
   .cp-photo {
     height: 100%;

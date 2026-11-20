@@ -27,6 +27,12 @@ export interface CatalogPieceView {
   image: string;
 }
 
+/** The brand name is the divider's mark, so it is set as large as its longest word allows on an A4 width. */
+function brandPt(name: string): number {
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
+  return longest <= 7 ? 62 : longest <= 10 ? 46 : 36;
+}
+
 function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: string }) {
   const { t, lang } = useLanguage();
   const [brand, setBrand] = useState<string>('');
@@ -232,8 +238,9 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
         {groups.map(([b, list]) => (
           <React.Fragment key={b}>
             <div className="cp-pg cp-dark cp-divider">
-              <img className="cp-logo" src="/logo-dark-gold.png" alt="" />
-              <h2 className="cp-brandname">{b}</h2>
+              <h2 className="cp-brandname" style={{ fontSize: `${brandPt(b)}pt` }}>
+                {b}
+              </h2>
             </div>
             {Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2)).map((pair) => (
               <div className="cp-pg cp-light" key={pair[0].id}>
