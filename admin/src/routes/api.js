@@ -2,7 +2,7 @@
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
   confirmedInSlot, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
-  approveDraft, closeDraft, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
+  approveDraft, closeDraft, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countWatchesByStatus, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
@@ -270,6 +270,30 @@ async function patchInventory(request, env, id, user) {
   const after = await getWatchRow(env.DB, id);
   const updated = toItem(after);
   return json({ item: present(after, ctx), changed: changes.map((c) => c.field), warnings: warningsFor(updated) });
+}
+
+/**
+ * "Eliminar pieza": owner only (roles.js). Only for a piece that never reached the site: Available, made in the panel (not part of the
+ * original catalog), not on the published snapshot and not in a campaign. The body must repeat the id (`confirm`), so a stray request
+ * cannot delete. The piece's own photo is removed from the media bucket; the edit history keeps a 'deleted' line and the id is never reused.
+ */
+async function deleteInventory(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  if (parsed.body?.confirm !== id) return fail(400, 'confirm_required');
+  const row = await getWatchRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
+  if (row.status !== 'Available') return fail(409, 'delete_not_available');
+  if (!(await madeInPanel(env.DB, id))) return fail(409, 'delete_original');
+  if (ctx.published && Object.hasOwn(ctx.published, row.slug)) return fail(409, 'delete_published');
+  if (await itemInCampaign(env.DB, id)) return fail(409, 'delete_in_campaign');
+  const done = await deleteWatch(env.DB, { id, seenUpdatedAt: row.updated_at, now: Math.max(Date.now(), row.updated_at + 1), actor: user.email });
+  if (!done) return fail(409, 'conflict');
+  if (row.photo_key && env.PHOTOS) {
+    try { await env.PHOTOS.delete(row.photo_key); } catch (err) { console.error(JSON.stringify({ msg: 'admin.photo_delete_failed', err: String(err?.message || err) })); }
+  }
+  return json({ deleted: id });
 }
 
 // ── Contenido ──
@@ -716,6 +740,7 @@ export async function handleApi(request, env, user, url) {
     if (!ITEM_ID_RE.test(m[1])) return fail(404, 'not_found');
     if (GET) return getInventory(request, env, m[1]);
     if (method === 'PATCH') return patchInventory(request, env, m[1], user);
+    if (method === 'DELETE') return deleteInventory(request, env, m[1], user);
     return fail(405, 'method_not_allowed');
   }
   if (path === '/admin/api/content' && GET) return listContent(request, env);
