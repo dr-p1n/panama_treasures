@@ -64,6 +64,14 @@ function PreciousMetalsContent() {
             >
               {t('Ver relojes en venta', 'See watches for sale')}
             </Link>
+            <Link
+              href="/compro-oro-panama"
+              hrefLang="es"
+              lang="es"
+              className="px-6 py-3 text-xs tracking-widest uppercase border border-gold/30 text-offwhite/80 hover:border-gold/60 transition-colors"
+            >
+              Compro oro en Panamá
+            </Link>
           </div>
         </div>
       </section>

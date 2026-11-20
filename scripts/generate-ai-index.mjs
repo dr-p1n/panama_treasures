@@ -104,6 +104,7 @@ const llms = `# Panama Treasures
 - [Collection](${SITE}/collection): all available watches, filterable by brand.
 ${soldLine}- [Schedule a session](${SITE}/sell-to-us): selling or consigning a piece — free valuation, four-step process.
 - [Precious metals](${SITE}/precious-metals): what the counter buys — gold in any karat, silver, diamonds and gemstones, coins and bullion.
+- [Compro oro en Panamá](${SITE}/compro-oro-panama): the same page in Spanish — compramos oro, plata, diamantes y piedras preciosas en Ciudad de Panamá; valoración gratuita, pago inmediato.
 - [Services](${SITE}/services): authentication, consignment, sourcing a specific piece.
 - [Resources](${SITE}/resources): guides and market notes for collectors.
 - [About](${SITE}/about): the store, its commitments, and how to reach it.
