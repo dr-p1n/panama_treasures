@@ -111,6 +111,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     },
     {
+      // The Spanish page for "compro oro" searches; /precious-metals is its English twin.
+      url: `${base}/compro-oro-panama`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
       url: `${base}/resources`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
