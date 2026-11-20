@@ -11,7 +11,10 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  alternates: { canonical: '/precious-metals' },
+  alternates: {
+    canonical: '/precious-metals',
+    languages: { en: '/precious-metals', es: '/compro-oro-panama', 'x-default': '/precious-metals' },
+  },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
