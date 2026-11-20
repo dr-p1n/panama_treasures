@@ -784,20 +784,20 @@ body:has(.compare-tray) {
     background: linear-gradient(90deg, #000, #1a1a1a);
     color: #fff;
     font-family: Nunito, sans-serif;
-    font-size: 15pt;
+    font-size: 16pt;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
   .cp-info dl {
     display: grid;
-    grid-template-columns: 26mm 1fr;
-    row-gap: 2.2mm;
-    margin: 0 0 7mm;
-    font-size: 10pt;
+    grid-template-columns: 34mm 1fr;
+    row-gap: 3mm;
+    margin: 0 0 8mm;
+    font-size: 14pt;
   }
   .cp-info dt {
-    font-size: 7.5pt;
+    font-size: 9pt;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -809,9 +809,9 @@ body:has(.compare-tray) {
   }
   .cp-price {
     font-family: Nunito, sans-serif;
-    font-size: 21pt;
-    font-weight: 800;
-    padding-top: 3mm;
+    font-size: 14pt;
+    font-weight: 700;
+    padding-top: 2.5mm;
     border-top: 1px solid #cfa77a;
     display: inline-block;
     min-width: 40mm;
