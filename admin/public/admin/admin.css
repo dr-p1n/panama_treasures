@@ -152,6 +152,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .reg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .reg-head .badge { margin: 0; flex: none; }
 .btn.danger { color: var(--danger); border-color: #6d3a30; }
+.danger-zone { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-strong); } /* "Eliminar pieza" (owner), at the bottom of a piece's panel */
+.danger-zone .btn { margin-top: 8px; }
 
 /* A switch or choice with its words beside it, 44px tall so a thumb can hit it. */
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 4px 0; cursor: pointer; }

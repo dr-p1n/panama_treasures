@@ -208,7 +208,8 @@ export async function renderInventory(root, me) {
 
   /** "Eliminar pieza": owners only, and only offered for a piece that is Available and not on the site. The Worker decides again. */
   function deleteBlock(item) {
-    const eligible = item.status === 'Available' && (item.onSite.state === 'off' || (item.onSite.state === 'pending' && item.onSite.isNew));
+    // 'unknown' = the panel has never published (production today), so the Worker's own check decides; 'live' and a changed published piece never qualify.
+    const eligible = item.status === 'Available' && (['off', 'unknown'].includes(item.onSite.state) || (item.onSite.state === 'pending' && item.onSite.isNew));
     if (!isOwner || !eligible) return null;
     const note = el('p', { class: 'hint', role: 'alert' });
     const btn = el('button', { type: 'button', class: 'btn danger', onclick: async () => {
