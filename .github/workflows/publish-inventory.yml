@@ -76,6 +76,7 @@ jobs:
           node --test scripts/test-content-roundtrip.mjs
           node --test scripts/test-campaigns-export.mjs
           node --test scripts/test-watch-photos.mjs
+          node --test scripts/test-sold-pieces.mjs
 
       # Edits made while this job runs are newer than this stamp, so they stay "unpublished".
       - name: Note when this publish started

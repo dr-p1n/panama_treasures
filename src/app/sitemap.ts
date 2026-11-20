@@ -3,6 +3,7 @@ import { watches } from '@/data/watches';
 import { getArticlesWithPages } from '@/data/articles';
 import { campaigns } from '@/data/campaigns';
 import { phaseAt } from '@/lib/campaign-logic';
+import { soldWatches } from '@/lib/sold';
 
 function brandToSlug(brand: string): string {
   return brand
@@ -32,6 +33,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: 'weekly' as const,
     priority: 0.85,
   }));
+
+  // Sold pieces stay as a record: the archive and each sold piece's page, at a low priority. Nothing is listed
+  // when nothing is sold (the /sold page does not exist then).
+  const sold = soldWatches(watches);
+  const soldEntries = sold.length
+    ? [
+        { url: `${base}/sold`, lastModified: new Date(), changeFrequency: 'weekly' as const, priority: 0.5 },
+        ...sold.map(w => ({
+          url: `${base}/product/${w.slug}`,
+          lastModified: w.soldAt ? new Date(w.soldAt) : new Date(),
+          changeFrequency: 'yearly' as const,
+          priority: 0.3,
+        })),
+      ]
+    : [];
 
   const articleEntries = getArticlesWithPages().map(a => ({
     url: `${base}/resources/${a.slug}`,
@@ -108,6 +124,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     ...articleEntries,
     ...campaignEntries,
+    ...soldEntries,
     ...brandEntries,
     ...watchEntries,
     {

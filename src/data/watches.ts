@@ -22,6 +22,8 @@ export interface Watch {
   imageSizes?: [number, number][];
   category?: 'Sport' | 'Dress' | 'Vintage' | 'Complication';
   status: 'Available' | 'Sold' | 'Reserved';
+  /** Panama day the piece was marked Sold (YYYY-MM-DD); only on Sold pieces. */
+  soldAt?: string;
   featured?: boolean;
 }
 
