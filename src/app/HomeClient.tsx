@@ -241,7 +241,7 @@ function HomepageContent() {
 
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
               {/* Services table */}
-              <div className="lg:col-span-3 bg-navy-mid border border-gold/10 overflow-hidden">
+              <div className="lg:col-span-3 panel-glass overflow-hidden">
                 {/* Table header */}
                 <div className="grid grid-cols-3 border-b border-gold/10 px-6 py-4">
                   <span className="text-2xs text-offwhite/50 tracking-ultra uppercase">{t('Categoría', 'Category')}</span>
@@ -290,7 +290,7 @@ function HomepageContent() {
               </div>
 
               {/* Personalized Advisory CTA */}
-              <div className="lg:col-span-2 bg-navy-mid border border-gold/10 p-8 flex flex-col justify-center">
+              <div className="lg:col-span-2 panel-glass p-8 flex flex-col justify-center">
                 <div className="flex items-center gap-4 mb-6">
 
                   <p className="text-2xs text-gold-dark tracking-ultra uppercase">

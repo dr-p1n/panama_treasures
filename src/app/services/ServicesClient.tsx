@@ -135,7 +135,7 @@ function ServicesContent() {
             {services.map((service, i) =>
             <div
               key={i}
-              className="bg-navy-mid border border-gold/10 p-8 hover:border-gold/30 transition-all duration-300 group">
+              className="panel-glass p-8 hover:border-gold/30 transition-all duration-300 group">
               
                 {service.icon}
                 <h2 className="font-display text-2xl text-offwhite mb-4 group-hover:text-gold transition-colors duration-300">

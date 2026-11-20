@@ -47,7 +47,7 @@ function FaqContent() {
       </section>
 
       <section className="px-6 pb-20">
-        <div className="max-w-3xl mx-auto grid gap-px bg-gold/10 border border-gold/10">
+        <div className="max-w-3xl mx-auto grid gap-px bg-white/10 border border-white/10">
           {FAQS.map((faq) => (
             <article key={faq.questionEn} className="bg-navy p-7 md:p-9">
               <h2 className="faq-question font-display text-xl md:text-2xl text-offwhite mb-3 leading-snug">

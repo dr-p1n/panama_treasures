@@ -74,7 +74,7 @@ function PreciousMetalsContent() {
           <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-12">
             {t('Qué compramos', 'What we buy')}
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-gold/10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-white/10">
             {whatWeBuy.map((item, i) => (
               <div key={i} className="bg-navy p-8">
                 <h3 className="font-subhead text-2xl text-offwhite mb-3">
@@ -89,7 +89,7 @@ function PreciousMetalsContent() {
 
           {/* Designer jewelry — a premium above melt value. Stated on its own
               because it is a claim about the piece, not about the material. */}
-          <div className="mt-px bg-gold/10 p-px">
+          <div className="mt-px bg-white/10 p-px">
             <div className="bg-navy p-8 md:p-10 flex flex-col md:flex-row md:items-start gap-6">
               <div className="shrink-0">
                 <Silhouette>{SILHOUETTES.necklace}</Silhouette>
