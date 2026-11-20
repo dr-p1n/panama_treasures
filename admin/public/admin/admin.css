@@ -1,10 +1,10 @@
 /* Panama Treasures admin. Mobile first, system fonts (the CSP allows no third party), 44px touch targets. */
 :root {
-  --bg: #0e0f10;
-  --panel: #17181a;
-  --line: #2c2e31;
-  --text: #f3f4f5;
-  --muted: #9a9ea4;
+  --bg: #101113;
+  --panel: #1a1b1e;
+  --line: #303236;
+  --text: #f4f4f5;
+  --muted: #9ca0a6;
   --accent: #c4c8ce;
   --white: #ffffff;
   --on-accent: #101112;
@@ -296,3 +296,78 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .pipe-kind { flex: none; min-width: 5.5rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 0.75rem; text-align: center; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .pipe-group.g-queue, .pipe-group.g-late { border-color: var(--accent); }
 details.card > summary { cursor: pointer; font-weight: 600; }
+
+/* ── Greys: a real scale instead of one black, one panel and one silver ──
+   Surfaces step up in lightness: page, panel, raised (rows, fields, hover), then the active/selected state in off-white.
+   Text has four tiers: white (what you act on), body (--text-2), muted (labels), faint (hints, captions).
+   Lines have two strengths. Still no colour and no gradient; red stays for danger only. */
+:root {
+  --raised: #242529;
+  --raised-2: #2e3034;
+  --line-strong: #4a4d52;
+  --text-2: #d3d6da;
+  --faint: #7d8187;
+  --fill: rgba(255, 255, 255, 0.06);
+  --fill-2: rgba(255, 255, 255, 0.11);
+}
+.btn { background: var(--raised); border-color: var(--line-strong); color: var(--text); }
+.btn:hover:not([disabled]) { background: var(--raised-2); border-color: #5a5e64; }
+.btn.primary:hover:not([disabled]) { background: #fff; }
+.tab:hover:not([aria-current="page"]):not([disabled]), .chip:hover:not([aria-pressed="true"]) { background: var(--fill); color: var(--text); }
+.chip, .tab { background: transparent; border-color: var(--line-strong); }
+.seg { border-color: var(--line-strong); }
+.seg-btn { background: var(--fill); border-right-color: var(--line-strong); color: var(--text-2); }
+.seg-btn:hover:not([aria-pressed="true"]) { background: var(--fill-2); color: var(--text); }
+.badge { background: var(--fill); border-color: var(--line-strong); color: var(--text-2); }
+.badge.ok { background: var(--fill-2); border-color: #5a5e64; color: var(--white); }
+.badge.warn { background: var(--fill-2); border-color: #d3d6da; color: var(--white); }
+.badge.off { background: transparent; }
+.pipe-kind { background: var(--fill); border-color: var(--line-strong); color: var(--text-2); }
+.item-no { color: var(--muted); }
+.item-head + p, .item p.small { color: var(--text-2); }
+.price { color: var(--paper); }
+.field > span:first-child, .lang { color: var(--muted); }
+.hint, .history, .count, .nav-label, .brand-sub, .soon, .who { color: var(--faint); }
+.who strong { color: var(--text); }
+.muted { color: var(--muted); }
+input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible { outline-color: var(--paper); }
+input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="tel"], input[type="number"],
+input[type="date"], input[type="time"], input[type="datetime-local"], select, textarea { background: var(--bg); border-color: var(--line-strong); }
+.record, .dr-row, .pipe-row, .sum-list li { background: var(--raised); border-color: var(--line); }
+.record:hover, .dr-row:hover, .pipe-row:hover { background: var(--raised-2); }
+.bar, .panel, .para, .side, .topbar, .brand { border-color: var(--line-strong); }
+.card, .item, .collection, .pair { border-color: var(--line); }
+.stat strong { color: var(--paper); }
+.stat > span, .stat small { color: var(--muted); }
+.banner { background: var(--raised); border-color: var(--line-strong); }
+.banner.warn { border-color: #8b9097; }
+.notice { background: var(--raised); border-left-color: #8b9097; }
+.toast { background: var(--raised-2); border-color: var(--line-strong); }
+.pair legend, .collection summary > span:first-child, .panel h4, .dr-skipped h4 { color: var(--text-2); }
+h2 { color: var(--text); }
+details.card > summary { color: var(--text); }
+.pipe-group h3, .dr-batch h3 { color: var(--text); }
+.nav .tab:hover { color: var(--text); }
+
+@media (min-width: 960px) {
+  body { background: #0f1012; }
+  h2 { color: var(--paper); }
+  .crumb { color: var(--muted); }
+  .side { background: rgba(0, 0, 0, 0.38); }
+  .topbar { background: rgba(255, 255, 255, 0.05); }
+  .nav .tab:hover { background: var(--fill); }
+  .nav .tab[aria-current="page"] { background: rgba(236, 235, 231, 0.16); border-color: rgba(255, 255, 255, 0.2); }
+  .card, .item, .collection, .pair { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.12); }
+  .banner { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.2); }
+  .record, .dr-row, .pipe-row, .sum-list li { background: rgba(255, 255, 255, 0.075); border-color: rgba(255, 255, 255, 0.11); }
+  .record:hover, .dr-row:hover, .pipe-row:hover { background: rgba(255, 255, 255, 0.13); }
+  input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="tel"], input[type="number"],
+  input[type="date"], input[type="time"], input[type="datetime-local"], select, textarea { background: rgba(0, 0, 0, 0.4); border-color: rgba(255, 255, 255, 0.18); }
+  .btn { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.16); }
+  .btn:hover:not([disabled]):not(.primary) { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.26); }
+  .btn.primary { background: var(--paper); border-color: var(--paper); }
+  .chip:not([aria-pressed="true"]) { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.16); }
+  .seg-btn:not([aria-pressed="true"]) { background: rgba(255, 255, 255, 0.04); }
+  .toast { background: rgba(32, 33, 36, 0.82); }
+}
