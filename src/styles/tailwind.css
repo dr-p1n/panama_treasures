@@ -641,7 +641,7 @@ body:has(.compare-tray) {
     text-align: center;
   }
   .cp-seal {
-    width: 46mm;
+    width: 96mm;
     height: auto;
     margin-bottom: 20mm;
   }
@@ -721,23 +721,25 @@ body:has(.compare-tray) {
     letter-spacing: 0.06em;
   }
 
+  /* The shop's seal, drawn white (the file is gold), big and centred; no photo on cover or dividers. */
+  .cp-logo {
+    filter: brightness(0) invert(1);
+  }
   .cp-divider {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    padding: 30mm 20mm 34mm;
+    justify-content: center;
+    padding: 20mm;
   }
-  .cp-hero {
-    order: 2;
-    max-width: 128mm;
-    max-height: 150mm;
-    object-fit: contain;
-    filter: drop-shadow(0 8mm 10mm rgba(0, 0, 0, 0.7));
+  .cp-divider .cp-logo {
+    width: 120mm;
+    height: auto;
+    margin-bottom: 14mm;
   }
   .cp-brandname {
     font-family: Nunito, sans-serif;
-    font-size: 38pt;
+    font-size: 34pt;
     font-weight: 700;
     letter-spacing: 0.3em;
     text-transform: uppercase;
