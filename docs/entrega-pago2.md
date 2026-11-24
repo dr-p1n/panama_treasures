@@ -21,6 +21,15 @@ Estado al 2026-11-23. Tres niveles, para no mezclar:
 
 Fechas: Black Friday viernes 2026-11-27; Día de las Madres en Panamá el 2026-12-08.
 
+## Base de datos en producción (lectura del 2026-11-23, solo consulta)
+
+- Migraciones 0001 a 0012 aplicadas (ya no hay nada pendiente).
+- 70 piezas; el contador de identificadores (`item_seq_floor`) está en 73, así que los identificadores no se reutilizan.
+- 0 citas, 0 campañas, 0 invitaciones VIP: nadie ha usado todavía esas funciones en producción.
+- Cola "Por aprobar": 3 borradores en total, todos de importación (1 aprobado, 1 rechazado, 1 retirado); **0 pendientes**. Las piezas nuevas del folleto de noviembre aún no se han importado.
+- 4 usuarios activos en el panel.
+- La base de datos de staging (aparte, para pruebas) también está en la migración 0012.
+
 Otras piezas ya en producción que no estaban en la lista original: página en español "Compro oro en Ciudad de Panamá" (`/compro-oro-panama`, con su versión en inglés enlazada), `/sold` responde 404 real, botones de WhatsApp en tinta oscura (contraste), paleta champagne en el sitio público.
 
 ## Decisiones de Julio (2026-11-16)
