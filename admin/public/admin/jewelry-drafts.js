@@ -136,6 +136,7 @@ export async function renderJewelryDrafts(root, me, kind = 'jewelry') {
   }
 
   function drawHistory() {
+    historyBox.hidden = !state.decided.length; // no empty card when nothing was decided yet
     if (!state.decided.length) return historyBox.replaceChildren();
     historyBox.replaceChildren(
       el('h3', {}, 'Decididas recientemente'),
