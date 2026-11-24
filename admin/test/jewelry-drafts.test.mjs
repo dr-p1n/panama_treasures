@@ -238,3 +238,28 @@ test('a batch bigger than the JSON cap is a 413, and an import is capped at 300 
   assert.equal((await post('ow@x.com', '/admin/api/jewelry-drafts', { source: 'import', rows: Array.from({ length: 301 }, (_, i) => ROW(i)) })).status, 413);
   assert.equal((await post('ow@x.com', '/admin/api/jewelry-drafts', { source: 'import', rows: [ROW(1, { reference: 'x'.repeat(600 * 1024) })] })).status, 413);
 });
+
+test('two queues, one table: Gemas por aprobar and Joyas por aprobar each list only their own, and a row of the wrong kind is left out', async () => {
+  const { post, submit, call } = fixture();
+  await submit('ed@x.com', [ROW(1), GEM, ROW(2, { category: 'gem', titleEs: 'Rubí' })]);
+  const j = await (await call('ow@x.com', '/admin/api/jewelry-drafts?kind=jewelry')).json();
+  const g = await (await call('ow@x.com', '/admin/api/jewelry-drafts?kind=gem')).json();
+  const all = await (await call('ow@x.com', '/admin/api/jewelry-drafts')).json();
+  assert.deepEqual([j.pending.length, g.pending.length, all.pending.length], [1, 2, 3]);
+  assert.ok(g.pending.every((d) => d.category === 'gem') && j.pending.every((d) => d.category !== 'gem'));
+  // the screen says which queue it is: a gem sent from Joyas por aprobar, or a ring from Gemas por aprobar, is skipped with a reason
+  const rows = [ROW(3), { ...GEM, reference: 'G-9' }];
+  const toJewelry = await (await post('ed@x.com', '/admin/api/jewelry-drafts?dry=1', { source: 'import', kind: 'jewelry', rows })).json();
+  assert.deepEqual([toJewelry.ok.map((r) => r.index), toJewelry.skipped.map((r) => [r.index, r.fields.category])], [[1], [[2, 'wrong_kind_jewelry']]]);
+  const toGems = await (await post('ed@x.com', '/admin/api/jewelry-drafts?dry=1', { source: 'import', kind: 'gem', rows })).json();
+  assert.deepEqual([toGems.ok.map((r) => r.index), toGems.skipped.map((r) => [r.index, r.fields.category])], [[2], [[1, 'wrong_kind_gem']]]);
+  assert.equal((await post('ed@x.com', '/admin/api/jewelry-drafts', { source: 'import', kind: 'watch', rows })).status, 400);
+  assert.equal((await post('sales@x.com', '/admin/api/jewelry-drafts?kind=gem', {})).status, 403);
+});
+
+test('the Resumen counts gems apart from jewelry', async () => {
+  const { submit, call } = fixture();
+  await submit('ed@x.com', [ROW(1), GEM, ROW(2, { category: 'gem', titleEs: 'Rubí' })]);
+  const s = (await (await call('ow@x.com', '/admin/api/summary')).json()).jewelryDrafts;
+  assert.deepEqual(s, { pending: 1, gems: 2 });
+});

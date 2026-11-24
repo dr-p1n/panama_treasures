@@ -56,7 +56,7 @@ const NAME = {
   status: 'Estado', priceUsd: 'Precio', hasBox: 'Estuche', hasCertificate: 'Certificado', category: 'Tipo', titleEs: 'Título (español)',
   titleEn: 'Título (inglés)', reference: 'Referencia', material: 'Material', weightG: 'Peso', stones: 'Piedras', body: 'Solicitud', expectedUpdatedAt: 'Versión',
 };
-const ERR = { ...FIELD_ERROR, kind_change: 'Una gema no pasa a joya ni al revés: cree la pieza de nuevo' };
+const ERR = { ...FIELD_ERROR, wrong_kind_jewelry: 'Es una gema: va en «Gemas por aprobar»', wrong_kind_gem: 'No es una gema: va en «Joyas por aprobar»', kind_change: 'Una gema no pasa a joya ni al revés: cree la pieza de nuevo' };
 /** "Precio: Valor no válido · Título (español): Obligatorio" from the server's `fields` map. */
 export const jewelFieldErrors = (fields) => Object.entries(fields || {}).map(([k, v]) => `${NAME[k] || k}: ${ERR[v] || v}`).join(' · ');
 

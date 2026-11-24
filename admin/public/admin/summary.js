@@ -45,6 +45,11 @@ export async function renderSummary(body, me, go) {
     off(me.role === 'owner' ? 'Estas joyas y gemas todavía no están en el catálogo: solo usted puede aprobarlas.' : 'Estas joyas y gemas esperan que un propietario las apruebe.'),
     el('div', { class: 'row' }, goBtn(me.role === 'owner' ? 'Revisar y aprobar' : 'Ver la lista', 'jewelry-drafts', true))) : null;
 
+  const gemDrafts = jd && jd.gems ? block('Gemas por aprobar',
+    el('div', { class: 'stats' }, stat(jd.gems, 'Esperando aprobación')),
+    off(me.role === 'owner' ? 'Estas gemas todavía no están en el catálogo: solo usted puede aprobarlas.' : 'Estas gemas esperan que un propietario las apruebe.'),
+    el('div', { class: 'row' }, goBtn(me.role === 'owner' ? 'Revisar y aprobar' : 'Ver la lista', 'gem-drafts', true))) : null;
+
   const pu = s.purchases;
   const purchases = pu ? block('Compras por revisar',
     el('div', { class: 'stats' }, stat(pu.requested, 'Por responder'), stat(pu.upcoming, 'Citas próximas'), stat(pu.unquoted, 'Sin cotizar')),
@@ -67,5 +72,5 @@ export async function renderSummary(body, me, go) {
     el('p', { class: 'badge' }, 'Sin conectar'),
     off('Quilate y Buril hoy son demos: no guardan prospectos todavía, así que no hay nada que revisar aquí. Cuando estén en vivo, sus solicitudes llegarán a este bloque.'));
 
-  body.replaceChildren(el('div', { class: 'sum-grid' }, ...[drafts, jewelryDrafts, inventory, purchases, campaigns, visits, prospects].filter(Boolean)));
+  body.replaceChildren(el('div', { class: 'sum-grid' }, ...[drafts, jewelryDrafts, gemDrafts, inventory, purchases, campaigns, visits, prospects].filter(Boolean)));
 }

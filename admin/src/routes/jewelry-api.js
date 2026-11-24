@@ -5,7 +5,7 @@ import {
   approveJewelDraft, closeJewelDraft, getJewelDraftRow, insertJewelDrafts, listJewelDraftRows, setJewelDraftPhoto, takenJewelSlugs,
 } from '../lib/admin-db.js';
 import { CATEGORIES, PREFIX, diff, kindOf, parseNewJewel, parsePatch, toJewel, warningsFor } from '../lib/jewelry.js';
-import { MAX_DRAFT_BODY, canDecide, canSubmit, parseIds, parseJewelryBatch, presentJewelDraft } from '../lib/jewelry-drafts.js';
+import { MAX_DRAFT_BODY, QUEUES, canDecide, canSubmit, parseIds, parseJewelryBatch, presentJewelDraft } from '../lib/jewelry-drafts.js';
 import { cleanText } from '../lib/validate.js';
 import { eventValue } from '../lib/inventory.js';
 import { jewelryPhotoKey, shortHash } from '../lib/uploads.js';
@@ -124,8 +124,8 @@ async function photo(request, env, id, user) {
 // A piece enters the second catalog in two steps: submitted (manual or file import), then approved by an owner. Only approval writes `items`.
 
 /** The queue screen: what waits, and the latest decisions. Editors see the same list so they can tell a piece is already waiting. */
-async function listDrafts(env, user) {
-  const { pending, decided } = await listJewelDraftRows(env.DB);
+async function listDrafts(env, user, kind) {
+  const { pending, decided } = await listJewelDraftRows(env.DB, { kind });
   return json({ pending: pending.map(presentJewelDraft), decided: decided.map(presentJewelDraft), canDecide: canDecide(user.role) });
 }
 
@@ -242,7 +242,7 @@ async function handleJewelryDrafts(request, env, user, path, url) {
   const method = request.method;
   const GET = method === 'GET' || method === 'HEAD';
   if (path === '/admin/api/jewelry-drafts') {
-    if (GET) return listDrafts(env, user);
+    if (GET) return listDrafts(env, user, QUEUES.includes(url.searchParams.get('kind')) ? url.searchParams.get('kind') : null);
     if (method === 'POST') return postDrafts(request, env, user, url.searchParams.get('dry') === '1');
     return fail(405, 'method_not_allowed');
   }

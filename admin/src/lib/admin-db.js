@@ -713,14 +713,18 @@ const JEWEL_DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, categ
 export const getJewelDraftRow = (db, id) => db.prepare(`SELECT ${JEWEL_DRAFT_COLUMNS} FROM jewelry_drafts WHERE id = ?`).bind(id).first();
 
 /** Pending rows (oldest first) plus the most recent decided ones, for the queue screen. */
-export async function listJewelDraftRows(db, { decidedLimit = 50 } = {}) {
-  const pending = (await db.prepare(`SELECT ${JEWEL_DRAFT_COLUMNS} FROM jewelry_drafts WHERE status = 'pending' ORDER BY submitted_at, id`).all()).results;
-  const decided = (await db.prepare(`SELECT ${JEWEL_DRAFT_COLUMNS} FROM jewelry_drafts WHERE status <> 'pending' ORDER BY COALESCE(decided_at, submitted_at) DESC, id DESC LIMIT ?`).bind(decidedLimit).all()).results;
+const KIND_SQL = { jewelry: ` AND category <> 'gem'`, gem: ` AND category = 'gem'` };
+export async function listJewelDraftRows(db, { decidedLimit = 50, kind = null } = {}) {
+  const only = KIND_SQL[kind] || '';
+  const pending = (await db.prepare(`SELECT ${JEWEL_DRAFT_COLUMNS} FROM jewelry_drafts WHERE status = 'pending'${only} ORDER BY submitted_at, id`).all()).results;
+  const decided = (await db.prepare(`SELECT ${JEWEL_DRAFT_COLUMNS} FROM jewelry_drafts WHERE status <> 'pending'${only} ORDER BY COALESCE(decided_at, submitted_at) DESC, id DESC LIMIT ?`).bind(decidedLimit).all()).results;
   return { pending, decided };
 }
 
+/** Pending drafts per queue: { jewelry, gem }. */
 export async function countPendingJewelDrafts(db) {
-  return (await db.prepare(`SELECT COUNT(*) AS n FROM jewelry_drafts WHERE status = 'pending'`).first())?.n || 0;
+  const r = await db.prepare(`SELECT COALESCE(SUM(category <> 'gem'), 0) AS j, COALESCE(SUM(category = 'gem'), 0) AS g FROM jewelry_drafts WHERE status = 'pending'`).first();
+  return { jewelry: r?.j || 0, gem: r?.g || 0 };
 }
 
 /** Slugs (from `slugs`) that already belong to a catalog piece (any kind: slugs are unique across `items`) or wait in the jewelry queue. */

@@ -55,7 +55,7 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
   if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'leads'];
-  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'content', 'campaigns', 'pipeline', 'photos', 'vip'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'photos', 'vip'];
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

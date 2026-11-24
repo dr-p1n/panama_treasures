@@ -1,11 +1,11 @@
-// Joyas por aprobar: the approval queue for new jewelry and gems, and the file import (Excel or CSV) that feeds it.
+// Joyas por aprobar and Gemas por aprobar: the approval queues for new jewelry and for gems, and the file import (Excel or CSV) that feeds it.
 // The twin of Por aprobar (watches), kept apart: its own list, its own routes. A piece enters the second catalog in two steps:
 // it is submitted here (or from "Nueva joya" by an editor), and an owner approves it. Until then it is not in Joyas y gemas,
 // not on the site and not in any export. Spanish throughout.
 import { api, el, toast, uploadFile } from './dom.js';
 import { DRAFT_STATUS_LABEL, formatMoney, formatWhen } from './format.js';
 import { CATEGORY_LABEL, draftTitle, jewelApprovalFailure, jewelDetail, jewelRowProblem } from './jewelry-format.js';
-import { FIELD_LABEL, TEMPLATE_CSV, importPlan, readTable } from './jewelry-import-parse.js';
+import { FIELD_LABEL, GEM_TEMPLATE_CSV, TEMPLATE_CSV, importPlan, readTable } from './jewelry-import-parse.js';
 
 const CHUNK = 300; // the server's per-request cap
 const PHOTO_MAX = 6 * 1024 * 1024;
@@ -13,8 +13,25 @@ const PHOTO_MAX = 6 * 1024 * 1024;
 const fill = (node, ...kids) => node.replaceChildren(...kids.flat().filter(Boolean));
 const chunks = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
 
-export async function renderJewelryDrafts(root, me) {
+// One screen, two queues (same table, filtered by kind): Joyas por aprobar and Gemas por aprobar. A piece goes where its Tipo says.
+const COPY = {
+  jewelry: {
+    title: 'Altas de joyas', noun: 'joyas', empty: 'No hay joyas esperando aprobación.', template: ['plantilla-joyas.csv', TEMPLATE_CSV],
+    from: 'una por una desde Joyas y gemas, o por archivo',
+    columns: 'Columnas: Tipo, Título, Precio (obligatorias), y opcionales Título (inglés), Referencia, Material, Peso (g), Piedras, Certificado, Estuche, Estado. Tipo: anillo, collar, pulsera, aretes, dije, cadena u otra; las gemas van en «Gemas por aprobar». Hasta 5 MB.',
+    headerHelp: 'Tipo, Título, Referencia, Precio…',
+  },
+  gem: {
+    title: 'Altas de gemas', noun: 'gemas', empty: 'No hay gemas esperando aprobación.', template: ['plantilla-gemas.csv', GEM_TEMPLATE_CSV],
+    from: 'una por una desde Joyas y gemas con Tipo «Gema», o por archivo',
+    columns: 'Columnas: Título y Precio (obligatorias), y opcionales Título (inglés), Referencia, Material, Peso (g), Piedras, Certificado, Estuche, Estado. No hace falta la columna Tipo: todas las filas son gemas. Hasta 5 MB.',
+    headerHelp: 'Título, Referencia, Precio…',
+  },
+};
+
+export async function renderJewelryDrafts(root, me, kind = 'jewelry') {
   const isOwner = me.role === 'owner';
+  const copy = COPY[kind];
   const state = { pending: [], decided: [], selected: new Set() };
   const importBox = el('section', { class: 'card' });
   const queueBox = el('div', {});
@@ -22,7 +39,7 @@ export async function renderJewelryDrafts(root, me) {
 
   // ── the queue ──
   async function load() {
-    const data = await api('/admin/api/jewelry-drafts');
+    const data = await api(`/admin/api/jewelry-drafts?kind=${kind}`);
     state.pending = data.pending;
     state.decided = data.decided;
     state.selected = new Set([...state.selected].filter((id) => data.pending.some((d) => d.id === id)));
@@ -115,7 +132,7 @@ export async function renderJewelryDrafts(root, me) {
     fill(queueBox,
       el('h2', { class: 'dr-h' }, `Por aprobar (${state.pending.length})`),
       state.pending.length ? toolbar : null,
-      ...(blocks.length ? blocks : [el('section', { class: 'card' }, el('p', { class: 'muted' }, 'No hay joyas ni gemas esperando aprobación.'))]));
+      ...(blocks.length ? blocks : [el('section', { class: 'card' }, el('p', { class: 'muted' }, copy.empty))]));
   }
 
   function drawHistory() {
@@ -144,7 +161,7 @@ export async function renderJewelryDrafts(root, me) {
   async function send(rows, { dry, autoApprove, fileName }) {
     const out = { ok: [], skipped: [], created: [], approved: [], failed: [] };
     for (const part of chunks(rows, CHUNK)) {
-      const res = await api(`/admin/api/jewelry-drafts${dry ? '?dry=1' : ''}`, { method: 'POST', body: { source: 'import', batchLabel: fileName, rows: part.map((r) => r.piece), ...(autoApprove ? { autoApprove: true } : {}) } });
+      const res = await api(`/admin/api/jewelry-drafts${dry ? '?dry=1' : ''}`, { method: 'POST', body: { source: 'import', kind, batchLabel: fileName, rows: part.map((r) => r.piece), ...(autoApprove ? { autoApprove: true } : {}) } });
       const line = (i) => part[i - 1].line;
       for (const r of res.ok || []) out.ok.push({ ...r, line: line(r.index) });
       for (const r of res.skipped) out.skipped.push({ ...r, line: line(r.index) });
@@ -159,8 +176,8 @@ export async function renderJewelryDrafts(root, me) {
     current = null;
     preview.replaceChildren(el('p', { class: 'muted' }, 'Leyendo el archivo…'));
     try {
-      const plan = importPlan(await readTable(file));
-      if (plan.headerRow < 0) return preview.replaceChildren(el('p', { class: 'notice error' }, 'No se encontró la fila de títulos. La primera fila debe llamarse Tipo, Título, Referencia, Precio… Descargue la plantilla para ver el formato.'));
+      const plan = importPlan(await readTable(file), kind);
+      if (plan.headerRow < 0) return preview.replaceChildren(el('p', { class: 'notice error' }, `No se encontró la fila de títulos. La primera fila debe llamarse ${copy.headerHelp} Descargue la plantilla para ver el formato.`));
       if (plan.missing.length) return preview.replaceChildren(el('p', { class: 'notice error' }, `Falta la columna ${plan.missing.map((f) => FIELD_LABEL[f]).join(', ')}. Descargue la plantilla para ver el formato.`));
       if (!plan.rows.length) return preview.replaceChildren(el('p', { class: 'notice error' }, 'El archivo no trae ninguna pieza debajo de los títulos.'));
       current = { fileName: file.name, rows: plan.rows };
@@ -212,17 +229,17 @@ export async function renderJewelryDrafts(root, me) {
   importBox.replaceChildren(
     el('h2', {}, 'Importar archivo'),
     el('p', { class: 'muted' }, isOwner
-      ? 'Suba una hoja de Excel (.xlsx) o un CSV con una joya o gema por fila. Primero se revisa; luego las piezas esperan aquí hasta que usted las apruebe.'
-      : 'Suba una hoja de Excel (.xlsx) o un CSV con una joya o gema por fila. Primero se revisa; luego las piezas esperan aquí hasta que un propietario las apruebe.'),
-    el('p', { class: 'hint' }, 'Columnas: Tipo, Título, Precio (obligatorias), y opcionales Título (inglés), Referencia, Material, Peso (g), Piedras, Certificado, Estuche, Estado. Tipo: anillo, collar, pulsera, aretes, dije, cadena, gema u otra. Hasta 5 MB.'),
+      ? `Suba una hoja de Excel (.xlsx) o un CSV con una ${kind === 'gem' ? 'gema' : 'joya'} por fila. Primero se revisa; luego las piezas esperan aquí hasta que usted las apruebe.`
+      : `Suba una hoja de Excel (.xlsx) o un CSV con una ${kind === 'gem' ? 'gema' : 'joya'} por fila. Primero se revisa; luego las piezas esperan aquí hasta que un propietario las apruebe.`),
+    el('p', { class: 'hint' }, copy.columns),
     el('div', { class: 'row' }, fileInput,
-      el('button', { type: 'button', class: 'btn', onclick: () => download('plantilla-joyas.csv', TEMPLATE_CSV, 'text/csv;charset=utf-8') }, 'Descargar plantilla (CSV)')),
+      el('button', { type: 'button', class: 'btn', onclick: () => download(copy.template[0], copy.template[1], 'text/csv;charset=utf-8') }, 'Descargar plantilla (CSV)')),
     preview);
 
   root.replaceChildren(
     el('section', { class: 'card' },
-      el('h2', {}, 'Altas de joyas y gemas'),
-      el('p', { class: 'muted' }, 'Las joyas y gemas nuevas (una por una desde Joyas y gemas, o por archivo) esperan aquí. Solo un propietario las aprueba. Mientras esperan, no están en el catálogo ni en el sitio.')),
+      el('h2', {}, copy.title),
+      el('p', { class: 'muted' }, `Las ${copy.noun} nuevas (${copy.from}) esperan aquí. Solo un propietario las aprueba. Mientras esperan, no están en el catálogo ni en el sitio.`)),
     importBox, queueBox, historyBox);
   try {
     await load();

@@ -47,3 +47,16 @@ test('importPlan drops fully empty rows and keeps the sheet\'s own row numbers; 
   const plan = importPlan(parseCsv(csv));
   assert.deepEqual(plan.rows.map((r) => [r.line, r.piece.category, r.piece.priceUsd]), [[2, 'ring', '1200'], [5, 'necklace', '450']]);
 });
+
+test('Gemas por aprobar: Tipo is optional and every row is a gem; Joyas por aprobar still needs it', async () => {
+  const { GEM_TEMPLATE_CSV } = await import('../public/admin/jewelry-import-parse.js');
+  const plan = importPlan(parseCsv(GEM_TEMPLATE_CSV), 'gem');
+  assert.deepEqual(plan.missing, []);
+  assert.deepEqual(plan.rows.map((r) => r.piece.category), ['gem', 'gem']);
+  for (const { piece } of plan.rows) assert.ok(parseNewJewel(piece, 'editor').d, JSON.stringify(piece));
+  assert.deepEqual(importPlan(parseCsv(GEM_TEMPLATE_CSV), 'jewelry').missing, ['category']);
+  // a Tipo column in a gem file is still honoured, so a ring in it can be refused by the server
+  assert.equal(importPlan(parseCsv('Tipo;Título;Precio\r\nAnillo;X;5\r\n;Y;6\r\n'), 'gem').rows.map((r) => r.piece.category).join(), 'ring,gem');
+  // a blank row is not a gem
+  assert.equal(importPlan(parseCsv('Título;Precio\r\nA;1\r\n;\r\n'), 'gem').rows.length, 1);
+});

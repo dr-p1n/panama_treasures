@@ -689,7 +689,7 @@ async function getSummary(env, user) {
     };
   }
   if (roleCan('drafts')) out.drafts = { pending: await countPendingDrafts(env.DB) };
-  if (roleCan('jewelry-drafts')) out.jewelryDrafts = { pending: await countPendingJewelDrafts(env.DB) };
+  if (roleCan('jewelry-drafts')) { const n = await countPendingJewelDrafts(env.DB); out.jewelryDrafts = { pending: n.jewelry, gems: n.gem }; }
   if (roleCan('campaigns')) {
     const rows = await listCampaignRows(env.DB);
     const latest = rows[0];

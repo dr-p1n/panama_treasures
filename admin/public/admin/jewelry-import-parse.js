@@ -34,7 +34,8 @@ export const FIELD_LABEL = {
  * Returns { headerRow, columns: { field -> column index }, missing: [required fields not found], ignored: [unknown header texts], rows: [{ line, cells }] }
  * where `line` is the 1-based row number in the sheet, for messages ("fila 7").
  */
-export function detectColumns(table) {
+export function detectColumns(table, kind = 'jewelry') {
+  const required = kind === 'gem' ? REQUIRED.filter((f) => f !== 'category') : REQUIRED; // in Gemas por aprobar every row is a gem: Tipo is optional
   let headerRow = -1;
   let columns = {};
   for (let r = 0; r < Math.min(10, table.length); r++) {
@@ -42,12 +43,12 @@ export function detectColumns(table) {
     table[r].forEach((h, c) => { const f = FIELD_OF[fold(h)]; if (f && !(f in found)) found[f] = c; });
     if (Object.keys(found).length >= 2) { headerRow = r; columns = found; break; }
   }
-  if (headerRow < 0) return { headerRow: -1, columns: {}, missing: REQUIRED, ignored: [], rows: [] };
+  if (headerRow < 0) return { headerRow: -1, columns: {}, missing: required, ignored: [], rows: [] };
   const used = new Set(Object.values(columns));
   return {
     headerRow,
     columns,
-    missing: REQUIRED.filter((f) => !(f in columns)),
+    missing: required.filter((f) => !(f in columns)),
     ignored: table[headerRow].map((h, c) => [String(h).trim(), c]).filter(([h, c]) => h && !used.has(c)).map(([h]) => h),
     rows: table.slice(headerRow + 1).map((cells, i) => ({ line: headerRow + 2 + i, cells })),
   };
@@ -75,11 +76,11 @@ export function parseWeight(v) {
 }
 
 /** One row of cells -> the body "Nueva joya" takes. Unknown words are passed through so the server names the field that is wrong. */
-export function toPiece(cells, columns) {
+export function toPiece(cells, columns, kind = 'jewelry') {
   const get = (f) => (f in columns ? String(cells[columns[f]] ?? '').trim() : '');
   const out = { titleEs: get('titleEs'), titleEn: get('titleEn'), reference: get('reference'), material: get('material'), stones: get('stones'), priceUsd: parsePrice(get('priceUsd')) };
   const cat = get('category');
-  out.category = CATEGORY[fold(cat)] || cat;
+  out.category = kind === 'gem' && !cat ? 'gem' : (CATEGORY[fold(cat)] || cat);
   const w = parseWeight(get('weightG'));
   if (w) out.weightG = w;
   for (const f of ['hasBox', 'hasCertificate']) {
@@ -93,15 +94,19 @@ export function toPiece(cells, columns) {
 }
 
 /** Everything the screen needs from a table: { rows: [{ line, piece }], missing, ignored, headerRow }. Fully empty rows are dropped. */
-export function importPlan(table) {
-  const d = detectColumns(table);
+export function importPlan(table, kind = 'jewelry') {
+  const d = detectColumns(table, kind);
   const rows = d.rows
-    .map(({ line, cells }) => ({ line, piece: toPiece(cells, d.columns) }))
-    .filter(({ piece }) => piece.category || piece.titleEs || piece.reference || piece.priceUsd);
+    .map(({ line, cells }) => ({ line, piece: toPiece(cells, d.columns, kind) }))
+    .filter(({ piece }) => (kind === 'gem' ? '' : piece.category) || piece.titleEs || piece.reference || piece.priceUsd); // a gem row gets its Tipo from the screen, so it cannot count as content
   return { headerRow: d.headerRow, missing: d.missing, ignored: d.ignored, rows };
 }
 
 /** A starter file for the shop: the columns in Spanish, three example rows (marked as examples), with a BOM so Excel reads the accents. */
+export const GEM_TEMPLATE_CSV = '\ufeffTítulo,Título (inglés),Referencia,Material,Peso (g),Piedras,Certificado,Estuche,Precio,Estado\r\n'
+  + 'Ejemplo: Esmeralda suelta,Example: Loose emerald,EG-001,,1.1,Esmeralda 5.2 ct,Sí,No,"3,800",Disponible\r\n'
+  + 'Ejemplo: Diamante talla brillante,,EG-002,,0.4,Diamante 2.0 ct,Sí,No,"9,500",Disponible\r\n';
+
 export const TEMPLATE_CSV = '﻿Tipo,Título,Título (inglés),Referencia,Material,Peso (g),Piedras,Certificado,Estuche,Precio,Estado\r\n'
   + 'Anillo,Ejemplo: Anillo solitario,Example: Solitaire ring,EJ-001,Oro 18k,3.2,Diamante 0.50 ct,Sí,Sí,"1,200",Disponible\r\n'
   + 'Collar,Ejemplo: Collar de perlas,,EJ-002,Plata 925,18,Perlas cultivadas,No,Sí,450,Disponible\r\n'

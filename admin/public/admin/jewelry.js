@@ -113,11 +113,11 @@ export async function renderJewelry(root, me) {
           // An editor's piece: it waits for an owner. Its photo goes to the draft and is attached on approval.
           let note = '';
           if (file) {
-            try { await uploadFile(`/admin/api/jewelry-drafts/${out.draft.id}/photo`, file); } catch (err) { note = ` La foto no se pudo subir (${err.message}); agréguela en Joyas por aprobar.`; }
+            try { await uploadFile(`/admin/api/jewelry-drafts/${out.draft.id}/photo`, file); } catch (err) { note = ` La foto no se pudo subir (${err.message}); agréguela en la lista por aprobar.`; }
           }
           setDirty(false);
           newBox.replaceChildren();
-          toast(`${out.draft.titleEs} se envió a aprobación. Un propietario la revisa en «Joyas por aprobar».${note}`, { tone: note ? 'warn' : 'ok' });
+          toast(`${out.draft.titleEs} se envió a aprobación. Un propietario la revisa en «${out.draft.category === 'gem' ? 'Gemas' : 'Joyas'} por aprobar».${note}`, { tone: note ? 'warn' : 'ok' });
           return;
         }
         let item = out.item;
@@ -144,7 +144,7 @@ export async function renderJewelry(root, me) {
       el('h3', {}, 'Nueva joya o gema'),
       el('p', { class: 'hint' }, isOwner
         ? 'Tipo, título en español y precio son obligatorios. Se guarda con un número nuevo (PJ-… para joyas, PG-… para gemas) que no se reutiliza. Todavía no hay página pública de joyas: la pieza queda en el inventario.'
-        : 'Tipo, título en español y precio son obligatorios. La pieza espera en «Joyas por aprobar» hasta que un propietario la apruebe; entonces recibe su número (PJ-… o PG-…).'),
+        : 'Tipo, título en español y precio son obligatorios. La pieza espera en «Joyas por aprobar» (o «Gemas por aprobar», si es una gema) hasta que un propietario la apruebe; entonces recibe su número (PJ-… o PG-…).'),
       field('Tipo', f.category), field('Título (español)', f.titleEs), field('Título (inglés)', f.titleEn), field('Referencia', f.reference),
       field('Material', f.material), field('Peso (g)', f.weightG), field('Piedras', f.stones), field('Precio (USD)', f.priceUsd),
       el('div', { class: 'checks' },
