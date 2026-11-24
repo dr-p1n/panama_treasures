@@ -66,6 +66,8 @@ After the deploys: press Publicar in the admin (or Actions, "Publish inventory (
 
 **Campaigns.** Production carries no campaign unless its slug is in `.github/release-allowed-campaigns.txt`. Launching one = a PR (against `staging`, then released) that adds the slug; Julio approves it. The check runs in two places: on the PR to `main` (`release-gate.yml`) and inside Publicar on `main` (before its commit, because Publicar commits to `main` with the bot and no PR). If a `ready` campaign in D1 is not listed, Publicar on `main` stops with the slug named; set it to draft in the admin or add it to the list through the PR. It does not run on `staging` (test campaigns such as Calibre 102 live there).
 
+**Jewelry and gems (second catalog).** Production carries no jewelry piece unless `.github/release-allowed-jewelry.txt` has the line `public`. It is one switch, not a list: while it is absent, `src/data/jewelry.json` must be `[]` (no piece of any status). The first piece loaded in the admin therefore cannot open `/jewelry` by accident: the PR to `main` goes red (`release-gate.yml`) and Publicar on `main` stops before its commit (`publish-inventory.yml`), naming the file. Opening the catalog = a PR (against `staging`, then released) that adds the line `public`, with real pieces and photos loaded; Julio approves it. Staging is not gated. Before opening: migrations 0013 and 0014 on the real D1, the admin deploy, and a look at `/jewelry` on staging.
+
 ## 6. What needs its own OK, and what never happens
 
 Own **OK**, on the exact statement: any deploy (admin Worker), any migration on the real D1, DNS changes, Cloudflare Access changes, any delete on production data, merging `staging` to `main`.

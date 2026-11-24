@@ -1,0 +1,6 @@
+# Jewelry and gems on production (main): one switch. Empty (or only comments) means: the second catalog stays private.
+# src/data/jewelry.json lists the pieces exported from D1; if it carries any piece while this file does not say `public`,
+# the PR to main goes red (release-gate.yml) and Publicar on main stops before it commits (publish-inventory.yml),
+# so the first jewelry piece loaded in the admin can never make /jewelry public by accident.
+# Opening the second catalog = write the word `public` on a line of its own, in a PR that Julio approves.
+# See docs/runbook-release-to-main.md. It does not run on staging.

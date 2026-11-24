@@ -127,6 +127,11 @@ jobs:
         if: github.ref_name == 'main'
         run: node scripts/check-release-campaigns.mjs
 
+      # Same idea for the second catalog: no jewelry piece reaches main until .github/release-allowed-jewelry.txt says `public`.
+      - name: Jewelry check (production only)
+        if: github.ref_name == 'main'
+        run: node scripts/check-release-jewelry.mjs
+
       # The importer diffs against the committed watches.ts to decide which pages
       # were removed (and so need a 301), so its output has to be committed or
       # older tombstones are lost on the next run.
