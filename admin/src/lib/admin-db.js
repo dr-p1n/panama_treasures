@@ -566,6 +566,18 @@ export const listRecentNewPieces = async (db, since, limit = 6) =>
 export const countWatchesByStatus = async (db) =>
   (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind = 'watch' GROUP BY status`).all()).results;
 
+/** The second catalog in the Resumen: counts by status and the pieces created in the last days (jewelry and gems together). */
+export const countJewelsByStatus = async (db) =>
+  (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind IN ('jewelry', 'gem') GROUP BY status`).all()).results;
+
+export const listRecentNewJewels = async (db, since, limit = 6) =>
+  (await db.prepare(
+    `SELECT i.id, j.title_es, j.reference, i.status, i.price_usd, e.at AS created_at, (p.item_id IS NOT NULL) AS has_photo
+       FROM item_events e JOIN items i ON i.id = e.item_id JOIN jewelry_specs j ON j.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id
+      WHERE e.field = 'created' AND e.at >= ? AND e.actor NOT IN ('seed', 'script') AND i.kind IN ('jewelry', 'gem')
+      ORDER BY e.at DESC, e.id DESC LIMIT ?`,
+  ).bind(since, limit).all()).results;
+
 /** Purchases (the shop buys a piece): open 'sell' appointments, those awaiting an answer first, then the soonest slots. No names or numbers. */
 export const listOpenPurchases = async (db, limit = 6) =>
   (await db.prepare(
@@ -619,6 +631,10 @@ const JEWEL_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort
   FROM items i JOIN jewelry_specs j ON j.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id`;
 
 export const listJewelRows = async (db) => (await db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') ORDER BY i.sort_order, i.id`).all()).results;
+export async function getJewelRowsByIds(db, ids) {
+  if (!ids.length) return [];
+  return (await db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') AND i.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results;
+}
 export const getJewelRow = (db, id) => db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') AND i.id = ?`).bind(id).first();
 
 /** meta key holding the highest number ever handed out for an id prefix, so a deleted piece's id is never reused. */

@@ -1,9 +1,9 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
-  applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
+  applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countWatchesByStatus, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
+  listRecentNewPieces, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseEntry, parseInvite, presentEntry, presentInvite } from '../lib/vip.js';
@@ -358,14 +358,20 @@ const campaignOf = (r) => ({
   createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by,
 });
 
-/** Current price, status and on-site state of the listed watches, for the warnings and the piece rows. */
+/**
+ * Current price, status and on-site state of the listed pieces (watches and, in the second catalog, jewelry and gems), for the warnings
+ * and the piece rows. Jewelry has no off-site rules (no price window, no excluded brand, no photo needed for a page), so it is on site.
+ */
 async function catalogFor(env, ids) {
   const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
-  const rows = await getWatchRowsByIds(env.DB, ids);
-  return Object.fromEntries(rows.map((r) => {
-    const item = toItem(r);
-    return [item.id, { label: `${item.brand} ${item.model}`.trim(), priceUsd: item.priceUsd, status: item.status, onSite: onSite(item, ctx.published, ctx.lastPublishedAt).state !== 'off' }];
-  }));
+  const [rows, jewels] = await Promise.all([getWatchRowsByIds(env.DB, ids), getJewelRowsByIds(env.DB, ids)]);
+  return Object.fromEntries([
+    ...rows.map((r) => {
+      const item = toItem(r);
+      return [item.id, { label: `${item.brand} ${item.model}`.trim(), priceUsd: item.priceUsd, status: item.status, onSite: onSite(item, ctx.published, ctx.lastPublishedAt).state !== 'off' }];
+    }),
+    ...jewels.map((r) => [r.id, { label: [r.title_es, r.reference].filter(Boolean).join(' · '), priceUsd: r.price_usd, status: r.status, onSite: true }]),
+  ]);
 }
 
 async function presentCampaign(env, row) {
@@ -686,6 +692,15 @@ async function getSummary(env, user) {
     out.purchases = {
       requested: c?.requested || 0, upcoming: c?.upcoming || 0, unquoted: c?.unquoted || 0,
       next: rows.map((r) => ({ id: r.id, piece: r.piece, slotStart: r.slot_start, status: r.status, quoted: r.quote_usd != null })),
+    };
+  }
+  // The second catalog (jewelry and gems), apart from the watches above.
+  {
+    const [jc, jr] = await Promise.all([countJewelsByStatus(env.DB), listRecentNewJewels(env.DB, now - 2 * WEEK_MS)]);
+    const jby = Object.fromEntries(jc.map((r) => [r.status, r.n]));
+    out.jewelry = {
+      available: jby.Available || 0, reserved: jby.Reserved || 0, sold: jby.Sold || 0,
+      newPieces: jr.map((r) => ({ id: r.id, title: [r.title_es, r.reference].filter(Boolean).join(' '), status: r.status, priceUsd: r.price_usd, createdAt: r.created_at, hasPhoto: Boolean(r.has_photo) })),
     };
   }
   if (roleCan('drafts')) out.drafts = { pending: await countPendingDrafts(env.DB) };

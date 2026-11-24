@@ -263,3 +263,34 @@ test('the Resumen counts gems apart from jewelry', async () => {
   const s = (await (await call('ow@x.com', '/admin/api/summary')).json()).jewelryDrafts;
   assert.deepEqual(s, { pending: 1, gems: 2 });
 });
+
+test('Resumen: the second catalog has its own counts and new pieces, apart from the watches', async () => {
+  const { post, call } = fixture();
+  assert.deepEqual((await (await call('ed@x.com', '/admin/api/summary')).json()).jewelry, { available: 0, reserved: 0, sold: 0, newPieces: [] });
+  await post('ow@x.com', '/admin/api/jewelry', ROW(1));
+  await post('ow@x.com', '/admin/api/jewelry', GEM);
+  await call('ow@x.com', '/admin/api/jewelry/pj-001', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Sold' }) });
+  const s = await (await call('sales@x.com', '/admin/api/summary')).json();
+  assert.deepEqual([s.jewelry.available, s.jewelry.reserved, s.jewelry.sold], [1, 0, 1]);
+  assert.deepEqual(s.jewelry.newPieces.map((p) => p.id).sort(), ['pg-001', 'pj-001']);
+  assert.equal(s.inventory.available + s.inventory.reserved + s.inventory.sold, 6, 'the watch counts are untouched');
+});
+
+test('Campañas: a jewelry or gem piece can be listed; the piece row names it and warns when sold; an unknown pj- id is still refused', async () => {
+  const { post, call, db } = fixture();
+  await post('ow@x.com', '/admin/api/jewelry', ROW(1));
+  await post('ow@x.com', '/admin/api/jewelry', GEM);
+  const made = await (await post('ow@x.com', '/admin/api/campaigns', { slug: 'black-friday', titleEs: 'Black Friday', titleEn: 'Black Friday' })).json();
+  const id = made.campaign?.id || made.item?.id || made.id;
+  const put = (items) => call('ow@x.com', `/admin/api/campaigns/${id}/items`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items }) });
+  assert.equal((await put([{ itemId: 'pj-001', priceUsd: 900, wasPriceUsd: 1001 }, { itemId: 'pg-001' }, { itemId: 'pt-001' }])).status, 200);
+  assert.equal((await put([{ itemId: 'pj-099' }])).status, 400, 'unknown_item');
+  const got = await (await call('ow@x.com', `/admin/api/campaigns/${id}`)).json();
+  const byId = Object.fromEntries(got.items.map((i) => [i.itemId, i]));
+  assert.deepEqual([byId['pj-001'].label, byId['pj-001'].catalogPriceUsd, byId['pj-001'].status], ['Anillo solitario · J-1', 1001, 'Available']);
+  assert.equal(byId['pg-001'].label, 'Esmeralda suelta · G-1');
+  assert.ok(byId['pt-001'].label, 'a watch still gets its own label');
+  db.raw.exec(`UPDATE items SET status = 'Sold' WHERE id = 'pg-001'`);
+  const again = await (await call('ow@x.com', `/admin/api/campaigns/${id}`)).json();
+  assert.ok(again.warnings.some((w) => w.code === 'piece_sold' && w.itemId === 'pg-001'));
+});
