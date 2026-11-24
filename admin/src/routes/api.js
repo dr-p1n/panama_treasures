@@ -1,12 +1,12 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
-  confirmedInSlot, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
+  confirmedInSlot, addPurchase, createClient, createEntry, createInvite, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countWatchesByStatus, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
-import { formatCode, hashCode, inviteLink, newCode, parseEntry, parseInvite, presentEntry, presentInvite } from '../lib/vip.js';
+import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
 import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
@@ -524,8 +524,48 @@ async function removeAppointment(request, env, id, user) {
 // ── VIP menu: invites (a code per client, shown once) and the private entries (owner and editor only) ──
 async function listVip(request, env) {
   const now = Date.now();
-  const [invites, entries] = await Promise.all([listInviteRows(env.DB), listEntryRows(env.DB)]);
-  return json({ invites: invites.map((r) => presentInvite(r, now)), entries: entries.map(presentEntry), now });
+  const [invites, entries, clients, purchases] = await Promise.all([listInviteRows(env.DB), listEntryRows(env.DB), listClientRows(env.DB), listPurchaseRows(env.DB)]);
+  const presented = invites.map((r) => presentInvite(r, now));
+  const byClient = (id) => presented.filter((i) => i.clientId === id).map(({ id: iid, state, createdAt, expiresAt, uses, lastSeenAt }) => ({ id: iid, state, createdAt, expiresAt, uses, lastSeenAt }));
+  return json({
+    invites: presented, entries: entries.map(presentEntry), now,
+    clients: clients.map((c) => presentClient(c, purchases.filter((p) => p.client_id === c.id), byClient(c.id))),
+  });
+}
+
+async function postClient(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const d = parseClient(parsed.body);
+  if (d.err) return fail(d.err.status, d.err.code, { fields: d.err.fields });
+  const id = await createClient(env.DB, { d, actor: user.email, now: Date.now() });
+  return json({ client: presentClient(await getClientRow(env.DB, id)) }, 201);
+}
+
+async function patchClient(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const d = parseClient(parsed.body, { partial: true });
+  if (d.err) return fail(d.err.status, d.err.code, { fields: d.err.fields });
+  if (!(await updateClient(env.DB, { id, d, actor: user.email, now: Date.now() }))) return fail(404, 'not_found');
+  return json({ client: presentClient(await getClientRow(env.DB, id)) });
+}
+
+async function removeClient(request, env, id, user) {
+  return (await deleteClient(env.DB, { id, actor: user.email, now: Date.now() })) ? json({ ok: true }) : fail(404, 'not_found');
+}
+
+async function postPurchase(request, env, clientId, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const d = parsePurchase(parsed.body);
+  if (d.err) return fail(d.err.status, d.err.code, { fields: d.err.fields });
+  const id = await addPurchase(env.DB, { clientId, d, actor: user.email, now: Date.now() });
+  return id ? json({ id }, 201) : fail(404, 'not_found');
+}
+
+async function removePurchase(request, env, clientId, id, user) {
+  return (await deletePurchase(env.DB, { clientId, id, actor: user.email, now: Date.now() })) ? json({ ok: true }) : fail(404, 'not_found');
 }
 
 async function postInvite(request, env, user) {
@@ -534,8 +574,14 @@ async function postInvite(request, env, user) {
   const now = Date.now();
   const p = parseInvite(parsed.body, now);
   if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  let label = p.label;
+  if (p.clientId !== null) {
+    const client = await getClientRow(env.DB, p.clientId);
+    if (!client) return fail(400, 'invalid', { fields: { clientId: 'not_found' } });
+    label = client.name; // the invite carries the client's name as its note; deleting the client wipes it
+  }
   const code = newCode();
-  const id = await createInvite(env.DB, { codeHash: await hashCode(code), label: p.label, expiresAt: p.expiresAt, actor: user.email, now });
+  const id = await createInvite(env.DB, { codeHash: await hashCode(code), label, clientId: p.clientId, expiresAt: p.expiresAt, actor: user.email, now });
   // The code exists in clear only in this response. It is never stored, logged or shown again.
   return json({ id, code: formatCode(code), link: inviteLink(code), expiresAt: p.expiresAt }, 201);
 }
@@ -773,6 +819,19 @@ export async function handleApi(request, env, user, url) {
   if (path === '/admin/api/vip/invites' && method === 'POST') return postInvite(request, env, user);
   const vi = path.match(/^\/admin\/api\/vip\/invites\/(\d{1,12})\/revoke$/);
   if (vi) return method === 'POST' ? revoke(request, env, Number(vi[1]), user) : fail(405, 'method_not_allowed');
+  if (path === '/admin/api/vip/clients' && method === 'POST') return postClient(request, env, user);
+  const vc = path.match(/^\/admin\/api\/vip\/clients\/(\d{1,12})$/);
+  if (vc) {
+    if (method === 'PATCH') return patchClient(request, env, Number(vc[1]), user);
+    if (method === 'DELETE') return removeClient(request, env, Number(vc[1]), user);
+    return fail(405, 'method_not_allowed');
+  }
+  const vp = path.match(/^\/admin\/api\/vip\/clients\/(\d{1,12})\/purchases(?:\/(\d{1,12}))?$/);
+  if (vp) {
+    if (!vp[2] && method === 'POST') return postPurchase(request, env, Number(vp[1]), user);
+    if (vp[2] && method === 'DELETE') return removePurchase(request, env, Number(vp[1]), Number(vp[2]), user);
+    return fail(405, 'method_not_allowed');
+  }
   if (path === '/admin/api/vip/entries' && method === 'POST') return postEntry(request, env, user);
   const ve = path.match(/^\/admin\/api\/vip\/entries\/(\d{1,12})$/);
   if (ve) {
