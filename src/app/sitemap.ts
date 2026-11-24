@@ -4,6 +4,7 @@ import { getArticlesWithPages } from '@/data/articles';
 import { campaigns } from '@/data/campaigns';
 import { phaseAt } from '@/lib/campaign-logic';
 import { soldWatches } from '@/lib/sold';
+import { listedJewelry } from '@/data/jewelry';
 
 function brandToSlug(brand: string): string {
   return brand
@@ -45,6 +46,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
           lastModified: w.soldAt ? new Date(w.soldAt) : new Date(),
           changeFrequency: 'yearly' as const,
           priority: 0.3,
+        })),
+      ]
+    : [];
+
+  // Jewelry and gems (the second catalog): nothing is listed until the shop has loaded real pieces.
+  const jewelryEntries = listedJewelry.length
+    ? [
+        { url: `${base}/jewelry`, lastModified: new Date(), changeFrequency: 'daily' as const, priority: 0.85 },
+        ...listedJewelry.map(p => ({
+          url: `${base}/jewelry/${p.slug}`,
+          lastModified: new Date(),
+          changeFrequency: 'weekly' as const,
+          priority: 0.8,
         })),
       ]
     : [];
@@ -134,6 +148,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...soldEntries,
     ...brandEntries,
     ...watchEntries,
+    ...jewelryEntries,
     {
       url: `${base}/privacy-policy`,
       lastModified: new Date(),
