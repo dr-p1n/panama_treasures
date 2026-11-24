@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO } from './content-modules.mjs';
-import { catalogDate, catalogJewelry, csvCell as jewelryCell, inBand, isListed, jewelryCsv, jewelryFileName, relatedJewelry, sortPieces } from '../src/lib/jewelry-catalog.ts';
+import { materialGroup, MATERIAL_GROUPS, MATERIAL_LABEL, catalogDate, catalogJewelry, csvCell as jewelryCell, inBand, isListed, jewelryCsv, jewelryFileName, relatedJewelry, sortPieces } from '../src/lib/jewelry-catalog.ts';
 import { csvCell } from '../src/lib/catalog-export.ts';
 import { parseCsv } from '../src/lib/csv.ts';
 
@@ -71,4 +71,14 @@ test('G: the shipped data holds only real rows (empty until the shop loads piece
   assert.ok(Array.isArray(data));
   assert.equal(data.filter((p) => /demo|placeholder|sample|prueba/i.test(`${p.id} ${p.slug} ${p.titleEs}`)).length, 0);
   assert.equal(count.listed, data.filter((p) => p.status === 'Available').length);
+});
+
+test('F: material families: the shop\'s free text maps to Oro / Platino / Plata / otro; no material means no family', () => {
+  for (const m of ['Oro 18k', 'oro blanco 14k', 'ORO ROSA', 'Gold 18k', '18k oro']) assert.equal(materialGroup(m), 'gold', m);
+  for (const m of ['Platino', 'Platinum 950']) assert.equal(materialGroup(m), 'platinum', m);
+  for (const m of ['Plata 925', 'Silver']) assert.equal(materialGroup(m), 'silver', m);
+  for (const m of ['Titanio', 'Acero']) assert.equal(materialGroup(m), 'other', m);
+  for (const m of ['', '   ']) assert.equal(materialGroup(m), null, JSON.stringify(m));
+  assert.equal(materialGroup('Dorado'), 'other', 'a word that merely contains "oro"-like letters is not gold');
+  assert.deepEqual(MATERIAL_GROUPS.filter((g) => !MATERIAL_LABEL.es[g] || !MATERIAL_LABEL.en[g]), [], 'every family has a Spanish and an English label');
 });

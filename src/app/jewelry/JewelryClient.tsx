@@ -11,7 +11,7 @@ import CookieBanner from '@/components/CookieBanner';
 import JewelryCard from '@/components/JewelryCard';
 import { listedJewelry } from '@/data/jewelry';
 import { absolute } from '@/lib/schema';
-import { CATEGORIES, CATEGORY_PLURAL, inBand, jewelryTitle, type JewelryCategory, type PriceBand } from '@/lib/jewelry-catalog';
+import { CATEGORIES, CATEGORY_PLURAL, MATERIAL_GROUPS, MATERIAL_LABEL, inBand, jewelryTitle, materialGroup, type JewelryCategory, type MaterialGroup, type PriceBand } from '@/lib/jewelry-catalog';
 
 type SortOption = 'price-high' | 'price-low' | 'title';
 type T = (es: string, en: string) => string;
@@ -25,6 +25,8 @@ const PRICE_OPTIONS: { val: PriceBand; label: (t: T) => string }[] = [
 ];
 
 const PRESENT = CATEGORIES.filter((c) => listedJewelry.some((p) => p.category === c));
+// Only the material families some listed piece has, so the filter never offers an empty choice (and is hidden when no piece names a material).
+const PRESENT_MATERIALS = MATERIAL_GROUPS.filter((g) => listedJewelry.some((p) => materialGroup(p.material) === g));
 
 const collectionSchema = {
   '@context': 'https://schema.org',
@@ -57,19 +59,20 @@ function JewelryContent() {
   const { t, lang } = useLanguage();
   const [category, setCategory] = useState<'All' | JewelryCategory>('All');
   const [price, setPrice] = useState<PriceBand>('All');
+  const [material, setMaterial] = useState<'All' | MaterialGroup>('All');
   const [certOnly, setCertOnly] = useState(false);
   const [sort, setSort] = useState<SortOption>('price-high');
 
   const filtered = useMemo(() => {
-    let r = listedJewelry.filter((p) => (category === 'All' || p.category === category) && inBand(p.priceUsd, price) && (!certOnly || p.hasCertificate));
+    let r = listedJewelry.filter((p) => (category === 'All' || p.category === category) && inBand(p.priceUsd, price) && (material === 'All' || materialGroup(p.material) === material) && (!certOnly || p.hasCertificate));
     if (sort === 'price-high') r = [...r].sort((a, b) => b.priceUsd - a.priceUsd);
     if (sort === 'price-low') r = [...r].sort((a, b) => a.priceUsd - b.priceUsd);
     if (sort === 'title') r = [...r].sort((a, b) => jewelryTitle(a, lang).localeCompare(jewelryTitle(b, lang), lang));
     return r;
-  }, [category, price, certOnly, sort, lang]);
+  }, [category, price, material, certOnly, sort, lang]);
 
-  const hasFilters = category !== 'All' || price !== 'All' || certOnly;
-  const reset = () => { setCategory('All'); setPrice('All'); setCertOnly(false); setSort('price-high'); };
+  const hasFilters = category !== 'All' || price !== 'All' || material !== 'All' || certOnly;
+  const reset = () => { setCategory('All'); setPrice('All'); setMaterial('All'); setCertOnly(false); setSort('price-high'); };
   const empty = listedJewelry.length === 0;
 
   return (
@@ -144,6 +147,18 @@ function JewelryContent() {
                       ))}
                     </select>
                   </div>
+                  {PRESENT_MATERIALS.length > 0 && (
+                    <div className={`filter-box ${material !== 'All' ? 'active' : ''}`}>
+                      <span className="filter-box-label">{t('Material', 'Material')}</span>
+                      <span className="filter-box-value">{material === 'All' ? t('Todos', 'All') : MATERIAL_LABEL[lang][material]}</span>
+                      <select value={material} onChange={(e) => setMaterial(e.target.value as 'All' | MaterialGroup)} aria-label={t('Material', 'Material')} className="filter-box-native">
+                        <option value="All">{t('Todos', 'All')}</option>
+                        {PRESENT_MATERIALS.map((g) => (
+                          <option key={g} value={g}>{MATERIAL_LABEL[lang][g]}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <button type="button" onClick={() => setCertOnly((v) => !v)} aria-pressed={certOnly} className={`filter-box filter-box-button ${certOnly ? 'active' : ''}`}>
                     <span className="filter-box-label">{t('Certificado', 'Certificate')}</span>
                     <span className={`filter-box-value ${certOnly ? 'text-gold' : ''}`}>{certOnly ? t('Solo con certificado', 'Certified only') : t('Todos', 'All')}</span>

@@ -118,3 +118,22 @@ export const catalogDate = (d: Date): string => d.toISOString().slice(0, 10);
 export type PriceBand = 'All' | 'under500' | '500-1499' | '1500-4999' | '5000+';
 export const inBand = (price: number, band: PriceBand): boolean =>
   band === 'All' || (band === 'under500' ? price < 500 : band === '500-1499' ? price >= 500 && price < 1500 : band === '1500-4999' ? price >= 1500 && price < 5000 : price >= 5000);
+
+// ── material filter ──
+// `material` is free text as the shop writes it ("Oro 18k", "Oro blanco 14k", "Platino", "Plata 925"). The gallery filters by family,
+// not by the exact text, so "Oro 18k" and "Oro rosa 14k" both answer to "Oro". A piece with no material (a loose gem) has no family.
+export type MaterialGroup = 'gold' | 'platinum' | 'silver' | 'other';
+export const MATERIAL_GROUPS: MaterialGroup[] = ['gold', 'platinum', 'silver', 'other'];
+export const MATERIAL_LABEL: Record<Lang, Record<MaterialGroup, string>> = {
+  es: { gold: 'Oro', platinum: 'Platino', silver: 'Plata', other: 'Otro material' },
+  en: { gold: 'Gold', platinum: 'Platinum', silver: 'Silver', other: 'Other material' },
+};
+const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export function materialGroup(material: string): MaterialGroup | null {
+  const m = fold(material).trim();
+  if (!m) return null;
+  if (/\b(oro|gold)\b/.test(m)) return 'gold';
+  if (/\b(platino|platinum)\b/.test(m)) return 'platinum';
+  if (/\b(plata|silver)\b/.test(m)) return 'silver';
+  return 'other';
+}
