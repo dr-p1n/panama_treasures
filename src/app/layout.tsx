@@ -1,19 +1,34 @@
 import React from 'react';
 import type { Metadata, Viewport } from 'next';
-import { Nunito, Roboto } from 'next/font/google';
+import localFont from 'next/font/local';
 import '../styles/tailwind.css';
 
-const nunito = Nunito({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
+// Self-hosted (npm @fontsource, OFL, latin subset). next/font/google downloads the fonts from Google at build time and
+// crashes ("Cannot read properties of null (reading '1')") when Google answers with font URLs that have no file
+// extension, which depends on where the build runs: it broke the Cloudflare preview builds at random.
+// next/font needs these as literals (no helper function), hence the long lists.
+const nunito = localFont({
+  src: [
+    { path: '../../node_modules/@fontsource/nunito/files/nunito-latin-300-normal.woff2', weight: '300', style: 'normal' },
+    { path: '../../node_modules/@fontsource/nunito/files/nunito-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../../node_modules/@fontsource/nunito/files/nunito-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: '../../node_modules/@fontsource/nunito/files/nunito-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: '../../node_modules/@fontsource/nunito/files/nunito-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
   display: 'swap',
   variable: '--font-nunito',
+  adjustFontFallback: 'Arial',
 });
-const roboto = Roboto({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '700'],
+const roboto = localFont({
+  src: [
+    { path: '../../node_modules/@fontsource/roboto/files/roboto-latin-300-normal.woff2', weight: '300', style: 'normal' },
+    { path: '../../node_modules/@fontsource/roboto/files/roboto-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../../node_modules/@fontsource/roboto/files/roboto-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: '../../node_modules/@fontsource/roboto/files/roboto-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
   display: 'swap',
   variable: '--font-roboto',
+  adjustFontFallback: 'Arial',
 });
 import {
   CONTACT_POINTS,

@@ -1,0 +1,5 @@
+# Campaign slugs allowed on production (main), one per line. Blank lines and # comments are ignored.
+# Empty means: no campaign page may reach main. src/data/campaigns.json lists only `ready` campaigns exported
+# from D1; if it carries a slug that is not written here, the PR to main goes red (release-gate.yml) and
+# Publicar on main stops before it commits (publish-inventory.yml).
+# Launching a campaign = add its slug here in a PR that Julio approves. See docs/runbook-release-to-main.md.
