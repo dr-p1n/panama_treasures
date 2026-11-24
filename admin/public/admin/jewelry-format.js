@@ -59,3 +59,18 @@ const NAME = {
 const ERR = { ...FIELD_ERROR, kind_change: 'Una gema no pasa a joya ni al revés: cree la pieza de nuevo' };
 /** "Precio: Valor no válido · Título (español): Obligatorio" from the server's `fields` map. */
 export const jewelFieldErrors = (fields) => Object.entries(fields || {}).map(([k, v]) => `${NAME[k] || k}: ${ERR[v] || v}`).join(' · ');
+
+/** Why a row of an import (or a piece) did not go into the jewelry approval queue, in the shop's words. `fields` is the server's per-field map. */
+export function jewelRowProblem(row) {
+  if (row.code === 'exists') return 'Ya está en el catálogo (mismo tipo, título y referencia).';
+  if (row.code === 'pending_exists') return 'Ya está esperando aprobación.';
+  if (row.code === 'duplicate_in_file') return 'Repetida en el archivo (mismo tipo, título y referencia). Agregue una referencia distinta a cada una.';
+  if (row.code === 'invalid' && row.fields && Object.keys(row.fields).length) return jewelFieldErrors(row.fields);
+  return 'No se pudo leer esta fila.';
+}
+
+/** Spanish text for the outcome of one approval ({ code } from the server's `failed` list). */
+export const jewelApprovalFailure = (code) => (code === 'slug_taken' ? 'ya existe una pieza igual en el catálogo' : code === 'not_found' ? 'ya no existe' : 'ya no estaba pendiente');
+
+/** A draft's heading: "Anillo solitario · J-001". */
+export const draftTitle = (d) => [d.titleEs, d.reference].filter(Boolean).join(' · ');

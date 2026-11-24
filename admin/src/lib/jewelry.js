@@ -76,11 +76,12 @@ const kebab = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀
 export const slugFor = ({ category, titleEs, reference }) => [kebab(category), kebab(titleEs), kebab(reference)].filter(Boolean).join('-');
 
 /**
- * Validate the body of "Nueva joya". Owner only for now: editors will submit through the approval queue once it exists.
+ * Validate the body of "Nueva joya". Owner and editor may add; the route decides where it lands (an owner's goes straight into the
+ * catalog, an editor's waits in the approval queue, table jewelry_drafts). Sales never adds pieces.
  * Category, Spanish title and price are required; the rest has defaults. Returns { d } (slug included) or { err }.
  */
 export function parseNewJewel(body, role) {
-  if (role !== 'owner') return { err: { status: 403, code: 'forbidden_role', fields: {} } };
+  if (role !== 'owner' && role !== 'editor') return { err: { status: 403, code: 'forbidden_role', fields: {} } };
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { err: { status: 400, code: 'invalid', fields: { body: 'object' } } };
   const known = ['category', 'titleEs', 'titleEn', 'reference', 'material', 'weightG', 'stones', 'hasBox', 'hasCertificate', 'priceUsd', 'status'];
   const unknown = Object.keys(body).filter((k) => !known.includes(k));

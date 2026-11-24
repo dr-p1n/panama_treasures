@@ -81,7 +81,7 @@ export async function renderJewelry(root, me) {
     return el('div', { class: 'photo-block' }, el('h4', {}, 'Foto'), img, note, file, status);
   }
 
-  // ── Nueva joya (owner only until the approval queue for jewelry exists) ──
+  // ── Nueva joya: an owner's piece goes straight in; an editor's waits in Joyas por aprobar ──
   function showNew() {
     const f = {
       category: categorySelect('ring'),
@@ -97,7 +97,7 @@ export async function renderJewelry(root, me) {
     const cert = el('input', { type: 'checkbox' });
     const photo = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': 'Elegir una foto' });
     const errors = el('p', { class: 'field-error', role: 'alert' });
-    const submit = el('button', { type: 'submit', class: 'btn primary' }, 'Agregar pieza');
+    const submit = el('button', { type: 'submit', class: 'btn primary' }, isOwner ? 'Agregar pieza' : 'Enviar a aprobación');
     const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
       ev.preventDefault();
       errors.textContent = '';
@@ -109,6 +109,17 @@ export async function renderJewelry(root, me) {
           category: f.category.value, titleEs: f.titleEs.value, titleEn: f.titleEn.value, reference: f.reference.value, material: f.material.value,
           weightG: f.weightG.value || '0', stones: f.stones.value, priceUsd: f.priceUsd.value.trim().replace(/[$,\s]/g, ''), hasBox: box.checked, hasCertificate: cert.checked,
         } });
+        if (out.pending) {
+          // An editor's piece: it waits for an owner. Its photo goes to the draft and is attached on approval.
+          let note = '';
+          if (file) {
+            try { await uploadFile(`/admin/api/jewelry-drafts/${out.draft.id}/photo`, file); } catch (err) { note = ` La foto no se pudo subir (${err.message}); agréguela en Joyas por aprobar.`; }
+          }
+          setDirty(false);
+          newBox.replaceChildren();
+          toast(`${out.draft.titleEs} se envió a aprobación. Un propietario la revisa en «Joyas por aprobar».${note}`, { tone: note ? 'warn' : 'ok' });
+          return;
+        }
         let item = out.item;
         let note = '';
         if (file) {
@@ -131,7 +142,9 @@ export async function renderJewelry(root, me) {
       }
     } },
       el('h3', {}, 'Nueva joya o gema'),
-      el('p', { class: 'hint' }, 'Tipo, título en español y precio son obligatorios. Se guarda con un número nuevo (PJ-… para joyas, PG-… para gemas) que no se reutiliza. Todavía no hay página pública de joyas: la pieza queda en el inventario.'),
+      el('p', { class: 'hint' }, isOwner
+        ? 'Tipo, título en español y precio son obligatorios. Se guarda con un número nuevo (PJ-… para joyas, PG-… para gemas) que no se reutiliza. Todavía no hay página pública de joyas: la pieza queda en el inventario.'
+        : 'Tipo, título en español y precio son obligatorios. La pieza espera en «Joyas por aprobar» hasta que un propietario la apruebe; entonces recibe su número (PJ-… o PG-…).'),
       field('Tipo', f.category), field('Título (español)', f.titleEs), field('Título (inglés)', f.titleEn), field('Referencia', f.reference),
       field('Material', f.material), field('Peso (g)', f.weightG), field('Piedras', f.stones), field('Precio (USD)', f.priceUsd),
       el('div', { class: 'checks' },
@@ -261,7 +274,7 @@ export async function renderJewelry(root, me) {
     const shown = filterJewels(state.items, state);
     const empty = state.items.length
       ? 'No hay piezas con ese filtro.'
-      : 'Todavía no hay joyas ni gemas en el inventario.' + (isOwner ? ' Use «Nueva joya o gema» para agregar la primera.' : ' Un propietario las agrega.');
+      : 'Todavía no hay joyas ni gemas en el inventario.' + (isOwner ? ' Use «Nueva joya o gema» para agregar la primera.' : canEditSpecs ? ' Use «Nueva joya o gema»: un propietario la aprueba.' : ' Un propietario las agrega.');
     list.replaceChildren(...(shown.length ? shown.map(card) : [el('p', { class: 'muted' }, empty)]));
     drawCount();
   }
@@ -276,7 +289,7 @@ export async function renderJewelry(root, me) {
     categoryChips.replaceChildren(...cats.map(([v, l]) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(state.category === v), onclick: () => { state.category = v; drawChips(); drawList(); } }, l)));
   }
 
-  const newButton = isOwner ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva joya o gema')) : null;
+  const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva joya o gema')) : null;
   root.replaceChildren(el('p', { class: 'hint' }, 'Segundo catálogo, aparte de los relojes. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list);
   try {
     state.items = (await api('/admin/api/jewelry')).items;

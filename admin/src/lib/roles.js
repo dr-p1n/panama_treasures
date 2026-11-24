@@ -24,6 +24,9 @@ const AREAS = [
   ['publish', ALL],
   ['content', ['owner', 'editor']],
   ['campaigns', ['owner', 'editor']],
+  ['jewelry-drafts/approve', ['owner']], // the jewelry queue (second catalog): same rules as the watch queue below
+  ['jewelry-drafts/reject', ['owner']],
+  ['jewelry-drafts', ['owner', 'editor']],
   ['drafts/approve', ['owner']], // only an owner lets a piece into the catalog
   ['drafts/reject', ['owner']],
   ['drafts', ['owner', 'editor']], // the approval queue: editors submit and withdraw their own, owners decide
@@ -52,7 +55,7 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
   if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'leads'];
-  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'content', 'campaigns', 'pipeline', 'photos', 'vip'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'content', 'campaigns', 'pipeline', 'photos', 'vip'];
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

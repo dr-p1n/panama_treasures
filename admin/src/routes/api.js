@@ -2,7 +2,7 @@
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds,
   confirmedInSlot, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
-  approveDraft, closeDraft, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
+  approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countWatchesByStatus, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
@@ -689,6 +689,7 @@ async function getSummary(env, user) {
     };
   }
   if (roleCan('drafts')) out.drafts = { pending: await countPendingDrafts(env.DB) };
+  if (roleCan('jewelry-drafts')) out.jewelryDrafts = { pending: await countPendingJewelDrafts(env.DB) };
   if (roleCan('campaigns')) {
     const rows = await listCampaignRows(env.DB);
     const latest = rows[0];
@@ -721,7 +722,7 @@ export async function handleApi(request, env, user, url) {
     return fail(405, 'method_not_allowed');
   }
   // The second catalog (jewelry and gems): its own routes, its own file. Returns null when the path is not one of its.
-  const jewelry = await handleJewelry(request, env, user, path);
+  const jewelry = await handleJewelry(request, env, user, path, url);
   if (jewelry) return jewelry;
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
   if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);

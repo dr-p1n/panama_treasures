@@ -34,8 +34,8 @@ test('slug and kind: category, Spanish title (accents folded), reference; a gem 
   assert.ok(CATEGORIES.filter((c) => c !== 'gem').every((c) => kindOf(c) === 'jewelry'));
 });
 
-test('parseNewJewel: owner only, required fields, defaults, unknown fields, weight with a comma', () => {
-  assert.equal(parseNewJewel(RING, 'editor').err.status, 403);
+test('parseNewJewel: owner and editor (sales never), required fields, defaults, unknown fields, weight with a comma', () => {
+  assert.equal(parseNewJewel(RING, 'editor').d.slug, 'ring-anillo-solitario-j-001', 'an editor may add (the route sends it to the queue)');
   assert.equal(parseNewJewel(RING, 'sales').err.status, 403);
   const ok = parseNewJewel(RING, 'owner').d;
   assert.deepEqual([ok.slug, ok.weightG, ok.status, ok.hasCertificate], ['ring-anillo-solitario-j-001', 3.2, 'Available', false]);
@@ -76,7 +76,6 @@ test('POST /admin/api/jewelry (owner): pj-001 with specs, a "created" event and 
   assert.equal(db.raw.prepare(`SELECT COUNT(*) n FROM item_events WHERE item_id = 'pj-001' AND field = 'created'`).get().n, 1);
   assert.notEqual(db.raw.prepare(`SELECT value FROM meta WHERE key = 'last_change_at'`).get().value, String(T0));
   assert.equal((await post('ow@x.com', '/admin/api/jewelry', RING)).status, 409);
-  assert.equal((await post('ed@x.com', '/admin/api/jewelry', { ...RING, reference: 'J-2' })).status, 403);
   assert.equal((await post('sales@x.com', '/admin/api/jewelry', { ...RING, reference: 'J-3' })).status, 403);
 });
 
