@@ -81,3 +81,9 @@ test('the production-only jewelry check runs before the commit step and only on 
   assert.ok(lines.slice(stepStart, check + 1).some((l) => /^\s+if:\s*github\.ref_name == 'main'\s*$/.test(l)), 'the check must be guarded by github.ref_name == main');
   assert.ok(readFileSync(fileURLToPath(new URL('../.github/workflows/release-gate.yml', import.meta.url)), 'utf8').includes('check-release-jewelry.mjs'));
 });
+
+test('the jewelry export on main respects the release gate, so a piece loaded in the admin cannot stop Publicar', () => {
+  const at = lines.findIndex((l) => /export-jewelry-from-d1\.mjs/.test(l) && /run:/.test(l));
+  assert.ok(at > 0, 'the export step exists');
+  assert.match(lines[at], /github\.ref_name == 'main' && '--respect-release-gate'/);
+});

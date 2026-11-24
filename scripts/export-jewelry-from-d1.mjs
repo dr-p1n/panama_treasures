@@ -5,12 +5,15 @@
 //   node scripts/export-jewelry-from-d1.mjs                  # real D1 over Cloudflare's REST API and the media host
 //   node scripts/export-jewelry-from-d1.mjs --sqlite PATH    # a local SQLite file (tests)
 //   --root DIR            a copy of the repo (tests)
+//   --respect-release-gate  on main: do nothing unless .github/release-allowed-jewelry.txt has the line `public` (see below)
 //   --media-base URL      where the bucket is served (default https://media.panamatreasures.com)
 //
 // Only Available and Reserved pieces are exported; Available ones get a page (src/data/jewelry.ts). "No jewelry" is a normal state: the
 // file becomes []. Safe by construction: a D1 without migration 0013 (no jewelry_specs table) changes nothing and exits 0, any other
 // failed query throws and writes nothing, and a failed photo download keeps the previous photo; nothing is ever deleted, so a bucket or
-// D1 outage cannot empty the site. Output is deterministic (fixed key order, two-space JSON, trailing newline). Needs Node 22.18+.
+// D1 outage cannot empty the site. With --respect-release-gate (production only) a catalog that is not approved as public is not exported
+// at all: a piece loaded in the admin before its photos exist never reaches jewelry.json, so it cannot trip the release check (and stop
+// Publicar for the watches and the campaigns) or open /jewelry by accident. Output is deterministic (fixed key order, two-space JSON, trailing newline). Needs Node 22.18+.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -20,6 +23,14 @@ requireModernNode();
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
 const root = arg('--root') || REPO;
 const mediaBase = (arg('--media-base') || 'https://media.panamatreasures.com').replace(/\/$/, '');
+if (process.argv.includes('--respect-release-gate')) {
+  let allowed = '';
+  try { allowed = readFileSync(`${root}/.github/release-allowed-jewelry.txt`, 'utf8'); } catch { /* missing = not approved */ }
+  if (!allowed.split('\n').some((l) => l.trim() === 'public')) {
+    console.error('Jewelry catalog is not approved for production (.github/release-allowed-jewelry.txt has no `public` line): jewelry export skipped, files unchanged.');
+    process.exit(0);
+  }
+}
 const DIR = `${root}/public/images/jewelry`;
 const OUT = `${root}/src/data/jewelry.json`;
 const COUNT = `${root}/src/data/jewelry-count.json`;

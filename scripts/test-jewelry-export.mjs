@@ -117,3 +117,28 @@ test('D: deterministic output; a failing query throws and leaves the files exact
   assert.equal(out(fx), first);
   assert.ok(!existsSync(join(fx.root, 'public', 'images', 'jewelry', 'x')));
 });
+
+test('E: --respect-release-gate (production): not exported until the line `public` is in the allow-list; without the flag (staging) it exports', () => {
+  const seed = (db) => jewel(db, { id: 'pj-001', slug: 'ring-a', titleEs: 'Anillo A' });
+  const fx = fixture('e', seed);
+  mkdirSync(join(fx.root, '.github'), { recursive: true });
+  writeFileSync(join(fx.root, '.github', 'release-allowed-jewelry.txt'), '# private\n');
+  const r = run(fx, ['--respect-release-gate']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /not approved for production/);
+  assert.equal(out(fx), '[]\n');
+  assert.deepEqual(count(fx), { listed: 0 });
+  // a missing allow-list is "not approved" too, never "approved"
+  rmSync(join(fx.root, '.github', 'release-allowed-jewelry.txt'));
+  assert.equal(run(fx, ['--respect-release-gate']).status, 0);
+  assert.equal(out(fx), '[]\n');
+  // staging passes no flag: the piece is exported
+  assert.equal(run(fx).status, 0);
+  assert.match(out(fx), /ring-a/);
+  // once the shop opens the catalog, main exports it as well
+  const fy = fixture('e2', seed);
+  mkdirSync(join(fy.root, '.github'), { recursive: true });
+  writeFileSync(join(fy.root, '.github', 'release-allowed-jewelry.txt'), '# open\npublic\n');
+  assert.equal(run(fy, ['--respect-release-gate']).status, 0);
+  assert.match(out(fy), /ring-a/);
+});
