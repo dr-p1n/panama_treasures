@@ -54,8 +54,8 @@ function radar(form, rubric, result) {
   return svg('svg', { class: 'gfx', viewBox: '0 0 340 290', role: 'img', 'aria-label': 'Radar de los cuatro factores' },
     ...[1, 2, 3, 4, 5].map((l) => svg('polygon', { points: ring(l), fill: 'none', stroke: l === 5 ? '#3a3a3a' : '#242424', 'stroke-width': 1 })),
     ...axes.map((a) => { const [x, y] = polar(cx, cy, R, a.deg); return svg('line', { x1: cx, y1: cy, x2: x.toFixed(1), y2: y.toFixed(1), stroke: '#2e2e2e' }); }),
-    answered.length ? svg('polygon', { points: pts, fill: 'rgba(212,180,131,0.28)', stroke: '#d4b483', 'stroke-width': 2, 'stroke-linejoin': 'round' }) : null,
-    ...axes.map((a) => { const s = scores[a.f.key]; if (!s) return null; const [x, y] = polar(cx, cy, (R * s) / 5, a.deg); return svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 4.5, fill: a.f.key === strongest ? '#f8f6f1' : '#d4b483', stroke: a.f.key === weakest ? '#e0826f' : 'none', 'stroke-width': 2 }); }),
+    answered.length ? svg('polygon', { points: pts, fill: 'rgba(210,183,135,0.28)', stroke: '#d2b787', 'stroke-width': 2, 'stroke-linejoin': 'round' }) : null,
+    ...axes.map((a) => { const s = scores[a.f.key]; if (!s) return null; const [x, y] = polar(cx, cy, (R * s) / 5, a.deg); return svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 4.5, fill: a.f.key === strongest ? '#f8f6f1' : '#d2b787', stroke: a.f.key === weakest ? '#e0826f' : 'none', 'stroke-width': 2 }); }),
     ...axes.map((a, i) => {
       const [x, y, anchor] = labelPos[i];
       return svg('text', { x, y, 'font-size': 12, 'text-anchor': anchor, class: 't-text' },

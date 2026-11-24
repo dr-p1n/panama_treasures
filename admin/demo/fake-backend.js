@@ -257,7 +257,28 @@ function route(path, method, init) {
   if (path === '/admin/api/leads/appointments' && GET) {
     return json({ appointments: [], counts: { requested: 0, confirmed: 0, declined: 0, cancelled: 0, done: 0, total: 0 }, capacity: 2, now: Date.now() });
   }
-  if (path === '/admin/api/vip' && GET) return json({ invites: [], entries: [], now: Date.now() });
+  // VIP: a read-only sample ("Ejemplo:" rows) so the screen shows what the team will use; saving is not available in this static demo.
+  if (path === '/admin/api/vip' && GET) {
+    const now = Date.now();
+    const dayOf = (n) => new Date(now + n * 86_400_000 - 5 * 3_600_000).toISOString().slice(0, 10);
+    const piece = (id, brand, model, reference, movement, size, until) => ({
+      id, kind: 'piece', titleEs: `Ejemplo: ${brand} ${model}`, titleEn: '', bodyEs: '', bodyEn: '', priceUsd: null, image: '', active: true, sort: id, updatedAt: now, updatedBy: 'demo',
+      itemKind: 'watch', brand: `Ejemplo: ${brand}`, model, reference, movement, caseSizeMm: size, hasBox: true, hasPapers: true,
+      reservedUntil: Date.parse(`${dayOf(until)}T23:59:59.999-05:00`), reservedUntilDay: dayOf(until),
+    });
+    return json({
+      now,
+      invites: [{ id: 1, clientId: 1, label: 'Ejemplo: Ana Pérez', createdBy: 'demo', createdAt: now - 3 * 86_400_000, expiresAt: now + 27 * 86_400_000, revokedAt: null, revokedBy: null, lastSeenAt: now - 86_400_000, uses: 2, state: 'active' }],
+      entries: [piece(1, 'Rolex', 'Submariner', '124060', 'Automatic', 41, 9), piece(2, 'Tudor', 'Black Bay 58', '79030N', 'Automatic', 39, 3)],
+      clients: [
+        { id: 1, name: 'Ejemplo: Ana Pérez', whatsapp: '50760001111', interests: ['watch', 'jewelry'], notes: 'Prefiere acero. Nota interna de ejemplo.', consentNote: 'Lo pidió en el local', consentOn: dayOf(-12), createdBy: 'demo', createdAt: now, updatedBy: 'demo', updatedAt: now,
+          purchases: [{ id: 2, description: 'Ejemplo: Cartier Tank', boughtOn: '2026-05-02', notes: '', createdBy: 'demo', createdAt: now }, { id: 1, description: 'Ejemplo: Omega Speedmaster', boughtOn: '2025-12-24', notes: '', createdBy: 'demo', createdAt: now }],
+          invites: [{ id: 1, state: 'active', createdAt: now - 3 * 86_400_000, expiresAt: now + 27 * 86_400_000, uses: 2, lastSeenAt: now - 86_400_000 }] },
+        { id: 2, name: 'Ejemplo: Beto Gómez', whatsapp: '50762223333', interests: ['watch'], notes: '', consentNote: 'Por WhatsApp', consentOn: dayOf(-3), createdBy: 'demo', createdAt: now, updatedBy: 'demo', updatedAt: now, purchases: [], invites: [] },
+      ],
+    });
+  }
+  if (path.startsWith('/admin/api/vip/')) return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
   if (path === '/admin/api/publish' && GET) return json(publishState());
   if (path === '/admin/api/publish' && method === 'POST') {
     // Simulated: the real button asks GitHub to run publish-inventory.yml. Here the "site" is the snapshot in memory.
