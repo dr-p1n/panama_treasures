@@ -611,3 +611,92 @@ export async function listPendingBatches(db) {
     `SELECT batch, batch_label, source, COUNT(*) AS n, MIN(submitted_at) AS since FROM catalog_drafts WHERE status = 'pending' GROUP BY batch, batch_label, source ORDER BY since`,
   ).all()).results;
 }
+
+// ── Jewelry and gems (migration 0013): the second catalog. Same items / item_events / item_photos, its own specs table. ──
+const JEWEL_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.created_at, i.updated_at, i.sold_at,
+       j.category, j.title_es, j.title_en, j.reference, j.material, j.weight_g, j.stones, j.has_certificate, j.has_box,
+       p.key AS photo_key, p.uploaded_at AS photo_at
+  FROM items i JOIN jewelry_specs j ON j.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id`;
+
+export const listJewelRows = async (db) => (await db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') ORDER BY i.sort_order, i.id`).all()).results;
+export const getJewelRow = (db, id) => db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') AND i.id = ?`).bind(id).first();
+
+/** meta key holding the highest number ever handed out for an id prefix, so a deleted piece's id is never reused. */
+export const floorKey = (prefix) => `item_seq_floor_${prefix}`;
+
+/**
+ * Create a jewelry or gem piece: the next free `pj-NNN` / `pg-NNN` and the next sort position are taken inside the insert, so two creators
+ * cannot collide. One batch = one transaction (item, specs, 'created' event, meta.last_change_at). Returns the new id, or null when the slug exists.
+ */
+export async function createJewel(db, { d, kind, prefix, now, actor }) {
+  try {
+    await db.batch([
+      db.prepare(
+        `INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at, sold_at)
+         SELECT ? || '-' || printf('%03d', MAX(COALESCE(MAX(CAST(substr(id, 4) AS INTEGER)), 0), COALESCE((SELECT CAST(value AS INTEGER) FROM meta WHERE key = ?), 0)) + 1), ?, ?, ?, ?,
+                COALESCE((SELECT MAX(sort_order) FROM items), 0) + 1, ?, ?, ?
+         FROM items WHERE id GLOB ?`,
+      ).bind(prefix, floorKey(prefix), kind, d.slug, d.status, d.priceUsd, now, now, d.status === 'Sold' ? now : null, `${prefix}-[0-9]*`),
+      db.prepare(
+        `INSERT INTO jewelry_specs (item_id, category, title_es, title_en, reference, material, weight_g, stones, has_certificate, has_box)
+         SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM items WHERE slug = ?`,
+      ).bind(d.category, d.titleEs, d.titleEn, d.reference, d.material, d.weightG, d.stones, d.hasCertificate ? 1 : 0, d.hasBox ? 1 : 0, d.slug),
+      db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'created', NULL, slug, ?, ? FROM items WHERE slug = ?`).bind(actor, now, d.slug),
+      db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
+    ]);
+  } catch (err) {
+    if (/UNIQUE|PRIMARY KEY/i.test(String(err?.message || err))) return null;
+    throw err;
+  }
+  return (await db.prepare(`SELECT id FROM items WHERE slug = ?`).bind(d.slug).first())?.id ?? null;
+}
+
+const JEWEL_SPEC_COLUMNS = ['category', 'title_es', 'title_en', 'reference', 'material', 'weight_g', 'stones', 'has_certificate', 'has_box'];
+
+/** Same contract as applyChanges (guarded by the updated_at the caller read; false when the piece changed underneath), for jewelry_specs. */
+export async function applyJewelChanges(db, { id, seenUpdatedAt, now, changes, actor, sold }) {
+  const guard = `EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)`;
+  const stmts = [];
+  for (const c of changes) {
+    stmts.push(db.prepare(
+      `INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}`,
+    ).bind(id, c.column, c.eventOld, c.eventNew, actor, now, id, seenUpdatedAt));
+  }
+  const spec = changes.filter((c) => JEWEL_SPEC_COLUMNS.includes(c.column));
+  if (spec.length) {
+    stmts.push(db.prepare(
+      `UPDATE jewelry_specs SET ${spec.map((c) => `${c.column} = ?`).join(', ')} WHERE item_id = ? AND ${guard}`,
+    ).bind(...spec.map((c) => c.value), id, id, seenUpdatedAt));
+  }
+  const item = changes.filter((c) => ITEM_COLUMNS.includes(c.column));
+  const sets = [...item.map((c) => `${c.column} = ?`), 'updated_at = ?'];
+  const args = [...item.map((c) => c.value), now];
+  if (sold === 'set') { sets.push('sold_at = ?'); args.push(now); }
+  if (sold === 'clear') sets.push('sold_at = NULL');
+  stmts.push(db.prepare(`UPDATE items SET ${sets.join(', ')} WHERE id = ? AND updated_at = ?`).bind(...args, id, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  ).bind(String(now), id, now));
+  const results = await db.batch(stmts);
+  return results[results.length - 2].meta.changes === 1;
+}
+
+/**
+ * Delete a jewelry piece that never sold (an owner's cleanup of a test or a mistake): Available, made in the panel (not seeded), in no
+ * campaign, unchanged since read. The id floor (meta `item_seq_floor_<prefix>`) keeps the next id above the deleted one. One batch.
+ */
+export async function deleteJewel(db, { id, prefix, seenUpdatedAt, now, actor }) {
+  const guard = `FROM items i WHERE i.id = ? AND i.updated_at = ? AND i.status = 'Available' ${DELETABLE_SQL}`;
+  const args = [id, seenUpdatedAt];
+  const res = await db.batch([
+    db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT i.id, 'deleted', i.slug, NULL, ?, ? ${guard}`).bind(actor, now, ...args),
+    db.prepare(
+      `INSERT INTO meta (key, value)
+       SELECT ?, CAST(MAX(CAST(substr(i.id, 4) AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM meta WHERE key = ?), 0)) AS TEXT) ${guard}
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    ).bind(floorKey(prefix), floorKey(prefix), ...args),
+    db.prepare(`DELETE FROM items AS i WHERE i.id = ? AND i.updated_at = ? AND i.status = 'Available' ${DELETABLE_SQL}`).bind(...args),
+  ]);
+  return res[2].meta.changes === 1;
+}

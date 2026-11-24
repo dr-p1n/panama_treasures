@@ -25,7 +25,7 @@ const DIR = `${root}/public/images/watches/catalog`;
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const KEY_RE = /^watches\/([a-z0-9-]+)\/([0-9a-f]{12})\.(jpg|png)$/;
 
-const Q = `SELECT i.slug, p.key, p.ext FROM item_photos p JOIN items i ON i.id = p.item_id ORDER BY i.slug`;
+const Q = `SELECT i.slug, p.key, p.ext FROM item_photos p JOIN items i ON i.id = p.item_id WHERE i.kind = 'watch' ORDER BY i.slug`;
 
 async function query(sql) {
   if (arg('--sqlite')) {

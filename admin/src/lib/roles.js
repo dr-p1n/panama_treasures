@@ -20,6 +20,7 @@ const AREAS = [
   ['users', ['owner']],
   ['summary', ALL],     // the landing screen; each block inside is filtered by role in the handler
   ['inventory', ALL],   // Sold/Reserved from a phone is the point; field-level limits arrive with the editor
+  ['jewelry', ALL],     // the second catalog: same split as inventory (sales: status, price, box, certificate; owner and editor: the rest)
   ['publish', ALL],
   ['content', ['owner', 'editor']],
   ['campaigns', ['owner', 'editor']],
@@ -38,7 +39,7 @@ export function allowedRoles(method, path) {
   const p = String(path || '');
   if (p.includes('..') || p.includes('//')) return ['owner']; // never a real route
   if (p === '/admin/api/me') return ALL;
-  if (method === 'DELETE' && /^\/admin\/api\/inventory\/[^/]+$/.test(p)) return ['owner']; // deleting a piece that never reached the site: owners only
+  if (method === 'DELETE' && /^\/admin\/api\/(inventory|jewelry)\/[^/]+$/.test(p)) return ['owner']; // deleting a piece that never reached the site: owners only
   for (const [area, roles] of AREAS) {
     const base = `/admin/api/${area}`;
     if (p === base || p.startsWith(`${base}/`)) return roles;
@@ -50,8 +51,8 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
-  if (role === 'sales') return ['summary', 'inventory', 'leads'];
-  if (role === 'editor') return ['summary', 'inventory', 'drafts', 'content', 'campaigns', 'pipeline', 'photos', 'vip'];
-  if (role === 'owner') return ['summary', 'inventory', 'drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'leads'];
+  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'content', 'campaigns', 'pipeline', 'photos', 'vip'];
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

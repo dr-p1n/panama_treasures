@@ -17,6 +17,7 @@ import { cleanText } from '../lib/validate.js';
 import { dayOf, parsePipeline, presentCampaignRow, presentPipeline } from '../lib/pipeline.js';
 import { dispatchPublish, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
+import { handleJewelry } from './jewelry-api.js';
 
 const MAX_BODY = 16 * 1024;
 const ITEM_ID_RE = /^[a-z0-9-]{3,24}$/;
@@ -27,7 +28,7 @@ export const json = (data, status = 200) =>
 export const fail = (status, error, extra = {}) => ({ __fail: true, status, error, ...extra });
 
 /** Read a small JSON body. Returns { body } or { err }. */
-async function readJson(request, max = MAX_BODY) {
+export async function readJson(request, max = MAX_BODY) {
   if (!String(request.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json')) return { err: fail(415, 'bad_json') };
   const text = await request.text();
   if (text.length > max) return { err: fail(413, 'body_too_large') };
@@ -85,7 +86,7 @@ async function postInventory(request, env, user) {
 }
 
 /** The raw image body of a watch photo, checked by its first bytes: { bytes, kind } or { err }. */
-async function readWatchPhoto(request) {
+export async function readWatchPhoto(request) {
   if (Number(request.headers.get('Content-Length')) > MAX_IMAGE_BYTES) return { err: fail(413, 'image_too_large') };
   const bytes = await readBounded(request);
   if (bytes === null) return { err: fail(413, 'image_too_large') };
@@ -719,6 +720,9 @@ export async function handleApi(request, env, user, url) {
     if (method === 'DELETE') return removePipeline(request, env, Number(pi[1]));
     return fail(405, 'method_not_allowed');
   }
+  // The second catalog (jewelry and gems): its own routes, its own file. Returns null when the path is not one of its.
+  const jewelry = await handleJewelry(request, env, user, path);
+  if (jewelry) return jewelry;
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
   if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);
   if (path === '/admin/api/drafts' && GET) return listDrafts(request, env, user);

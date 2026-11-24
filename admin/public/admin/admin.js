@@ -5,23 +5,24 @@ import { renderCampaigns } from './campaigns.js';
 import { renderContent } from './content.js';
 import { renderDrafts } from './drafts.js';
 import { renderInventory } from './inventory.js';
+import { renderJewelry } from './jewelry.js';
 import { renderPipeline } from './pipeline.js';
 import { renderVip } from './vip.js';
 import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
 
-const TAB_LABEL = { summary: 'Resumen', inventory: 'Inventario', drafts: 'Por aprobar', content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', photos: 'Fotos', leads: 'Citas', vip: 'VIP' };
+const TAB_LABEL = { summary: 'Resumen', inventory: 'Inventario', jewelry: 'Joyas y gemas', drafts: 'Por aprobar', content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', photos: 'Fotos', leads: 'Citas', vip: 'VIP' };
 // The workstation groups screens by the job they do. A tab the role does not have is simply not drawn;
 // a group left empty disappears; a tab no group names lands in "Otros" so nothing is ever hidden by mistake.
 const GROUPS = [
   { label: 'General', tabs: ['summary'] },
-  { label: 'Operación', tabs: ['inventory', 'drafts', 'photos'] },
+  { label: 'Operación', tabs: ['inventory', 'jewelry', 'drafts', 'photos'] },
   { label: 'Clientes', tabs: ['leads', 'vip'] },
   { label: 'Marketing', tabs: ['campaigns', 'pipeline'] },
   { label: 'Sitio web', tabs: ['content'] },
 ];
 const groupOf = (tab) => (GROUPS.find((g) => g.tabs.includes(tab)) || { label: 'Otros' }).label;
-const BUILT = new Set(['summary', 'inventory', 'drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'jewelry', 'drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -43,6 +44,7 @@ function render(me) {
     body.scrollTop = 0;
     if (tab === 'summary') return renderSummary(body, me, show);
     if (tab === 'inventory') return renderInventory(body, me);
+    if (tab === 'jewelry') return renderJewelry(body, me);
     if (tab === 'drafts') return renderDrafts(body, me);
     if (tab === 'content') return renderContent(body);
     if (tab === 'campaigns') return renderCampaigns(body);
