@@ -1,7 +1,7 @@
 /* Client-facing demos (Quilate, Buril, Clientes): black and gold, as on panamatreasures.com. */
 :root {
   --bg: #0a0a0a; --panel: #111111; --panel2: #1a1a1a; --line: #2a2a2a;
-  --text: #f8f6f1; --muted: #a8a5a0; --gold: #d4b483; --gold-dark: #a8864a; --on-gold: #0a0a0a; --danger: #e0826f;
+  --text: #f8f6f1; --muted: #a8a5a0; --gold: #d2b787; --gold-dark: #a88460; --on-gold: #0a0a0a; --danger: #e0826f;
 }
 * { box-sizing: border-box; }
 html { color-scheme: dark; }
@@ -132,7 +132,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .marker.ghost { border-bottom-color: var(--muted); opacity: 0.8; }
 .weights { display: flex; height: 30px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
 .weights div { display: grid; align-items: center; padding: 0 8px; font-size: 0.72rem; color: var(--on-gold); font-weight: 600; white-space: nowrap; overflow: hidden; }
-.weights div:nth-child(1) { background: #d4b483; } .weights div:nth-child(2) { background: #b89a6b; } .weights div:nth-child(3) { background: #8f7650; color: var(--text); } .weights div:nth-child(4) { background: #6a583b; color: var(--text); }
+.weights div:nth-child(1) { background: #d2b787; } .weights div:nth-child(2) { background: #b89a6b; } .weights div:nth-child(3) { background: #8f7650; color: var(--text); } .weights div:nth-child(4) { background: #6a583b; color: var(--text); }
 .anch { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
 .anch b { color: var(--text); font-weight: 500; }
 
