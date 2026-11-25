@@ -503,9 +503,9 @@ const vipEvent = (db, entity, entityId, field, oldValue, newValue, actor, now) =
 export const listInviteRows = async (db) => (await db.prepare(`SELECT * FROM vip_invites ORDER BY created_at DESC, id DESC LIMIT 500`).all()).results;
 
 /** Store a new invite (only the hash of its code) and its event. Returns the new id. */
-export async function createInvite(db, { codeHash, label, expiresAt, actor, now }) {
-  const res = await db.prepare(`INSERT INTO vip_invites (code_hash, label, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`)
-    .bind(codeHash, label, actor, now, expiresAt).run();
+export async function createInvite(db, { codeHash, label, clientId = null, expiresAt, actor, now }) {
+  const res = await db.prepare(`INSERT INTO vip_invites (code_hash, label, client_id, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(codeHash, label, clientId, actor, now, expiresAt).run();
   const id = Number(res.meta?.last_row_id);
   await vipEvent(db, 'invite', id, 'created', null, { expiresAt }, actor, now).run();
   return id;
@@ -523,12 +523,17 @@ export async function revokeInvite(db, { id, actor, now }) {
 export const listEntryRows = async (db) => (await db.prepare(`SELECT * FROM vip_entries ORDER BY sort, id`).all()).results;
 export const getEntryRow = (db, id) => db.prepare(`SELECT * FROM vip_entries WHERE id = ?`).bind(id).first();
 
-const ENTRY_COLUMN = { kind: 'kind', titleEs: 'title_es', titleEn: 'title_en', bodyEs: 'body_es', bodyEn: 'body_en', priceUsd: 'price_usd', image: 'image', active: 'active', sort: 'sort' };
+const ENTRY_COLUMN = {
+  kind: 'kind', titleEs: 'title_es', titleEn: 'title_en', bodyEs: 'body_es', bodyEn: 'body_en', priceUsd: 'price_usd', image: 'image', active: 'active', sort: 'sort',
+  itemKind: 'item_kind', brand: 'brand', model: 'model', reference: 'reference', movement: 'movement', caseSizeMm: 'case_size_mm', hasBox: 'has_box', hasPapers: 'has_papers', reservedUntil: 'reserved_until',
+};
 
 export async function createEntry(db, { d, actor, now }) {
   const res = await db.prepare(
-    `INSERT INTO vip_entries (kind, title_es, title_en, body_es, body_en, price_usd, image, active, sort, created_at, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(d.kind, d.titleEs, d.titleEn, d.bodyEs, d.bodyEn, d.priceUsd, d.image, d.active, d.sort, now, now, actor).run();
+    `INSERT INTO vip_entries (kind, title_es, title_en, body_es, body_en, price_usd, image, active, sort, item_kind, brand, model, reference, movement, case_size_mm, has_box, has_papers, reserved_until, created_at, updated_at, updated_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(d.kind, d.titleEs, d.titleEn, d.bodyEs, d.bodyEn, d.priceUsd, d.image, d.active, d.sort,
+    d.itemKind ?? 'watch', d.brand ?? '', d.model ?? '', d.reference ?? '', d.movement ?? '', d.caseSizeMm ?? 0, d.hasBox ?? 0, d.hasPapers ?? 0, d.reservedUntil ?? null, now, now, actor).run();
   const id = Number(res.meta?.last_row_id);
   await vipEvent(db, 'entry', id, 'entry_saved', null, { fields: Object.keys(d) }, actor, now).run();
   return id;
@@ -547,6 +552,61 @@ export async function deleteEntry(db, { id, actor, now }) {
   const [, del] = await db.batch([
     db.prepare(`INSERT INTO vip_events (entity, entity_id, field, old_value, new_value, actor, at) SELECT 'entry', id, 'entry_deleted', NULL, NULL, ?, ? FROM vip_entries WHERE id = ?`).bind(actor, now, id),
     db.prepare(`DELETE FROM vip_entries WHERE id = ?`).bind(id),
+  ]);
+  return del.meta.changes === 1;
+}
+
+// ── VIP clients (personal data: admin only; the events say which client and which field, never a value) ──
+const clientEvent = (db, clientId, field, actor, now) =>
+  db.prepare(`INSERT INTO vip_client_events (client_id, field, actor, at) VALUES (?, ?, ?, ?)`).bind(clientId, field, actor, now);
+
+export const listClientRows = async (db) => (await db.prepare(`SELECT * FROM vip_clients ORDER BY name COLLATE NOCASE, id LIMIT 1000`).all()).results;
+export const getClientRow = (db, id) => db.prepare(`SELECT * FROM vip_clients WHERE id = ?`).bind(id).first();
+export const listPurchaseRows = async (db) => (await db.prepare(`SELECT * FROM vip_purchases ORDER BY COALESCE(bought_on, '') DESC, id DESC LIMIT 5000`).all()).results;
+
+const CLIENT_COLUMN = { name: 'name', whatsapp: 'whatsapp', interests: 'interests', notes: 'notes', consentNote: 'consent_note', consentOn: 'consent_on' };
+
+export async function createClient(db, { d, actor, now }) {
+  const res = await db.prepare(
+    `INSERT INTO vip_clients (name, whatsapp, interests, notes, consent_note, consent_on, created_by, created_at, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(d.name, d.whatsapp, d.interests, d.notes, d.consentNote, d.consentOn, actor, now, actor, now).run();
+  const id = Number(res.meta?.last_row_id);
+  await clientEvent(db, id, 'created', actor, now).run();
+  return id;
+}
+
+export async function updateClient(db, { id, d, actor, now }) {
+  const cols = Object.keys(d).map((k) => CLIENT_COLUMN[k]);
+  const [, upd] = await db.batch([
+    db.prepare(`INSERT INTO vip_client_events (client_id, field, actor, at) SELECT id, 'updated', ?, ? FROM vip_clients WHERE id = ?`).bind(actor, now, id),
+    db.prepare(`UPDATE vip_clients SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ?, updated_by = ? WHERE id = ?`).bind(...Object.values(d), now, actor, id),
+  ]);
+  return upd.meta.changes === 1;
+}
+
+/** Erase a client on request (/arco-rights): the client and the purchases go, their invitations are revoked and lose the name. */
+export async function deleteClient(db, { id, actor, now }) {
+  const [, , , del] = await db.batch([
+    db.prepare(`INSERT INTO vip_client_events (client_id, field, actor, at) SELECT id, 'deleted', ?, ? FROM vip_clients WHERE id = ?`).bind(actor, now, id),
+    db.prepare(`UPDATE vip_invites SET revoked_at = COALESCE(revoked_at, ?), revoked_by = COALESCE(revoked_by, ?), label = 'Cliente eliminado', client_id = NULL WHERE client_id = ?`).bind(now, actor, id),
+    db.prepare(`DELETE FROM vip_purchases WHERE client_id = ?`).bind(id),
+    db.prepare(`DELETE FROM vip_clients WHERE id = ?`).bind(id),
+  ]);
+  return del.meta.changes === 1;
+}
+
+export async function addPurchase(db, { clientId, d, actor, now }) {
+  const [, ins] = await db.batch([
+    db.prepare(`INSERT INTO vip_client_events (client_id, field, actor, at) SELECT id, 'purchase_added', ?, ? FROM vip_clients WHERE id = ?`).bind(actor, now, clientId),
+    db.prepare(`INSERT INTO vip_purchases (client_id, description, bought_on, notes, created_by, created_at) SELECT id, ?, ?, ?, ?, ? FROM vip_clients WHERE id = ?`).bind(d.description, d.boughtOn, d.notes, actor, now, clientId),
+  ]);
+  return ins.meta.changes === 1 ? Number(ins.meta.last_row_id) : null;
+}
+
+export async function deletePurchase(db, { clientId, id, actor, now }) {
+  const [, del] = await db.batch([
+    db.prepare(`INSERT INTO vip_client_events (client_id, field, actor, at) SELECT client_id, 'purchase_deleted', ?, ? FROM vip_purchases WHERE id = ? AND client_id = ?`).bind(actor, now, id, clientId),
+    db.prepare(`DELETE FROM vip_purchases WHERE id = ? AND client_id = ?`).bind(id, clientId),
   ]);
   return del.meta.changes === 1;
 }

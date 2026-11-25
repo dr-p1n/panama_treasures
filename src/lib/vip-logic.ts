@@ -40,6 +40,16 @@ export interface MenuEntry {
   bodyEn: string;
   priceUsd: number | null;
   image: string;
+  /** Reserved pieces: the watch's own details and the last day of the reservation (unix ms), so the page can say "reserved for you until...". */
+  itemKind: 'watch' | 'jewelry' | 'gem';
+  brand: string;
+  model: string;
+  reference: string;
+  movement: string;
+  caseSizeMm: number;
+  hasBox: boolean;
+  hasPapers: boolean;
+  reservedUntil: number | null;
 }
 
 export interface Invite {
@@ -62,7 +72,7 @@ export interface MenuResult {
   body: { ok: boolean; error?: string; entries?: MenuEntry[] };
 }
 
-/** Open the menu: the active entries in the shop's order. A wrong, revoked or expired code is one and the same 404. */
+/** Open the menu: the active entries in the shop's order, minus every reservation whose last day has passed. A wrong, revoked or expired code is one and the same 404. */
 export async function handleMenu(args: { code: unknown; db: Db | undefined; now: number }): Promise<MenuResult> {
   const { code, db, now } = args;
   if (!db) return { status: 503, body: { ok: false, error: 'unavailable' } };
@@ -71,8 +81,11 @@ export async function handleMenu(args: { code: unknown; db: Db | undefined; now:
     if (!invite) return { status: 404, body: { ok: false, error: 'not_found' } };
     await db.prepare(`UPDATE vip_invites SET uses = uses + 1, last_seen_at = ? WHERE id = ?`).bind(now, invite.id).run();
     const rows = await db
-      .prepare(`SELECT id, kind, title_es, title_en, body_es, body_en, price_usd, image FROM vip_entries WHERE active = 1 ORDER BY sort, id`)
-      .bind()
+      .prepare(
+        `SELECT id, kind, title_es, title_en, body_es, body_en, price_usd, image, item_kind, brand, model, reference, movement, case_size_mm, has_box, has_papers, reserved_until
+         FROM vip_entries WHERE active = 1 AND (reserved_until IS NULL OR reserved_until > ?) ORDER BY sort, id`,
+      )
+      .bind(now)
       .all<Record<string, unknown>>();
     const entries: MenuEntry[] = (rows.results ?? []).map((r) => ({
       id: Number(r.id),
@@ -83,6 +96,15 @@ export async function handleMenu(args: { code: unknown; db: Db | undefined; now:
       bodyEn: String(r.body_en ?? ''),
       priceUsd: r.price_usd == null ? null : Number(r.price_usd),
       image: String(r.image ?? ''),
+      itemKind: r.item_kind === 'jewelry' || r.item_kind === 'gem' ? r.item_kind : 'watch',
+      brand: String(r.brand ?? ''),
+      model: String(r.model ?? ''),
+      reference: String(r.reference ?? ''),
+      movement: String(r.movement ?? ''),
+      caseSizeMm: Number(r.case_size_mm ?? 0),
+      hasBox: Number(r.has_box ?? 0) === 1,
+      hasPapers: Number(r.has_papers ?? 0) === 1,
+      reservedUntil: r.reserved_until == null ? null : Number(r.reserved_until),
     }));
     return { status: 200, body: { ok: true, entries } };
   } catch {
