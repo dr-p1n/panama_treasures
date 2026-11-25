@@ -78,7 +78,7 @@ function currentInput() {
 }
 
 // ── graphics ──
-const LEVEL_FILL = ['#4a4a4a', '#8a6a35', '#d4b483'];
+const LEVEL_FILL = ['#4a4a4a', '#a88460', '#d2b787'];
 
 /** Half-circle gauge with three zones and a needle on the current level. */
 function arcGauge(level) {
@@ -101,13 +101,13 @@ function donut(pct, label) {
   const c = 2 * Math.PI * r;
   return svg('svg', { class: 'gfx', viewBox: '0 0 100 100', role: 'img', 'aria-label': `${label} ${pct}%` },
     svg('circle', { cx: 50, cy: 50, r, fill: 'none', stroke: '#2a2a2a', 'stroke-width': 12 }),
-    svg('circle', { cx: 50, cy: 50, r, fill: 'none', stroke: '#d4b483', 'stroke-width': 12, 'stroke-dasharray': `${((pct / 100) * c).toFixed(2)} ${c.toFixed(2)}`, transform: 'rotate(-90 50 50)' }),
+    svg('circle', { cx: 50, cy: 50, r, fill: 'none', stroke: '#d2b787', 'stroke-width': 12, 'stroke-dasharray': `${((pct / 100) * c).toFixed(2)} ${c.toFixed(2)}`, transform: 'rotate(-90 50 50)' }),
     svg('text', { x: 50, y: 56, 'font-size': 17, 'text-anchor': 'middle', class: 't-text' }, `${pct}%`));
 }
 
 /** 24 parts, `k` of them gold: the karat scale. */
 function karatScale(k) {
-  const rects = Array.from({ length: 24 }, (_, i) => svg('rect', { x: i * 10, y: 0, width: 8, height: 22, rx: 2, fill: i < k ? '#d4b483' : '#2a2a2a' }));
+  const rects = Array.from({ length: 24 }, (_, i) => svg('rect', { x: i * 10, y: 0, width: 8, height: 22, rx: 2, fill: i < k ? '#d2b787' : '#2a2a2a' }));
   return el('div', { class: 'karats' },
     svg('svg', { class: 'gfx', viewBox: '0 0 238 22', role: 'img', 'aria-label': `${k} de 24 partes` }, ...rects),
     el('p', { class: 'small' }, `${k} de 24 partes son oro puro: por eso se dice ${k} quilates.`));
@@ -116,12 +116,12 @@ function karatScale(k) {
 /** Where to look for a hallmark: inside a ring, on a clasp. Schematic, not to scale. */
 function hallmarkDiagram() {
   return svg('svg', { class: 'gfx', viewBox: '0 0 320 132', role: 'img', 'aria-label': 'Dónde buscar el sello: en el interior del anillo y en el cierre' },
-    svg('circle', { cx: 78, cy: 58, r: 40, fill: 'none', stroke: '#d4b483', 'stroke-width': 12 }),
+    svg('circle', { cx: 78, cy: 58, r: 40, fill: 'none', stroke: '#d2b787', 'stroke-width': 12 }),
     svg('text', { x: 78, y: 63, 'font-size': 15, 'text-anchor': 'middle', class: 't-gold' }, '750'),
     svg('line', { x1: 78, y1: 74, x2: 78, y2: 104, stroke: '#a8a5a0', 'stroke-dasharray': '3 3' }),
     svg('text', { x: 78, y: 122, 'font-size': 12, 'text-anchor': 'middle' }, 'Interior del anillo'),
-    svg('circle', { cx: 196, cy: 56, r: 11, fill: 'none', stroke: '#d4b483', 'stroke-width': 4 }),
-    svg('rect', { x: 205, y: 42, width: 84, height: 28, rx: 14, fill: 'none', stroke: '#d4b483', 'stroke-width': 4 }),
+    svg('circle', { cx: 196, cy: 56, r: 11, fill: 'none', stroke: '#d2b787', 'stroke-width': 4 }),
+    svg('rect', { x: 205, y: 42, width: 84, height: 28, rx: 14, fill: 'none', stroke: '#d2b787', 'stroke-width': 4 }),
     svg('text', { x: 247, y: 61, 'font-size': 14, 'text-anchor': 'middle', class: 't-gold' }, '750'),
     svg('line', { x1: 247, y1: 74, x2: 247, y2: 104, stroke: '#a8a5a0', 'stroke-dasharray': '3 3' }),
     svg('text', { x: 247, y: 122, 'font-size': 12, 'text-anchor': 'middle' }, 'Cierre'));
@@ -132,9 +132,9 @@ function flow() {
   const steps = ['Material', 'Sello o certificado', 'Certeza', 'Revisión en persona'];
   const x = (i) => 70 + i * 167;
   return svg('svg', { class: 'gfx flow', viewBox: '0 0 640 100', role: 'img', 'aria-label': 'Cómo lee Quilate: material, sello o certificado, certeza, revisión en persona' },
-    ...steps.slice(1).map((_, i) => svg('line', { x1: x(i) + 24, y1: 34, x2: x(i + 1) - 24, y2: 34, stroke: '#a8864a', 'stroke-width': 2 })),
+    ...steps.slice(1).map((_, i) => svg('line', { x1: x(i) + 24, y1: 34, x2: x(i + 1) - 24, y2: 34, stroke: '#a88460', 'stroke-width': 2 })),
     ...steps.flatMap((label, i) => [
-      svg('circle', { cx: x(i), cy: 34, r: 22, fill: i === 3 ? '#d4b483' : '#111', stroke: '#d4b483', 'stroke-width': 2 }),
+      svg('circle', { cx: x(i), cy: 34, r: 22, fill: i === 3 ? '#d2b787' : '#111', stroke: '#d2b787', 'stroke-width': 2 }),
       svg('text', { x: x(i), y: 40, 'font-size': 18, 'text-anchor': 'middle', class: i === 3 ? '' : 't-gold', fill: i === 3 ? '#0a0a0a' : null }, String(i + 1)),
       svg('text', { x: x(i), y: 82, 'font-size': 17, 'text-anchor': 'middle', class: 't-text' }, label)]));
 }
