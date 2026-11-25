@@ -63,6 +63,26 @@ function CompraOroContent() {
         </div>
       </section>
 
+      <section className="py-12 px-6 bg-navy">
+        <div className="max-w-4xl mx-auto border border-white/10 p-8 md:p-10 flex flex-col md:flex-row md:items-center gap-6">
+          <div className="flex-1">
+            <h2 className="font-subhead text-2xl text-offwhite mb-2">Antes de visitarnos, lee tu pieza</h2>
+            <p className="text-offwhite/60 text-sm leading-relaxed">
+              Con el sello y el material sabes qué tienes. Daniel lo confirma en el local. Los precios solo se dan en el local.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/consulta-digital/quilate" className="btn-primary px-6 py-3">Leer con Quilate</Link>
+            <Link
+              href="/consulta-digital/buril"
+              className="px-6 py-3 text-xs tracking-widest uppercase border border-gold/40 text-gold hover:border-gold transition-colors"
+            >
+              Ver Buril
+            </Link>
+          </div>
+        </div>
+      </section>
+
       <section className="py-20 px-6 bg-navy-mid">
         <div className="max-w-7xl mx-auto">
           <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-12">Qué oro, plata y joyas compramos en Panamá</h2>

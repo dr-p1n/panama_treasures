@@ -73,6 +73,15 @@ export default function Footer() {
             <Link href="/compro-oro-panama" hrefLang="es" lang="es" className="nav-link text-xs">
               Compro oro en Panamá
             </Link>
+            <Link href="/consulta-digital" hrefLang="es" lang="es" className="nav-link text-xs">
+              Consulta digital
+            </Link>
+            <Link href="/consulta-digital/quilate" hrefLang="es" lang="es" className="nav-link text-xs">
+              Quilate
+            </Link>
+            <Link href="/consulta-digital/buril" hrefLang="es" lang="es" className="nav-link text-xs">
+              Buril
+            </Link>
             <Link href="/resources" className="nav-link text-xs">
               {t('Recursos', 'Resources')}
             </Link>

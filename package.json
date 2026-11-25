@@ -70,7 +70,9 @@
     "test:appointments": "node --test scripts/test-appointments.mjs",
     "test:watch-photos": "node --test scripts/test-watch-photos.mjs",
     "test:sold-pieces": "node --test scripts/test-sold-pieces.mjs",
-    "test:vip": "node --test scripts/test-vip.mjs"
+    "test:vip": "node --test scripts/test-vip.mjs",
+    "test:consulta": "node --test scripts/test-consulta-digital.mjs scripts/arqueo-tests/*.test.mjs",
+    "build:consulta": "node scripts/build-consulta-island.mjs"
   },
   "dependencies": {
     "@dhiwise/component-tagger": "^1.0.14",

@@ -1,4 +1,4 @@
-const WHATSAPP_CHANNELS = ['card', 'product-detail', 'float', 'footer', 'home', 'sell-to-us', 'compare', 'campaign', 'sold-piece', 'jewelry-card', 'jewelry-detail', 'jewelry-compare'] as const;
+const WHATSAPP_CHANNELS = ['card', 'product-detail', 'float', 'footer', 'home', 'sell-to-us', 'compare', 'campaign', 'sold-piece', 'jewelry-card', 'jewelry-detail', 'jewelry-compare', 'consulta-digital'] as const;
 export type WhatsAppChannel = typeof WHATSAPP_CHANNELS[number];
 
 interface TrackedWhatsAppParams {
