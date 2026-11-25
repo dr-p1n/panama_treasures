@@ -24,6 +24,12 @@
     { "category": "broad", "lang": "en", "query": "buy gold panama city" },
     { "category": "broad", "lang": "en", "query": "fine jewelry panama" },
     { "category": "broad", "lang": "es", "query": "joyeria fina panama" },
-    { "category": "broad", "lang": "es", "query": "compra venta oro panama" }
+    { "category": "broad", "lang": "es", "query": "compra venta oro panama" },
+    { "category": "identificar", "lang": "es", "query": "como saber si el oro es real" },
+    { "category": "identificar", "lang": "es", "query": "sello 750 oro quilates" },
+    { "category": "identificar", "lang": "es", "query": "como leer el sello de una joya" },
+    { "category": "identificar", "lang": "es", "query": "como saber si una esmeralda es natural" },
+    { "category": "valor", "lang": "es", "query": "que define el valor de una joya" },
+    { "category": "valor", "lang": "es", "query": "consulta digital joyas panama" }
   ]
 }

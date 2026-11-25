@@ -63,3 +63,9 @@ export function watchPhotoKey(slug, hash, ext) {
   const key = `watches/${slug}/${hash}.${ext}`;
   return { key, url: `${MEDIA_BASE}/${key}` };
 }
+
+/** `jewelry/<slug>/<hash>.<ext>`: the photo of a jewelry or gem piece (the second catalog), content-addressed like the others. */
+export function jewelryPhotoKey(slug, hash, ext) {
+  const key = `jewelry/${slug}/${hash}.${ext}`;
+  return { key, url: `${MEDIA_BASE}/${key}` };
+}

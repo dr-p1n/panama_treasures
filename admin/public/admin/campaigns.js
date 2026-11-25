@@ -276,7 +276,7 @@ export async function renderCampaigns(root) {
     const list = el('div', { class: 'collections' });
     const err = el('p', { class: 'field-error', role: 'alert' });
     const saveBtn = el('button', { type: 'button', class: 'btn primary', onclick: save }, 'Guardar piezas');
-    const picker = el('input', { type: 'search', placeholder: 'Añadir pieza: N.º, marca o modelo', autocomplete: 'off' });
+    const picker = el('input', { type: 'search', placeholder: 'Añadir pieza: N.º, marca, modelo o título de joya', autocomplete: 'off' });
     const results = el('ul', { class: 'records' });
     let inventory = null;
 
@@ -308,13 +308,20 @@ export async function renderCampaigns(root) {
     async function search() {
       const q = picker.value.trim().toLowerCase();
       if (!q) { results.replaceChildren(); return; }
-      if (!inventory) inventory = (await api('/admin/api/inventory')).items;
+      // Watches and, from the second catalog, jewelry and gems: one list, each piece with its own number (PT-, PJ-, PG-).
+      if (!inventory) {
+        const [watches, jewels] = await Promise.all([api('/admin/api/inventory'), api('/admin/api/jewelry').catch(() => ({ items: [] }))]); // an older admin without jewelry still lists watches
+        inventory = [
+          ...watches.items.map((i) => ({ ...i, label: `${i.brand} ${i.model}`, hay: `${i.id} ${i.brand} ${i.model} ${i.reference}`, off: i.onSite?.state === 'off' })),
+          ...jewels.items.map((i) => ({ ...i, label: [i.titleEs, i.reference].filter(Boolean).join(' · '), hay: `${i.id} ${i.titleEs} ${i.titleEn} ${i.reference} ${i.material} ${i.stones}`, off: false })),
+        ];
+      }
       const have = new Set(rows.map((r) => r.itemId));
-      const hits = inventory.filter((i) => !have.has(i.id) && `${i.id} ${i.brand} ${i.model} ${i.reference}`.toLowerCase().includes(q)).slice(0, 8);
+      const hits = inventory.filter((i) => !have.has(i.id) && i.hay.toLowerCase().includes(q)).slice(0, 8);
       results.replaceChildren(...(hits.length ? hits.map((i) => el('li', {}, el('button', { type: 'button', class: 'record', onclick: () => {
-        rows.push({ itemId: i.id, priceUsd: null, wasPriceUsd: null, label: `${i.brand} ${i.model}`, catalogPriceUsd: i.priceUsd, status: i.status, onSite: i.onSite?.state === 'off' ? false : null });
+        rows.push({ itemId: i.id, priceUsd: null, wasPriceUsd: null, label: i.label, catalogPriceUsd: i.priceUsd, status: i.status, onSite: i.off ? false : null });
         picker.value = ''; results.replaceChildren(); draw();
-      } }, el('span', { class: 'record-label' }, `${itemNo(i)} · ${i.brand} ${i.model}`), el('span', { class: 'muted small' }, formatMoney(i.priceUsd))))) : [el('li', { class: 'muted small' }, 'Sin resultados.')]));
+      } }, el('span', { class: 'record-label' }, `${itemNo(i)} · ${i.label}`), el('span', { class: 'muted small' }, formatMoney(i.priceUsd))))) : [el('li', { class: 'muted small' }, 'Sin resultados.')]));
     }
     picker.addEventListener('input', () => { search().catch((e) => { err.textContent = e.message; }); });
 

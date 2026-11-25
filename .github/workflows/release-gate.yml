@@ -3,8 +3,9 @@ name: Release gate (PRs to main)
 # Runs on every pull request to main. It only turns the PR red: branch protection is not available on this
 # private free-plan repo, so a red check does not block the merge button. Julio does not merge a red gate.
 #   1. campaigns: src/data/campaigns.json may only hold slugs listed in .github/release-allowed-campaigns.txt.
-#   2. the static guard that a staging publish can never reach main.
-# Publicar commits to main without a PR, so publish-inventory.yml runs the same campaigns check before its commit.
+#   2. jewelry: src/data/jewelry.json may only hold pieces when .github/release-allowed-jewelry.txt says `public`.
+#   3. the static guard that a staging publish can never reach main.
+# Publicar commits to main without a PR, so publish-inventory.yml runs the same campaigns and jewelry checks before its commit.
 
 on:
   pull_request:
@@ -21,5 +22,7 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-release-campaigns.mjs
+      - run: node scripts/check-release-jewelry.mjs
+      - run: node --test scripts/test-check-release-jewelry.mjs
       - run: node --test scripts/test-check-release-campaigns.mjs
       - run: node --test scripts/test-publish-workflow.mjs

@@ -48,6 +48,15 @@ function VipContent() {
   }, []);
 
   const pick = (es: string, en: string) => (lang === 'es' ? es || en : en || es);
+  const untilLabel = (ms: number) => new Intl.DateTimeFormat(lang === 'es' ? 'es' : 'en', { timeZone: 'America/Panama', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ms));
+  const specLine = (e: MenuEntry) =>
+    [
+      e.reference ? `${t('Ref.', 'Ref.')} ${e.reference}` : '',
+      e.caseSizeMm > 0 ? `${e.caseSizeMm} mm` : '',
+      e.movement ? ({ Automatic: t('Automático', 'Automatic'), Quartz: t('Cuarzo', 'Quartz'), Mechanic: t('Mecánico', 'Mechanical') } as Record<string, string>)[e.movement] ?? '' : '',
+      e.hasBox ? t('Con caja', 'With box') : '',
+      e.hasPapers ? t('Con papeles', 'With papers') : '',
+    ].filter(Boolean).join(' · ');
   const wa = trackedWhatsAppHref({ channel: 'sell-to-us', message: t('Hola, recibí una invitación VIP y quisiera consultar.', 'Hello, I received a VIP invitation and would like to enquire.') });
 
   return (
@@ -102,6 +111,8 @@ function VipContent() {
                       <div>
                         <p className="text-2xs text-gold tracking-wide-lg uppercase mb-1">{e.kind === 'offer' ? t('Oferta', 'Offer') : t('Pieza', 'Piece')}</p>
                         <h2 className="font-display text-2xl text-offwhite mb-2">{pick(e.titleEs, e.titleEn)}</h2>
+                        {specLine(e) ? <p className="text-offwhite/60 text-sm mb-2">{specLine(e)}</p> : null}
+                        {e.reservedUntil != null ? <p className="text-2xs text-gold tracking-wide-lg uppercase mb-2">{t(`Reservado para usted hasta el ${untilLabel(e.reservedUntil)}`, `Reserved for you until ${untilLabel(e.reservedUntil)}`)}</p> : null}
                         {pick(e.bodyEs, e.bodyEn) ? <p className="text-offwhite/70 leading-relaxed whitespace-pre-line">{pick(e.bodyEs, e.bodyEn)}</p> : null}
                       </div>
                       <div className="md:text-right">
