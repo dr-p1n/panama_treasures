@@ -25,6 +25,8 @@ export interface CampaignPieceView {
   priceUsd: number | null;
   /** A previous price the shop confirmed was real; null = none is shown. */
   wasPriceUsd: number | null;
+  /** Set for a piece of the second catalog (jewelry and gems); a watch leaves it out and renders exactly as before. */
+  jewelry?: { titleEs: string; titleEn: string; typeEs: string; typeEn: string; detail: string };
 }
 
 /** The moment spelled out in Panama time, in the visitor's language. */
@@ -155,16 +157,23 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
     itemId: p.id,
     itemSlug: p.slug,
     channel: 'campaign',
-    message: t(
-      `Hola, me interesa el ${p.brand} ${p.model} Ref. ${p.reference} de la campaña ${title}.`,
-      `Hello, I am interested in the ${p.brand} ${p.model} ref. ${p.reference} from the ${title} campaign.`,
-    ),
+    message: p.jewelry
+      ? t(
+          `Hola, me interesa ${p.jewelry.titleEs}${p.reference ? ` Ref. ${p.reference}` : ''} de la campaña ${title}.`,
+          `Hello, I am interested in ${p.jewelry.titleEn}${p.reference ? ` ref. ${p.reference}` : ''} from the ${title} campaign.`,
+        )
+      : t(
+          `Hola, me interesa el ${p.brand} ${p.model} Ref. ${p.reference} de la campaña ${title}.`,
+          `Hello, I am interested in the ${p.brand} ${p.model} ref. ${p.reference} from the ${title} campaign.`,
+        ),
   });
+  const heading = p.jewelry ? (lang === 'es' ? p.jewelry.titleEs : p.jewelry.titleEn) : p.model;
+  const eyebrow = p.jewelry ? (lang === 'es' ? p.jewelry.typeEs : p.jewelry.typeEn) : p.brand;
 
   return (
     <li className="panel-glass flex flex-col">
       <div className="relative aspect-square bg-navy-light">
-        {p.image ? <AppImage src={p.image} alt={`${p.brand} ${p.model} ${p.reference}`} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-contain p-4" /> : null}
+        {p.image ? <AppImage src={p.image} alt={p.jewelry ? heading : `${p.brand} ${p.model} ${p.reference}`} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-contain p-4" /> : null}
         {!available ? (
           <span className="absolute top-3 left-3 bg-navy/90 border border-offwhite/30 px-3 py-1 text-2xs uppercase tracking-widest text-offwhite/80">
             {p.status === 'Sold' ? t('Vendido', 'Sold') : t('Reservado', 'Reserved')}
@@ -172,9 +181,9 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
         ) : null}
       </div>
       <div className="p-5 flex-1 flex flex-col">
-        <p className="text-2xs uppercase tracking-widest text-gold">{p.brand}</p>
-        <h3 className="font-display text-lg text-offwhite">{p.model}</h3>
-        <p className="text-xs text-offwhite/50">Ref. {p.reference} · {p.caseSizeMm} mm</p>
+        <p className="text-2xs uppercase tracking-widest text-gold">{eyebrow}</p>
+        <h3 className="font-display text-lg text-offwhite">{heading}</h3>
+        <p className="text-xs text-offwhite/50">{p.jewelry ? [p.reference && `Ref. ${p.reference}`, p.jewelry.detail].filter(Boolean).join(' · ') : `Ref. ${p.reference} · ${p.caseSizeMm} mm`}</p>
 
         {/* The price: before the start the campaign price is not shown, so the page never advertises an offer that is not on yet. */}
         <div className="mt-4 min-h-[3.25rem]">
@@ -198,7 +207,7 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
 
         {available ? (
           <div className="mt-4 flex gap-3 text-sm">
-            <Link href={`/product/${p.slug}`} className="text-gold underline underline-offset-4 hover:text-gold-light">{t('Ver pieza', 'View piece')}</Link>
+            <Link href={`${p.jewelry ? '/jewelry' : '/product'}/${p.slug}`} className="text-gold underline underline-offset-4 hover:text-gold-light">{t('Ver pieza', 'View piece')}</Link>
             <a href={waHref} rel="nofollow" className="text-offwhite/80 underline underline-offset-4 hover:text-gold">{t('Consultar por WhatsApp', 'Ask on WhatsApp')}</a>
           </div>
         ) : null}

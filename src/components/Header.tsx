@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 import AppLogo from '@/components/ui/AppLogo';
+import jewelryCount from '@/data/jewelry-count.json';
 
 export default function Header() {
   const { t } = useLanguage();
@@ -37,6 +38,11 @@ export default function Header() {
           <Link href="/collection" className="nav-link">
             {t('Colección de Relojes', 'Watch Collection')}
           </Link>
+          {jewelryCount.listed > 0 && (
+            <Link href="/jewelry" className="nav-link">
+              {t('Joyas y Gemas', 'Jewelry & Gems')}
+            </Link>
+          )}
           <Link href="/sell-to-us" className="nav-link">
             {t('Agenda una sesión', 'Schedule a Session')}
           </Link>
@@ -45,6 +51,10 @@ export default function Header() {
           </Link>
           <Link href="/services" className="nav-link">
             {t('Servicios', 'Services')}
+          </Link>
+          {/* Fixed Spanish anchor: the page behind it is Spanish only. */}
+          <Link href="/consulta-digital" hrefLang="es" lang="es" className="nav-link">
+            Consulta digital
           </Link>
           <Link href="/resources" className="nav-link">
             {t('Recursos', 'Resources')}
@@ -89,6 +99,15 @@ export default function Header() {
           >
             {t('Colección de Relojes', 'Watch Collection')}
           </Link>
+          {jewelryCount.listed > 0 && (
+            <Link
+              href="/jewelry"
+              className="nav-link text-base"
+              onClick={() => setMenuOpen(false)}
+            >
+              {t('Joyas y Gemas', 'Jewelry & Gems')}
+            </Link>
+          )}
           <Link
             href="/sell-to-us"
             className="nav-link text-base"
@@ -109,6 +128,15 @@ export default function Header() {
             onClick={() => setMenuOpen(false)}
           >
             {t('Servicios', 'Services')}
+          </Link>
+          <Link
+            href="/consulta-digital"
+            hrefLang="es"
+            lang="es"
+            className="nav-link text-base"
+            onClick={() => setMenuOpen(false)}
+          >
+            Consulta digital
           </Link>
           <Link
             href="/resources"

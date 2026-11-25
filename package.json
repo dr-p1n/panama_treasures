@@ -62,12 +62,17 @@
     "test:admin-worker": "node --test admin/test/*.test.mjs",
     "test:publish-workflow": "node --test scripts/test-publish-workflow.mjs",
     "test:campaigns-export": "node --test scripts/test-campaigns-export.mjs",
+    "test:jewelry-export": "node --test scripts/test-jewelry-export.mjs",
+    "test:jewelry-catalog": "node --test scripts/test-jewelry-catalog.mjs",
+    "test:release-jewelry": "node --test scripts/test-check-release-jewelry.mjs",
     "test:campaign-page": "node --test scripts/test-campaign-page.mjs",
     "test:catalog-export": "node --test scripts/test-catalog-export.mjs",
     "test:appointments": "node --test scripts/test-appointments.mjs",
     "test:watch-photos": "node --test scripts/test-watch-photos.mjs",
     "test:sold-pieces": "node --test scripts/test-sold-pieces.mjs",
-    "test:vip": "node --test scripts/test-vip.mjs"
+    "test:vip": "node --test scripts/test-vip.mjs",
+    "test:consulta": "node --test scripts/test-consulta-digital.mjs scripts/arqueo-tests/*.test.mjs",
+    "build:consulta": "node scripts/build-consulta-island.mjs"
   },
   "dependencies": {
     "@dhiwise/component-tagger": "^1.0.14",

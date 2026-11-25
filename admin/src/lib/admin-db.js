@@ -626,6 +626,18 @@ export const listRecentNewPieces = async (db, since, limit = 6) =>
 export const countWatchesByStatus = async (db) =>
   (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind = 'watch' GROUP BY status`).all()).results;
 
+/** The second catalog in the Resumen: counts by status and the pieces created in the last days (jewelry and gems together). */
+export const countJewelsByStatus = async (db) =>
+  (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind IN ('jewelry', 'gem') GROUP BY status`).all()).results;
+
+export const listRecentNewJewels = async (db, since, limit = 6) =>
+  (await db.prepare(
+    `SELECT i.id, j.title_es, j.reference, i.status, i.price_usd, e.at AS created_at, (p.item_id IS NOT NULL) AS has_photo
+       FROM item_events e JOIN items i ON i.id = e.item_id JOIN jewelry_specs j ON j.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id
+      WHERE e.field = 'created' AND e.at >= ? AND e.actor NOT IN ('seed', 'script') AND i.kind IN ('jewelry', 'gem')
+      ORDER BY e.at DESC, e.id DESC LIMIT ?`,
+  ).bind(since, limit).all()).results;
+
 /** Purchases (the shop buys a piece): open 'sell' appointments, those awaiting an answer first, then the soonest slots. No names or numbers. */
 export const listOpenPurchases = async (db, limit = 6) =>
   (await db.prepare(
@@ -670,4 +682,216 @@ export async function listPendingBatches(db) {
   return (await db.prepare(
     `SELECT batch, batch_label, source, COUNT(*) AS n, MIN(submitted_at) AS since FROM catalog_drafts WHERE status = 'pending' GROUP BY batch, batch_label, source ORDER BY since`,
   ).all()).results;
+}
+
+// ── Jewelry and gems (migration 0013): the second catalog. Same items / item_events / item_photos, its own specs table. ──
+const JEWEL_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.created_at, i.updated_at, i.sold_at,
+       j.category, j.title_es, j.title_en, j.reference, j.material, j.weight_g, j.stones, j.has_certificate, j.has_box,
+       p.key AS photo_key, p.uploaded_at AS photo_at
+  FROM items i JOIN jewelry_specs j ON j.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id`;
+
+export const listJewelRows = async (db) => (await db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') ORDER BY i.sort_order, i.id`).all()).results;
+export async function getJewelRowsByIds(db, ids) {
+  if (!ids.length) return [];
+  return (await db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') AND i.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results;
+}
+export const getJewelRow = (db, id) => db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') AND i.id = ?`).bind(id).first();
+
+/** meta key holding the highest number ever handed out for an id prefix, so a deleted piece's id is never reused. */
+export const floorKey = (prefix) => `item_seq_floor_${prefix}`;
+
+/** The four statements of a new jewelry piece (see createJewel); an approval adds a `guard` ({ sql, args }) so the insert only happens while its draft is pending. */
+export function jewelStatements(db, { d, kind, prefix, now, actor, guard = null }) {
+  return [
+    db.prepare(
+      `INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at, sold_at)
+       SELECT ? || '-' || printf('%03d', MAX(COALESCE(MAX(CAST(substr(id, 4) AS INTEGER)), 0), COALESCE((SELECT CAST(value AS INTEGER) FROM meta WHERE key = ?), 0)) + 1), ?, ?, ?, ?,
+              COALESCE((SELECT MAX(sort_order) FROM items), 0) + 1, ?, ?, ?
+       FROM items WHERE id GLOB ?${guard ? ` HAVING ${guard.sql}` : ''}`,
+    ).bind(prefix, floorKey(prefix), kind, d.slug, d.status, d.priceUsd, now, now, d.status === 'Sold' ? now : null, `${prefix}-[0-9]*`, ...(guard ? guard.args : [])),
+    db.prepare(
+      `INSERT INTO jewelry_specs (item_id, category, title_es, title_en, reference, material, weight_g, stones, has_certificate, has_box)
+       SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM items WHERE slug = ?`,
+    ).bind(d.category, d.titleEs, d.titleEn, d.reference, d.material, d.weightG, d.stones, d.hasCertificate ? 1 : 0, d.hasBox ? 1 : 0, d.slug),
+    db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'created', NULL, slug, ?, ? FROM items WHERE slug = ?`).bind(actor, now, d.slug),
+    db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
+  ];
+}
+
+/**
+ * Create a jewelry or gem piece: the next free `pj-NNN` / `pg-NNN` and the next sort position are taken inside the insert, so two creators
+ * cannot collide. One batch = one transaction (item, specs, 'created' event, meta.last_change_at). Returns the new id, or null when the slug exists.
+ */
+export async function createJewel(db, { d, kind, prefix, now, actor }) {
+  try {
+    await db.batch(jewelStatements(db, { d, kind, prefix, now, actor }));
+  } catch (err) {
+    if (/UNIQUE|PRIMARY KEY/i.test(String(err?.message || err))) return null;
+    throw err;
+  }
+  return (await db.prepare(`SELECT id FROM items WHERE slug = ?`).bind(d.slug).first())?.id ?? null;
+}
+
+const JEWEL_SPEC_COLUMNS = ['category', 'title_es', 'title_en', 'reference', 'material', 'weight_g', 'stones', 'has_certificate', 'has_box'];
+
+/** Same contract as applyChanges (guarded by the updated_at the caller read; false when the piece changed underneath), for jewelry_specs. */
+export async function applyJewelChanges(db, { id, seenUpdatedAt, now, changes, actor, sold }) {
+  const guard = `EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)`;
+  const stmts = [];
+  for (const c of changes) {
+    stmts.push(db.prepare(
+      `INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}`,
+    ).bind(id, c.column, c.eventOld, c.eventNew, actor, now, id, seenUpdatedAt));
+  }
+  const spec = changes.filter((c) => JEWEL_SPEC_COLUMNS.includes(c.column));
+  if (spec.length) {
+    stmts.push(db.prepare(
+      `UPDATE jewelry_specs SET ${spec.map((c) => `${c.column} = ?`).join(', ')} WHERE item_id = ? AND ${guard}`,
+    ).bind(...spec.map((c) => c.value), id, id, seenUpdatedAt));
+  }
+  const item = changes.filter((c) => ITEM_COLUMNS.includes(c.column));
+  const sets = [...item.map((c) => `${c.column} = ?`), 'updated_at = ?'];
+  const args = [...item.map((c) => c.value), now];
+  if (sold === 'set') { sets.push('sold_at = ?'); args.push(now); }
+  if (sold === 'clear') sets.push('sold_at = NULL');
+  stmts.push(db.prepare(`UPDATE items SET ${sets.join(', ')} WHERE id = ? AND updated_at = ?`).bind(...args, id, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  ).bind(String(now), id, now));
+  const results = await db.batch(stmts);
+  return results[results.length - 2].meta.changes === 1;
+}
+
+/**
+ * Delete a jewelry piece that never sold (an owner's cleanup of a test or a mistake): Available, made in the panel (not seeded), in no
+ * campaign, unchanged since read. The id floor (meta `item_seq_floor_<prefix>`) keeps the next id above the deleted one. One batch.
+ */
+export async function deleteJewel(db, { id, prefix, seenUpdatedAt, now, actor }) {
+  const guard = `FROM items i WHERE i.id = ? AND i.updated_at = ? AND i.status = 'Available' ${DELETABLE_SQL}`;
+  const args = [id, seenUpdatedAt];
+  const res = await db.batch([
+    db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT i.id, 'deleted', i.slug, NULL, ?, ? ${guard}`).bind(actor, now, ...args),
+    db.prepare(
+      `INSERT INTO meta (key, value)
+       SELECT ?, CAST(MAX(CAST(substr(i.id, 4) AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM meta WHERE key = ?), 0)) AS TEXT) ${guard}
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    ).bind(floorKey(prefix), floorKey(prefix), ...args),
+    db.prepare(`DELETE FROM items AS i WHERE i.id = ? AND i.updated_at = ? AND i.status = 'Available' ${DELETABLE_SQL}`).bind(...args),
+  ]);
+  return res[2].meta.changes === 1;
+}
+
+// ── Jewelry approval queue (migration 0014): the twin of the watch queue's SQL above, on jewelry_drafts. ──
+const JEWEL_DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, category, title_es, title_en, reference, material, weight_g, stones,
+  has_certificate, has_box, price_usd, item_status, photo_key, photo_ext, photo_bytes, submitted_by, submitted_at, decided_by, decided_at, reject_reason, item_id`;
+
+export const getJewelDraftRow = (db, id) => db.prepare(`SELECT ${JEWEL_DRAFT_COLUMNS} FROM jewelry_drafts WHERE id = ?`).bind(id).first();
+
+/** Pending rows (oldest first) plus the most recent decided ones, for the queue screen. */
+const KIND_SQL = { jewelry: ` AND category <> 'gem'`, gem: ` AND category = 'gem'` };
+export async function listJewelDraftRows(db, { decidedLimit = 50, kind = null } = {}) {
+  const only = KIND_SQL[kind] || '';
+  const pending = (await db.prepare(`SELECT ${JEWEL_DRAFT_COLUMNS} FROM jewelry_drafts WHERE status = 'pending'${only} ORDER BY submitted_at, id`).all()).results;
+  const decided = (await db.prepare(`SELECT ${JEWEL_DRAFT_COLUMNS} FROM jewelry_drafts WHERE status <> 'pending'${only} ORDER BY COALESCE(decided_at, submitted_at) DESC, id DESC LIMIT ?`).bind(decidedLimit).all()).results;
+  return { pending, decided };
+}
+
+/** Pending drafts per queue: { jewelry, gem }. */
+export async function countPendingJewelDrafts(db) {
+  const r = await db.prepare(`SELECT COALESCE(SUM(category <> 'gem'), 0) AS j, COALESCE(SUM(category = 'gem'), 0) AS g FROM jewelry_drafts WHERE status = 'pending'`).first();
+  return { jewelry: r?.j || 0, gem: r?.g || 0 };
+}
+
+/** Slugs (from `slugs`) that already belong to a catalog piece (any kind: slugs are unique across `items`) or wait in the jewelry queue. */
+export async function takenJewelSlugs(db, slugs) {
+  const out = { items: new Set(), pending: new Set() };
+  for (let i = 0; i < slugs.length; i += 80) {
+    const part = slugs.slice(i, i + 80);
+    const marks = part.map(() => '?').join(',');
+    for (const r of (await db.prepare(`SELECT slug FROM items WHERE slug IN (${marks})`).bind(...part).all()).results) out.items.add(r.slug);
+    for (const r of (await db.prepare(`SELECT slug FROM jewelry_drafts WHERE status = 'pending' AND slug IN (${marks})`).bind(...part).all()).results) out.pending.add(r.slug);
+  }
+  return out;
+}
+
+/**
+ * Queue validated pieces as pending drafts. Each insert is skipped (not failed) when the slug is a catalog piece or already pending, so a
+ * race between two submitters costs a row, not the whole file. Returns the draft id per piece, in order: a number, or null when skipped.
+ */
+export async function insertJewelDrafts(db, { pieces, source, batch, label, actor, now }) {
+  const ids = [];
+  for (let i = 0; i < pieces.length; i += 100) {
+    const chunk = pieces.slice(i, i + 100);
+    const results = await db.batch(chunk.map((d) => db.prepare(
+      `INSERT INTO jewelry_drafts (status, source, batch, batch_label, slug, category, title_es, title_en, reference, material, weight_g, stones,
+                                   has_certificate, has_box, price_usd, item_status, submitted_by, submitted_at)
+       SELECT 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE NOT EXISTS (SELECT 1 FROM items WHERE slug = ?)
+       ON CONFLICT DO NOTHING`,
+    ).bind(source, batch, label, d.slug, d.category, d.titleEs, d.titleEn, d.reference, d.material, d.weightG, d.stones,
+      d.hasCertificate ? 1 : 0, d.hasBox ? 1 : 0, d.priceUsd, d.status, actor, now, d.slug)));
+    for (const r of results) ids.push(r.meta.changes === 1 ? r.meta.last_row_id : null);
+  }
+  return ids;
+}
+
+/** Attach (or replace) the photo of a pending draft. False when the draft is not pending any more. */
+export async function setJewelDraftPhoto(db, { id, key, ext, bytes }) {
+  const r = await db.prepare(`UPDATE jewelry_drafts SET photo_key = ?, photo_ext = ?, photo_bytes = ? WHERE id = ? AND status = 'pending'`).bind(key, ext, bytes, id).run();
+  return r.meta.changes === 1;
+}
+
+/** Close a pending draft without creating a piece: 'rejected' (an owner, with a reason) or 'withdrawn' (its submitter or an owner). */
+export async function closeJewelDraft(db, { id, status, reason = '', actor, now }) {
+  const r = await db.prepare(
+    `UPDATE jewelry_drafts SET status = ?, reject_reason = ?, decided_by = ?, decided_at = ? WHERE id = ? AND status = 'pending'`,
+  ).bind(status, reason, actor, now, id).run();
+  return r.meta.changes === 1;
+}
+
+/**
+ * Approve one pending draft: create the piece (the same insert as "Nueva joya"), copy the draft's photo into item_photos, record who
+ * submitted and who approved, and close the draft, all in one batch. The insert is guarded by "this draft is still pending", so two
+ * owners approving at once create one piece. `kind` and `prefix` come from the draft's category. Returns { ok: true, itemId } or
+ * { ok: false, code } ('not_pending' | 'slug_taken').
+ */
+export async function approveJewelDraft(db, { draft, kind, prefix, now, actor }) {
+  const piece = {
+    slug: draft.slug, category: draft.category, titleEs: draft.title_es, titleEn: draft.title_en || '', reference: draft.reference || '',
+    material: draft.material || '', weightG: draft.weight_g, stones: draft.stones || '', hasCertificate: Boolean(draft.has_certificate),
+    hasBox: Boolean(draft.has_box), priceUsd: draft.price_usd, status: draft.item_status,
+  };
+  const bySlug = `FROM items WHERE slug = ?`;
+  const after = [];
+  if (draft.photo_key) {
+    after.push(db.prepare(`INSERT OR IGNORE INTO item_photos (item_id, key, ext, bytes, uploaded_at, uploaded_by) SELECT id, ?, ?, ?, ?, ? ${bySlug}`)
+      .bind(draft.photo_key, draft.photo_ext, draft.photo_bytes ?? 0, now, draft.submitted_by, draft.slug));
+    after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'photo', NULL, ?, ?, ? ${bySlug}`)
+      .bind(draft.photo_key, draft.submitted_by, now, draft.slug));
+  }
+  after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'submitted_by', NULL, ?, ?, ? ${bySlug}`)
+    .bind(`jewelry-draft:${draft.id}`, draft.submitted_by, draft.submitted_at, draft.slug));
+  after.push(db.prepare(
+    `UPDATE jewelry_drafts SET status = 'approved', decided_by = ?, decided_at = ?, item_id = (SELECT id ${bySlug})
+     WHERE id = ? AND status = 'pending' AND EXISTS (SELECT 1 ${bySlug})`,
+  ).bind(actor, now, draft.slug, draft.id, draft.slug));
+  const update = after.length - 1; // the draft UPDATE is the last of `after`
+  const base = jewelStatements(db, {
+    d: piece, kind, prefix, now, actor,
+    guard: { sql: `EXISTS (SELECT 1 FROM jewelry_drafts WHERE id = ? AND status = 'pending')`, args: [draft.id] },
+  });
+  let results;
+  try {
+    results = await db.batch([...base, ...after]);
+  } catch (err) {
+    if (/UNIQUE|PRIMARY KEY/i.test(String(err?.message || err))) {
+      const fresh = await getJewelDraftRow(db, draft.id);
+      return { ok: false, code: fresh?.status === 'pending' ? 'slug_taken' : 'not_pending' };
+    }
+    throw err;
+  }
+  // Only the call whose own batch closed the draft succeeded: a second approver's guard found it already decided.
+  if (results[base.length + update].meta.changes !== 1) return { ok: false, code: 'not_pending' };
+  return { ok: true, itemId: (await getJewelDraftRow(db, draft.id)).item_id };
 }

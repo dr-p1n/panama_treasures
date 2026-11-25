@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { campaigns, getCampaignBySlug } from '@/data/campaigns';
 import { getWatchBySlug, watches } from '@/data/watches';
+import { jewelry } from '@/data/jewelry';
+import { CATEGORY_ONE, jewelryTitle } from '@/lib/jewelry-catalog';
 import CampaignClient, { type CampaignPieceView } from './CampaignClient';
-import { MERCHANT_RETURN_POLICY, SITE_URL, brandEntity, watchImages, webPage } from '@/lib/schema';
+import { MERCHANT_RETURN_POLICY, SITE_URL, absolute, brandEntity, watchImages, webPage } from '@/lib/schema';
 
 // One page per `ready` campaign in src/data/campaigns.json (written by the publish job from D1). Nothing else is routable.
 export const dynamicParams = false;
@@ -48,7 +50,16 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   // The pieces as the catalog knows them right now. A piece that is not in the catalog (no photo, removed) is left out.
   const pieces: CampaignPieceView[] = campaign.pieces.flatMap((p) => {
     const w = watches.find((x) => x.id === p.id);
-    if (!w) return [];
+    if (!w) {
+      // Second catalog: a jewelry or gem piece (pj-/pg-). Its page is /jewelry/<slug>; a piece with no page yet is shown without a link.
+      const j = jewelry.find((x) => x.id === p.id);
+      if (!j) return [];
+      return [{
+        id: j.id, slug: j.slug, brand: '', model: '', reference: j.reference, image: j.image, caseSizeMm: 0, status: j.status,
+        catalogPriceUsd: j.priceUsd, priceUsd: p.priceUsd, wasPriceUsd: p.wasPriceUsd,
+        jewelry: { titleEs: jewelryTitle(j, 'es'), titleEn: jewelryTitle(j, 'en'), typeEs: CATEGORY_ONE.es[j.category], typeEn: CATEGORY_ONE.en[j.category], detail: [j.material, j.weightG ? `${j.weightG} g` : '', j.stones].filter(Boolean).join(' · ') },
+      }];
+    }
     return [{
       id: w.id, slug: w.slug, brand: w.brand, model: w.model, reference: w.reference, image: w.images[0] ?? '', caseSizeMm: w.caseSizeMm,
       status: w.status, catalogPriceUsd: w.priceUsd, priceUsd: p.priceUsd, wasPriceUsd: p.wasPriceUsd,
@@ -69,7 +80,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',
     itemCondition: 'https://schema.org/UsedCondition',
-    url: `${SITE_URL}/product/${p.slug}`,
+    url: `${SITE_URL}${p.jewelry ? '/jewelry/' : '/product/'}${p.slug}`,
     // Only a real campaign price has a window; a piece sold at its catalog price is a plain offer.
     ...(p.priceUsd != null && campaign.startsAt != null ? { validFrom: new Date(campaign.startsAt).toISOString() } : {}),
     ...(p.priceUsd != null && campaign.endsAt != null ? { priceValidUntil: panamaDate(campaign.endsAt) } : {}),
@@ -84,6 +95,22 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         name: title,
         numberOfItems: available.length,
         itemListElement: available.map((p, i) => {
+          if (p.jewelry) {
+            const j = jewelry.find((x) => x.id === p.id)!;
+            return {
+              '@type': 'ListItem',
+              position: i + 1,
+              item: {
+                '@type': 'Product',
+                '@id': `${SITE_URL}/jewelry/${p.slug}#product`,
+                name: p.jewelry.titleEn,
+                ...(j.image ? { image: absolute(j.image) } : {}),
+                sku: p.id,
+                url: `${SITE_URL}/jewelry/${p.slug}`,
+                offers: offerFor(p),
+              },
+            };
+          }
           const w = getWatchBySlug(p.slug)!;
           return {
             '@type': 'ListItem',
