@@ -105,6 +105,7 @@ const llms = `# Panama Treasures
 ${soldLine}- [Schedule a session](${SITE}/sell-to-us): selling or consigning a piece — free valuation, four-step process.
 - [Precious metals](${SITE}/precious-metals): what the counter buys — gold in any karat, silver, diamonds and gemstones, coins and bullion.
 - [Compro oro en Panamá](${SITE}/compro-oro-panama): the same page in Spanish — compramos oro, plata, diamantes y piedras preciosas en Ciudad de Panamá; valoración gratuita, pago inmediato.
+- [Consulta digital](${SITE}/consulta-digital): lectura preliminar de una joya, gema o reloj, en español — Quilate (de qué está hecha la pieza: sello, certeza) con Daniel y Buril (qué define su valor) con Dario. Sin precios; la confirmación es en el local.
 - [Services](${SITE}/services): authentication, consignment, sourcing a specific piece.
 - [Resources](${SITE}/resources): guides and market notes for collectors.
 - [About](${SITE}/about): the store, its commitments, and how to reach it.
