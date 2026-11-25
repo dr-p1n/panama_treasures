@@ -92,6 +92,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.7,
     },
+    // Consulta digital: the hub and its two consultations (Quilate, Buril). Indexable; the workers.dev demos stay noindex.
+    {
+      url: `${base}/consulta-digital`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
+      url: `${base}/consulta-digital/quilate`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
+      url: `${base}/consulta-digital/buril`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
     {
       url: `${base}/appointments`,
       lastModified: new Date(),

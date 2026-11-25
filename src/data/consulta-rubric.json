@@ -1,0 +1,898 @@
+{
+  "quilate": {
+    "version": 1,
+    "showPureMetal": true,
+    "materials": [
+      {
+        "key": "oro",
+        "name": "Oro",
+        "kind": "metal",
+        "reviewerKey": "daniel"
+      },
+      {
+        "key": "plata",
+        "name": "Plata",
+        "kind": "metal",
+        "reviewerKey": "daniel"
+      },
+      {
+        "key": "platino",
+        "name": "Platino",
+        "kind": "metal",
+        "reviewerKey": "daniel"
+      },
+      {
+        "key": "diamante",
+        "name": "Diamante",
+        "kind": "gem",
+        "reviewerKey": "daniel"
+      },
+      {
+        "key": "esmeralda",
+        "name": "Esmeralda",
+        "kind": "gem",
+        "reviewerKey": "daniel"
+      },
+      {
+        "key": "rubi",
+        "name": "Rubí",
+        "kind": "gem",
+        "reviewerKey": "daniel"
+      },
+      {
+        "key": "zafiro",
+        "name": "Zafiro",
+        "kind": "gem",
+        "reviewerKey": "daniel"
+      },
+      {
+        "key": "otra_gema",
+        "name": "Otra gema",
+        "kind": "gem",
+        "reviewerKey": "daniel"
+      },
+      {
+        "key": "no_se",
+        "name": "No sé",
+        "kind": "gem",
+        "reviewerKey": "daniel"
+      }
+    ],
+    "rules": [
+      {
+        "id": 1,
+        "materialKey": "oro",
+        "condition": {
+          "hallmark": [
+            "legible"
+          ],
+          "condition": [
+            "entera"
+          ]
+        },
+        "certainty": "documentada",
+        "readingText": "Oro de {karat} quilates ({fineness}), según su sello.",
+        "valueBullets": [
+          "El sello indica la pureza: {fineness} partes de oro por cada mil."
+        ],
+        "checks": [
+          "Comprobar que el sello coincide con el metal, con piedra de toque y ácidos.",
+          "Pesar la pieza en balanza de precisión."
+        ],
+        "bring": [
+          "Facturas o recibos, si los tienes"
+        ],
+        "sort": 1
+      },
+      {
+        "id": 2,
+        "materialKey": "oro",
+        "condition": {
+          "hallmark": [
+            "legible"
+          ]
+        },
+        "certainty": "documentada",
+        "readingText": "Oro de {karat} quilates ({fineness}), según su sello. Dañada o en fragmentos, su valor está sobre todo en el metal.",
+        "valueBullets": [
+          "El sello indica la pureza: {fineness} partes de oro por cada mil."
+        ],
+        "checks": [
+          "Comprobar el metal con piedra de toque y ácidos.",
+          "Pesar los fragmentos en balanza de precisión."
+        ],
+        "bring": [
+          "Todos los fragmentos, aunque parezcan menores"
+        ],
+        "sort": 2
+      },
+      {
+        "id": 3,
+        "materialKey": "oro",
+        "condition": {
+          "fineness": [
+            "sin_sello"
+          ]
+        },
+        "certainty": "por_identificar",
+        "readingText": "Sin sello no podemos decir de qué oro es. Puede serlo, y se comprueba en persona.",
+        "valueBullets": [
+          "Sin sello, la pureza no está documentada."
+        ],
+        "checks": [
+          "Piedra de toque y ácidos para estimar la pureza.",
+          "Buscar sellos gastados con lupa 10x: suelen estar en el cierre o dentro del anillo."
+        ],
+        "bring": [
+          "Facturas o recibos, si los tienes"
+        ],
+        "sort": 3
+      },
+      {
+        "id": 4,
+        "materialKey": "oro",
+        "condition": {},
+        "certainty": "por_identificar",
+        "readingText": "Sin conocer la ley no podemos decir de qué oro es. Se comprueba en persona.",
+        "valueBullets": [
+          "Sin saber la ley, la pureza no está documentada."
+        ],
+        "checks": [
+          "Piedra de toque y ácidos para estimar la pureza.",
+          "Buscar sellos gastados con lupa 10x: suelen estar en el cierre o dentro del anillo."
+        ],
+        "bring": [
+          "Facturas o recibos, si los tienes"
+        ],
+        "sort": 4
+      },
+      {
+        "id": 5,
+        "materialKey": "plata",
+        "condition": {
+          "hallmark": [
+            "legible"
+          ]
+        },
+        "certainty": "documentada",
+        "readingText": "Plata de ley {fineness}, según su sello.",
+        "valueBullets": [
+          "El sello 925 indica 925 partes de plata por cada mil."
+        ],
+        "checks": [
+          "Comprobar el metal con ácido para plata.",
+          "Descartar metales base con imán y peso."
+        ],
+        "bring": [
+          "Facturas o recibos, si los tienes"
+        ],
+        "sort": 5
+      },
+      {
+        "id": 6,
+        "materialKey": "plata",
+        "condition": {},
+        "certainty": "por_identificar",
+        "readingText": "Sin sello, la plata se confunde con otros metales blancos. Se comprueba en persona.",
+        "valueBullets": [
+          "Sin sello, la pureza no está documentada."
+        ],
+        "checks": [
+          "Ácido para plata y piedra de toque.",
+          "Imán y peso para descartar metales base.",
+          "Buscar sellos gastados con lupa 10x: suelen estar en el cierre o dentro del anillo."
+        ],
+        "bring": [
+          "Facturas o recibos, si los tienes"
+        ],
+        "sort": 6
+      },
+      {
+        "id": 7,
+        "materialKey": "platino",
+        "condition": {
+          "hallmark": [
+            "legible"
+          ]
+        },
+        "certainty": "documentada",
+        "readingText": "Platino {fineness}, según su sello.",
+        "valueBullets": [
+          "El sello 950 indica 950 partes de platino por cada mil."
+        ],
+        "checks": [
+          "Comprobar el metal con reactivos específicos.",
+          "Pesar la pieza: el platino pesa más que el oro blanco."
+        ],
+        "bring": [
+          "Facturas o recibos, si los tienes"
+        ],
+        "sort": 7
+      },
+      {
+        "id": 8,
+        "materialKey": "platino",
+        "condition": {},
+        "certainty": "por_identificar",
+        "readingText": "Sin sello, el platino se confunde con el oro blanco y la plata. Se comprueba en persona.",
+        "valueBullets": [
+          "Sin sello, la pureza no está documentada."
+        ],
+        "checks": [
+          "Prueba de densidad y reactivos específicos para distinguirlo del oro blanco.",
+          "Buscar sellos gastados con lupa 10x: suelen estar en el cierre o dentro del anillo."
+        ],
+        "bring": [
+          "Facturas o recibos, si los tienes"
+        ],
+        "sort": 8
+      },
+      {
+        "id": 9,
+        "materialKey": "diamante",
+        "condition": {
+          "certificate": [
+            "laboratorio"
+          ]
+        },
+        "certainty": "documentada",
+        "readingText": "Diamante con certificado de laboratorio.",
+        "valueBullets": [
+          "El certificado describe la piedra con mediciones de laboratorio."
+        ],
+        "checks": [
+          "Comparar la piedra con el certificado, con lupa 10x.",
+          "Buscar la inscripción láser en el filetín, el borde de la piedra, y cotejarla con el certificado."
+        ],
+        "bring": [
+          "El certificado original"
+        ],
+        "limitText": "Distinguir un diamante natural de uno de laboratorio puede requerir un laboratorio. Si hace falta, Daniel te lo dirá.",
+        "sort": 9
+      },
+      {
+        "id": 10,
+        "materialKey": "diamante",
+        "condition": {},
+        "certainty": "probable",
+        "readingText": "Descrito como diamante y sin certificado. Es consistente, pero sin papeles no queda documentado.",
+        "valueBullets": [
+          "Sin certificado, la calidad se estima en persona."
+        ],
+        "checks": [
+          "Lupa 10x y prueba de conductividad térmica.",
+          "Buscar una inscripción láser en el filetín, el borde de la piedra.",
+          "Refractómetro y dicroscopio si hay dudas sobre la identidad de la piedra."
+        ],
+        "bring": [
+          "Recibos o facturas de compra, si los tienes"
+        ],
+        "limitText": "Distinguir un diamante natural de uno de laboratorio puede requerir un laboratorio. Si hace falta, Daniel te lo dirá.",
+        "sort": 10
+      },
+      {
+        "id": 11,
+        "materialKey": "esmeralda",
+        "condition": {
+          "certificate": [
+            "laboratorio"
+          ]
+        },
+        "certainty": "documentada",
+        "readingText": "Esmeralda con certificado de laboratorio.",
+        "valueBullets": [
+          "El certificado indica el tratamiento y, a veces, el origen."
+        ],
+        "checks": [
+          "Lupa 10x para revisar inclusiones y desgaste.",
+          "Refractómetro y dicroscopio para identificar la piedra.",
+          "Revisar rellenos de aceite o resina: es un tratamiento común y aceptado en las esmeraldas; lo importante es que se diga."
+        ],
+        "bring": [
+          "El certificado original"
+        ],
+        "sort": 11
+      },
+      {
+        "id": 12,
+        "materialKey": "esmeralda",
+        "condition": {},
+        "certainty": "probable",
+        "readingText": "Descrita como esmeralda y sin certificado. Es consistente, pero sin papeles no queda documentada.",
+        "valueBullets": [
+          "El tratamiento con aceite o resina es común en las esmeraldas."
+        ],
+        "checks": [
+          "Lupa 10x para revisar inclusiones y desgaste.",
+          "Refractómetro y dicroscopio para identificar la piedra.",
+          "Revisar rellenos de aceite o resina: es un tratamiento común y aceptado en las esmeraldas; lo importante es que se diga."
+        ],
+        "bring": [
+          "Recibos o facturas de compra, si los tienes"
+        ],
+        "sort": 12
+      },
+      {
+        "id": 13,
+        "materialKey": "rubi",
+        "condition": {
+          "certificate": [
+            "laboratorio"
+          ]
+        },
+        "certainty": "documentada",
+        "readingText": "Rubí con certificado de laboratorio.",
+        "valueBullets": [
+          "El certificado indica el tratamiento y, a veces, el origen."
+        ],
+        "checks": [
+          "Lupa 10x para revisar inclusiones y desgaste.",
+          "Refractómetro y dicroscopio para identificar la piedra.",
+          "Revisar señales de calentamiento: es un tratamiento común y aceptado en rubíes y zafiros; lo importante es que se diga."
+        ],
+        "bring": [
+          "El certificado original"
+        ],
+        "sort": 13
+      },
+      {
+        "id": 14,
+        "materialKey": "rubi",
+        "condition": {},
+        "certainty": "probable",
+        "readingText": "Descrito como rubí y sin certificado. Es consistente, pero sin papeles no queda documentado.",
+        "valueBullets": [
+          "El calentamiento es un tratamiento habitual en esta piedra."
+        ],
+        "checks": [
+          "Lupa 10x para revisar inclusiones y desgaste.",
+          "Refractómetro y dicroscopio para identificar la piedra.",
+          "Revisar señales de calentamiento: es un tratamiento común y aceptado en rubíes y zafiros; lo importante es que se diga."
+        ],
+        "bring": [
+          "Recibos o facturas de compra, si los tienes"
+        ],
+        "sort": 14
+      },
+      {
+        "id": 15,
+        "materialKey": "zafiro",
+        "condition": {
+          "certificate": [
+            "laboratorio"
+          ]
+        },
+        "certainty": "documentada",
+        "readingText": "Zafiro con certificado de laboratorio.",
+        "valueBullets": [
+          "El certificado indica el tratamiento y, a veces, el origen."
+        ],
+        "checks": [
+          "Lupa 10x para revisar inclusiones y desgaste.",
+          "Refractómetro y dicroscopio para identificar la piedra.",
+          "Revisar señales de calentamiento: es un tratamiento común y aceptado en rubíes y zafiros; lo importante es que se diga."
+        ],
+        "bring": [
+          "El certificado original"
+        ],
+        "sort": 15
+      },
+      {
+        "id": 16,
+        "materialKey": "zafiro",
+        "condition": {},
+        "certainty": "probable",
+        "readingText": "Descrito como zafiro y sin certificado. Es consistente, pero sin papeles no queda documentado.",
+        "valueBullets": [
+          "El calentamiento es un tratamiento habitual en esta piedra."
+        ],
+        "checks": [
+          "Lupa 10x para revisar inclusiones y desgaste.",
+          "Refractómetro y dicroscopio para identificar la piedra.",
+          "Revisar señales de calentamiento: es un tratamiento común y aceptado en rubíes y zafiros; lo importante es que se diga."
+        ],
+        "bring": [
+          "Recibos o facturas de compra, si los tienes"
+        ],
+        "sort": 16
+      },
+      {
+        "id": 17,
+        "materialKey": "otra_gema",
+        "condition": {
+          "certificate": [
+            "laboratorio"
+          ]
+        },
+        "certainty": "documentada",
+        "readingText": "Piedra con certificado de laboratorio.",
+        "valueBullets": [
+          "El certificado nombra la piedra y sus características."
+        ],
+        "checks": [
+          "Lupa 10x para revisar inclusiones y desgaste.",
+          "Refractómetro y dicroscopio para identificar la piedra.",
+          "Comparar la piedra con el certificado."
+        ],
+        "bring": [
+          "El certificado original"
+        ],
+        "sort": 17
+      },
+      {
+        "id": 18,
+        "materialKey": "otra_gema",
+        "condition": {},
+        "certainty": "por_identificar",
+        "readingText": "Sin certificado, esta piedra se identifica en persona.",
+        "valueBullets": [
+          "Sin certificado, la identidad de la piedra no está documentada."
+        ],
+        "checks": [
+          "Lupa 10x para revisar inclusiones y desgaste.",
+          "Refractómetro y dicroscopio para identificar la piedra."
+        ],
+        "bring": [
+          "Recibos o facturas de compra, si los tienes"
+        ],
+        "sort": 18
+      },
+      {
+        "id": 19,
+        "materialKey": "no_se",
+        "condition": {},
+        "certainty": "por_identificar",
+        "readingText": "Todavía no sabemos de qué está hecha. Se identifica en persona.",
+        "valueBullets": [
+          "Sin saber el material, no hay nada documentado todavía."
+        ],
+        "checks": [
+          "Lupa 10x para revisar inclusiones y desgaste.",
+          "Refractómetro y dicroscopio para identificar la piedra.",
+          "Piedra de toque y ácidos si resulta ser metal."
+        ],
+        "bring": [
+          "Cualquier papel o recibo que la acompañe"
+        ],
+        "sort": 19
+      },
+      {
+        "id": 20,
+        "materialKey": "*",
+        "condition": {},
+        "certainty": "por_identificar",
+        "readingText": "Necesitamos ver la pieza para decir de qué está hecha.",
+        "valueBullets": [],
+        "checks": [
+          "Lupa 10x para revisar inclusiones y desgaste.",
+          "Refractómetro y dicroscopio para identificar la piedra."
+        ],
+        "bring": [],
+        "sort": 20
+      }
+    ],
+    "reviewers": {
+      "daniel": "Daniel",
+      "dario": "Dario"
+    },
+    "texts": {
+      "bring_base": "La pieza, sin limpiar ni pulir",
+      "certainty_documentada": "Documentada",
+      "certainty_help_documentada": "Hay un certificado o un sello legible que lo respalda.",
+      "certainty_help_por_identificar": "Falta información para decir de qué es. Se resuelve en persona.",
+      "certainty_help_probable": "Lo que describes es consistente, pero no hay un documento que lo respalde.",
+      "certainty_por_identificar": "Por identificar",
+      "certainty_probable": "Probable",
+      "closing": "La lectura final se confirma con la pieza en mano.",
+      "limits": "Esta lectura se hace sin ver la pieza y es preliminar. Solo la revisión en persona la confirma.",
+      "pure_metal_bullet": "Con ese peso y esa pureza, hay unos {grams} g de {metal} puro.",
+      "reviewer_line": "{name} confirma la lectura con la pieza en mano.",
+      "vb_certificate_laboratorio": "Tiene certificado de laboratorio: es el documento que más pesa al identificar una piedra.",
+      "vb_certificate_ninguno": "No tiene certificado: la identificación depende de la revisión en persona.",
+      "vb_condition_danada": "Está dañada: se valora sobre todo por el metal que contiene.",
+      "vb_condition_fragmentos": "Viene en fragmentos: se valora por el metal que contiene.",
+      "vb_mounting_montada": "Está montada: parte de la revisión se hace con la piedra en su engaste.",
+      "vb_origin_no": "No se conoce su origen. No es raro, y no la descarta.",
+      "vb_origin_si": "Se conoce su origen, y ese dato suma a la lectura.",
+      "vb_size_band_05_1": "Tamaño medio: entre medio quilate y un quilate.",
+      "vb_size_band_1_2": "Tamaño considerable: entre uno y dos quilates.",
+      "vb_size_band_mas_2": "Es una piedra grande: más de dos quilates.",
+      "vb_size_band_menos_05": "Es una piedra pequeña: menos de medio quilate.",
+      "vb_size_band_no_se": "No se sabe su tamaño: se pesa en la cita.",
+      "vb_treatment_no": "No declara tratamiento: Daniel lo comprueba con instrumentos.",
+      "vb_treatment_no_se": "No se sabe si tiene tratamiento. Es normal, y se revisa en la cita.",
+      "vb_treatment_si": "Declara tratamiento. En muchas piedras es común y aceptado; lo importante es que se diga.",
+      "vb_weight_no": "Sin el peso no se puede calcular cuánto metal contiene; se pesa en la cita."
+    }
+  },
+  "buril": {
+    "joyeria": {
+      "rubric": {
+        "version": 1,
+        "category": "joyeria",
+        "tierMargin": 0.03,
+        "factors": [
+          {
+            "key": "oficio",
+            "name": "Oficio",
+            "weight": 0.35,
+            "sort": 1,
+            "strongText": "Su fuerza es el oficio: se nota el trabajo a mano en el engaste, el calado o el acabado.",
+            "weakText": "El acabado sugiere producción en serie, y eso pesa poco frente al material.",
+            "bringText": "El estuche o la caja del taller, si la conservas"
+          },
+          {
+            "key": "exclusividad",
+            "name": "Exclusividad",
+            "weight": 0.25,
+            "sort": 2,
+            "strongText": "Su fuerza es la exclusividad: es un diseño poco común, de tirada corta o de autor.",
+            "weakText": "El diseño es común y se ve en muchas vitrinas; eso la acerca a su valor de material.",
+            "bringText": "Facturas, catálogos o fotos antiguas que muestren el modelo"
+          },
+          {
+            "key": "demanda",
+            "name": "Demanda del momento",
+            "weight": 0.15,
+            "sort": 3,
+            "strongText": "Su fuerza es la demanda: es un estilo por el que hoy se pregunta con frecuencia.",
+            "weakText": "Hoy se pregunta poco por este estilo. La demanda cambia con las modas y puede volver.",
+            "bringText": "Dónde y cuándo la compraste, si lo recuerdas"
+          },
+          {
+            "key": "historia",
+            "name": "Historia",
+            "weight": 0.25,
+            "sort": 4,
+            "strongText": "Su fuerza es la historia: la época, la casa o el origen le dan un peso propio.",
+            "weakText": "Se conoce poco de su historia. Si tienes datos, tráelos: pueden cambiar la lectura.",
+            "bringText": "Lo que sepas de su origen: quién la tuvo, de dónde vino, fotos antiguas"
+          }
+        ],
+        "tiers": [
+          {
+            "id": 1,
+            "sort": 1,
+            "name": "Valor de metal",
+            "description": "Su valor está sobre todo en el material: el oro, la plata o el platino que contiene. Es una lectura honesta, no un reproche. También compramos oro, y te explicamos cómo lo medimos.",
+            "minScore": 0,
+            "maxScore": 0.15
+          },
+          {
+            "id": 2,
+            "sort": 2,
+            "name": "Con oficio",
+            "description": "El oficio, la firma o el estilo suman algo sobre el material, sin llegar a ser una pieza muy buscada.",
+            "minScore": 0.15,
+            "maxScore": 0.45
+          },
+          {
+            "id": 3,
+            "sort": 3,
+            "name": "De oficio reconocido",
+            "description": "Trabajo, firma o época que el mercado reconoce y valora por encima de su material.",
+            "minScore": 0.45,
+            "maxScore": 0.75
+          },
+          {
+            "id": 4,
+            "sort": 4,
+            "name": "Pieza de colección",
+            "description": "Una pieza que se estudia y se colecciona: su oficio, su rareza o su historia pesan más que su material.",
+            "minScore": 0.75,
+            "maxScore": 1
+          }
+        ],
+        "signals": [
+          {
+            "key": "firma",
+            "label": "Tiene firma o sello de casa",
+            "readingText": "Tiene firma o sello de casa: ayuda a identificar su origen y cuenta a su favor.",
+            "bringText": "El sello o la firma a la vista: no los pules"
+          },
+          {
+            "key": "epoca",
+            "label": "Se conoce su época",
+            "readingText": "Se conoce su época: Daniel la contrasta con el estilo y los materiales.",
+            "bringText": "Lo que sepas de su época o procedencia"
+          },
+          {
+            "key": "piedras",
+            "label": "Tiene piedras",
+            "readingText": "Tiene piedras: se leen aparte en Quilate, porque su identidad cambia la lectura.",
+            "bringText": "Los certificados de las piedras, si existen"
+          }
+        ],
+        "allLowText": "Esta pieza vale, sobre todo, por su material. Ni el oficio, ni la exclusividad, ni la demanda, ni la historia suman hoy sobre eso, y así se lo decimos con claridad.",
+        "reviewerKey": "daniel",
+        "reviewers": {
+          "daniel": "Daniel",
+          "dario": "Dario"
+        },
+        "texts": {
+          "bring_base": "La pieza, sin limpiar ni pulir",
+          "can_rise": "Puede subir con la pieza en mano.",
+          "closing": "La lectura final se confirma con la pieza en mano.",
+          "driver_strong": "Lo que más pesó: {factor}.",
+          "driver_weak": "Lo que menos pesó: {factor}.",
+          "limits": "Esta lectura se hace sin ver la pieza y es preliminar: no puede juzgar el estado real, la autenticidad de las piedras ni el metal. Solo la revisión en persona la confirma.",
+          "reviewer_line": "{name} confirma la lectura con la pieza en mano."
+        }
+      },
+      "form": {
+        "category": "joyeria",
+        "factors": [
+          {
+            "key": "oficio",
+            "name": "Oficio",
+            "anchors": [
+              "Producción industrial, sin trabajo a mano",
+              "Fabricación en serie con acabado correcto",
+              "Buen acabado y algo de trabajo a mano",
+              "Trabajo a mano evidente: engaste, calado o grabado fino",
+              "Alta joyería: engaste casi invisible, simetría y detalle excepcionales"
+            ]
+          },
+          {
+            "key": "exclusividad",
+            "name": "Exclusividad",
+            "anchors": [
+              "Modelo común, se ve por todas partes",
+              "Diseño comercial de mucha circulación",
+              "Diseño poco común o de tirada corta",
+              "Edición limitada o diseñador reconocido",
+              "Pieza única o hecha por encargo"
+            ]
+          },
+          {
+            "key": "demanda",
+            "name": "Demanda del momento",
+            "anchors": [
+              "Casi nadie pregunta por este estilo hoy",
+              "Interés ocasional",
+              "Se pregunta por ella con regularidad",
+              "Se pregunta por ella muy a menudo",
+              "Es de lo más buscado del momento"
+            ]
+          },
+          {
+            "key": "historia",
+            "name": "Historia",
+            "anchors": [
+              "No se conoce su historia",
+              "Reciente, sin datos",
+              "Se reconoce su época",
+              "Se identifican la época y la casa",
+              "Procedencia documentada o pieza de museo"
+            ]
+          }
+        ],
+        "signals": [
+          {
+            "key": "firma",
+            "label": "Tiene firma o sello de casa"
+          },
+          {
+            "key": "epoca",
+            "label": "Se conoce su época"
+          },
+          {
+            "key": "piedras",
+            "label": "Tiene piedras"
+          }
+        ],
+        "tiers": [
+          {
+            "sort": 1,
+            "name": "Valor de metal",
+            "description": "Su valor está sobre todo en el material: el oro, la plata o el platino que contiene. Es una lectura honesta, no un reproche. También compramos oro, y te explicamos cómo lo medimos."
+          },
+          {
+            "sort": 2,
+            "name": "Con oficio",
+            "description": "El oficio, la firma o el estilo suman algo sobre el material, sin llegar a ser una pieza muy buscada."
+          },
+          {
+            "sort": 3,
+            "name": "De oficio reconocido",
+            "description": "Trabajo, firma o época que el mercado reconoce y valora por encima de su material."
+          },
+          {
+            "sort": 4,
+            "name": "Pieza de colección",
+            "description": "Una pieza que se estudia y se colecciona: su oficio, su rareza o su historia pesan más que su material."
+          }
+        ]
+      }
+    },
+    "reloj": {
+      "rubric": {
+        "version": 1,
+        "category": "reloj",
+        "tierMargin": 0.03,
+        "factors": [
+          {
+            "key": "oficio",
+            "name": "Oficio",
+            "weight": 0.35,
+            "sort": 1,
+            "strongText": "Su fuerza es el oficio: el movimiento, la caja y el acabado muestran una manufactura cuidada.",
+            "weakText": "El movimiento y el acabado son de producción sencilla, y eso pesa poco en la lectura.",
+            "bringText": "El reloj tal como está, sin pulir ni abrir"
+          },
+          {
+            "key": "exclusividad",
+            "name": "Exclusividad",
+            "weight": 0.25,
+            "sort": 2,
+            "strongText": "Su fuerza es la exclusividad: la referencia es poco común o de edición limitada.",
+            "weakText": "La referencia es de las más comunes de su marca; eso la acerca a un reloj de uso corriente.",
+            "bringText": "La referencia o el número de serie, si los tienes anotados"
+          },
+          {
+            "key": "demanda",
+            "name": "Demanda del momento",
+            "weight": 0.15,
+            "sort": 3,
+            "strongText": "Su fuerza es la demanda: es un modelo por el que hoy se pregunta con frecuencia.",
+            "weakText": "Hoy se pregunta poco por este modelo. La demanda cambia con las modas y puede volver.",
+            "bringText": "Dónde y cuándo lo compraste, si lo recuerdas"
+          },
+          {
+            "key": "historia",
+            "name": "Historia",
+            "weight": 0.25,
+            "sort": 4,
+            "strongText": "Su fuerza es la historia: el modelo tiene una trayectoria que la gente reconoce.",
+            "weakText": "Se conoce poco de su historia. Si tienes datos, tráelos: pueden cambiar la lectura.",
+            "bringText": "Manuales, facturas de servicio o fotos de época"
+          }
+        ],
+        "tiers": [
+          {
+            "id": 1,
+            "sort": 1,
+            "name": "Valor de metal",
+            "description": "Su valor está sobre todo en el material: el oro, la plata o el platino que contiene. Es una lectura honesta, no un reproche. También compramos oro, y te explicamos cómo lo medimos.",
+            "minScore": 0,
+            "maxScore": 0.15
+          },
+          {
+            "id": 2,
+            "sort": 2,
+            "name": "Con oficio",
+            "description": "El oficio, la firma o el estilo suman algo sobre el material, sin llegar a ser una pieza muy buscada.",
+            "minScore": 0.15,
+            "maxScore": 0.45
+          },
+          {
+            "id": 3,
+            "sort": 3,
+            "name": "De oficio reconocido",
+            "description": "Trabajo, firma o época que el mercado reconoce y valora por encima de su material.",
+            "minScore": 0.45,
+            "maxScore": 0.75
+          },
+          {
+            "id": 4,
+            "sort": 4,
+            "name": "Pieza de colección",
+            "description": "Una pieza que se estudia y se colecciona: su oficio, su rareza o su historia pesan más que su material.",
+            "minScore": 0.75,
+            "maxScore": 1
+          }
+        ],
+        "signals": [
+          {
+            "key": "caja_papeles",
+            "label": "Tiene caja y papeles",
+            "readingText": "Conserva caja y papeles: documentan el reloj y facilitan la lectura.",
+            "bringText": "La caja y los papeles originales"
+          },
+          {
+            "key": "funciona",
+            "label": "Funciona actualmente",
+            "readingText": "Funciona actualmente: es una buena señal del estado del movimiento, que Dario revisa en persona.",
+            "bringText": "El reloj con su correa o brazalete, como está"
+          }
+        ],
+        "allLowText": "Este reloj vale, sobre todo, por su material y su función. Ni el oficio, ni la exclusividad, ni la demanda, ni la historia suman hoy sobre eso, y así se lo decimos con claridad.",
+        "reviewerKey": "dario",
+        "reviewers": {
+          "daniel": "Daniel",
+          "dario": "Dario"
+        },
+        "texts": {
+          "bring_base": "La pieza, sin limpiar ni pulir",
+          "can_rise": "Puede subir con la pieza en mano.",
+          "closing": "La lectura final se confirma con la pieza en mano.",
+          "driver_strong": "Lo que más pesó: {factor}.",
+          "driver_weak": "Lo que menos pesó: {factor}.",
+          "limits": "Esta lectura se hace sin ver el reloj y es preliminar: no puede juzgar su autenticidad ni el estado del movimiento. Solo la revisión en persona la confirma.",
+          "reviewer_line": "{name} confirma la lectura con la pieza en mano."
+        }
+      },
+      "form": {
+        "category": "reloj",
+        "factors": [
+          {
+            "key": "oficio",
+            "name": "Oficio",
+            "anchors": [
+              "Cuarzo básico, caja de producción simple",
+              "Mecánico o cuarzo comercial con acabado correcto",
+              "Movimiento mecánico de buena manufactura",
+              "Manufactura reconocida: acabados finos y complicaciones",
+              "Alta relojería: movimiento decorado a mano y complicaciones mayores"
+            ]
+          },
+          {
+            "key": "exclusividad",
+            "name": "Exclusividad",
+            "anchors": [
+              "Modelo de gran producción",
+              "Referencia común de su marca",
+              "Referencia menos frecuente o edición especial",
+              "Edición limitada o referencia descontinuada",
+              "Pieza numerada o de producción muy corta"
+            ]
+          },
+          {
+            "key": "demanda",
+            "name": "Demanda del momento",
+            "anchors": [
+              "Casi nadie pregunta por este modelo hoy",
+              "Interés ocasional",
+              "Se pregunta por él con regularidad",
+              "Se pregunta por él muy a menudo",
+              "Es de lo más buscado del momento"
+            ]
+          },
+          {
+            "key": "historia",
+            "name": "Historia",
+            "anchors": [
+              "Sin historia particular",
+              "Reciente, sin datos",
+              "Modelo con trayectoria conocida",
+              "Referencia histórica de la marca",
+              "Ligado a un hecho, una persona o una época clave"
+            ]
+          }
+        ],
+        "signals": [
+          {
+            "key": "caja_papeles",
+            "label": "Tiene caja y papeles"
+          },
+          {
+            "key": "funciona",
+            "label": "Funciona actualmente"
+          }
+        ],
+        "tiers": [
+          {
+            "sort": 1,
+            "name": "Valor de metal",
+            "description": "Su valor está sobre todo en el material: el oro, la plata o el platino que contiene. Es una lectura honesta, no un reproche. También compramos oro, y te explicamos cómo lo medimos."
+          },
+          {
+            "sort": 2,
+            "name": "Con oficio",
+            "description": "El oficio, la firma o el estilo suman algo sobre el material, sin llegar a ser una pieza muy buscada."
+          },
+          {
+            "sort": 3,
+            "name": "De oficio reconocido",
+            "description": "Trabajo, firma o época que el mercado reconoce y valora por encima de su material."
+          },
+          {
+            "sort": 4,
+            "name": "Pieza de colección",
+            "description": "Una pieza que se estudia y se colecciona: su oficio, su rareza o su historia pesan más que su material."
+          }
+        ]
+      }
+    }
+  }
+}

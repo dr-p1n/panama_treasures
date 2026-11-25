@@ -46,6 +46,10 @@ export default function Header() {
           <Link href="/services" className="nav-link">
             {t('Servicios', 'Services')}
           </Link>
+          {/* Fixed Spanish anchor: the page behind it is Spanish only. */}
+          <Link href="/consulta-digital" hrefLang="es" lang="es" className="nav-link">
+            Consulta digital
+          </Link>
           <Link href="/resources" className="nav-link">
             {t('Recursos', 'Resources')}
           </Link>
@@ -109,6 +113,15 @@ export default function Header() {
             onClick={() => setMenuOpen(false)}
           >
             {t('Servicios', 'Services')}
+          </Link>
+          <Link
+            href="/consulta-digital"
+            hrefLang="es"
+            lang="es"
+            className="nav-link text-base"
+            onClick={() => setMenuOpen(false)}
+          >
+            Consulta digital
           </Link>
           <Link
             href="/resources"
