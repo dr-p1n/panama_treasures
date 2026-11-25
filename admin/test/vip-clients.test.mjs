@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import worker from '../src/index.js';
 import { endOfPanamaDay, parseClient, parseEntry, parseInvite, parsePurchase, panamaDay } from '../src/lib/vip.js';
 import { handleMenu } from '../../src/lib/vip-logic.ts';
@@ -141,7 +142,8 @@ test('LEAK: a VIP piece never enters items, specs, photos or the approval queue'
 });
 
 test('LEAK: only the VIP files read the VIP tables; no export script, public page, workflow or feed names them', () => {
-  const root = new URL('../../', import.meta.url).pathname;
+  // fileURLToPath, not .pathname: a folder with a space ("backup 23.2.2026") comes back percent-encoded and scandir fails.
+  const root = fileURLToPath(new URL('../../', import.meta.url));
   const allowed = new Set([
     'admin/src/lib/admin-db.js', 'admin/src/lib/vip.js', 'admin/src/routes/api.js', 'src/lib/vip-logic.ts', 'src/app/api/vip/menu/route.ts', 'scripts/test-vip.mjs',
   ]);
