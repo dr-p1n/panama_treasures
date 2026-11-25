@@ -82,3 +82,12 @@ test('F: material families: the shop\'s free text maps to Oro / Platino / Plata 
   assert.equal(materialGroup('Dorado'), 'other', 'a word that merely contains "oro"-like letters is not gold');
   assert.deepEqual(MATERIAL_GROUPS.filter((g) => !MATERIAL_LABEL.es[g] || !MATERIAL_LABEL.en[g]), [], 'every family has a Spanish and an English label');
 });
+
+test('the piece page prerenders a placeholder when nothing is listed (Cloudflare Pages refuses an empty dynamic route)', () => {
+  // The second catalog is empty until its photos exist. With no params the route is not prerendered and the next-on-pages build
+  // fails ("not configured to run with the Edge Runtime"), as /campaigns/[slug] did before its placeholder.
+  const src = readFileSync(join(REPO, 'src/app/jewelry/[slug]/page.tsx'), 'utf8');
+  assert.match(src, /const NO_PIECE = '__none__'/);
+  assert.match(src, /listedJewelry\.length \? listedJewelry\.map\(\(p\) => \(\{ slug: p\.slug \}\)\) : \[\{ slug: NO_PIECE \}\]/);
+  assert.match(src, /dynamicParams = false/);
+});

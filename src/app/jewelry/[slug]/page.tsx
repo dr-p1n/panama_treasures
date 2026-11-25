@@ -10,8 +10,14 @@ export const dynamicParams = false;
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com';
 
+// With no listed piece at all there is nothing to prerender, and the Cloudflare Pages build then refuses the route
+// ("not configured to run with the Edge Runtime"): the second catalog is empty until its photos exist. So an empty list
+// prerenders one slug that can never be a real piece (real slugs start with a letter or a digit) and that answers 404.
+// Same fix as /campaigns/[slug].
+const NO_PIECE = '__none__';
+
 export async function generateStaticParams() {
-  return listedJewelry.map((p) => ({ slug: p.slug }));
+  return listedJewelry.length ? listedJewelry.map((p) => ({ slug: p.slug })) : [{ slug: NO_PIECE }];
 }
 
 function buildTitle(p: JewelryPiece): string {
