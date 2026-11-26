@@ -7,6 +7,7 @@ import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { lintPair } from './lint.js';
 import { msToPanama, panamaToMs } from './dates.js';
 import { createPublishBar } from './publish-bar.js';
+import { browserStore, clearDraft, clearPart, listDrafts, loadDraft, sameData, saveDraft, usefulDraft } from './campaign-autosave.js';
 import { BIG_CHANGE_PCT, applyPlan, clearPrices, discountedPrice, inventoryRows, parsePercent, percentOff, planDiscount } from './campaign-pricing.js';
 
 // Keep in step with MAX_ITEMS in admin/src/lib/campaigns.js.
@@ -16,6 +17,7 @@ const path = (id) => `/admin/api/campaigns/${encodeURIComponent(id)}`;
 
 export async function renderCampaigns(root) {
   const bar = createPublishBar();
+  const store = browserStore(); // emergency copy of unsaved work; null when the browser blocks storage
   const body = el('div', {});
   root.replaceChildren(bar.node, body);
 
@@ -26,12 +28,14 @@ export async function renderCampaigns(root) {
     try {
       const data = await api('/admin/api/campaigns');
       bar.set(data.publish);
+      const unsaved = new Map(listDrafts(store).map((d) => [d.id, d.savedAt]));
       body.replaceChildren(
         el('p', { class: 'muted small' }, 'Páginas de campaña de temporada. Una campaña se publica cuando está "Lista" y se pulsa Publicar; no inventamos precios ni condiciones: todo lo escribe usted.'),
         el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva campaña')),
         data.campaigns.length
           ? el('ul', { class: 'records' }, data.campaigns.map((c) => el('li', {}, el('button', { type: 'button', class: 'record', onclick: () => showOne(c.id) },
             el('span', { class: 'record-label' }, c.titleEs || c.titleEn || c.slug, el('span', { class: 'muted small' }, ` · ${c.pieces} pieza(s) · ${whenPanama(c.startsAt)} a ${whenPanama(c.endsAt)}`)),
+            unsaved.has(String(c.id)) ? el('span', { class: 'badge warn', title: `Copia de seguridad del ${formatWhen(unsaved.get(String(c.id)))}` }, 'Cambios sin guardar') : null,
             el('span', { class: `badge ${PHASE_TONE[c.phase] === 'ok' ? 'ok' : PHASE_TONE[c.phase] === 'warn' ? 'warn' : ''}` }, PHASE_LABEL[c.phase])))))
           : el('p', { class: 'muted' }, 'Todavía no hay campañas.'));
     } catch (err) {
@@ -101,6 +105,7 @@ export async function renderCampaigns(root) {
   function draw(out, events) {
     const { campaign: c, items, warnings, phase } = out;
     const f = {}; // field -> () => value
+    const fset = {}; // field -> (value) => puts it back (used to restore a copy)
     const text = (value, rows = 2) => { const t = el('textarea', { rows: String(rows), maxlength: '8000' }); t.value = value ?? ''; return t; };
     const line = (value) => { const i = el('input', { type: 'text', maxlength: '300' }); i.value = value ?? ''; return i; };
     const col = (lang, input) => el('label', { class: 'col' }, el('span', { class: 'lang' }, lang), input);
@@ -111,6 +116,8 @@ export async function renderCampaigns(root) {
       const b = kind === 'paras' ? make(paragraphsToText(c[`${base}En`]), rows) : make(c[`${base}En`]);
       f[`${base}Es`] = kind === 'paras' ? () => textToParagraphs(a.value) : () => a.value;
       f[`${base}En`] = kind === 'paras' ? () => textToParagraphs(b.value) : () => b.value;
+      const put = (input) => (v) => { input.value = kind === 'paras' ? paragraphsToText(v) : (v ?? ''); input.dispatchEvent(new Event('input', { bubbles: true })); };
+      fset[`${base}Es`] = put(a); fset[`${base}En`] = put(b);
       const warn = el('ul', { class: 'warns', 'aria-live': 'polite' });
       const check = () => warn.replaceChildren(...lintPair(a.value, b.value).map((w) => el('li', { class: 'warn-line' }, `⚠ ${w.message}`)));
       a.addEventListener('input', check); b.addEventListener('input', check); check();
@@ -148,11 +155,28 @@ export async function renderCampaigns(root) {
     flags.formEnabled.addEventListener('change', showForm); showForm();
     const errors = el('p', { class: 'field-error', role: 'alert' });
 
-    async function save(ev) {
-      ev.preventDefault();
+    const readForm = () => {
       const next = { status: status.value, startsAt: starts.value || null, endsAt: ends.value || null, heroImage: hero.value };
       for (const [k, box] of Object.entries(flags)) next[k] = box.checked;
       for (const [k, read] of Object.entries(f)) next[k] = read();
+      return next;
+    };
+
+    // ── Emergency copy: while something is unsaved, a copy is left in this browser every second or so (see campaign-autosave.js). ──
+    const auto = { armed: false, dead: false, timer: null, pieces: null, restorePieces: null, note: el('p', { class: 'hint', 'aria-live': 'polite' }) };
+    let savedForm = null;
+    const flush = () => {
+      if (!auto.armed || auto.dead || !store) return;
+      const form = readForm();
+      const ok = saveDraft(store, c.id, { baseUpdatedAt: c.updatedAt, form: sameData(form, savedForm) ? null : form, pieces: auto.pieces });
+      auto.note.textContent = ok ? `Copia de seguridad automática en este navegador: ${formatWhen(Date.now())}.` : '';
+    };
+    const schedule = () => { clearTimeout(auto.timer); auto.timer = setTimeout(flush, 1000); };
+    auto.setPieces = (rows) => { auto.pieces = rows; schedule(); };
+
+    async function save(ev) {
+      ev.preventDefault();
+      const next = readForm();
       const patch = { expectedUpdatedAt: c.updatedAt };
       const same = { status: c.status, startsAt: msToPanama(c.startsAt) || null, endsAt: msToPanama(c.endsAt) || null, heroImage: c.heroImage };
       for (const [k, v] of Object.entries(next)) {
@@ -163,6 +187,7 @@ export async function renderCampaigns(root) {
       errors.textContent = '';
       try {
         const res = await api(path(c.id), { method: 'PATCH', body: patch });
+        clearTimeout(auto.timer); auto.dead = true; clearPart(store, c.id, 'form');
         bar.markChanged();
         toast(res.warnings.length ? `Guardado, con ${res.warnings.length} aviso(s).` : 'Guardado.', { tone: res.warnings.length ? 'warn' : 'ok' });
         showOne(c.id, { keepScroll: true });
@@ -190,8 +215,42 @@ export async function renderCampaigns(root) {
       errors,
       el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Guardar campaña'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Volver')));
 
+    savedForm = readForm();
+    form.addEventListener('input', schedule); form.addEventListener('change', schedule);
+    form.querySelector('h2').after(auto.note);
     trackForm(form);
-    body.replaceChildren(backLink(), form, piecesCard(out), registrationsCard(c), warningsCard(warnings), historyCard(events));
+    const pieces = piecesCard(out, auto);
+    body.replaceChildren(backLink(), recoveryBanner(out, savedForm), form, pieces, registrationsCard(c), warningsCard(warnings), historyCard(events));
+    if (!body.querySelector('.recovery')) auto.armed = true;
+
+    // A copy left by an earlier session that still differs from what is saved: offer it back. Until the person chooses, no new
+    // copy is written, so the old one cannot be overwritten by a few keystrokes.
+    function recoveryBanner(out, saved) {
+      const d = usefulDraft(loadDraft(store, c.id), saved, out.items);
+      if (!d) { clearDraft(store, c.id); return null; }
+      const parts = [d.form ? 'datos de la campaña' : null, d.pieces ? 'piezas y precios' : null].filter(Boolean).join(' y ');
+      const box = el('div', { class: 'notice recovery', role: 'status' },
+        el('p', {}, el('strong', {}, 'Hay cambios sin guardar de una sesión anterior. '), `Copia de seguridad del ${formatWhen(d.savedAt)}: ${parts}.`),
+        d.baseUpdatedAt !== c.updatedAt ? el('p', { class: 'muted small' }, 'La campaña se guardó después de esa copia. Revise los datos antes de guardar.') : null,
+        el('p', { class: 'muted small' }, 'Mientras no elija, no se hace una copia nueva.'),
+        el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'btn primary', onclick: () => {
+            if (d.form) restoreForm(d.form);
+            if (d.pieces) auto.restorePieces(d.pieces);
+            setDirty(true); box.remove(); auto.armed = true; schedule();
+          } }, 'Restaurar'),
+          el('button', { type: 'button', class: 'btn', onclick: () => { clearDraft(store, c.id); box.remove(); auto.armed = true; } }, 'Descartar')));
+      return box;
+    }
+
+    function restoreForm(v) {
+      if ('status' in v) status.value = v.status;
+      if ('startsAt' in v) { starts.value = v.startsAt ?? ''; starts.dispatchEvent(new Event('input', { bubbles: true })); }
+      if ('endsAt' in v) { ends.value = v.endsAt ?? ''; ends.dispatchEvent(new Event('input', { bubbles: true })); }
+      if ('heroImage' in v) { hero.value = v.heroImage ?? ''; hero.dispatchEvent(new Event('input', { bubbles: true })); }
+      for (const [k, box] of Object.entries(flags)) if (k in v) { box.checked = Boolean(v[k]); box.dispatchEvent(new Event('change', { bubbles: true })); }
+      for (const k of Object.keys(fset)) if (k in v) fset[k](v[k]);
+    }
   }
 
   /**
@@ -290,7 +349,7 @@ export async function renderCampaigns(root) {
     return card;
   }
 
-  function piecesCard(out) {
+  function piecesCard(out, auto) {
     const c = out.campaign;
     let rows = out.items.map((i) => ({ ...i }));
     const saved = out.items.map((i) => ({ itemId: i.itemId, priceUsd: i.priceUsd, wasPriceUsd: i.wasPriceUsd }));
@@ -307,7 +366,7 @@ export async function renderCampaigns(root) {
     let inventory = null;
 
     const current = () => rows.map((r) => ({ itemId: r.itemId, priceUsd: r.priceUsd ?? null, wasPriceUsd: r.wasPriceUsd ?? null }));
-    const dirty = () => { const same = sameItems(current(), saved); saveBtn.disabled = same; if (!same) setDirty(true); };
+    const dirty = () => { const same = sameItems(current(), saved); saveBtn.disabled = same; if (!same) setDirty(true); auto.setPieces(same ? null : rows.map((r) => ({ ...r }))); };
     const visible = () => rows.filter((r) => (!filter || `${r.itemId} ${r.label}`.toLowerCase().includes(filter)) && (!onlyMissing || r.priceUsd == null));
 
     // Watches and, from the second catalog, jewelry and gems: one list, each piece with its own number (PT-, PJ-, PG-).
@@ -445,6 +504,7 @@ export async function renderCampaigns(root) {
       err.textContent = '';
       try {
         await api(`${path(c.id)}/items`, { method: 'PUT', body: { items, expectedUpdatedAt: c.updatedAt } });
+        clearTimeout(auto.timer); auto.dead = true; clearPart(store, c.id, 'pieces');
         bar.markChanged();
         toast('Piezas guardadas.');
         showOne(c.id, { keepScroll: true });
@@ -453,6 +513,7 @@ export async function renderCampaigns(root) {
         err.textContent = e.data?.fields ? fieldErrors(e.data.fields) : e.message;
       }
     }
+    auto.restorePieces = (saved) => { rows = saved.map((r) => ({ ...r })); marked.clear(); draw(); };
     draw();
     return el('section', { class: 'card' }, el('h3', {}, 'Piezas de la campaña'),
       el('p', { class: 'muted small' }, 'El precio de campaña se deja vacío para usar el del catálogo. Con un precio de campaña menor, la página muestra al lado el precio del catálogo tachado. Solo escriba un "anterior" si fue un precio real publicado antes y es distinto del catálogo.'),
