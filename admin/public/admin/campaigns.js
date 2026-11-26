@@ -7,7 +7,7 @@ import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { lintPair } from './lint.js';
 import { msToPanama, panamaToMs } from './dates.js';
 import { createPublishBar } from './publish-bar.js';
-import { BIG_CHANGE_PCT, applyPlan, clearPrices, inventoryRows, parsePercent, percentOff, planDiscount } from './campaign-pricing.js';
+import { BIG_CHANGE_PCT, applyPlan, clearPrices, discountedPrice, inventoryRows, parsePercent, percentOff, planDiscount } from './campaign-pricing.js';
 
 // Keep in step with MAX_ITEMS in admin/src/lib/campaigns.js.
 const MAX_PIECES = 200;
@@ -315,15 +315,25 @@ export async function renderCampaigns(root) {
       const i = rows.indexOf(r);
       const box = el('input', { type: 'checkbox', checked: marked.has(r.itemId), 'aria-label': `Marcar ${r.label}` });
       box.addEventListener('change', () => { if (box.checked) marked.add(r.itemId); else marked.delete(r.itemId); count.textContent = count.textContent.replace(/\d+ marcada/, `${marked.size} marcada`); });
-      const price = el('input', { type: 'text', inputmode: 'numeric', placeholder: r.catalogPriceUsd != null ? `catálogo ${formatMoney(r.catalogPriceUsd)}` : 'catálogo', 'aria-label': `Precio de campaña de ${r.label}` });
+      const price = el('input', { type: 'text', inputmode: 'numeric', placeholder: r.catalogPriceUsd != null ? formatMoney(r.catalogPriceUsd) : 'catálogo', 'aria-label': `Precio de campaña de ${r.label}` });
       price.value = r.priceUsd ?? '';
-      const off = el('span', { class: 'muted small prow-off' });
+      // The discount can be typed either way: the price, or the percentage off the catalog price (Dario decides piece by piece).
+      const off = el('input', { type: 'text', inputmode: 'decimal', maxlength: '5', placeholder: '% dto.', 'aria-label': `Descuento en porcentaje de ${r.label}` });
       const was = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'anterior', 'aria-label': `Precio anterior de ${r.label} (opcional; vacío usa el del catálogo)` });
       was.value = r.wasPriceUsd ?? '';
-      const show = () => { const p = percentOff(r.wasPriceUsd ?? r.catalogPriceUsd, r.priceUsd); off.textContent = p ? `−${p}%` : ''; };
-      const take = () => { r.priceUsd = priceFromText(price.value); r.wasPriceUsd = priceFromText(was.value); show(); dirty(); };
+      const showOff = () => { const p = percentOff(r.wasPriceUsd ?? r.catalogPriceUsd, r.priceUsd); off.value = p ? String(p) : ''; };
+      const take = () => { r.priceUsd = priceFromText(price.value); r.wasPriceUsd = priceFromText(was.value); showOff(); dirty(); };
       price.addEventListener('input', take); was.addEventListener('input', take);
-      show();
+      off.addEventListener('input', () => {
+        const t = off.value.trim();
+        if (t === '') { r.priceUsd = null; price.value = ''; dirty(); return; }
+        const p = parsePercent(t);
+        if (p == null || r.catalogPriceUsd == null) return; // not a usable percentage yet: leave the price as it is
+        r.priceUsd = discountedPrice(r.catalogPriceUsd, p);
+        price.value = r.priceUsd;
+        dirty();
+      });
+      showOff();
       return el('div', { class: 'prow' },
         el('label', { class: 'check prow-mark' }, box),
         el('div', { class: 'prow-name' },

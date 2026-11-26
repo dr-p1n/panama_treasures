@@ -396,8 +396,7 @@ input[type="file"]:hover::file-selector-button { background: var(--raised-2); bo
 .price-rows { display: grid; gap: 8px; margin-top: 12px; }
 .prow { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .prow-name { min-width: 0; overflow-wrap: anywhere; }
-.prow-prices { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
-.prow-off { min-width: 3.5rem; text-align: center; color: var(--text); }
+.prow-prices { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 5.5rem 1fr; gap: 8px; align-items: center; }
 .prow-actions { grid-column: 1 / -1; display: flex; gap: 16px; }
 .bulk-preview { margin-top: 12px; padding: 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--bg); }
 .bulk-preview[hidden] { display: none; }
