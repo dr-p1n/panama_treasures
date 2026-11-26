@@ -8,7 +8,7 @@ import CookieBanner from '@/components/CookieBanner';
 import AppImage from '@/components/ui/AppImage';
 import { formatPrice } from '@/data/watches';
 import type { Campaign } from '@/data/campaigns';
-import { CONSENT_TEXT, phaseAt, type Phase } from '@/lib/campaign-logic';
+import { CONSENT_TEXT, originalPrice, percentOff, phaseAt, type Phase } from '@/lib/campaign-logic';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
 export interface CampaignPieceView {
@@ -60,6 +60,13 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
   const waHref = trackedWhatsAppHref({ channel: 'campaign', message: ctaMessage });
   const hero = campaign.heroImage;
   const formOpen = campaign.form != null && phase !== 'ended';
+
+  const groups: { label: string; pieces: CampaignPieceView[] }[] = [];
+  for (const p of pieces) {
+    const label = p.jewelry ? (lang === 'es' ? p.jewelry.typeEs : p.jewelry.typeEn) : p.brand;
+    const g = groups.find((x) => x.label === label);
+    if (g) g.pieces.push(p); else groups.push({ label, pieces: [p] });
+  }
 
   return (
     <div className="page-enter min-h-screen bg-navy">
@@ -118,11 +125,17 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
         <section className="px-6 pb-14">
           <div className="max-w-7xl mx-auto">
             <h2 className="font-display text-2xl text-offwhite mb-8">{t('Piezas de la campaña', 'Campaign pieces')}</h2>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {pieces.map((p) => (
-                <PieceCard key={p.id} p={p} phase={phase} campaign={campaign} title={title} />
-              ))}
-            </ul>
+            {/* A campaign over the whole inventory is grouped by brand (jewelry: by type), in the order the shop listed them. */}
+            {groups.map((g) => (
+              <div key={g.label} className="mb-10 last:mb-0">
+                {groups.length > 1 ? <h3 className="font-display text-xl text-gold mb-4 border-b border-gold/10 pb-2">{g.label}</h3> : null}
+                <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {g.pieces.map((p) => (
+                    <PieceCard key={p.id} p={p} phase={phase} campaign={campaign} title={title} />
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </section>
       ) : null}
@@ -153,6 +166,8 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
   const { t, lang } = useLanguage();
   const available = p.status === 'Available';
   const campaignPrice = phase === 'live' && p.priceUsd != null;
+  const original = originalPrice(p);
+  const off = original != null ? percentOff(original, p.priceUsd as number) : 0;
   const waHref = trackedWhatsAppHref({
     itemId: p.id,
     itemSlug: p.slug,
@@ -189,10 +204,13 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
         <div className="mt-4 min-h-[3.25rem]">
           {phase == null ? null : campaignPrice ? (
             <>
-              <p className="text-2xl text-gold font-display">{formatPrice(p.priceUsd as number)}</p>
-              {p.wasPriceUsd != null ? (
+              <p className="text-2xl text-gold font-display">
+                {formatPrice(p.priceUsd as number)}
+                {off > 0 ? <span className="ml-3 align-middle border border-gold/50 px-2 py-0.5 text-2xs tracking-widest text-gold">−{off}%</span> : null}
+              </p>
+              {original != null ? (
                 <p className="text-xs text-offwhite/50">
-                  {t('Precio anterior: ', 'Previous price: ')}<s>{formatPrice(p.wasPriceUsd)}</s>
+                  {p.wasPriceUsd != null ? t('Precio anterior: ', 'Previous price: ') : t('Precio original: ', 'Original price: ')}<s>{formatPrice(original)}</s>
                 </p>
               ) : null}
             </>
