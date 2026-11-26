@@ -912,3 +912,8 @@ body:has(.compare-tray) {
     background: var(--graphite);
   }
 }
+
+/* The campaign bar above the navigation sets --promo-h while it is showing; the page starts below it. */
+body {
+  padding-top: var(--promo-h, 0px);
+}

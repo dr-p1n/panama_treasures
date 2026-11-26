@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 import AppLogo from '@/components/ui/AppLogo';
 import jewelryCount from '@/data/jewelry-count.json';
+import { CampaignBanner } from '@/components/CampaignPromo';
 
 export default function Header() {
   const { t } = useLanguage();
@@ -17,7 +18,10 @@ export default function Header() {
   }, []);
 
   return (
+    <>
+    <CampaignBanner />
     <header
+      style={{ top: 'var(--promo-h, 0px)' }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
         menuOpen
           ? 'bg-black/70 backdrop-blur-md border-b border-white/10 py-3'
@@ -155,5 +159,6 @@ export default function Header() {
         </div>
       )}
     </header>
+    </>
   );
 }

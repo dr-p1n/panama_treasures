@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt, countdownParts,
+  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, fromSearch,
 } from '../src/lib/campaign-logic.ts';
 
 const T = 1_800_000_000_000;
@@ -167,4 +167,21 @@ test('A3: countdownParts splits the time left, never goes negative, and is done 
   assert.deepEqual(countdownParts(start, start), { days: 0, hours: 0, minutes: 0, seconds: 0, done: true });
   assert.equal(countdownParts(start, start + 5000).done, true);
   assert.equal(countdownParts(start, start + 5000).seconds, 0);
+});
+
+test('H: the site promotes the live campaign, else the next upcoming one, and never an ended one', () => {
+  const c = (slug, startsAt, endsAt) => ({ slug, titleEs: slug, titleEn: slug, subtitleEs: '', subtitleEn: '', heroImage: '', startsAt, endsAt });
+  const H = 3600000, now = Date.UTC(2026, 10, 26, 18, 0, 0);
+  assert.equal(activePromo([], now), null);
+  assert.equal(activePromo([c('old', now - 9 * H, now - H)], now), null);
+  const up = activePromo([c('later', now + 30 * H, now + 90 * H), c('soon', now + 6 * H, now + 100 * H)], now);
+  assert.deepEqual([up.slug, up.phase, up.target], ['soon', 'upcoming', now + 6 * H]);
+  const live = activePromo([c('soon', now + 6 * H, now + 100 * H), c('b', now - H, now + 20 * H), c('a', now - H, now + 10 * H)], now);
+  assert.deepEqual([live.slug, live.phase, live.target], ['a', 'live', now + 10 * H]);
+  assert.equal(activePromo([c('open', now - H, null)], now).target, null);
+});
+
+test('H: a visitor arriving from a search engine skips the entry screen; others and bad values do not', () => {
+  for (const r of ['https://www.google.com/', 'https://google.com.pa/search?q=x', 'https://www.bing.com/', 'https://duckduckgo.com/']) assert.equal(fromSearch(r), true, r);
+  for (const r of ['', 'not a url', 'https://instagram.com/', 'https://l.facebook.com/', 'https://notgoogle.example/', 'https://panamatreasures.com/']) assert.equal(fromSearch(r), false, r);
 });
