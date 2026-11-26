@@ -385,23 +385,27 @@ export async function renderCampaigns(root) {
       const shown = visible();
       list.replaceChildren(...(rows.length ? shown.map(row) : [el('p', { class: 'muted small' }, 'Sin piezas todavía.')]));
       const priced = rows.filter((r) => r.priceUsd != null).length;
-      count.textContent = rows.length ? `${rows.length} pieza(s) · ${priced} con precio de campaña · ${rows.length - priced} sin precio · ${marked.size} marcada(s)${filter || onlyMissing ? ` · se ven ${shown.length}` : ''}` : '';
+      count.textContent = rows.length ? `${rows.length} pieza(s) · ${priced} con precio especial · ${rows.length - priced} sin precio especial · ${marked.size} marcada(s)${filter || onlyMissing ? ` · se ven ${shown.length}` : ''}` : '';
       dirty();
     }
+
+    const field = (caption, input) => el('label', { class: 'pfield' }, el('span', { class: 'lang' }, caption), input);
 
     function row(r) {
       const i = rows.indexOf(r);
       const box = el('input', { type: 'checkbox', checked: marked.has(r.itemId), 'aria-label': `Marcar ${r.label}` });
       box.addEventListener('change', () => { if (box.checked) marked.add(r.itemId); else marked.delete(r.itemId); count.textContent = count.textContent.replace(/\d+ marcada/, `${marked.size} marcada`); });
-      const price = el('input', { type: 'text', inputmode: 'numeric', placeholder: r.catalogPriceUsd != null ? formatMoney(r.catalogPriceUsd) : 'catálogo', 'aria-label': `Precio de campaña de ${r.label}` });
+      // Three labelled fields, left to right: the price today (read-only: what is struck through on the page), the % off, the special price.
+      const base = r.wasPriceUsd ?? r.catalogPriceUsd;
+      const current = el('input', { type: 'text', readonly: true, tabindex: '-1', class: 'readonly', 'aria-label': `Precio actual de ${r.label}` });
+      current.value = base != null ? formatMoney(base) : 'sin precio';
+      const price = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'sin descuento', 'aria-label': `Precio especial de ${r.label}` });
       price.value = r.priceUsd ?? '';
       // The discount can be typed either way: the price, or the percentage off the catalog price (Dario decides piece by piece).
-      const off = el('input', { type: 'text', inputmode: 'decimal', maxlength: '5', placeholder: '% dto.', 'aria-label': `Descuento en porcentaje de ${r.label}` });
-      const was = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'anterior', 'aria-label': `Precio anterior de ${r.label} (opcional; vacío usa el del catálogo)` });
-      was.value = r.wasPriceUsd ?? '';
+      const off = el('input', { type: 'text', inputmode: 'decimal', maxlength: '5', placeholder: '%', 'aria-label': `Porcentaje de descuento de ${r.label}` });
       const showOff = () => { const p = percentOff(r.wasPriceUsd ?? r.catalogPriceUsd, r.priceUsd); off.value = p ? String(p) : ''; };
-      const take = () => { r.priceUsd = priceFromText(price.value); r.wasPriceUsd = priceFromText(was.value); showOff(); dirty(); };
-      price.addEventListener('input', take); was.addEventListener('input', take);
+      const take = () => { r.priceUsd = priceFromText(price.value); showOff(); dirty(); };
+      price.addEventListener('input', take);
       off.addEventListener('input', () => {
         const t = off.value.trim();
         if (t === '') { r.priceUsd = null; price.value = ''; dirty(); return; }
@@ -417,7 +421,7 @@ export async function renderCampaigns(root) {
         el('div', { class: 'prow-name' },
           el('strong', {}, `${itemNo({ id: r.itemId })} · ${r.label}`),
           el('span', { class: 'muted small' }, ` ${r.status ? STATUS_LABEL[r.status] : ''}${r.onSite === false ? ' · no está en el sitio' : ''}${r.catalogPriceUsd != null ? ` · catálogo ${formatMoney(r.catalogPriceUsd)}` : ''}`)),
-        el('div', { class: 'prow-prices' }, price, off, was),
+        el('div', { class: 'prow-prices' }, field('Precio actual', current), field('% de descuento', off), field('Precio especial', price)),
         el('div', { class: 'prow-actions' },
           el('button', { type: 'button', class: 'link small', disabled: i === 0, onclick: () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); } }, 'Subir'),
           el('button', { type: 'button', class: 'link small', disabled: i === rows.length - 1, onclick: () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); } }, 'Bajar'),
@@ -482,7 +486,7 @@ export async function renderCampaigns(root) {
       el('p', { class: 'muted small' }, 'Añada todo el inventario disponible, marque las piezas y escriba el porcentaje. El precio original que se muestra tachado al lado del precio de campaña es el del catálogo. Se ve una vista previa antes de aplicar.'),
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: addAll }, 'Añadir todo el inventario disponible')),
       filterBox,
-      el('label', { class: 'check' }, (() => { const b = el('input', { type: 'checkbox' }); b.addEventListener('change', () => { onlyMissing = b.checked; draw(); }); return b; })(), ' Ver solo las que todavía no tienen precio de campaña'),
+      el('label', { class: 'check' }, (() => { const b = el('input', { type: 'checkbox' }); b.addEventListener('change', () => { onlyMissing = b.checked; draw(); }); return b; })(), ' Ver solo las que todavía no tienen precio especial'),
       el('div', { class: 'row' },
         el('button', { type: 'button', class: 'btn', onclick: () => { for (const r of visible()) marked.add(r.itemId); draw(); } }, 'Marcar las que se ven'),
         el('button', { type: 'button', class: 'btn', onclick: () => { marked.clear(); draw(); } }, 'Desmarcar todas'),
@@ -517,7 +521,7 @@ export async function renderCampaigns(root) {
     auto.restorePieces = (saved) => { rows = saved.map((r) => ({ ...r })); marked.clear(); draw(); };
     draw();
     return el('section', { class: 'card' }, el('h3', {}, 'Piezas de la campaña'),
-      el('p', { class: 'muted small' }, 'El precio de campaña se deja vacío para usar el del catálogo. Con un precio de campaña menor, la página muestra al lado el precio del catálogo tachado. Solo escriba un "anterior" si fue un precio real publicado antes y es distinto del catálogo.'),
+      el('p', { class: 'muted small' }, 'Cada pieza muestra su precio actual (el del catálogo). Escriba el porcentaje de descuento o el precio especial: uno calcula el otro. Con un precio especial menor, la página muestra al lado el precio actual tachado. Sin precio especial, la pieza usa el del catálogo.'),
       bulk, count, list, picker, results, err, el('div', { class: 'row' }, saveBtn));
   }
 
