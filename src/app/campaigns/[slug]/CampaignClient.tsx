@@ -175,6 +175,9 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
 
 function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase: Phase | null; campaign: Campaign; title: string }) {
   const { t, lang } = useLanguage();
+  const ctx = campaignContext(campaign.slug);
+  // "Precio Black Friday" for that campaign, the generic wording for any other.
+  const priceName = ctx ? (lang === 'es' ? ctx.priceLabelEs : ctx.priceLabelEn) : t('Precio de campaña', 'Campaign price');
   const available = p.status === 'Available';
   const view = priceView(phase, p.priceUsd);
   const original = originalPrice(p);
@@ -227,10 +230,10 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
             </p>
           ) : view === 'from' && campaign.startsAt != null ? (
             <p className="text-sm text-offwhite/70">
-              {t('Precio de campaña desde el ', 'Campaign price from ')}{when(campaign.startsAt, lang)}
+              {priceName}{t(' desde el ', ' from ')}{when(campaign.startsAt, lang)}
             </p>
           ) : view === 'soon' ? (
-            <p className="text-sm text-offwhite/70">{t('Precio de campaña próximamente', 'Campaign price coming soon')}</p>
+            <p className="text-sm text-offwhite/70">{priceName}{t(' próximamente', ' coming soon')}</p>
           ) : view === 'catalog' ? (
             <p className="text-xl text-offwhite font-display">{formatPrice(p.catalogPriceUsd)}</p>
           ) : null}
