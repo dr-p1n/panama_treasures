@@ -8,7 +8,7 @@ import CookieBanner from '@/components/CookieBanner';
 import AppImage from '@/components/ui/AppImage';
 import { formatPrice } from '@/data/watches';
 import type { Campaign } from '@/data/campaigns';
-import { CONSENT_TEXT, originalPrice, percentOff, phaseAt, type Phase } from '@/lib/campaign-logic';
+import { CONSENT_TEXT, countdownParts, originalPrice, percentOff, phaseAt, type Phase } from '@/lib/campaign-logic';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
 export interface CampaignPieceView {
@@ -35,6 +35,36 @@ function when(ms: number, lang: 'es' | 'en'): string {
     timeZone: 'America/Panama', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hourCycle: 'h23',
   }).format(new Date(ms));
   return `${s} (${lang === 'es' ? 'hora de Panamá' : 'Panama time'})`;
+}
+
+/** Days, hours, minutes and seconds until `target`. The digits are decoration for the eye; screen readers get one calm sentence that changes once a minute. */
+function Countdown({ target, label }: { target: number; label: string }) {
+  const { t } = useLanguage();
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [target]);
+  if (now == null) return null;
+  const c = countdownParts(target, now);
+  if (c.done) return null;
+  const cells: [number, string][] = [[c.days, t('Días', 'Days')], [c.hours, t('Horas', 'Hours')], [c.minutes, t('Min', 'Min')], [c.seconds, t('Seg', 'Sec')]];
+  const spoken = `${label} ${c.days} ${t('días', 'days')}, ${c.hours} ${t('horas', 'hours')}, ${c.minutes} ${t('minutos', 'minutes')}`;
+  return (
+    <div className="mt-6">
+      <p className="text-2xs tracking-widest uppercase text-gold mb-3">{label}</p>
+      <div className="mx-auto grid max-w-md grid-cols-4 gap-2 sm:gap-3" aria-hidden="true">
+        {cells.map(([n, name]) => (
+          <div key={name} className="border border-gold/40 bg-navy/60 px-1 py-3">
+            <div className="font-display text-3xl sm:text-5xl text-offwhite tabular-nums">{String(n).padStart(2, '0')}</div>
+            <div className="mt-1 text-2xs tracking-widest uppercase text-gold">{name}</div>
+          </div>
+        ))}
+      </div>
+      <p className="sr-only" role="timer" aria-live="off">{spoken}</p>
+    </div>
+  );
 }
 
 function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: CampaignPieceView[] }) {
@@ -94,6 +124,8 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
               {t('Disponible hasta el ', 'Available until ')}{when(campaign.endsAt, lang)}
             </p>
           ) : null}
+          {phase === 'upcoming' && campaign.startsAt != null ? <Countdown target={campaign.startsAt} label={t('Comienza en', 'Starts in')} /> : null}
+          {phase === 'live' && campaign.endsAt != null ? <Countdown target={campaign.endsAt} label={t('Termina en', 'Ends in')} /> : null}
           {phase === 'ended' ? (
             <p className="mt-6 inline-block border border-offwhite/30 px-4 py-2 text-sm text-offwhite/80">
               {t('Esta campaña ha finalizado. Los precios mostrados son los del catálogo.', 'This campaign has ended. Prices shown are the regular catalog prices.')}

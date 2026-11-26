@@ -4,3 +4,4 @@
 # Publicar on main stops before it commits (publish-inventory.yml).
 # Launching a campaign = add its slug here in a PR that Julio approves. See docs/runbook-release-to-main.md.
 black-friday
+calibre-96

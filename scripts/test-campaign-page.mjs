@@ -6,12 +6,13 @@
 //   node --test scripts/test-campaign-page.mjs        # npm run test:campaign-page
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import {
+ readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt,
+  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt, countdownParts,
 } from '../src/lib/campaign-logic.ts';
 
 const T = 1_800_000_000_000;
@@ -156,4 +157,14 @@ test('G: the page prerenders a placeholder when there is no campaign (the Pages 
   assert.doesNotMatch(page, /runtime\s*=\s*'edge'/, 'an edge page would not be prerendered, and would lose its per-route CSP hashes');
   // the admin's slug rule (admin/src/lib/campaigns.js) starts with a letter or digit, so "__none__" is never a campaign
   assert.equal(/^[a-z0-9][a-z0-9-]{2,60}$/.test('__none__'), false);
+});
+
+test('A3: countdownParts splits the time left, never goes negative, and is done at zero', () => {
+  const start = Date.UTC(2026, 10, 27, 5, 0, 0); // Fri 2026-11-27 00:00 Panama (UTC-5)
+  const end = start + 96 * 3600 * 1000 - 1000;   // Mon 2026-11-30 23:59:59 Panama
+  assert.deepEqual(countdownParts(start, start - (2 * 86400 + 3 * 3600 + 4 * 60 + 5) * 1000), { days: 2, hours: 3, minutes: 4, seconds: 5, done: false });
+  assert.deepEqual(countdownParts(end, start), { days: 3, hours: 23, minutes: 59, seconds: 59, done: false });
+  assert.deepEqual(countdownParts(start, start), { days: 0, hours: 0, minutes: 0, seconds: 0, done: true });
+  assert.equal(countdownParts(start, start + 5000).done, true);
+  assert.equal(countdownParts(start, start + 5000).seconds, 0);
 });

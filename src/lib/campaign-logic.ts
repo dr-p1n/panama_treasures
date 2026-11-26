@@ -14,6 +14,12 @@ export function phaseAt(c: { startsAt: number | null; endsAt: number | null }, n
   return 'live';
 }
 
+/** Time left until `targetMs`, split for a countdown. Never negative; `done` once the moment has come. */
+export function countdownParts(targetMs: number, now: number): { days: number; hours: number; minutes: number; seconds: number; done: boolean } {
+  const total = Math.max(0, Math.floor((targetMs - now) / 1000));
+  return { days: Math.floor(total / 86400), hours: Math.floor((total % 86400) / 3600), minutes: Math.floor((total % 3600) / 60), seconds: total % 60, done: total === 0 };
+}
+
 /**
  * The price shown struck through next to a campaign price: the previous price the shop typed, otherwise the catalog price
  * itself (a real price, and it stays in step if the catalog changes). Null when there is no campaign price or it is not lower.
