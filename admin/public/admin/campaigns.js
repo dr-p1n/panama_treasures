@@ -406,7 +406,13 @@ export async function renderCampaigns(root) {
       filterBox,
       el('div', { class: 'row' },
         el('button', { type: 'button', class: 'btn', onclick: () => { for (const r of visible()) marked.add(r.itemId); draw(); } }, 'Marcar las que se ven'),
-        el('button', { type: 'button', class: 'btn', onclick: () => { marked.clear(); draw(); } }, 'Desmarcar todas')),
+        el('button', { type: 'button', class: 'btn', onclick: () => { marked.clear(); draw(); } }, 'Desmarcar todas'),
+        el('button', { type: 'button', class: 'btn', onclick: () => {
+          if (!marked.size) { bulkNote.textContent = 'Marque primero las piezas que quiere sacar de la campaña.'; return; }
+          const n = marked.size;
+          rows = rows.filter((r) => !marked.has(r.itemId)); marked.clear(); draw();
+          bulkNote.textContent = `Se sacaron ${n} pieza(s) de la campaña. Siguen en el catálogo. Pulse "Guardar piezas" para conservarlo.`;
+        } }, 'Sacar las marcadas de la campaña')),
       el('div', { class: 'cols' },
         el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Descuento (%) sobre el catálogo'), pct),
         el('div', { class: 'col' }, el('span', { class: 'lang' }, ' '), el('div', { class: 'row' },
