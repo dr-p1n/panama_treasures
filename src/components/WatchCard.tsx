@@ -6,6 +6,7 @@ import CompareToggle from '@/components/CompareToggle';
 import { Watch, formatPrice } from '@/data/watches';
 import { useLanguage } from '@/context/LanguageContext';
 import { trackedWhatsAppHref } from '@/lib/tracking';
+import { watchWhatsAppMessage } from '@/lib/watch-whatsapp';
 
 interface WatchCardProps {
   watch: Watch;
@@ -35,7 +36,7 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
     itemId: watch.id,
     itemSlug: watch.slug,
     channel: 'card',
-    message: `Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference}`,
+    message: watchWhatsAppMessage(watch),
   });
 
   return (
