@@ -213,12 +213,19 @@ export function fromSearch(referrer: string): boolean {
 // So visitors know what the campaign is without the shop typing any copy. Keyed by slug on purpose: a later campaign (Mother's Day…)
 // gets its own wording or none, never this one. The shop's own subtitle, when it types one, always wins over the default.
 export interface CampaignContext {
-  kickerEs: string; kickerEn: string; subtitleEs: string; subtitleEn: string;
+  /** Small line above the title; empty = the usual "Panama Treasures". */
+  kickerEs: string; kickerEn: string;
+  subtitleEs: string; subtitleEn: string;
+  /** How the campaign price is called on the page ("Precio Black Friday"). */
+  priceLabelEs: string; priceLabelEn: string;
   /** Wording for the sign-up form when the shop turned it on but typed none. */
   formHeadingEs: string; formHeadingEn: string; formButtonEs: string; formButtonEn: string; formThanksEs: string; formThanksEn: string;
 }
 export const CAMPAIGN_CONTEXT: Record<string, CampaignContext> = {
-  'calibre-96': { kickerEs: 'Black Friday Weekend', kickerEn: 'Black Friday Weekend', subtitleEs: 'Descuentos en todas las piezas', subtitleEn: 'Discounts on every piece',
+  'black-friday': {
+    kickerEs: '', kickerEn: '',
+    subtitleEs: 'Descuentos en todas las piezas', subtitleEn: 'Discounts on every piece',
+    priceLabelEs: 'Precio Black Friday', priceLabelEn: 'Black Friday price',
     formHeadingEs: 'Entérese primero de nuestras próximas promociones', formHeadingEn: 'Be the first to hear about our next promotions',
     formButtonEs: 'Quiero enterarme', formButtonEn: 'Keep me posted',
     formThanksEs: 'Gracias. Le avisaremos por WhatsApp de nuestras próximas promociones.', formThanksEn: 'Thank you. We will message you on WhatsApp about our next promotions.',

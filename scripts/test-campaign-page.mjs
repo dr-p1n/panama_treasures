@@ -187,12 +187,14 @@ test('H: a visitor arriving from a search engine skips the entry screen; others 
   for (const r of ['', 'not a url', 'https://instagram.com/', 'https://l.facebook.com/', 'https://notgoogle.example/', 'https://panamatreasures.com/']) assert.equal(fromSearch(r), false, r);
 });
 
-test('I: Calibre 96 carries its own context (Black Friday Weekend, discounts on every piece); other slugs get none', () => {
-  const c = campaignContext('calibre-96');
-  assert.equal(c.kickerEs, 'Black Friday Weekend');
+test('I: the black-friday slug carries its own context (discounts on every piece, "Precio Black Friday"); other slugs get none', () => {
+  const c = campaignContext('black-friday');
+  assert.equal(c.kickerEs, '');
   assert.equal(c.subtitleEs, 'Descuentos en todas las piezas');
   assert.equal(c.subtitleEn, 'Discounts on every piece');
-  for (const slug of ['black-friday', 'dia-de-la-madre', '', '__none__']) assert.equal(campaignContext(slug), null, slug);
+  assert.equal(c.priceLabelEs, 'Precio Black Friday');
+  assert.equal(c.priceLabelEn, 'Black Friday price');
+  for (const slug of ['calibre-96', 'dia-de-la-madre', '', '__none__']) assert.equal(campaignContext(slug), null, slug);
 });
 
 test('J: a piece without a campaign price shows no price while the campaign is upcoming or live; the catalog price only after it ends', () => {

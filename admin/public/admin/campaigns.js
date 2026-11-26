@@ -39,13 +39,13 @@ export async function renderCampaigns(root) {
     }
   }
 
-  // Calibre 96, ready in one click: the draft, its Panama dates and the sign-up form on. Pieces and prices are added after.
-  async function createCalibre() {
+  // Black Friday Weekend, ready in one click: the draft, its Panama dates and the sign-up form on. Pieces and prices are added after.
+  async function createBlackFriday() {
     try {
-      const out = await api('/admin/api/campaigns', { method: 'POST', body: { slug: 'calibre-96', titleEs: 'Calibre 96', titleEn: 'Calibre 96' } });
+      const out = await api('/admin/api/campaigns', { method: 'POST', body: { slug: 'black-friday', titleEs: 'Black Friday Weekend', titleEn: 'Black Friday Weekend' } });
       await api(path(out.campaign.id), { method: 'PATCH', body: { expectedUpdatedAt: out.campaign.updatedAt, startsAt: '2026-11-27T00:00', endsAt: '2026-11-30T23:59', formEnabled: true } });
       bar.markChanged();
-      toast('Calibre 96 creada como borrador, con sus fechas y el formulario. Añada las piezas y los precios.');
+      toast('Black Friday Weekend creada como borrador, con sus fechas y el formulario. Añada las piezas y los precios.');
       showOne(out.campaign.id);
     } catch (err) {
       toast(err.data?.fields ? fieldErrors(err.data.fields) : err.message, { tone: 'error' });
@@ -73,9 +73,9 @@ export async function renderCampaigns(root) {
     } },
     el('h2', {}, 'Nueva campaña'),
     el('div', { class: 'notice' },
-      el('p', {}, el('strong', {}, 'Calibre 96 · Black Friday Weekend')),
-      el('p', { class: 'muted small' }, 'Crea el borrador con la dirección calibre-96, el título «Calibre 96», inicio el viernes 27 de noviembre a las 00:00, cierre el lunes 30 a las 23:59 (hora de Panamá) y el formulario de registro encendido. Después solo falta añadir las piezas y los precios.'),
-      el('button', { type: 'button', class: 'btn primary', onclick: createCalibre }, 'Crear Calibre 96 con un clic')),
+      el('p', {}, el('strong', {}, 'Black Friday Weekend')),
+      el('p', { class: 'muted small' }, 'Crea el borrador con la dirección black-friday, el título «Black Friday Weekend», inicio el viernes 27 de noviembre a las 00:00, cierre el lunes 30 a las 23:59 (hora de Panamá) y el formulario de registro encendido. Después solo falta añadir las piezas y los precios.'),
+      el('button', { type: 'button', class: 'btn primary', onclick: createBlackFriday }, 'Crear Black Friday Weekend con un clic')),
     el('p', { class: 'muted small' }, 'O cree otra campaña. La dirección no se puede cambiar después: es el enlace que se comparte. Solo letras minúsculas, números y guiones.'),
     el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Dirección (después de /campaigns/)'), slug),
     el('div', { class: 'cols' }, el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Título en español'), es), el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Title in English'), en)),
