@@ -11,7 +11,8 @@ import CookieBanner from '@/components/CookieBanner';
 import JewelryCard from '@/components/JewelryCard';
 import { listedJewelry } from '@/data/jewelry';
 import { absolute } from '@/lib/schema';
-import { CATEGORIES, CATEGORY_PLURAL, MATERIAL_GROUPS, MATERIAL_LABEL, inBand, jewelryTitle, materialGroup, type JewelryCategory, type MaterialGroup, type PriceBand } from '@/lib/jewelry-catalog';
+import ExtraFilterBoxes, { extraFiltersActive, hasExtraFilters } from '@/components/JewelryFilterBoxes';
+import { CATEGORIES, CATEGORY_PLURAL, MATERIAL_GROUPS, MATERIAL_LABEL, NO_FILTERS, applyFilters, filterOptions, jewelryTitle, materialGroup, type JewelryCategory, type JewelryFilters, type MaterialGroup, type PriceBand } from '@/lib/jewelry-catalog';
 
 type SortOption = 'price-high' | 'price-low' | 'title';
 type T = (es: string, en: string) => string;
@@ -23,6 +24,9 @@ const PRICE_OPTIONS: { val: PriceBand; label: (t: T) => string }[] = [
   { val: '1500-4999', label: () => '$1.5K–$5K' },
   { val: '5000+', label: () => '$5K+' },
 ];
+
+// Purity, stone, carats, weight and brand are read from what the shop wrote; a filter is offered only when some listed piece has the value.
+const OPTIONS = filterOptions(listedJewelry);
 
 const PRESENT = CATEGORIES.filter((c) => listedJewelry.some((p) => p.category === c));
 // Only the material families some listed piece has, so the filter never offers an empty choice (and is hidden when no piece names a material).
@@ -57,22 +61,28 @@ const collectionSchema = {
 
 function JewelryContent() {
   const { t, lang } = useLanguage();
-  const [category, setCategory] = useState<'All' | JewelryCategory>('All');
-  const [price, setPrice] = useState<PriceBand>('All');
-  const [material, setMaterial] = useState<'All' | MaterialGroup>('All');
-  const [certOnly, setCertOnly] = useState(false);
+  const [f, setF] = useState<JewelryFilters>(NO_FILTERS);
+  const set = (patch: Partial<JewelryFilters>) => setF((prev) => ({ ...prev, ...patch }));
+  const { category, price, material, certOnly } = f;
+  const setCategory = (v: 'All' | JewelryCategory) => set({ category: v });
+  const setPrice = (v: PriceBand) => set({ price: v });
+  const setMaterial = (v: 'All' | MaterialGroup) => set({ material: v });
+  const setCertOnly = (fn: (v: boolean) => boolean) => set({ certOnly: fn(f.certOnly) });
+  const [more, setMore] = useState(false);
   const [sort, setSort] = useState<SortOption>('price-high');
 
   const filtered = useMemo(() => {
-    let r = listedJewelry.filter((p) => (category === 'All' || p.category === category) && inBand(p.priceUsd, price) && (material === 'All' || materialGroup(p.material) === material) && (!certOnly || p.hasCertificate));
+    let r = applyFilters(listedJewelry, f);
     if (sort === 'price-high') r = [...r].sort((a, b) => b.priceUsd - a.priceUsd);
     if (sort === 'price-low') r = [...r].sort((a, b) => a.priceUsd - b.priceUsd);
     if (sort === 'title') r = [...r].sort((a, b) => jewelryTitle(a, lang).localeCompare(jewelryTitle(b, lang), lang));
     return r;
-  }, [category, price, material, certOnly, sort, lang]);
+  }, [f, sort, lang]);
 
-  const hasFilters = category !== 'All' || price !== 'All' || material !== 'All' || certOnly;
-  const reset = () => { setCategory('All'); setPrice('All'); setMaterial('All'); setCertOnly(false); setSort('price-high'); };
+  const extraActive = extraFiltersActive(f);
+  const hasFilters = JSON.stringify(f) !== JSON.stringify(NO_FILTERS);
+  const hasExtras = hasExtraFilters(OPTIONS);
+  const reset = () => { setF(NO_FILTERS); setSort('price-high'); };
   const empty = listedJewelry.length === 0;
 
   return (
@@ -125,7 +135,7 @@ function JewelryContent() {
           </div>
         ) : (
           <>
-            <div className="sticky top-[88px] z-40 glass border-b">
+            <div className="sticky top-[calc(88px+var(--promo-h,0px))] z-40 glass border-b max-h-[calc(100vh-110px)] overflow-y-auto">
               <div className="max-w-7xl mx-auto px-6 py-4">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <div className={`filter-box ${category !== 'All' ? 'active' : ''}`}>
@@ -149,9 +159,9 @@ function JewelryContent() {
                   </div>
                   {PRESENT_MATERIALS.length > 0 && (
                     <div className={`filter-box ${material !== 'All' ? 'active' : ''}`}>
-                      <span className="filter-box-label">{t('Material', 'Material')}</span>
+                      <span className="filter-box-label">{t('Tipo de metal', 'Metal type')}</span>
                       <span className="filter-box-value">{material === 'All' ? t('Todos', 'All') : MATERIAL_LABEL[lang][material]}</span>
-                      <select value={material} onChange={(e) => setMaterial(e.target.value as 'All' | MaterialGroup)} aria-label={t('Material', 'Material')} className="filter-box-native">
+                      <select value={material} onChange={(e) => setMaterial(e.target.value as 'All' | MaterialGroup)} aria-label={t('Tipo de metal', 'Metal type')} className="filter-box-native">
                         <option value="All">{t('Todos', 'All')}</option>
                         {PRESENT_MATERIALS.map((g) => (
                           <option key={g} value={g}>{MATERIAL_LABEL[lang][g]}</option>
@@ -164,6 +174,11 @@ function JewelryContent() {
                     <span className={`filter-box-value ${certOnly ? 'text-gold' : ''}`}>{certOnly ? t('Solo con certificado', 'Certified only') : t('Todos', 'All')}</span>
                   </button>
                 </div>
+                {more && hasExtras && (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
+                    <ExtraFilterBoxes f={f} set={set} options={OPTIONS} />
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-3 mt-3">
                   <div className="flex items-center gap-1.5 overflow-x-auto">
                     {([
@@ -174,6 +189,11 @@ function JewelryContent() {
                       <button key={val} onClick={() => setSort(val)} className={`filter-chip ${sort === val ? 'active' : ''}`}>{label}</button>
                     ))}
                   </div>
+                  {hasExtras && (
+                    <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="text-2xs text-gold tracking-wide uppercase hover:text-offwhite transition-colors flex-shrink-0">
+                      {more ? t('Menos filtros', 'Fewer filters') : t('Más filtros', 'More filters')}{extraActive > 0 ? ` (${extraActive})` : ''}
+                    </button>
+                  )}
                   {hasFilters && (
                     <button onClick={reset} className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-offwhite transition-colors flex-shrink-0">
                       {t('Limpiar', 'Clear')}
