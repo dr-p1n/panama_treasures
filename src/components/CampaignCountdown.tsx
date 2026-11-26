@@ -1,0 +1,34 @@
+'use client';
+import React, { useEffect, useState } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
+import { countdownParts } from '@/lib/campaign-logic';
+
+/** Days, hours, minutes and seconds until `target`. The digits are decoration for the eye; screen readers get one calm sentence that changes once a minute. */
+export default function Countdown({ target, label }: { target: number; label: string }) {
+  const { t } = useLanguage();
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [target]);
+  if (now == null) return null;
+  const c = countdownParts(target, now);
+  if (c.done) return null;
+  const cells: [number, string][] = [[c.days, t('Días', 'Days')], [c.hours, t('Horas', 'Hours')], [c.minutes, t('Min', 'Min')], [c.seconds, t('Seg', 'Sec')]];
+  const spoken = `${label} ${c.days} ${t('días', 'days')}, ${c.hours} ${t('horas', 'hours')}, ${c.minutes} ${t('minutos', 'minutes')}`;
+  return (
+    <div className="mt-6">
+      <p className="text-2xs tracking-widest uppercase text-gold mb-3">{label}</p>
+      <div className="mx-auto grid max-w-md grid-cols-4 gap-2 sm:gap-3" aria-hidden="true">
+        {cells.map(([n, name]) => (
+          <div key={name} className="border border-gold/40 bg-navy/60 px-1 py-3">
+            <div className="font-display text-3xl sm:text-5xl text-offwhite tabular-nums">{String(n).padStart(2, '0')}</div>
+            <div className="mt-1 text-2xs tracking-widest uppercase text-gold">{name}</div>
+          </div>
+        ))}
+      </div>
+      <p className="sr-only" role="timer" aria-live="off">{spoken}</p>
+    </div>
+  );
+}

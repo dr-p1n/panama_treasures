@@ -169,3 +169,42 @@ export async function handleRegistration(args: {
     return fail(503, 'unavailable'); // never echo a database error to a visitor
   }
 }
+
+// ── The site-wide promotion (the entry screen and the bar above the navigation) ──
+// Only `ready` campaigns reach src/data/campaigns.json, so a draft never shows; nothing shows before publish or after the end.
+export interface PromoSource {
+  slug: string;
+  titleEs: string;
+  titleEn: string;
+  subtitleEs: string;
+  subtitleEn: string;
+  heroImage: string;
+  startsAt: number | null;
+  endsAt: number | null;
+}
+
+export interface Promo extends PromoSource {
+  phase: 'upcoming' | 'live';
+  /** The moment the countdown runs to: the start while upcoming, the end while live. Null when a live campaign never ends. */
+  target: number | null;
+}
+
+/** A live campaign wins (the one ending first); otherwise the upcoming one that starts first. Ended ones never show. */
+export function activePromo(list: PromoSource[], now: number): Promo | null {
+  const live: Promo[] = [];
+  const upcoming: Promo[] = [];
+  for (const c of list) {
+    const phase = phaseAt(c, now);
+    if (phase === 'live') live.push({ ...c, phase, target: c.endsAt });
+    else if (phase === 'upcoming') upcoming.push({ ...c, phase, target: c.startsAt });
+  }
+  live.sort((a, b) => (a.endsAt ?? Infinity) - (b.endsAt ?? Infinity));
+  upcoming.sort((a, b) => (a.startsAt ?? Infinity) - (b.startsAt ?? Infinity));
+  return live[0] ?? upcoming[0] ?? null;
+}
+
+/** Visitors coming from a search engine skip the entry screen: a full-page screen on arrival from search is what the engines penalize. */
+export const SEARCH_REFERRER = /(^|\.)(google|bing|duckduckgo|yahoo|yandex|baidu|ecosia)\./i;
+export function fromSearch(referrer: string): boolean {
+  try { return SEARCH_REFERRER.test(new URL(referrer).hostname); } catch { return false; }
+}
