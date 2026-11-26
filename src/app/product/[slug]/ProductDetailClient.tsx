@@ -14,6 +14,7 @@ import WatchCard from '@/components/WatchCard';
 import AppImage from '@/components/ui/AppImage';
 import { Watch, formatPrice } from '@/data/watches';
 import { trackedWhatsAppHref } from '@/lib/tracking';
+import { watchWhatsAppMessage } from '@/lib/watch-whatsapp';
 
 interface Props {
   watch: Watch;
@@ -53,7 +54,7 @@ function ProductDetailContent({ watch, related }: Props) {
     itemId: watch.id,
     itemSlug: watch.slug,
     channel: 'product-detail',
-    message: `Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference} (${formatPrice(watch.priceUsd)}). ¿Podría darme más información?`,
+    message: watchWhatsAppMessage(watch),
   });
 
   const conditionLabel = watch.condition
