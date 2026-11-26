@@ -190,8 +190,8 @@ test('H: a visitor arriving from a search engine skips the entry screen; others 
 test('I: the black-friday slug carries its own context (discounts on every piece, "Precio Black Friday"); other slugs get none', () => {
   const c = campaignContext('black-friday');
   assert.equal(c.kickerEs, '');
-  assert.equal(c.subtitleEs, 'Descuentos en todas las piezas');
-  assert.equal(c.subtitleEn, 'Discounts on every piece');
+  assert.equal(c.subtitleEs, 'Descuentos en todo el catálogo');
+  assert.equal(c.subtitleEn, 'Discounts across the entire catalog');
   assert.equal(c.priceLabelEs, 'Precio Black Friday');
   assert.equal(c.priceLabelEn, 'Black Friday price');
   for (const slug of ['calibre-96', 'dia-de-la-madre', '', '__none__']) assert.equal(campaignContext(slug), null, slug);
