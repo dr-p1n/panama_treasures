@@ -220,7 +220,8 @@ export async function renderCampaigns(root) {
     form.querySelector('h2').after(auto.note);
     trackForm(form);
     const pieces = piecesCard(out, auto);
-    body.replaceChildren(backLink(), recoveryBanner(out, savedForm), form, pieces, registrationsCard(c), warningsCard(warnings), historyCard(events));
+    // replaceChildren(null) would write the text "null", so an absent banner is dropped first.
+    body.replaceChildren(...[backLink(), recoveryBanner(out, savedForm), form, pieces, registrationsCard(c), warningsCard(warnings), historyCard(events)].filter(Boolean));
     if (!body.querySelector('.recovery')) auto.armed = true;
 
     // A copy left by an earlier session that still differs from what is saved: offer it back. Until the person chooses, no new
