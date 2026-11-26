@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, fromSearch, campaignContext,
+  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, fromSearch, campaignContext, priceView,
 } from '../src/lib/campaign-logic.ts';
 
 const T = 1_800_000_000_000;
@@ -193,4 +193,14 @@ test('I: Calibre 96 carries its own context (Black Friday Weekend, discounts on 
   assert.equal(c.subtitleEs, 'Descuentos en todas las piezas');
   assert.equal(c.subtitleEn, 'Discounts on every piece');
   for (const slug of ['black-friday', 'dia-de-la-madre', '', '__none__']) assert.equal(campaignContext(slug), null, slug);
+});
+
+test('J: a piece without a campaign price shows no price while the campaign is upcoming or live; the catalog price only after it ends', () => {
+  assert.equal(priceView(null, 1000), 'none');
+  assert.equal(priceView('live', 800), 'campaign');
+  assert.equal(priceView('upcoming', 800), 'from');
+  assert.equal(priceView('live', null), 'soon');
+  assert.equal(priceView('upcoming', null), 'soon');
+  assert.equal(priceView('ended', null), 'catalog');
+  assert.equal(priceView('ended', 800), 'catalog');
 });

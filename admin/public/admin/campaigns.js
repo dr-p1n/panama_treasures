@@ -39,6 +39,19 @@ export async function renderCampaigns(root) {
     }
   }
 
+  // Calibre 96, ready in one click: the draft, its Panama dates and the sign-up form on. Pieces and prices are added after.
+  async function createCalibre() {
+    try {
+      const out = await api('/admin/api/campaigns', { method: 'POST', body: { slug: 'calibre-96', titleEs: 'Calibre 96', titleEn: 'Calibre 96' } });
+      await api(path(out.campaign.id), { method: 'PATCH', body: { expectedUpdatedAt: out.campaign.updatedAt, startsAt: '2026-11-27T00:00', endsAt: '2026-11-30T23:59', formEnabled: true } });
+      bar.markChanged();
+      toast('Calibre 96 creada como borrador, con sus fechas y el formulario. Añada las piezas y los precios.');
+      showOne(out.campaign.id);
+    } catch (err) {
+      toast(err.data?.fields ? fieldErrors(err.data.fields) : err.message, { tone: 'error' });
+    }
+  }
+
   function showNew() {
     setDirty(false);
     const slug = el('input', { type: 'text', name: 'slug', maxlength: '60', placeholder: 'black-friday-2026', autocomplete: 'off', autocapitalize: 'none' });
@@ -59,7 +72,11 @@ export async function renderCampaigns(root) {
       }
     } },
     el('h2', {}, 'Nueva campaña'),
-    el('p', { class: 'muted small' }, 'La dirección no se puede cambiar después: es el enlace que se comparte. Solo letras minúsculas, números y guiones.'),
+    el('div', { class: 'notice' },
+      el('p', {}, el('strong', {}, 'Calibre 96 · Black Friday Weekend')),
+      el('p', { class: 'muted small' }, 'Crea el borrador con la dirección calibre-96, el título «Calibre 96», inicio el viernes 27 de noviembre a las 00:00, cierre el lunes 30 a las 23:59 (hora de Panamá) y el formulario de registro encendido. Después solo falta añadir las piezas y los precios.'),
+      el('button', { type: 'button', class: 'btn primary', onclick: createCalibre }, 'Crear Calibre 96 con un clic')),
+    el('p', { class: 'muted small' }, 'O cree otra campaña. La dirección no se puede cambiar después: es el enlace que se comparte. Solo letras minúsculas, números y guiones.'),
     el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Dirección (después de /campaigns/)'), slug),
     el('div', { class: 'cols' }, el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Título en español'), es), el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Title in English'), en)),
     errors,
@@ -279,6 +296,7 @@ export async function renderCampaigns(root) {
     const saved = out.items.map((i) => ({ itemId: i.itemId, priceUsd: i.priceUsd, wasPriceUsd: i.wasPriceUsd }));
     const marked = new Set();
     let filter = '';
+    let onlyMissing = false;
     const list = el('div', { class: 'price-rows' });
     const count = el('p', { class: 'muted small', 'aria-live': 'polite' });
     const err = el('p', { class: 'field-error', role: 'alert' });
@@ -290,7 +308,7 @@ export async function renderCampaigns(root) {
 
     const current = () => rows.map((r) => ({ itemId: r.itemId, priceUsd: r.priceUsd ?? null, wasPriceUsd: r.wasPriceUsd ?? null }));
     const dirty = () => { const same = sameItems(current(), saved); saveBtn.disabled = same; if (!same) setDirty(true); };
-    const visible = () => rows.filter((r) => !filter || `${r.itemId} ${r.label}`.toLowerCase().includes(filter));
+    const visible = () => rows.filter((r) => (!filter || `${r.itemId} ${r.label}`.toLowerCase().includes(filter)) && (!onlyMissing || r.priceUsd == null));
 
     // Watches and, from the second catalog, jewelry and gems: one list, each piece with its own number (PT-, PJ-, PG-).
     async function loadInventory() {
@@ -307,7 +325,7 @@ export async function renderCampaigns(root) {
       const shown = visible();
       list.replaceChildren(...(rows.length ? shown.map(row) : [el('p', { class: 'muted small' }, 'Sin piezas todavía.')]));
       const priced = rows.filter((r) => r.priceUsd != null).length;
-      count.textContent = rows.length ? `${rows.length} pieza(s) · ${priced} con precio de campaña · ${marked.size} marcada(s)${filter ? ` · se ven ${shown.length}` : ''}` : '';
+      count.textContent = rows.length ? `${rows.length} pieza(s) · ${priced} con precio de campaña · ${rows.length - priced} sin precio · ${marked.size} marcada(s)${filter || onlyMissing ? ` · se ven ${shown.length}` : ''}` : '';
       dirty();
     }
 
@@ -404,6 +422,7 @@ export async function renderCampaigns(root) {
       el('p', { class: 'muted small' }, 'Añada todo el inventario disponible, marque las piezas y escriba el porcentaje. El precio original que se muestra tachado al lado del precio de campaña es el del catálogo. Se ve una vista previa antes de aplicar.'),
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: addAll }, 'Añadir todo el inventario disponible')),
       filterBox,
+      el('label', { class: 'check' }, (() => { const b = el('input', { type: 'checkbox' }); b.addEventListener('change', () => { onlyMissing = b.checked; draw(); }); return b; })(), ' Ver solo las que todavía no tienen precio de campaña'),
       el('div', { class: 'row' },
         el('button', { type: 'button', class: 'btn', onclick: () => { for (const r of visible()) marked.add(r.itemId); draw(); } }, 'Marcar las que se ven'),
         el('button', { type: 'button', class: 'btn', onclick: () => { marked.clear(); draw(); } }, 'Desmarcar todas'),
