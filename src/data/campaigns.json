@@ -1,1 +1,273 @@
-[]
+[
+  {
+    "id": "cmp-002",
+    "slug": "black-friday",
+    "titleEs": "Black Friday Weekend",
+    "titleEn": "Black Friday Weekend",
+    "subtitleEs": "",
+    "subtitleEn": "",
+    "introEs": [],
+    "introEn": [],
+    "termsEs": [],
+    "termsEn": [],
+    "ctaLabelEs": "",
+    "ctaLabelEn": "",
+    "ctaMessageEs": "",
+    "ctaMessageEn": "",
+    "heroImage": "",
+    "startsAt": 1795755600000,
+    "endsAt": 1796101140000,
+    "form": {
+      "headingEs": "",
+      "headingEn": "",
+      "buttonEs": "",
+      "buttonEn": "",
+      "thanksEs": "",
+      "thanksEn": "",
+      "askEmail": false,
+      "askMessage": false
+    },
+    "pieces": [
+      {
+        "id": "pt-002",
+        "priceUsd": 3500,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-003",
+        "priceUsd": 4000,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-005",
+        "priceUsd": 4500,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-006",
+        "priceUsd": 1800,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-007",
+        "priceUsd": 750,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-008",
+        "priceUsd": 6900,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-010",
+        "priceUsd": 2800,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-011",
+        "priceUsd": 2500,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-012",
+        "priceUsd": 4500,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-013",
+        "priceUsd": 3300,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-015",
+        "priceUsd": 4000,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-017",
+        "priceUsd": 1500,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-018",
+        "priceUsd": 700,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-020",
+        "priceUsd": 800,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-021",
+        "priceUsd": 1100,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-023",
+        "priceUsd": 500,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-024",
+        "priceUsd": 550,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-026",
+        "priceUsd": 450,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-033",
+        "priceUsd": 600,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-034",
+        "priceUsd": 900,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-035",
+        "priceUsd": 1000,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-036",
+        "priceUsd": 450,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-037",
+        "priceUsd": 1450,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-038",
+        "priceUsd": 500,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-039",
+        "priceUsd": 2500,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-042",
+        "priceUsd": 1500,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-043",
+        "priceUsd": 1800,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-044",
+        "priceUsd": 1300,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-046",
+        "priceUsd": 350,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-047",
+        "priceUsd": 950,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-048",
+        "priceUsd": 1150,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-049",
+        "priceUsd": 1250,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-050",
+        "priceUsd": 1100,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-052",
+        "priceUsd": 25000,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-055",
+        "priceUsd": 8500,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-056",
+        "priceUsd": 17000,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-057",
+        "priceUsd": 800,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-058",
+        "priceUsd": 1300,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-059",
+        "priceUsd": 1000,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-060",
+        "priceUsd": 1900,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-061",
+        "priceUsd": 700,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-062",
+        "priceUsd": 900,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-063",
+        "priceUsd": 1900,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-064",
+        "priceUsd": 1700,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-066",
+        "priceUsd": 900,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-067",
+        "priceUsd": 1100,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-068",
+        "priceUsd": 1800,
+        "wasPriceUsd": "null"
+      },
+      {
+        "id": "pt-070",
+        "priceUsd": 900,
+        "wasPriceUsd": "null"
+      }
+    ]
+  }
+]
