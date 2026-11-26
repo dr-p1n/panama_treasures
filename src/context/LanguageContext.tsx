@@ -1,5 +1,7 @@
 'use client';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { campaigns } from '@/data/campaigns';
+import { activePromo } from '@/lib/campaign-logic';
 
 type Lang = 'es' | 'en';
 
@@ -16,7 +18,7 @@ const LanguageContext = createContext<LanguageContextType>({
 });
 
 // Public site: English by default, then the visitor's saved choice or browser
-// language. The internal admin and portal pass their own `defaultLang` and
+// language (Spanish while a campaign is promoted, see below). The internal admin and portal pass their own `defaultLang` and
 // `storageKey` so they open in Spanish for the owner regardless of the browser's
 // language or a visitor's earlier choice on the public site, while still
 // remembering an explicit EN/ES toggle. `forceLang` goes further: the language is
@@ -51,8 +53,10 @@ export function LanguageProvider({
     } else if (defaultLang) {
       setLangState(defaultLang);
     } else {
+      // While a campaign is on or about to start, a visitor with no saved choice gets Spanish (the shop's own language);
+      // the EN/ES toggle still works and is remembered. Outside a campaign: the browser's language, as before.
       const browserLang = navigator.language || '';
-      setLangState(browserLang.startsWith('es') ? 'es' : 'en');
+      setLangState(activePromo(campaigns, Date.now()) || browserLang.startsWith('es') ? 'es' : 'en');
     }
   }, [defaultLang, forceLang, storageKey]);
 
