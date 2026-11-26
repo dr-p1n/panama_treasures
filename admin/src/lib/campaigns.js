@@ -21,7 +21,8 @@ export const FORM_FLAG_FIELDS = ['formEnabled', 'formAskEmail', 'formAskMessage'
 const MAX_LINE = 300;
 const MAX_PARA = 2000;
 const MAX_PARAS = 20;
-const MAX_ITEMS = 60;
+// A whole-inventory campaign lists every piece (70 watches today); room to grow without a code change.
+const MAX_ITEMS = 200;
 
 export { msToPanama, panamaToMs };
 

@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, parseRegistration, phaseAt,
+  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt,
 } from '../src/lib/campaign-logic.ts';
 
 const T = 1_800_000_000_000;
@@ -29,6 +29,16 @@ function newDb() {
 const campaign = (over = {}) => ({ id: 'cmp-001', slug: 'black-friday', startsAt: T - 1000, endsAt: T + 86_400_000, form: { askEmail: false, askMessage: false }, ...over });
 const person = (over = {}) => ({ name: 'Ana Pérez', whatsapp: '+507 6123-4567', consent: true, lang: 'es', ...over });
 const rows = (db) => db.raw.prepare('SELECT * FROM campaign_registrations ORDER BY id').all().map((r) => ({ ...r }));
+
+test('A2: the struck-through price is the previous price the shop typed, else the catalog price, and only when it is higher', () => {
+  assert.equal(originalPrice({ priceUsd: 9600, wasPriceUsd: null, catalogPriceUsd: 12000 }), 12000);
+  assert.equal(originalPrice({ priceUsd: 9600, wasPriceUsd: 11000, catalogPriceUsd: 12000 }), 11000);
+  assert.equal(originalPrice({ priceUsd: null, wasPriceUsd: 11000, catalogPriceUsd: 12000 }), null); // no campaign price: the catalog price shows alone
+  assert.equal(originalPrice({ priceUsd: 12000, wasPriceUsd: null, catalogPriceUsd: 12000 }), null);
+  assert.equal(originalPrice({ priceUsd: 13000, wasPriceUsd: null, catalogPriceUsd: 12000 }), null); // never advertises a rise as a discount
+  assert.equal(percentOff(12000, 9600), 20);
+  assert.equal(percentOff(12000, 12000), 0);
+});
 
 test('A: the phase comes from the dates; no start is already started, no end never ends', () => {
   const c = { startsAt: 1000, endsAt: 2000 };

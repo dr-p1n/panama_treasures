@@ -15,6 +15,19 @@ export function phaseAt(c: { startsAt: number | null; endsAt: number | null }, n
 }
 
 /**
+ * The price shown struck through next to a campaign price: the previous price the shop typed, otherwise the catalog price
+ * itself (a real price, and it stays in step if the catalog changes). Null when there is no campaign price or it is not lower.
+ */
+export function originalPrice(p: { priceUsd: number | null; wasPriceUsd: number | null; catalogPriceUsd: number }): number | null {
+  if (p.priceUsd == null) return null;
+  const was = p.wasPriceUsd ?? p.catalogPriceUsd;
+  return was > p.priceUsd ? was : null;
+}
+
+/** How much lower `price` is than `was`, as a whole percent. */
+export const percentOff = (was: number, price: number): number => (was > 0 && price < was ? Math.round((1 - price / was) * 100) : 0);
+
+/**
  * The consent line next to the form. Fixed in code on purpose: nobody edits legal text from the admin. It follows the
  * privacy policy's basis ("consentimiento expreso del titular", Ley 81 de 2019) and its ARCO rights. Change the wording
  * only with the shop's say-so, and bump the version: each registration records which version the person accepted.
