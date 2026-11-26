@@ -129,6 +129,18 @@ test('D: team notice goes to that product\'s address, the client confirmation on
   assert.equal(log[0].init.headers.authorization, 'Bearer k');
 });
 
+test('D: the client confirmation carries Reply-To when configured; the team notice never does', async () => {
+  const log = [];
+  const n = { resendKey: 'k', from: 'Panama Treasures <x@example.test>', replyTo: 'equipo@example.test', notify: { buril: 'dario@example.test' }, fetch: okFetch(log) };
+  await notifyAll(n, parseShare(buril()).value, T);
+  const [team, client] = log.map((l) => JSON.parse(l.init.body));
+  assert.equal(team.reply_to, undefined);
+  assert.equal(client.reply_to, 'equipo@example.test');
+  const log2 = [];
+  await notifyAll({ ...n, replyTo: undefined, fetch: okFetch(log2) }, parseShare(buril()).value, T);
+  assert.equal(JSON.parse(log2[1].init.body).reply_to, undefined);
+});
+
 test('D: a provider failure or a throw is a status, never an exception, and the other channels still run', async () => {
   const n = {
     resendKey: 'k', from: 'f', notify: { quilate: 't@example.test' }, sheetWebhook: 'https://example.test/hook',

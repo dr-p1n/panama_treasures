@@ -13,6 +13,7 @@ interface Env {
   DB?: Db & { prepare(sql: string): { bind(...v: unknown[]): { run(): Promise<unknown>; first<T>(): Promise<T | null> } } };
   RESEND_API_KEY?: string;
   CONSULTA_MAIL_FROM?: string;
+  CONSULTA_REPLY_TO?: string;
   CONSULTA_NOTIFY_QUILATE?: string;
   CONSULTA_NOTIFY_BURIL?: string;
   CONSULTA_SHEET_WEBHOOK?: string;
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
     const notifier: Notifier = {
       resendKey: env.RESEND_API_KEY,
       from: env.CONSULTA_MAIL_FROM,
+      replyTo: env.CONSULTA_REPLY_TO,
       notify: { quilate: env.CONSULTA_NOTIFY_QUILATE, buril: env.CONSULTA_NOTIFY_BURIL },
       sheetWebhook: env.CONSULTA_SHEET_WEBHOOK,
       sheetToken: env.CONSULTA_SHEET_TOKEN,
