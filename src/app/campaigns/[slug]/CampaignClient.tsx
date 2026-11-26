@@ -9,7 +9,7 @@ import Countdown from '@/components/CampaignCountdown';
 import AppImage from '@/components/ui/AppImage';
 import { formatPrice } from '@/data/watches';
 import type { Campaign } from '@/data/campaigns';
-import { CONSENT_TEXT, campaignContext, originalPrice, percentOff, phaseAt, type Phase } from '@/lib/campaign-logic';
+import { CONSENT_TEXT, campaignContext, originalPrice, priceView, percentOff, phaseAt, type Phase } from '@/lib/campaign-logic';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
 export interface CampaignPieceView {
@@ -176,7 +176,7 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
 function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase: Phase | null; campaign: Campaign; title: string }) {
   const { t, lang } = useLanguage();
   const available = p.status === 'Available';
-  const campaignPrice = phase === 'live' && p.priceUsd != null;
+  const view = priceView(phase, p.priceUsd);
   const original = originalPrice(p);
   const off = original != null ? percentOff(original, p.priceUsd as number) : 0;
   const waHref = trackedWhatsAppHref({
@@ -213,25 +213,27 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
 
         {/* The price: before the start the campaign price is not shown, so the page never advertises an offer that is not on yet. */}
         <div className="mt-4 min-h-[3.25rem]">
-          {phase == null ? null : campaignPrice ? (
-            <>
-              <p className="text-2xl text-rosegold font-display">
-                {formatPrice(p.priceUsd as number)}
-                {off > 0 ? <span className="ml-3 align-middle border border-rosegold/50 px-2 py-0.5 text-2xs tracking-widest text-rosegold">−{off}%</span> : null}
-              </p>
+          {view === 'campaign' ? (
+            // Side by side on one line: the campaign price, the original price struck through, and the percentage off.
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-2xl text-rosegold font-display">{formatPrice(p.priceUsd as number)}</span>
               {original != null ? (
-                <p className="text-xs text-offwhite/50">
-                  {p.wasPriceUsd != null ? t('Precio anterior: ', 'Previous price: ') : t('Precio original: ', 'Original price: ')}<s>{formatPrice(original)}</s>
-                </p>
+                <s className="text-base text-offwhite/55">
+                  <span className="sr-only">{p.wasPriceUsd != null ? t('Precio anterior: ', 'Previous price: ') : t('Precio original: ', 'Original price: ')}</span>
+                  {formatPrice(original)}
+                </s>
               ) : null}
-            </>
-          ) : phase === 'upcoming' && p.priceUsd != null && campaign.startsAt != null ? (
+              {off > 0 ? <span className="border border-rosegold/50 px-2 py-0.5 text-2xs tracking-widest text-rosegold">−{off}%</span> : null}
+            </p>
+          ) : view === 'from' && campaign.startsAt != null ? (
             <p className="text-sm text-offwhite/70">
               {t('Precio de campaña desde el ', 'Campaign price from ')}{when(campaign.startsAt, lang)}
             </p>
-          ) : (
+          ) : view === 'soon' ? (
+            <p className="text-sm text-offwhite/70">{t('Precio de campaña próximamente', 'Campaign price coming soon')}</p>
+          ) : view === 'catalog' ? (
             <p className="text-xl text-offwhite font-display">{formatPrice(p.catalogPriceUsd)}</p>
-          )}
+          ) : null}
         </div>
 
         {available ? (

@@ -132,6 +132,10 @@ export function campaignWarnings(c, items = [], catalog = {}) {
   if (!c.heroImage) add('no_hero', 'No tiene imagen principal.');
   if (!(c.termsEs || []).length && !(c.termsEn || []).length) add('no_terms', 'No tiene términos y condiciones. Una oferta debe decir hasta cuándo y qué incluye.');
   if (!items.length) add('no_pieces', 'No tiene piezas.');
+  else {
+    const unpriced = items.filter((it) => it.priceUsd == null).length;
+    if (unpriced) add('pieces_no_price', `${unpriced} de ${items.length} pieza(s) no tienen precio de campaña: en la página saldrán con «Precio de campaña próximamente», sin precio.`);
+  }
   if (c.formEnabled) {
     if (!c.formHeadingEs && !c.formHeadingEn) add('form_no_heading', 'El formulario no tiene título. La gente no sabrá para qué se registra.');
     if (!c.formThanksEs && !c.formThanksEn) add('form_no_thanks', 'El formulario no tiene mensaje de gracias para después de registrarse.');

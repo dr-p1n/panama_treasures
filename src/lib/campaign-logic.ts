@@ -225,3 +225,14 @@ export const CAMPAIGN_CONTEXT: Record<string, CampaignContext> = {
   },
 };
 export const campaignContext = (slug: string): CampaignContext | null => CAMPAIGN_CONTEXT[slug] ?? null;
+
+// ── What a piece's price area shows ──
+// A piece with no campaign price yet must never show a price while the campaign is on or about to start (the new prices are
+// decided piece by piece; showing the catalog price there would look like "no discount"). After the campaign: the catalog price.
+export type PriceView = 'none' | 'campaign' | 'from' | 'soon' | 'catalog';
+export function priceView(phase: Phase | null, priceUsd: number | null): PriceView {
+  if (phase == null) return 'none';
+  if (phase === 'ended') return 'catalog';
+  if (priceUsd == null) return 'soon';
+  return phase === 'live' ? 'campaign' : 'from';
+}
