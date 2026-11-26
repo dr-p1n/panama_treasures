@@ -190,7 +190,7 @@ export function sheetRow(s: Share, createdAt: number): Record<string, string> {
   };
 }
 
-export interface MailMessage { to: string; subject: string; html: string; text: string }
+export interface MailMessage { to: string; subject: string; html: string; text: string; replyTo?: string }
 
 /** The notice for Daniel (Quilate) or Dario (Buril). The address comes from a secret, never from code. */
 export function teamMail(s: Share, to: string): MailMessage {
@@ -226,6 +226,8 @@ export interface Notifier {
   /** Resend key and sender; without them every mail is 'skipped'. */
   resendKey?: string;
   from?: string;
+  /** Where a client's reply to the confirmation goes (a secret). The sending address has no mailbox, so without this a reply would bounce. */
+  replyTo?: string;
   /** Team addresses per product (secrets). */
   notify?: Partial<Record<Product, string>>;
   /** An Apps Script (or similar) URL that appends a row; without it the Sheet is 'skipped'. */
@@ -241,7 +243,7 @@ async function send(n: Notifier, m: MailMessage): Promise<Channel> {
     const r = await n.fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { authorization: `Bearer ${n.resendKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: n.from, to: [m.to], subject: m.subject, html: m.html, text: m.text }),
+      body: JSON.stringify({ from: n.from, to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(m.replyTo ? { reply_to: m.replyTo } : {}) }),
     });
     return r.ok ? 'sent' : 'failed';
   } catch {
@@ -254,7 +256,7 @@ export async function notifyAll(n: Notifier, s: Share, createdAt: number): Promi
   const teamTo = n.notify?.[s.product];
   const mailTeam: Channel = teamTo ? await send(n, teamMail(s, teamTo)) : 'skipped';
   const cm = clientMail(s);
-  const mailClient: Channel = cm ? await send(n, cm) : 'skipped';
+  const mailClient: Channel = cm ? await send(n, n.replyTo ? { ...cm, replyTo: n.replyTo } : cm) : 'skipped';
   let sheet: Channel = 'skipped';
   if (n.sheetWebhook) {
     try {
