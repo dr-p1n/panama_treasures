@@ -77,24 +77,24 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
       <Header />
 
       {/* Hero: the shop's own image when it uploaded one, otherwise plain black and gold. */}
-      <section className="relative overflow-hidden border-b border-gold/10 pt-32 pb-14 px-6">
+      <section className="relative overflow-hidden border-b border-rosegold/10 pt-32 pb-14 px-6">
         {hero ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={hero} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-b from-navy/60 via-navy/70 to-navy" aria-hidden="true" />
         <div className="relative max-w-4xl mx-auto text-center">
-          <p className="text-2xs tracking-widest uppercase text-gold mb-4">{kicker || 'Panama Treasures'}</p>
+          <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>
           <h1 className="font-display text-4xl md:text-6xl text-offwhite leading-tight">{title}</h1>
           {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
 
           {phase === 'upcoming' && campaign.startsAt != null ? (
-            <p className="mt-6 inline-block border border-gold/40 px-4 py-2 text-sm text-gold">
+            <p className="mt-6 inline-block border border-rosegold/40 px-4 py-2 text-sm text-rosegold">
               {t('Comienza el ', 'Starts ')}{when(campaign.startsAt, lang)}
             </p>
           ) : null}
           {phase === 'live' && campaign.endsAt != null ? (
-            <p className="mt-6 inline-block border border-gold/40 px-4 py-2 text-sm text-gold">
+            <p className="mt-6 inline-block border border-rosegold/40 px-4 py-2 text-sm text-rosegold">
               {t('Disponible hasta el ', 'Available until ')}{when(campaign.endsAt, lang)}
             </p>
           ) : null}
@@ -108,16 +108,22 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
 
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             {formOpen ? (
-              <a href="#registro" className="btn-primary px-8 py-3 text-sm tracking-wide">
+              <a href="#registro" className="btn-rose px-8 py-3 text-sm tracking-wide">
                 {t('Regístrese', 'Register')}
               </a>
             ) : null}
-            <a href={waHref} className={formOpen ? 'border border-gold/50 text-gold px-8 py-3 text-sm tracking-wide hover:bg-gold/10 transition-colors' : 'btn-primary px-8 py-3 text-sm tracking-wide'} rel="nofollow">
+            <a href={waHref} className={formOpen ? 'border border-rosegold/50 text-rosegold px-8 py-3 text-sm tracking-wide hover:bg-rosegold/10 transition-colors' : 'btn-rose px-8 py-3 text-sm tracking-wide'} rel="nofollow">
               {ctaLabel}
             </a>
           </div>
+          <p className="mt-6">
+            <Link href="/" className="text-xs tracking-widest uppercase text-offwhite/70 hover:text-rosegold transition-colors">{t('Entrar a la tienda →', 'Enter the store →')}</Link>
+          </p>
         </div>
       </section>
+
+      {/* The sign-up comes first: this page is where campaign traffic lands before the store. */}
+      {formOpen && campaign.form ? <RegistrationForm campaign={campaign} form={campaign.form} waHref={waHref} /> : null}
 
       {intro.length ? (
         <section className="px-6 py-12">
@@ -134,7 +140,7 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
             {/* A campaign over the whole inventory is grouped by brand (jewelry: by type), in the order the shop listed them. */}
             {groups.map((g) => (
               <div key={g.label} className="mb-10 last:mb-0">
-                {groups.length > 1 ? <h3 className="font-display text-xl text-gold mb-4 border-b border-gold/10 pb-2">{g.label}</h3> : null}
+                {groups.length > 1 ? <h3 className="font-display text-xl text-rosegold mb-4 border-b border-rosegold/10 pb-2">{g.label}</h3> : null}
                 <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {g.pieces.map((p) => (
                     <PieceCard key={p.id} p={p} phase={phase} campaign={campaign} title={title} />
@@ -146,17 +152,16 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
         </section>
       ) : null}
 
-      {formOpen && campaign.form ? <RegistrationForm campaign={campaign} form={campaign.form} waHref={waHref} /> : null}
 
       {terms.length ? (
-        <section className="px-6 py-12 border-t border-gold/10 bg-navy-mid">
+        <section className="px-6 py-12 border-t border-rosegold/10 bg-navy-mid">
           <div className="max-w-3xl mx-auto">
             <h2 className="font-display text-xl text-offwhite mb-4">{t('Términos y condiciones', 'Terms and conditions')}</h2>
             <div className="space-y-3 text-sm text-offwhite/70 leading-relaxed">
               {terms.map((p, i) => <p key={i}>{p}</p>)}
             </div>
             <p className="mt-6 text-xs text-offwhite/50">
-              <Link href="/return-policy" className="underline hover:text-gold">{t('Política de devoluciones', 'Return policy')}</Link>
+              <Link href="/return-policy" className="underline hover:text-rosegold">{t('Política de devoluciones', 'Return policy')}</Link>
             </p>
           </div>
         </section>
@@ -202,7 +207,7 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
         ) : null}
       </div>
       <div className="p-5 flex-1 flex flex-col">
-        <p className="text-2xs uppercase tracking-widest text-gold">{eyebrow}</p>
+        <p className="text-2xs uppercase tracking-widest text-rosegold">{eyebrow}</p>
         <h3 className="font-display text-lg text-offwhite">{heading}</h3>
         <p className="text-xs text-offwhite/50">{p.jewelry ? [p.reference && `Ref. ${p.reference}`, p.jewelry.detail].filter(Boolean).join(' · ') : `Ref. ${p.reference} · ${p.caseSizeMm} mm`}</p>
 
@@ -210,9 +215,9 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
         <div className="mt-4 min-h-[3.25rem]">
           {phase == null ? null : campaignPrice ? (
             <>
-              <p className="text-2xl text-gold font-display">
+              <p className="text-2xl text-rosegold font-display">
                 {formatPrice(p.priceUsd as number)}
-                {off > 0 ? <span className="ml-3 align-middle border border-gold/50 px-2 py-0.5 text-2xs tracking-widest text-gold">−{off}%</span> : null}
+                {off > 0 ? <span className="ml-3 align-middle border border-rosegold/50 px-2 py-0.5 text-2xs tracking-widest text-rosegold">−{off}%</span> : null}
               </p>
               {original != null ? (
                 <p className="text-xs text-offwhite/50">
@@ -231,8 +236,8 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
 
         {available ? (
           <div className="mt-4 flex gap-3 text-sm">
-            <Link href={`${p.jewelry ? '/jewelry' : '/product'}/${p.slug}`} className="text-gold underline underline-offset-4 hover:text-gold-light">{t('Ver pieza', 'View piece')}</Link>
-            <a href={waHref} rel="nofollow" className="text-offwhite/80 underline underline-offset-4 hover:text-gold">{t('Consultar por WhatsApp', 'Ask on WhatsApp')}</a>
+            <Link href={`${p.jewelry ? '/jewelry' : '/product'}/${p.slug}`} className="text-rosegold underline underline-offset-4 hover:text-rosegold-light">{t('Ver pieza', 'View piece')}</Link>
+            <a href={waHref} rel="nofollow" className="text-offwhite/80 underline underline-offset-4 hover:text-rosegold">{t('Consultar por WhatsApp', 'Ask on WhatsApp')}</a>
           </div>
         ) : null}
       </div>
@@ -245,13 +250,14 @@ type FormState = 'idle' | 'sending' | 'done' | 'error';
 /** Name and WhatsApp always; e-mail and a message only when the campaign asks. The consent text is fixed in code. */
 function RegistrationForm({ campaign, form, waHref }: { campaign: Campaign; form: NonNullable<Campaign['form']>; waHref: string }) {
   const { t, lang } = useLanguage();
+  const ctx = campaignContext(campaign.slug);
   const [state, setState] = useState<FormState>('idle');
   const [problem, setProblem] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
   const pick = (es: string, en: string) => (lang === 'es' ? es || en : en || es);
-  const heading = pick(form.headingEs, form.headingEn) || t('Regístrese', 'Register');
-  const button = pick(form.buttonEs, form.buttonEn) || t('Enviar', 'Send');
-  const thanks = pick(form.thanksEs, form.thanksEn) || t('Gracias. Le contactaremos por WhatsApp.', 'Thank you. We will contact you on WhatsApp.');
+  const heading = pick(form.headingEs, form.headingEn) || (ctx ? pick(ctx.formHeadingEs, ctx.formHeadingEn) : '') || t('Regístrese', 'Register');
+  const button = pick(form.buttonEs, form.buttonEn) || (ctx ? pick(ctx.formButtonEs, ctx.formButtonEn) : '') || t('Enviar', 'Send');
+  const thanks = pick(form.thanksEs, form.thanksEn) || (ctx ? pick(ctx.formThanksEs, ctx.formThanksEn) : '') || t('Gracias. Le contactaremos por WhatsApp.', 'Thank you. We will contact you on WhatsApp.');
 
   async function submit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -288,16 +294,16 @@ function RegistrationForm({ campaign, form, waHref }: { campaign: Campaign; form
     }
   }
 
-  const err = (k: string) => (fields[k] ? <p className="mt-1 text-xs text-gold" role="alert">{k === 'consent' ? t('Debe aceptar para registrarse.', 'You must accept to register.') : t('Revise este dato.', 'Please check this.')}</p> : null);
+  const err = (k: string) => (fields[k] ? <p className="mt-1 text-xs text-rosegold" role="alert">{k === 'consent' ? t('Debe aceptar para registrarse.', 'You must accept to register.') : t('Revise este dato.', 'Please check this.')}</p> : null);
 
   return (
-    <section id="registro" className="px-6 py-14 border-t border-gold/10 scroll-mt-24">
+    <section id="registro" className="theme-rose px-6 py-14 border-b border-rosegold/10 scroll-mt-24">
       <div className="max-w-xl mx-auto">
         <h2 className="font-display text-2xl text-offwhite mb-6">{heading}</h2>
         {state === 'done' ? (
-          <div role="status" className="border border-gold/40 p-6">
+          <div role="status" className="border border-rosegold/40 p-6">
             <p className="text-offwhite">{thanks}</p>
-            <a href={waHref} rel="nofollow" className="btn-primary inline-block mt-5 px-6 py-3 text-sm tracking-wide">{t('Escribir por WhatsApp', 'Message us on WhatsApp')}</a>
+            <a href={waHref} rel="nofollow" className="btn-rose inline-block mt-5 px-6 py-3 text-sm tracking-wide">{t('Escribir por WhatsApp', 'Message us on WhatsApp')}</a>
           </div>
         ) : (
           <form onSubmit={submit} noValidate className="space-y-5">
@@ -332,19 +338,19 @@ function RegistrationForm({ campaign, form, waHref }: { campaign: Campaign; form
 
             <div>
               <label className="flex items-start gap-3 text-sm text-offwhite/80 leading-relaxed cursor-pointer">
-                <input name="consent" type="checkbox" required className="mt-1 h-5 w-5 flex-none accent-gold" />
+                <input name="consent" type="checkbox" required className="mt-1 h-5 w-5 flex-none accent-rosegold" />
                 <span>{CONSENT_TEXT[lang]}</span>
               </label>
               <p className="mt-2 ml-8 text-xs text-offwhite/50">
-                <Link href="/privacy-policy" className="underline hover:text-gold">{t('Política de privacidad', 'Privacy policy')}</Link>
+                <Link href="/privacy-policy" className="underline hover:text-rosegold">{t('Política de privacidad', 'Privacy policy')}</Link>
                 {' · '}
-                <Link href="/arco-rights" className="underline hover:text-gold">{t('Derechos ARCO', 'ARCO rights')}</Link>
+                <Link href="/arco-rights" className="underline hover:text-rosegold">{t('Derechos ARCO', 'ARCO rights')}</Link>
               </p>
               {err('consent')}
             </div>
 
-            {problem ? <p className="text-sm text-gold" role="alert">{problem}</p> : null}
-            <button type="submit" disabled={state === 'sending'} className="btn-primary px-8 py-3 text-sm tracking-wide disabled:opacity-60">
+            {problem ? <p className="text-sm text-rosegold" role="alert">{problem}</p> : null}
+            <button type="submit" disabled={state === 'sending'} className="btn-rose px-8 py-3 text-sm tracking-wide disabled:opacity-60">
               {state === 'sending' ? t('Enviando…', 'Sending…') : button}
             </button>
           </form>

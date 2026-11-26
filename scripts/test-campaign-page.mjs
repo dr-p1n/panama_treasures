@@ -147,7 +147,8 @@ test('F: the table has no column for an IP address, a browser or a location; the
     assert.match(CONSENT_TEXT[lang], /81/);
     assert.match(CONSENT_TEXT[lang], /ARCO/);
   }
-  assert.equal(CONSENT_VERSION, 'v1');
+  assert.equal(CONSENT_VERSION, 'v2');
+  for (const lang of ['es', 'en']) assert.match(CONSENT_TEXT[lang], /promo/i, 'the consent covers upcoming promotions');
 });
 
 test('G: the page prerenders a placeholder when there is no campaign (the Pages build fails without it), and the placeholder can never be a real slug', () => {
