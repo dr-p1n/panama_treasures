@@ -3,3 +3,4 @@
 # from D1; if it carries a slug that is not written here, the PR to main goes red (release-gate.yml) and
 # Publicar on main stops before it commits (publish-inventory.yml).
 # Launching a campaign = add its slug here in a PR that Julio approves. See docs/runbook-release-to-main.md.
+black-friday
