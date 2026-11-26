@@ -137,6 +137,16 @@ test('D: a provider failure or a throw is a status, never an exception, and the 
   assert.deepEqual(await notifyAll(n, share(), T), { mailTeam: 'failed', mailClient: 'skipped', sheet: 'failed' });
 });
 
+test('D: the Sheet call carries the shared token and the six columns, and nothing else', async () => {
+  const log = [];
+  const n = { sheetWebhook: 'https://example.test/hook', sheetToken: 'tok', fetch: okFetch(log) };
+  assert.deepEqual(await notifyAll(n, share(), T), { mailTeam: 'skipped', mailClient: 'skipped', sheet: 'sent' });
+  const body = JSON.parse(log[0].init.body);
+  assert.deepEqual(Object.keys(body).sort(), ['certainty', 'contact', 'date', 'material', 'name', 'product', 'token']);
+  assert.equal(body.token, 'tok');
+  assert.equal(body.contact, '50761234567');
+});
+
 test('E: Sheet cells that start with = + - @ are stored as text; the row carries the Panama date', () => {
   for (const v of ['=SUM(A1)', '+1', '-1', '@x', '\tx']) assert.equal(sheetSafe(v).startsWith("'"), true, v);
   assert.equal(sheetSafe('Ana'), 'Ana');

@@ -230,6 +230,8 @@ export interface Notifier {
   notify?: Partial<Record<Product, string>>;
   /** An Apps Script (or similar) URL that appends a row; without it the Sheet is 'skipped'. */
   sheetWebhook?: string;
+  /** Shared secret the Apps Script checks, so only this site can add rows (an Apps Script web app cannot read headers, so it travels in the body). */
+  sheetToken?: string;
   fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean }>;
 }
 
@@ -256,7 +258,7 @@ export async function notifyAll(n: Notifier, s: Share, createdAt: number): Promi
   let sheet: Channel = 'skipped';
   if (n.sheetWebhook) {
     try {
-      const r = await n.fetch(n.sheetWebhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sheetRow(s, createdAt)) });
+      const r = await n.fetch(n.sheetWebhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: n.sheetToken ?? '', ...sheetRow(s, createdAt) }) });
       sheet = r.ok ? 'sent' : 'failed';
     } catch {
       sheet = 'failed';

@@ -16,6 +16,7 @@ interface Env {
   CONSULTA_NOTIFY_QUILATE?: string;
   CONSULTA_NOTIFY_BURIL?: string;
   CONSULTA_SHEET_WEBHOOK?: string;
+  CONSULTA_SHEET_TOKEN?: string;
 }
 
 // "Comparte tu pieza" posts here. Every rule lives in src/lib/consulta-logic.ts (tested without Next); this wrapper only
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
       from: env.CONSULTA_MAIL_FROM,
       notify: { quilate: env.CONSULTA_NOTIFY_QUILATE, buril: env.CONSULTA_NOTIFY_BURIL },
       sheetWebhook: env.CONSULTA_SHEET_WEBHOOK,
+      sheetToken: env.CONSULTA_SHEET_TOKEN,
       fetch: (url, init) => fetch(url, init),
     };
     const job = notifyAll(notifier, share, createdAt)
