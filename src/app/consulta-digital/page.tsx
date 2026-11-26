@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import ConsultaShell from './ConsultaShell';
+import ShareForm from './ShareForm';
 import { Breadcrumb, ConsultaTabs, Faqs, PageHero, RelatedLinks, Steps, StoreBlock } from './ConsultaParts';
 import { consultaGraph } from './jsonld';
 import { consultaMetadata } from './metadata';
@@ -46,6 +47,7 @@ export default function ConsultaDigitalPage() {
       </section>
 
       <Steps title="Cómo funciona la consulta" steps={HUB.steps} />
+      <ShareForm />
       <Faqs title="Preguntas frecuentes sobre la consulta digital" items={HUB.faq} />
       <RelatedLinks
         links={[

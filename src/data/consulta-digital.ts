@@ -46,7 +46,7 @@ export const HUB = {
     },
     {
       q: '¿Qué pasa con mis datos?',
-      a: 'Aquí no se guarda nada. La lectura y el PDF se arman en tu dispositivo; si compartes por WhatsApp, el mensaje lo envías tú.',
+      a: 'La lectura y el PDF se arman en tu dispositivo y no se guardan; si compartes por WhatsApp, el mensaje lo envías tú. Solo si decides compartir tu pieza con el formulario «Comparte tu pieza», guardamos tu nombre, tu contacto y lo que indiques, para responderte.',
     },
     {
       q: '¿Cuál uso, Quilate o Buril?',
@@ -110,7 +110,7 @@ export const QUILATE = {
     },
     {
       q: '¿Guardan lo que respondo?',
-      a: 'No. Aquí no se guarda nada: la lectura y el PDF se arman en tu dispositivo, y si compartes por WhatsApp el mensaje lo envías tú.',
+      a: 'No. La lectura y el PDF se arman en tu dispositivo y no se guardan, y si compartes por WhatsApp el mensaje lo envías tú. Solo si usas el formulario «Comparte tu pieza» de Consulta digital guardamos tu nombre, tu contacto y lo que indiques.',
     },
   ] satisfies Faq[],
 };

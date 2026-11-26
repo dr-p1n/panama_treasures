@@ -15,11 +15,11 @@ const SECTIONS = {
     },
     {
       title: '2. Datos Recopilados',
-      content: `Recopilamos los siguientes datos personales:\n• Nombre completo\n• Dirección de correo electrónico\n• Número de teléfono\n• Dirección de envío\n• Datos de navegación (cookies, IP, páginas visitadas)\n• Fotos y descripciones de artículos (formulario Véndenos)`,
+      content: `Recopilamos los siguientes datos personales:\n• Nombre completo\n• Dirección de correo electrónico\n• Número de teléfono\n• Dirección de envío\n• Datos de navegación (cookies, IP, páginas visitadas)\n• Fotos y descripciones de artículos (formulario Véndenos)\n• Nombre, contacto (WhatsApp o correo) y lo que usted indica de su pieza, solo si decide compartirla en el formulario «Comparte tu pieza» de Consulta digital. Las lecturas de Quilate y Buril se hacen en su dispositivo y no se guardan`,
     },
     {
       title: '3. Finalidad del Tratamiento',
-      content: `Sus datos son utilizados para:\n• Procesar y gestionar sus pedidos\n• Gestionar solicitudes de tasación\n• Comunicarnos con usted sobre su compra\n• Enviarle información sobre nuestros productos (con su consentimiento)\n• Mejorar nuestros servicios mediante análisis estadístico (con consentimiento)`,
+      content: `Sus datos son utilizados para:\n• Procesar y gestionar sus pedidos\n• Gestionar solicitudes de tasación\n• Comunicarnos con usted sobre su compra\n• Enviarle información sobre nuestros productos (con su consentimiento)\n• Mejorar nuestros servicios mediante análisis estadístico (con consentimiento)\n• Responder a quien comparte una pieza en Consulta digital, con su consentimiento expreso`,
     },
     {
       title: '4. Base Legal',
@@ -27,7 +27,7 @@ const SECTIONS = {
     },
     {
       title: '5. Terceros y Transferencias',
-      content: `Compartimos datos con los siguientes terceros de confianza:\n• Google LLC (Google Analytics) — Para análisis de tráfico web\n• Cloudflare, Inc. (infraestructura y seguridad)\n\nNo vendemos ni cedemos sus datos a terceros con fines comerciales.`,
+      content: `Compartimos datos con los siguientes terceros de confianza:\n• Google LLC (Google Analytics) — Para análisis de tráfico web\n• Cloudflare, Inc. (infraestructura y seguridad)\n• Resend (envío de correo de aviso y confirmación) y Google LLC (hoja de cálculo interna de consultas), solo para el formulario «Comparte tu pieza»\n\nNo vendemos ni cedemos sus datos a terceros con fines comerciales.`,
     },
     {
       title: '6. Retención de Datos',
@@ -57,11 +57,11 @@ const SECTIONS = {
     },
     {
       title: '2. Data Collected',
-      content: `We collect the following personal data:\n• Full name\n• Email address\n• Phone number\n• Shipping address\n• Browsing data (cookies, IP, pages visited)\n• Item photos and descriptions (Sell To Us form)`,
+      content: `We collect the following personal data:\n• Full name\n• Email address\n• Phone number\n• Shipping address\n• Browsing data (cookies, IP, pages visited)\n• Item photos and descriptions (Sell To Us form)\n• Name, contact (WhatsApp or e-mail) and what you say about your piece, only if you choose to share it in the “Share your piece” form of Digital Consultation. The Quilate and Buril readings are made on your device and are not stored`,
     },
     {
       title: '3. Purpose of Processing',
-      content: `Your data is used to:\n• Process and manage your orders\n• Handle appraisal requests\n• Communicate with you about your purchase\n• Send you information about our products (with your consent)\n• Improve our services through statistical analysis (with consent)`,
+      content: `Your data is used to:\n• Process and manage your orders\n• Handle appraisal requests\n• Communicate with you about your purchase\n• Send you information about our products (with your consent)\n• Improve our services through statistical analysis (with consent)\n• Reply to people who share a piece in Digital Consultation, with their express consent`,
     },
     {
       title: '4. Legal Basis',
@@ -69,7 +69,7 @@ const SECTIONS = {
     },
     {
       title: '5. Third Parties and Transfers',
-      content: `We share data with the following trusted third parties:\n• Google LLC (Google Analytics) — For web traffic analysis\n• Cloudflare, Inc. (infrastructure and security)\n\nWe do not sell or transfer your data to third parties for commercial purposes.`,
+      content: `We share data with the following trusted third parties:\n• Google LLC (Google Analytics) — For web traffic analysis\n• Cloudflare, Inc. (infrastructure and security)\n• Resend (notice and confirmation e-mail) and Google LLC (internal consultations spreadsheet), only for the “Share your piece” form\n\nWe do not sell or transfer your data to third parties for commercial purposes.`,
     },
     {
       title: '6. Data Retention',
