@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 import { campaigns } from '@/data/campaigns';
-import { activePromo, countdownParts, fromSearch, type Promo } from '@/lib/campaign-logic';
+import { activePromo, campaignContext, countdownParts, fromSearch, type Promo } from '@/lib/campaign-logic';
 import Countdown from '@/components/CampaignCountdown';
 
 const SEEN_KEY = 'pt-promo-seen:';
@@ -31,10 +31,13 @@ function usePromo(): Promo | null {
 function useCopy(promo: Promo | null) {
   const { t, lang } = useLanguage();
   const pick = (es: string, en: string) => (lang === 'es' ? es || en : en || es);
+  const ctx = promo ? campaignContext(promo.slug) : null;
   return {
     t,
     title: promo ? pick(promo.titleEs, promo.titleEn) : '',
-    subtitle: promo ? pick(promo.subtitleEs, promo.subtitleEn) : '',
+    // What the campaign is, so nobody has to guess: the shop's own subtitle if it typed one, else the site's default for this campaign.
+    kicker: ctx ? pick(ctx.kickerEs, ctx.kickerEn) : '',
+    subtitle: promo ? pick(promo.subtitleEs, promo.subtitleEn) || (ctx ? pick(ctx.subtitleEs, ctx.subtitleEn) : '') : '',
     label: promo?.phase === 'upcoming' ? t('Comienza en', 'Starts in') : t('Termina en', 'Ends in'),
   };
 }
@@ -56,7 +59,7 @@ function Remaining({ target }: { target: number }) {
 
 export function CampaignBanner() {
   const promo = usePromo();
-  const { t, title, label } = useCopy(promo);
+  const { t, title, kicker, label } = useCopy(promo);
   const pathname = usePathname();
   // On the campaign's own page the bar would only point at itself.
   const show = promo != null && !pathname.startsWith(`/campaigns/${promo.slug}`);
@@ -75,7 +78,8 @@ export function CampaignBanner() {
       className="fixed top-0 left-0 right-0 z-[60] flex items-center justify-center gap-2 sm:gap-4 bg-gold px-3 text-navy text-2xs sm:text-xs tracking-widest uppercase hover:bg-gold/90 transition-colors"
       style={{ height: BAR_HEIGHT }}
     >
-      <strong className="font-semibold">{title}</strong>
+      {kicker ? <strong className="font-semibold">{kicker}</strong> : null}
+      <strong className={`font-semibold ${kicker ? 'hidden sm:inline' : ''}`}>{kicker ? `· ${title}` : title}</strong>
       {promo.target != null ? (
         <span className="flex items-center gap-2">
           <span className="hidden sm:inline">{label}</span>
@@ -90,7 +94,7 @@ export function CampaignBanner() {
 
 export function CampaignSplash() {
   const promo = usePromo();
-  const { t, title, subtitle, label } = useCopy(promo);
+  const { t, title, kicker, subtitle, label } = useCopy(promo);
   const [open, setOpen] = useState(false);
   const decided = useRef(false);
   const primary = useRef<HTMLAnchorElement>(null);
@@ -130,7 +134,7 @@ export function CampaignSplash() {
       ) : null}
       <div className="absolute inset-0 bg-gradient-to-b from-navy/60 via-navy/70 to-navy" aria-hidden="true" />
       <div className="relative w-full max-w-2xl text-center">
-        <p className="text-2xs tracking-widest uppercase text-gold mb-4">Panama Treasures</p>
+        <p className="text-2xs tracking-widest uppercase text-gold mb-4">{kicker || 'Panama Treasures'}</p>
         <h2 className="font-display text-5xl md:text-7xl text-offwhite leading-tight">{title}</h2>
         {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
         {promo.target != null ? <Countdown target={promo.target} label={label} /> : null}

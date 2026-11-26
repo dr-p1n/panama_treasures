@@ -9,7 +9,7 @@ import Countdown from '@/components/CampaignCountdown';
 import AppImage from '@/components/ui/AppImage';
 import { formatPrice } from '@/data/watches';
 import type { Campaign } from '@/data/campaigns';
-import { CONSENT_TEXT, originalPrice, percentOff, phaseAt, type Phase } from '@/lib/campaign-logic';
+import { CONSENT_TEXT, campaignContext, originalPrice, percentOff, phaseAt, type Phase } from '@/lib/campaign-logic';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
 export interface CampaignPieceView {
@@ -53,7 +53,10 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
   const phase: Phase | null = now == null ? null : phaseAt(campaign, now);
 
   const title = pick(campaign.titleEs, campaign.titleEn);
-  const subtitle = pick(campaign.subtitleEs, campaign.subtitleEn);
+  const ctx = campaignContext(campaign.slug);
+  const kicker = ctx ? pick(ctx.kickerEs, ctx.kickerEn) : '';
+  // The shop's own subtitle wins; otherwise the site says what this campaign is.
+  const subtitle = pick(campaign.subtitleEs, campaign.subtitleEn) || (ctx ? pick(ctx.subtitleEs, ctx.subtitleEn) : '');
   const intro = paras(campaign.introEs, campaign.introEn);
   const terms = paras(campaign.termsEs, campaign.termsEn);
   const ctaLabel = pick(campaign.ctaLabelEs, campaign.ctaLabelEn) || t('Escríbanos por WhatsApp', 'Message us on WhatsApp');
@@ -81,7 +84,7 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-b from-navy/60 via-navy/70 to-navy" aria-hidden="true" />
         <div className="relative max-w-4xl mx-auto text-center">
-          <p className="text-2xs tracking-widest uppercase text-gold mb-4">Panama Treasures</p>
+          <p className="text-2xs tracking-widest uppercase text-gold mb-4">{kicker || 'Panama Treasures'}</p>
           <h1 className="font-display text-4xl md:text-6xl text-offwhite leading-tight">{title}</h1>
           {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
 

@@ -208,3 +208,12 @@ export const SEARCH_REFERRER = /(^|\.)(google|bing|duckduckgo|yahoo|yandex|baidu
 export function fromSearch(referrer: string): boolean {
   try { return SEARCH_REFERRER.test(new URL(referrer).hostname); } catch { return false; }
 }
+
+// ── Context the site adds for a named campaign ──
+// So visitors know what the campaign is without the shop typing any copy. Keyed by slug on purpose: a later campaign (Mother's Day…)
+// gets its own wording or none, never this one. The shop's own subtitle, when it types one, always wins over the default.
+export interface CampaignContext { kickerEs: string; kickerEn: string; subtitleEs: string; subtitleEn: string }
+export const CAMPAIGN_CONTEXT: Record<string, CampaignContext> = {
+  'calibre-96': { kickerEs: 'Black Friday Weekend', kickerEn: 'Black Friday Weekend', subtitleEs: 'Descuentos en todas las piezas', subtitleEn: 'Discounts on every piece' },
+};
+export const campaignContext = (slug: string): CampaignContext | null => CAMPAIGN_CONTEXT[slug] ?? null;

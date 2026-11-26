@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, fromSearch,
+  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, fromSearch, campaignContext,
 } from '../src/lib/campaign-logic.ts';
 
 const T = 1_800_000_000_000;
@@ -184,4 +184,12 @@ test('H: the site promotes the live campaign, else the next upcoming one, and ne
 test('H: a visitor arriving from a search engine skips the entry screen; others and bad values do not', () => {
   for (const r of ['https://www.google.com/', 'https://google.com.pa/search?q=x', 'https://www.bing.com/', 'https://duckduckgo.com/']) assert.equal(fromSearch(r), true, r);
   for (const r of ['', 'not a url', 'https://instagram.com/', 'https://l.facebook.com/', 'https://notgoogle.example/', 'https://panamatreasures.com/']) assert.equal(fromSearch(r), false, r);
+});
+
+test('I: Calibre 96 carries its own context (Black Friday Weekend, discounts on every piece); other slugs get none', () => {
+  const c = campaignContext('calibre-96');
+  assert.equal(c.kickerEs, 'Black Friday Weekend');
+  assert.equal(c.subtitleEs, 'Descuentos en todas las piezas');
+  assert.equal(c.subtitleEn, 'Discounts on every piece');
+  for (const slug of ['black-friday', 'dia-de-la-madre', '', '__none__']) assert.equal(campaignContext(slug), null, slug);
 });
