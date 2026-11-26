@@ -124,7 +124,9 @@ export const presentEntry = (r) => ({
 });
 
 // ── VIP clients: the shop's own list. Personal data: admin only, never in an event or a log. ──
-const CLIENT_KEYS = ['name', 'whatsapp', 'interests', 'notes', 'consentNote', 'consentOn'];
+const CLIENT_KEYS = ['name', 'whatsapp', 'interests', 'notes', 'consentNote', 'consentOn', 'email', 'emailConsent'];
+const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[^\s@<>"',;]{2,}$/;
+export const isEmail = (v) => typeof v === 'string' && v.length <= 254 && EMAIL.test(v);
 /** Digits only, 8 to 15 of them (E.164 without the +). A "+507 6000-0000" typed by a person is accepted and cleaned. */
 export const cleanPhone = (v) => (typeof v === 'string' ? v.replace(/\D/g, '') : '');
 
@@ -154,6 +156,15 @@ export function parseClient(body, { partial = false } = {}) {
     if (body.consentOn === undefined || body.consentOn === null || body.consentOn === '') out.consentOn = null;
     else if (endOfPanamaDay(body.consentOn) !== null) out.consentOn = body.consentOn; else fields.consentOn = 'invalid';
   }
+  // E-mail has its own consent (a checkbox the team ticks after the client agreed); the date and the wording version are set by the server.
+  if (!partial || has('email')) {
+    const e = clean(body.email, 254).toLowerCase();
+    if (e === '' || isEmail(e)) out.email = e; else fields.email = 'invalid';
+  }
+  if (!partial || has('emailConsent')) {
+    if (typeof body.emailConsent === 'boolean') out.emailConsent = body.emailConsent; else if (!partial && body.emailConsent === undefined) out.emailConsent = false; else fields.emailConsent = 'invalid';
+  }
+  if (out.emailConsent === true && out.email === '') fields.email = 'required_for_consent';
   if (partial && !Object.keys(out).length && !Object.keys(fields).length) fields.body = 'empty';
   return Object.keys(fields).length ? bad(fields) : out;
 }
@@ -175,7 +186,9 @@ export function parsePurchase(body) {
 
 export const presentClient = (r, purchases = [], invites = []) => ({
   id: r.id, name: r.name, whatsapp: r.whatsapp, interests: r.interests ? r.interests.split(',') : [], notes: r.notes,
-  consentNote: r.consent_note, consentOn: r.consent_on ?? null, createdBy: r.created_by, createdAt: r.created_at, updatedBy: r.updated_by, updatedAt: r.updated_at,
+  consentNote: r.consent_note, consentOn: r.consent_on ?? null,
+  email: r.email ?? '', emailConsentOn: r.email_consent_on ?? null, emailConsentVersion: r.email_consent_version ?? '', emailOptOutAt: r.email_optout_at ?? null,
+  emailable: Boolean(r.email && r.email_consent_on && r.email_token && r.email_optout_at == null), createdBy: r.created_by, createdAt: r.created_at, updatedBy: r.updated_by, updatedAt: r.updated_at,
   purchases: purchases.map((p) => ({ id: p.id, description: p.description, boughtOn: p.bought_on ?? null, notes: p.notes, createdBy: p.created_by, createdAt: p.created_at })),
   invites,
 });

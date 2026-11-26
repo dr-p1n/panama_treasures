@@ -34,7 +34,7 @@ test('parseClient: name and a plausible phone; interests from the fixed list; co
   assert.equal(parseClient({ name: 'Ana', consentOn: '2026-13-01' }).err.fields.consentOn, 'invalid');
   assert.equal(parseClient({ name: 'Ana', hax: 1 }).err.fields.hax, 'unknown');
   assert.deepEqual(parseClient({ name: ' Ana  Pérez ', whatsapp: '+507 6000-0000', interests: ['gem', 'watch'], consentOn: '2026-11-20' }),
-    { name: 'Ana Pérez', whatsapp: '50760000000', interests: 'watch,gem', notes: '', consentNote: '', consentOn: '2026-11-20' });
+    { name: 'Ana Pérez', whatsapp: '50760000000', interests: 'watch,gem', notes: '', consentNote: '', consentOn: '2026-11-20', email: '', emailConsent: false });
   assert.equal(parseClient({}, { partial: true }).err.fields.body, 'empty');
 });
 
@@ -146,6 +146,7 @@ test('LEAK: only the VIP files read the VIP tables; no export script, public pag
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const allowed = new Set([
     'admin/src/lib/admin-db.js', 'admin/src/lib/vip.js', 'admin/src/routes/api.js', 'src/lib/vip-logic.ts', 'src/app/api/vip/menu/route.ts', 'scripts/test-vip.mjs',
+    'src/lib/vip-email-logic.ts', 'scripts/test-vip-email.mjs', // the opt-out reads vip_clients by its token and nothing else
   ]);
   const offenders = [];
   const walk = (dir) => {
@@ -157,7 +158,7 @@ test('LEAK: only the VIP files read the VIP tables; no export script, public pag
       if (!/\.(js|mjs|ts|tsx|py|yml|yaml|json|sql|toml|md|txt)$/.test(name) || /^migrations\//.test(rel) || /^public\/(images|fonts)/.test(rel)) continue;
       if (allowed.has(rel)) continue;
       const text = readFileSync(join(root, rel), 'utf8');
-      if (/vip_entries|vip_clients|vip_purchases|vip_client_events/.test(text)) offenders.push(rel);
+      if (/vip_entries|vip_clients|vip_purchases|vip_client_events|vip_email_log/.test(text)) offenders.push(rel);
     }
   };
   for (const d of ['admin/src', 'admin/public', 'src', 'scripts', '.github']) walk(d);

@@ -40,6 +40,7 @@ export const MESSAGES = {
   delete_published: 'Esa pieza ya salió en el sitio y no se puede eliminar. Márquela como Vendida o Reservada.',
   delete_in_campaign: 'Esa pieza está en una campaña. Quítela de la campaña primero.',
   storage_error: 'No se pudo guardar la imagen. Intente de nuevo en un minuto.',
+  mail_not_configured: 'El envío de e-mails todavía no está configurado. Avise a quien lo administra.',
   internal_error: 'Algo salió mal. Intente de nuevo; si sigue igual, avise a quien lo administra.',
   admin_host_not_configured: 'El panel todavía no está configurado. Avise a quien lo administra.',
 };
