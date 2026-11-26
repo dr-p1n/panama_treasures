@@ -7,6 +7,10 @@ import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { lintPair } from './lint.js';
 import { msToPanama, panamaToMs } from './dates.js';
 import { createPublishBar } from './publish-bar.js';
+import { BIG_CHANGE_PCT, applyPlan, clearPrices, discountedPrice, inventoryRows, parsePercent, percentOff, planDiscount } from './campaign-pricing.js';
+
+// Keep in step with MAX_ITEMS in admin/src/lib/campaigns.js.
+const MAX_PIECES = 200;
 
 const path = (id) => `/admin/api/campaigns/${encodeURIComponent(id)}`;
 
@@ -273,57 +277,142 @@ export async function renderCampaigns(root) {
     const c = out.campaign;
     let rows = out.items.map((i) => ({ ...i }));
     const saved = out.items.map((i) => ({ itemId: i.itemId, priceUsd: i.priceUsd, wasPriceUsd: i.wasPriceUsd }));
-    const list = el('div', { class: 'collections' });
+    const marked = new Set();
+    let filter = '';
+    const list = el('div', { class: 'price-rows' });
+    const count = el('p', { class: 'muted small', 'aria-live': 'polite' });
     const err = el('p', { class: 'field-error', role: 'alert' });
     const saveBtn = el('button', { type: 'button', class: 'btn primary', onclick: save }, 'Guardar piezas');
     const picker = el('input', { type: 'search', placeholder: 'Añadir pieza: N.º, marca, modelo o título de joya', autocomplete: 'off' });
     const results = el('ul', { class: 'records' });
+    const preview = el('div', { class: 'bulk-preview', hidden: true });
     let inventory = null;
 
     const current = () => rows.map((r) => ({ itemId: r.itemId, priceUsd: r.priceUsd ?? null, wasPriceUsd: r.wasPriceUsd ?? null }));
     const dirty = () => { const same = sameItems(current(), saved); saveBtn.disabled = same; if (!same) setDirty(true); };
+    const visible = () => rows.filter((r) => !filter || `${r.itemId} ${r.label}`.toLowerCase().includes(filter));
+
+    // Watches and, from the second catalog, jewelry and gems: one list, each piece with its own number (PT-, PJ-, PG-).
+    async function loadInventory() {
+      if (inventory) return inventory;
+      const [watches, jewels] = await Promise.all([api('/admin/api/inventory'), api('/admin/api/jewelry').catch(() => ({ items: [] }))]); // an older admin without jewelry still lists watches
+      inventory = [
+        ...watches.items.map((i) => ({ ...i, label: `${i.brand} ${i.model}`, hay: `${i.id} ${i.brand} ${i.model} ${i.reference}`, off: i.onSite?.state === 'off' })),
+        ...jewels.items.map((i) => ({ ...i, label: [i.titleEs, i.reference].filter(Boolean).join(' · '), hay: `${i.id} ${i.titleEs} ${i.titleEn} ${i.reference} ${i.material} ${i.stones}`, off: false })),
+      ];
+      return inventory;
+    }
 
     function draw() {
-      list.replaceChildren(...(rows.length ? rows.map(row) : [el('p', { class: 'muted small' }, 'Sin piezas todavía.')]));
+      const shown = visible();
+      list.replaceChildren(...(rows.length ? shown.map(row) : [el('p', { class: 'muted small' }, 'Sin piezas todavía.')]));
+      const priced = rows.filter((r) => r.priceUsd != null).length;
+      count.textContent = rows.length ? `${rows.length} pieza(s) · ${priced} con precio de campaña · ${marked.size} marcada(s)${filter ? ` · se ven ${shown.length}` : ''}` : '';
       dirty();
     }
-    function row(r, i) {
-      const price = el('input', { type: 'text', inputmode: 'numeric', placeholder: r.catalogPriceUsd != null ? `catálogo ${formatMoney(r.catalogPriceUsd)}` : 'catálogo', 'aria-label': 'Precio de campaña' });
+
+    function row(r) {
+      const i = rows.indexOf(r);
+      const box = el('input', { type: 'checkbox', checked: marked.has(r.itemId), 'aria-label': `Marcar ${r.label}` });
+      box.addEventListener('change', () => { if (box.checked) marked.add(r.itemId); else marked.delete(r.itemId); count.textContent = count.textContent.replace(/\d+ marcada/, `${marked.size} marcada`); });
+      const price = el('input', { type: 'text', inputmode: 'numeric', placeholder: r.catalogPriceUsd != null ? formatMoney(r.catalogPriceUsd) : 'catálogo', 'aria-label': `Precio de campaña de ${r.label}` });
       price.value = r.priceUsd ?? '';
-      const was = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'precio anterior (opcional)', 'aria-label': 'Precio anterior' });
+      // The discount can be typed either way: the price, or the percentage off the catalog price (Dario decides piece by piece).
+      const off = el('input', { type: 'text', inputmode: 'decimal', maxlength: '5', placeholder: '% dto.', 'aria-label': `Descuento en porcentaje de ${r.label}` });
+      const was = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'anterior', 'aria-label': `Precio anterior de ${r.label} (opcional; vacío usa el del catálogo)` });
       was.value = r.wasPriceUsd ?? '';
-      const take = () => { r.priceUsd = priceFromText(price.value); r.wasPriceUsd = priceFromText(was.value); dirty(); };
+      const showOff = () => { const p = percentOff(r.wasPriceUsd ?? r.catalogPriceUsd, r.priceUsd); off.value = p ? String(p) : ''; };
+      const take = () => { r.priceUsd = priceFromText(price.value); r.wasPriceUsd = priceFromText(was.value); showOff(); dirty(); };
       price.addEventListener('input', take); was.addEventListener('input', take);
-      return el('div', { class: 'para' },
-        el('strong', {}, `${itemNo({ id: r.itemId })} · ${r.label}`),
-        el('span', { class: 'muted small' }, ` ${r.status ? STATUS_LABEL[r.status] : ''}${r.onSite === false ? ' · no está en el sitio' : ''}`),
-        el('div', { class: 'cols' }, col2('Precio de campaña', price), col2('Precio anterior', was)),
-        el('div', { class: 'row' },
+      off.addEventListener('input', () => {
+        const t = off.value.trim();
+        if (t === '') { r.priceUsd = null; price.value = ''; dirty(); return; }
+        const p = parsePercent(t);
+        if (p == null || r.catalogPriceUsd == null) return; // not a usable percentage yet: leave the price as it is
+        r.priceUsd = discountedPrice(r.catalogPriceUsd, p);
+        price.value = r.priceUsd;
+        dirty();
+      });
+      showOff();
+      return el('div', { class: 'prow' },
+        el('label', { class: 'check prow-mark' }, box),
+        el('div', { class: 'prow-name' },
+          el('strong', {}, `${itemNo({ id: r.itemId })} · ${r.label}`),
+          el('span', { class: 'muted small' }, ` ${r.status ? STATUS_LABEL[r.status] : ''}${r.onSite === false ? ' · no está en el sitio' : ''}${r.catalogPriceUsd != null ? ` · catálogo ${formatMoney(r.catalogPriceUsd)}` : ''}`)),
+        el('div', { class: 'prow-prices' }, price, off, was),
+        el('div', { class: 'prow-actions' },
           el('button', { type: 'button', class: 'link small', disabled: i === 0, onclick: () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); } }, 'Subir'),
           el('button', { type: 'button', class: 'link small', disabled: i === rows.length - 1, onclick: () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); } }, 'Bajar'),
-          el('button', { type: 'button', class: 'link small', onclick: () => { rows.splice(i, 1); draw(); } }, 'Quitar')));
+          el('button', { type: 'button', class: 'link small', onclick: () => { marked.delete(r.itemId); rows.splice(i, 1); draw(); } }, 'Quitar')));
     }
-    const col2 = (label, input) => el('label', { class: 'col' }, el('span', { class: 'lang' }, label), input);
 
     async function search() {
       const q = picker.value.trim().toLowerCase();
       if (!q) { results.replaceChildren(); return; }
-      // Watches and, from the second catalog, jewelry and gems: one list, each piece with its own number (PT-, PJ-, PG-).
-      if (!inventory) {
-        const [watches, jewels] = await Promise.all([api('/admin/api/inventory'), api('/admin/api/jewelry').catch(() => ({ items: [] }))]); // an older admin without jewelry still lists watches
-        inventory = [
-          ...watches.items.map((i) => ({ ...i, label: `${i.brand} ${i.model}`, hay: `${i.id} ${i.brand} ${i.model} ${i.reference}`, off: i.onSite?.state === 'off' })),
-          ...jewels.items.map((i) => ({ ...i, label: [i.titleEs, i.reference].filter(Boolean).join(' · '), hay: `${i.id} ${i.titleEs} ${i.titleEn} ${i.reference} ${i.material} ${i.stones}`, off: false })),
-        ];
-      }
+      const inv = await loadInventory();
       const have = new Set(rows.map((r) => r.itemId));
-      const hits = inventory.filter((i) => !have.has(i.id) && i.hay.toLowerCase().includes(q)).slice(0, 8);
+      const hits = inv.filter((i) => !have.has(i.id) && i.hay.toLowerCase().includes(q)).slice(0, 8);
       results.replaceChildren(...(hits.length ? hits.map((i) => el('li', {}, el('button', { type: 'button', class: 'record', onclick: () => {
         rows.push({ itemId: i.id, priceUsd: null, wasPriceUsd: null, label: i.label, catalogPriceUsd: i.priceUsd, status: i.status, onSite: i.off ? false : null });
         picker.value = ''; results.replaceChildren(); draw();
       } }, el('span', { class: 'record-label' }, `${itemNo(i)} · ${i.label}`), el('span', { class: 'muted small' }, formatMoney(i.priceUsd))))) : [el('li', { class: 'muted small' }, 'Sin resultados.')]));
     }
     picker.addEventListener('input', () => { search().catch((e) => { err.textContent = e.message; }); });
+
+    // ── Precios en bloque: add the whole inventory, mark pieces, see the preview, then apply. Nothing is saved until "Guardar piezas". ──
+    const pct = el('input', { type: 'text', inputmode: 'decimal', maxlength: '5', placeholder: 'por ejemplo 15', 'aria-label': 'Porcentaje de descuento' });
+    const filterBox = el('input', { type: 'search', placeholder: 'Filtrar la lista (marca, modelo o N.º)', autocomplete: 'off', 'aria-label': 'Filtrar la lista' });
+    filterBox.addEventListener('input', () => { filter = filterBox.value.trim().toLowerCase(); draw(); });
+    const bulkNote = el('p', { class: 'hint', 'aria-live': 'polite' });
+
+    async function addAll() {
+      bulkNote.textContent = '';
+      try {
+        const add = inventoryRows(await loadInventory(), rows.map((r) => r.itemId));
+        if (rows.length + add.length > MAX_PIECES) { bulkNote.textContent = `Una campaña admite hasta ${MAX_PIECES} piezas.`; return; }
+        rows.push(...add);
+        bulkNote.textContent = add.length ? `Se añadieron ${add.length} pieza(s) disponibles. Pulse "Guardar piezas" para conservarlas.` : 'No hay más piezas disponibles que añadir.';
+        draw();
+      } catch (e) { bulkNote.textContent = e.message; }
+    }
+
+    function showPreview() {
+      preview.hidden = true;
+      const p = parsePercent(pct.value);
+      if (p == null) { bulkNote.textContent = 'Escriba un porcentaje entre 1 y 90, por ejemplo 15.'; return; }
+      if (!marked.size) { bulkNote.textContent = 'Marque primero las piezas a las que se aplica el descuento.'; return; }
+      bulkNote.textContent = '';
+      const plan = planDiscount(rows, [...marked], p);
+      const apply = plan.filter((x) => !x.skipped);
+      const big = apply.some((x) => x.big);
+      preview.replaceChildren(...[
+        el('h4', {}, `Vista previa: ${p}% menos en ${apply.length} pieza(s)`),
+        big ? el('p', { class: 'notice error' }, `⚠ Es más de ${BIG_CHANGE_PCT}% de descuento. Revise que no sea un error de dedo antes de aplicar.`) : null,
+        el('div', { class: 'prev-table' }, plan.map((x) => el('div', { class: `prev-row${x.big ? ' big' : ''}` },
+          el('span', {}, x.label),
+          x.skipped
+            ? el('span', { class: 'muted small' }, `no se cambia (${x.skipped})`)
+            : el('span', {}, `${formatMoney(x.catalogPriceUsd)} → `, el('strong', {}, formatMoney(x.priceUsd)), ` (−${x.offPct}%)`)))),
+        el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'btn primary', disabled: !apply.length, onclick: () => { rows = applyPlan(rows, plan); preview.hidden = true; draw(); bulkNote.textContent = `Precios puestos en ${apply.length} pieza(s). Pulse "Guardar piezas" para guardarlos.`; } }, 'Poner estos precios'),
+          el('button', { type: 'button', class: 'btn', onclick: () => { preview.hidden = true; } }, 'Cancelar')),
+      ].filter(Boolean));
+      preview.hidden = false;
+    }
+
+    const bulk = el('fieldset', { class: 'pair' }, el('legend', {}, 'Precios en bloque'),
+      el('p', { class: 'muted small' }, 'Añada todo el inventario disponible, marque las piezas y escriba el porcentaje. El precio original que se muestra tachado al lado del precio de campaña es el del catálogo. Se ve una vista previa antes de aplicar.'),
+      el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: addAll }, 'Añadir todo el inventario disponible')),
+      filterBox,
+      el('div', { class: 'row' },
+        el('button', { type: 'button', class: 'btn', onclick: () => { for (const r of visible()) marked.add(r.itemId); draw(); } }, 'Marcar las que se ven'),
+        el('button', { type: 'button', class: 'btn', onclick: () => { marked.clear(); draw(); } }, 'Desmarcar todas')),
+      el('div', { class: 'cols' },
+        el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Descuento (%) sobre el catálogo'), pct),
+        el('div', { class: 'col' }, el('span', { class: 'lang' }, ' '), el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'btn primary', onclick: showPreview }, 'Ver vista previa'),
+          el('button', { type: 'button', class: 'btn', onclick: () => { if (!marked.size) { bulkNote.textContent = 'Marque primero las piezas.'; return; } rows = clearPrices(rows, [...marked]); draw(); bulkNote.textContent = 'Se quitó el precio de campaña a las marcadas: usarán el del catálogo.'; } }, 'Quitar precio a las marcadas')))),
+      bulkNote, preview);
 
     async function save() {
       const items = current();
@@ -341,8 +430,8 @@ export async function renderCampaigns(root) {
     }
     draw();
     return el('section', { class: 'card' }, el('h3', {}, 'Piezas de la campaña'),
-      el('p', { class: 'muted small' }, 'El precio de campaña se deja vacío para usar el del catálogo. Solo escriba un precio anterior si fue un precio real publicado antes.'),
-      list, picker, results, err, el('div', { class: 'row' }, saveBtn));
+      el('p', { class: 'muted small' }, 'El precio de campaña se deja vacío para usar el del catálogo. Con un precio de campaña menor, la página muestra al lado el precio del catálogo tachado. Solo escriba un "anterior" si fue un precio real publicado antes y es distinto del catálogo.'),
+      bulk, count, list, picker, results, err, el('div', { class: 'row' }, saveBtn));
   }
 
   const warningsCard = (w) => el('section', { class: 'card' }, el('h3', {}, 'Avisos'),

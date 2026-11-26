@@ -303,9 +303,14 @@ export const listCampaignEvents = async (db, id, limit = 25) =>
   (await db.prepare(`SELECT field, old_value, new_value, actor, at FROM campaign_events WHERE campaign_id = ? ORDER BY at DESC, id DESC LIMIT ?`).bind(id, limit).all()).results;
 
 /** Watches by id with what a campaign needs to judge them: current price, status and the joined spec row. */
+// D1 accepts at most 100 bound values in one statement, so a long id list (a whole-inventory campaign) is read in chunks.
+const ID_CHUNK = 50;
+const chunked = (ids) => Array.from({ length: Math.ceil(ids.length / ID_CHUNK) }, (_, i) => ids.slice(i * ID_CHUNK, (i + 1) * ID_CHUNK));
+
 export async function getWatchRowsByIds(db, ids) {
   if (!ids.length) return [];
-  return (await db.prepare(`${ITEM_SELECT} WHERE i.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results;
+  const parts = await Promise.all(chunked(ids).map(async (c) => (await db.prepare(`${ITEM_SELECT} WHERE i.id IN (${c.map(() => '?').join(',')})`).bind(...c).all()).results));
+  return parts.flat();
 }
 
 // camelCase field -> D1 column. Paragraph arrays are stored as JSON text.
@@ -693,7 +698,8 @@ const JEWEL_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort
 export const listJewelRows = async (db) => (await db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') ORDER BY i.sort_order, i.id`).all()).results;
 export async function getJewelRowsByIds(db, ids) {
   if (!ids.length) return [];
-  return (await db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') AND i.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results;
+  const parts = await Promise.all(chunked(ids).map(async (c) => (await db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') AND i.id IN (${c.map(() => '?').join(',')})`).bind(...c).all()).results));
+  return parts.flat();
 }
 export const getJewelRow = (db, id) => db.prepare(`${JEWEL_SELECT} WHERE i.kind IN ('jewelry', 'gem') AND i.id = ?`).bind(id).first();
 

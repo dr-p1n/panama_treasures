@@ -391,3 +391,19 @@ input[type="file"]:hover::file-selector-button { background: var(--raised-2); bo
 .btn[disabled], .btn.primary[disabled], .btn.danger[disabled] { opacity: 1; background: rgba(255, 255, 255, 0.04); border-color: var(--line); color: var(--faint); }
 .btn.danger { color: var(--danger); border-color: #6d3a30; }
 .btn.danger:hover:not([disabled]) { background: var(--fill-2); border-color: var(--danger); }
+
+/* Campañas: piezas con precios en bloque. A compact row per piece, then the preview before anything is applied. */
+.price-rows { display: grid; gap: 8px; margin-top: 12px; }
+.prow { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.prow-name { min-width: 0; overflow-wrap: anywhere; }
+.prow-prices { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 5.5rem 1fr; gap: 8px; align-items: center; }
+.prow-actions { grid-column: 1 / -1; display: flex; gap: 16px; }
+.bulk-preview { margin-top: 12px; padding: 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--bg); }
+.bulk-preview[hidden] { display: none; }
+.prev-table { display: grid; gap: 4px; margin: 8px 0 12px; max-height: 320px; overflow: auto; }
+.prev-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.prev-row.big { border-left: 3px solid var(--danger); background: var(--panel); }
+@media (min-width: 720px) {
+  .prow { grid-template-columns: auto 1fr minmax(0, 24rem) auto; }
+  .prow-prices, .prow-actions { grid-column: auto; }
+}

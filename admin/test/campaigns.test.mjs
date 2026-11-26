@@ -58,7 +58,7 @@ test('the piece list: ids, prices, duplicates and unknown fields', () => {
   assert.deepEqual(bad([{ itemId: 'pt-001', wasPriceUsd: 'mucho' }]), { 'items[0]': 'invalid_was_price' });
   assert.deepEqual(bad([{ itemId: 'pt-001', discount: 20 }]), { 'items[0]': 'unknown' });
   assert.equal(parseCampaignItems('x').err.fields.items, 'array');
-  assert.equal(parseCampaignItems({ items: Array.from({ length: 61 }, (_, i) => ({ itemId: `pt-${String(i + 1).padStart(3, '0')}` })) }).err.fields.items, 'too_many');
+  assert.equal(parseCampaignItems({ items: Array.from({ length: 201 }, (_, i) => ({ itemId: `pt-${String(i + 1).padStart(3, '0')}` })) }).err.fields.items, 'too_many');
 });
 
 test('phase: draft and archived have none; a ready campaign is upcoming, live, then ended on its dates', () => {
@@ -151,4 +151,15 @@ test('the export carries the form only when it is on', () => {
   const c = { id: 'cmp-001', slug: 'bf', titleEs: 'BF', titleEn: 'BF', introEs: [], introEn: [], termsEs: [], termsEn: [], heroImage: '', formHeadingEs: 'H', formHeadingEn: 'H', formButtonEs: 'B', formButtonEn: 'B', formThanksEs: 'T', formThanksEn: 'T', formAskEmail: 1, formAskMessage: 0 };
   assert.equal(toExport({ ...c, formEnabled: false }, []).form, null);
   assert.deepEqual(toExport({ ...c, formEnabled: true }, []).form, { headingEs: 'H', headingEn: 'H', buttonEs: 'B', buttonEn: 'B', thanksEs: 'T', thanksEn: 'T', askEmail: true, askMessage: false });
+});
+
+test('a whole-inventory campaign reads its pieces in chunks: D1 accepts at most 100 bound values per statement', async () => {
+  const { getWatchRowsByIds, getJewelRowsByIds } = await import('../src/lib/admin-db.js');
+  const seen = [];
+  const db = { prepare: (sql) => ({ bind: (...v) => ({ all: async () => { seen.push(v.length); if (v.length > 100) throw new Error('too many SQL variables'); return { results: v.map((id) => ({ id })) }; } }) }) };
+  const ids = Array.from({ length: 130 }, (_, i) => `pt-${String(i + 1).padStart(3, '0')}`);
+  assert.equal((await getWatchRowsByIds(db, ids)).length, 130);
+  assert.equal((await getJewelRowsByIds(db, ids)).length, 130);
+  assert.deepEqual(seen.slice(0, 3), [50, 50, 30]);
+  assert.deepEqual(await getWatchRowsByIds(db, []), []);
 });
