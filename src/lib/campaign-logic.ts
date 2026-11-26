@@ -14,6 +14,12 @@ export function phaseAt(c: { startsAt: number | null; endsAt: number | null }, n
   return 'live';
 }
 
+/** Time left until `targetMs`, split for a countdown. Never negative; `done` once the moment has come. */
+export function countdownParts(targetMs: number, now: number): { days: number; hours: number; minutes: number; seconds: number; done: boolean } {
+  const total = Math.max(0, Math.floor((targetMs - now) / 1000));
+  return { days: Math.floor(total / 86400), hours: Math.floor((total % 86400) / 3600), minutes: Math.floor((total % 3600) / 60), seconds: total % 60, done: total === 0 };
+}
+
 /**
  * The price shown struck through next to a campaign price: the previous price the shop typed, otherwise the catalog price
  * itself (a real price, and it stays in step if the catalog changes). Null when there is no campaign price or it is not lower.
@@ -32,10 +38,10 @@ export const percentOff = (was: number, price: number): number => (was > 0 && pr
  * privacy policy's basis ("consentimiento expreso del titular", Ley 81 de 2019) and its ARCO rights. Change the wording
  * only with the shop's say-so, and bump the version: each registration records which version the person accepted.
  */
-export const CONSENT_VERSION = 'v1';
+export const CONSENT_VERSION = 'v2';
 export const CONSENT_TEXT = {
-  es: 'Acepto que Panama Treasures use mis datos para contactarme por WhatsApp sobre esta campaña, conforme a la Ley 81 de 2019. Puedo ejercer mis derechos de acceso, rectificación, cancelación y oposición (ARCO) en cualquier momento.',
-  en: 'I agree that Panama Treasures may use my details to contact me on WhatsApp about this campaign, in line with Law 81 of 2019. I can exercise my access, rectification, cancellation and opposition (ARCO) rights at any time.',
+  es: 'Acepto que Panama Treasures use mis datos para contactarme por WhatsApp sobre esta campaña y sobre sus próximas promociones, conforme a la Ley 81 de 2019. Puedo pedir que dejen de escribirme y ejercer mis derechos de acceso, rectificación, cancelación y oposición (ARCO) en cualquier momento.',
+  en: 'I agree that Panama Treasures may use my details to contact me on WhatsApp about this campaign and its upcoming promotions, in line with Law 81 of 2019. I can ask them to stop writing to me and exercise my access, rectification, cancellation and opposition (ARCO) rights at any time.',
 } as const;
 
 /** At most this many new registrations per campaign in any 60 seconds; the rest are told to try again. */
@@ -163,3 +169,59 @@ export async function handleRegistration(args: {
     return fail(503, 'unavailable'); // never echo a database error to a visitor
   }
 }
+
+// ── The site-wide promotion (the entry screen and the bar above the navigation) ──
+// Only `ready` campaigns reach src/data/campaigns.json, so a draft never shows; nothing shows before publish or after the end.
+export interface PromoSource {
+  slug: string;
+  titleEs: string;
+  titleEn: string;
+  subtitleEs: string;
+  subtitleEn: string;
+  heroImage: string;
+  startsAt: number | null;
+  endsAt: number | null;
+}
+
+export interface Promo extends PromoSource {
+  phase: 'upcoming' | 'live';
+  /** The moment the countdown runs to: the start while upcoming, the end while live. Null when a live campaign never ends. */
+  target: number | null;
+}
+
+/** A live campaign wins (the one ending first); otherwise the upcoming one that starts first. Ended ones never show. */
+export function activePromo(list: PromoSource[], now: number): Promo | null {
+  const live: Promo[] = [];
+  const upcoming: Promo[] = [];
+  for (const c of list) {
+    const phase = phaseAt(c, now);
+    if (phase === 'live') live.push({ ...c, phase, target: c.endsAt });
+    else if (phase === 'upcoming') upcoming.push({ ...c, phase, target: c.startsAt });
+  }
+  live.sort((a, b) => (a.endsAt ?? Infinity) - (b.endsAt ?? Infinity));
+  upcoming.sort((a, b) => (a.startsAt ?? Infinity) - (b.startsAt ?? Infinity));
+  return live[0] ?? upcoming[0] ?? null;
+}
+
+/** Visitors coming from a search engine skip the entry screen: a full-page screen on arrival from search is what the engines penalize. */
+export const SEARCH_REFERRER = /(^|\.)(google|bing|duckduckgo|yahoo|yandex|baidu|ecosia)\./i;
+export function fromSearch(referrer: string): boolean {
+  try { return SEARCH_REFERRER.test(new URL(referrer).hostname); } catch { return false; }
+}
+
+// ── Context the site adds for a named campaign ──
+// So visitors know what the campaign is without the shop typing any copy. Keyed by slug on purpose: a later campaign (Mother's Day…)
+// gets its own wording or none, never this one. The shop's own subtitle, when it types one, always wins over the default.
+export interface CampaignContext {
+  kickerEs: string; kickerEn: string; subtitleEs: string; subtitleEn: string;
+  /** Wording for the sign-up form when the shop turned it on but typed none. */
+  formHeadingEs: string; formHeadingEn: string; formButtonEs: string; formButtonEn: string; formThanksEs: string; formThanksEn: string;
+}
+export const CAMPAIGN_CONTEXT: Record<string, CampaignContext> = {
+  'calibre-96': { kickerEs: 'Black Friday Weekend', kickerEn: 'Black Friday Weekend', subtitleEs: 'Descuentos en todas las piezas', subtitleEn: 'Discounts on every piece',
+    formHeadingEs: 'Entérese primero de nuestras próximas promociones', formHeadingEn: 'Be the first to hear about our next promotions',
+    formButtonEs: 'Quiero enterarme', formButtonEn: 'Keep me posted',
+    formThanksEs: 'Gracias. Le avisaremos por WhatsApp de nuestras próximas promociones.', formThanksEn: 'Thank you. We will message you on WhatsApp about our next promotions.',
+  },
+};
+export const campaignContext = (slug: string): CampaignContext | null => CAMPAIGN_CONTEXT[slug] ?? null;

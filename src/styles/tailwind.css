@@ -16,6 +16,10 @@
   --gold: #d2b787;
   --gold-light: #e6d6b4;
   --gold-dark: #a88460;
+  /* Rose gold: special announcements only (campaign bar, entry screen, campaign page); see tailwind.config.js. */
+  --rose: #e3a999;
+  --rose-light: #f3d2c6;
+  --rose-dark: #b76e79;
   --offwhite: #f8f6f1;
   --offwhite-dark: #222222;
   --charcoal: #a6a6a6;
@@ -911,4 +915,30 @@ body:has(.compare-tray) {
   .glass {
     background: var(--graphite);
   }
+}
+
+/* The campaign bar above the navigation sets --promo-h while it is showing; the page starts below it. */
+body {
+  padding-top: var(--promo-h, 0px);
+}
+
+/* The rose gold button of the special announcements, the same shape as .btn-primary. */
+.btn-rose {
+  background: var(--rose);
+  color: var(--navy);
+  border: 1px solid var(--rose);
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 1rem 2.5rem;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-rose:hover {
+  background: var(--rose-dark);
+  color: var(--navy);
+  border-color: var(--rose-dark);
+}
+.theme-rose .form-input:focus {
+  border-color: var(--rose);
 }

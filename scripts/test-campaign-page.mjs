@@ -6,12 +6,13 @@
 //   node --test scripts/test-campaign-page.mjs        # npm run test:campaign-page
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import {
+ readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt,
+  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, fromSearch, campaignContext,
 } from '../src/lib/campaign-logic.ts';
 
 const T = 1_800_000_000_000;
@@ -146,7 +147,8 @@ test('F: the table has no column for an IP address, a browser or a location; the
     assert.match(CONSENT_TEXT[lang], /81/);
     assert.match(CONSENT_TEXT[lang], /ARCO/);
   }
-  assert.equal(CONSENT_VERSION, 'v1');
+  assert.equal(CONSENT_VERSION, 'v2');
+  for (const lang of ['es', 'en']) assert.match(CONSENT_TEXT[lang], /promo/i, 'the consent covers upcoming promotions');
 });
 
 test('G: the page prerenders a placeholder when there is no campaign (the Pages build fails without it), and the placeholder can never be a real slug', () => {
@@ -156,4 +158,39 @@ test('G: the page prerenders a placeholder when there is no campaign (the Pages 
   assert.doesNotMatch(page, /runtime\s*=\s*'edge'/, 'an edge page would not be prerendered, and would lose its per-route CSP hashes');
   // the admin's slug rule (admin/src/lib/campaigns.js) starts with a letter or digit, so "__none__" is never a campaign
   assert.equal(/^[a-z0-9][a-z0-9-]{2,60}$/.test('__none__'), false);
+});
+
+test('A3: countdownParts splits the time left, never goes negative, and is done at zero', () => {
+  const start = Date.UTC(2026, 10, 27, 5, 0, 0); // Fri 2026-11-27 00:00 Panama (UTC-5)
+  const end = start + 96 * 3600 * 1000 - 1000;   // Mon 2026-11-30 23:59:59 Panama
+  assert.deepEqual(countdownParts(start, start - (2 * 86400 + 3 * 3600 + 4 * 60 + 5) * 1000), { days: 2, hours: 3, minutes: 4, seconds: 5, done: false });
+  assert.deepEqual(countdownParts(end, start), { days: 3, hours: 23, minutes: 59, seconds: 59, done: false });
+  assert.deepEqual(countdownParts(start, start), { days: 0, hours: 0, minutes: 0, seconds: 0, done: true });
+  assert.equal(countdownParts(start, start + 5000).done, true);
+  assert.equal(countdownParts(start, start + 5000).seconds, 0);
+});
+
+test('H: the site promotes the live campaign, else the next upcoming one, and never an ended one', () => {
+  const c = (slug, startsAt, endsAt) => ({ slug, titleEs: slug, titleEn: slug, subtitleEs: '', subtitleEn: '', heroImage: '', startsAt, endsAt });
+  const H = 3600000, now = Date.UTC(2026, 10, 26, 18, 0, 0);
+  assert.equal(activePromo([], now), null);
+  assert.equal(activePromo([c('old', now - 9 * H, now - H)], now), null);
+  const up = activePromo([c('later', now + 30 * H, now + 90 * H), c('soon', now + 6 * H, now + 100 * H)], now);
+  assert.deepEqual([up.slug, up.phase, up.target], ['soon', 'upcoming', now + 6 * H]);
+  const live = activePromo([c('soon', now + 6 * H, now + 100 * H), c('b', now - H, now + 20 * H), c('a', now - H, now + 10 * H)], now);
+  assert.deepEqual([live.slug, live.phase, live.target], ['a', 'live', now + 10 * H]);
+  assert.equal(activePromo([c('open', now - H, null)], now).target, null);
+});
+
+test('H: a visitor arriving from a search engine skips the entry screen; others and bad values do not', () => {
+  for (const r of ['https://www.google.com/', 'https://google.com.pa/search?q=x', 'https://www.bing.com/', 'https://duckduckgo.com/']) assert.equal(fromSearch(r), true, r);
+  for (const r of ['', 'not a url', 'https://instagram.com/', 'https://l.facebook.com/', 'https://notgoogle.example/', 'https://panamatreasures.com/']) assert.equal(fromSearch(r), false, r);
+});
+
+test('I: Calibre 96 carries its own context (Black Friday Weekend, discounts on every piece); other slugs get none', () => {
+  const c = campaignContext('calibre-96');
+  assert.equal(c.kickerEs, 'Black Friday Weekend');
+  assert.equal(c.subtitleEs, 'Descuentos en todas las piezas');
+  assert.equal(c.subtitleEn, 'Discounts on every piece');
+  for (const slug of ['black-friday', 'dia-de-la-madre', '', '__none__']) assert.equal(campaignContext(slug), null, slug);
 });
