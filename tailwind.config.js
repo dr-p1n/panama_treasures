@@ -30,6 +30,12 @@ module.exports = {
           dark: '#a88460',
           pale: '#ECDDBE',
         },
+        // Rose gold: only for the special announcements (the campaign bar, entry screen and campaign page). The rest of the site stays champagne + dark gold.
+        rosegold: {
+          DEFAULT: '#e3a999',
+          light: '#f3d2c6',
+          dark: '#b76e79',
+        },
         offwhite: {
           DEFAULT: '#F8F6F1',
           dark: '#222222',
