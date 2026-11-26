@@ -41,7 +41,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/bvlgari-diagono-titanium-1170902.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-26",
   },
   {
     id: "pt-002",
@@ -311,7 +312,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/concord-san-remo-collection-1781629.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-26",
   },
   {
     id: "pt-020",
