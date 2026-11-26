@@ -163,3 +163,12 @@ test('a whole-inventory campaign reads its pieces in chunks: D1 accepts at most 
   assert.deepEqual(seen.slice(0, 3), [50, 50, 30]);
   assert.deepEqual(await getWatchRowsByIds(db, []), []);
 });
+
+test('pieces without a campaign price are flagged with how many, and a fully priced campaign is not', () => {
+  const base = { titleEs: 'Calibre 96', titleEn: 'Calibre 96', introEs: ['Texto.'], introEn: ['Text.'], termsEs: ['Hasta agotar existencias.'], termsEn: ['While stocks last.'], heroImage: '/images/campaigns/x.jpg', startsAt: 1, endsAt: 2 };
+  const none = campaignWarnings(base, [{ itemId: 'a', priceUsd: null }, { itemId: 'b', priceUsd: 900 }, { itemId: 'c' }], {});
+  const w = none.find((x) => x.code === 'pieces_no_price');
+  assert.ok(w && /^2 de 3 /.test(w.message));
+  assert.equal(campaignWarnings(base, [{ itemId: 'a', priceUsd: 900 }], {}).some((x) => x.code === 'pieces_no_price'), false);
+  assert.equal(campaignWarnings(base, [], {}).some((x) => x.code === 'pieces_no_price'), false, 'no pieces: the other warning says so');
+});
