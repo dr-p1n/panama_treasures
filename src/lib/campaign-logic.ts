@@ -224,7 +224,7 @@ export interface CampaignContext {
 export const CAMPAIGN_CONTEXT: Record<string, CampaignContext> = {
   'black-friday': {
     kickerEs: '', kickerEn: '',
-    subtitleEs: 'Descuentos en todas las piezas', subtitleEn: 'Discounts on every piece',
+    subtitleEs: 'Descuentos en todo el catálogo', subtitleEn: 'Discounts across the entire catalog',
     priceLabelEs: 'Precio Black Friday', priceLabelEn: 'Black Friday price',
     formHeadingEs: 'Entérese primero de nuestras próximas promociones', formHeadingEn: 'Be the first to hear about our next promotions',
     formButtonEs: 'Quiero enterarme', formButtonEn: 'Keep me posted',
