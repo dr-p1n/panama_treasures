@@ -15,6 +15,7 @@ import AppImage from '@/components/ui/AppImage';
 import { Watch, formatPrice } from '@/data/watches';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 import { watchWhatsAppMessage } from '@/lib/watch-whatsapp';
+import { useLiveOffer } from '@/lib/use-live-offer';
 
 interface Props {
   watch: Watch;
@@ -23,6 +24,7 @@ interface Props {
 
 function ProductDetailContent({ watch, related }: Props) {
   const { t, lang } = useLanguage();
+  const offer = useLiveOffer(watch.id, watch.priceUsd);
 
   const [activeImage, setActiveImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -54,7 +56,7 @@ function ProductDetailContent({ watch, related }: Props) {
     itemId: watch.id,
     itemSlug: watch.slug,
     channel: 'product-detail',
-    message: watchWhatsAppMessage(watch),
+    message: watchWhatsAppMessage(watch, offer),
   });
 
   const conditionLabel = watch.condition
@@ -231,7 +233,25 @@ function ProductDetailContent({ watch, related }: Props) {
             </div>
 
             <div className="mb-8 pb-8 border-b border-gold/10">
-              <p className="font-display text-4xl text-offwhite">{formatPrice(watch.priceUsd)}</p>
+              {offer ? (
+                // Campaign live: the special price in rose gold, the catalog price struck through, and a link to the campaign.
+                <>
+                  <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                    <span className="font-display text-4xl text-rosegold">{formatPrice(offer.priceUsd)}</span>
+                    <s className="text-xl text-offwhite/55">
+                      <span className="sr-only">{t('Precio original: ', 'Original price: ')}</span>
+                      {formatPrice(offer.originalUsd)}
+                    </s>
+                  </p>
+                  <p className="mt-2 text-2xs tracking-widest uppercase text-rosegold">
+                    <Link href={`/campaigns/${offer.slug}`} className="underline underline-offset-4 hover:text-rosegold-light">
+                      {t('Precio especial de la campaña · Ver la campaña', 'Special campaign price · See the campaign')}
+                    </Link>
+                  </p>
+                </>
+              ) : (
+                <p className="font-display text-4xl text-offwhite">{formatPrice(watch.priceUsd)}</p>
+              )}
               <p className="text-2xs text-offwhite/50 tracking-wide mt-1">
                 {t('Impuestos no incluidos', 'Taxes not included')}
               </p>
