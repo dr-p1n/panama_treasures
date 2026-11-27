@@ -26,7 +26,9 @@ export function countdownParts(targetMs: number, now: number): { days: number; h
  */
 export function originalPrice(p: { priceUsd: number | null; wasPriceUsd: number | null; catalogPriceUsd: number }): number | null {
   if (p.priceUsd == null) return null;
-  const was = p.wasPriceUsd ?? p.catalogPriceUsd;
+  // Only a real number counts as a previous price: anything else (a stray text such as "null" in the data) falls back to
+  // the catalog price, so the struck-through original is never lost to a bad value.
+  const was = typeof p.wasPriceUsd === 'number' && Number.isFinite(p.wasPriceUsd) ? p.wasPriceUsd : p.catalogPriceUsd;
   return was > p.priceUsd ? was : null;
 }
 

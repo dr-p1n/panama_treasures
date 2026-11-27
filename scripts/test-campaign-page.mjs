@@ -37,6 +37,7 @@ test('A2: the struck-through price is the previous price the shop typed, else th
   assert.equal(originalPrice({ priceUsd: null, wasPriceUsd: 11000, catalogPriceUsd: 12000 }), null); // no campaign price: the catalog price shows alone
   assert.equal(originalPrice({ priceUsd: 12000, wasPriceUsd: null, catalogPriceUsd: 12000 }), null);
   assert.equal(originalPrice({ priceUsd: 13000, wasPriceUsd: null, catalogPriceUsd: 12000 }), null); // never advertises a rise as a discount
+  assert.equal(originalPrice({ priceUsd: 9600, wasPriceUsd: 'null', catalogPriceUsd: 12000 }), 12000); // a stray text in the data never hides the original
   assert.equal(percentOff(12000, 9600), 20);
   assert.equal(percentOff(12000, 12000), 0);
 });
