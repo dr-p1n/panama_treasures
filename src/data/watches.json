@@ -1185,8 +1185,8 @@
     "movement": "Automatic",
     "caseSizeMm": 40,
     "priceUsd": 27000,
-    "hasBox": false,
-    "hasPapers": false,
+    "hasBox": true,
+    "hasPapers": true,
     "images": [
       "/images/watches/catalog/rolex-yachtmaster-116655.png"
     ],
@@ -1219,8 +1219,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-27"
   },
   {
     "id": "pt-054",
@@ -2198,8 +2199,8 @@
     "movement": "Automatic",
     "caseSizeMm": 36,
     "priceUsd": 9000,
-    "hasBox": false,
-    "hasPapers": false,
+    "hasBox": true,
+    "hasPapers": true,
     "images": [
       "/images/watches/catalog/rolex-oyster-perpetual-126000.png"
     ],
