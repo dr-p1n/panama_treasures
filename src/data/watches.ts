@@ -645,7 +645,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/omega-seamaster-planet-ocean-2208-50-00.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-27",
   },
   {
     id: "pt-042",
