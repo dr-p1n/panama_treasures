@@ -234,7 +234,7 @@ export interface Notifier {
   sheetWebhook?: string;
   /** Shared secret the Apps Script checks, so only this site can add rows (an Apps Script web app cannot read headers, so it travels in the body). */
   sheetToken?: string;
-  fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean }>;
+  fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean; text?: () => Promise<string> }>;
 }
 
 async function send(n: Notifier, m: MailMessage): Promise<Channel> {
@@ -251,6 +251,20 @@ async function send(n: Notifier, m: MailMessage): Promise<Channel> {
   }
 }
 
+/**
+ * An Apps Script web app answers 200 even when it refuses the row ({"ok":false,"error":"forbidden"} for a wrong token) and even when
+ * the deployment is not public (an HTML sign-in page). So an HTTP 200 is not enough: the row counts as written only when the reply is
+ * JSON with ok === true.
+ */
+async function sheetConfirmed(r: { ok: boolean; text?: () => Promise<string> }): Promise<boolean> {
+  if (!r.ok || !r.text) return false;
+  try {
+    return (JSON.parse(await r.text()) as { ok?: unknown } | null)?.ok === true;
+  } catch {
+    return false;
+  }
+}
+
 /** Send the three copies. Never throws: each channel reports its own status, and a failure of one does not stop the others. */
 export async function notifyAll(n: Notifier, s: Share, createdAt: number): Promise<{ mailTeam: Channel; mailClient: Channel; sheet: Channel }> {
   const teamTo = n.notify?.[s.product];
@@ -261,7 +275,7 @@ export async function notifyAll(n: Notifier, s: Share, createdAt: number): Promi
   if (n.sheetWebhook) {
     try {
       const r = await n.fetch(n.sheetWebhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: n.sheetToken ?? '', ...sheetRow(s, createdAt) }) });
-      sheet = r.ok ? 'sent' : 'failed';
+      sheet = (await sheetConfirmed(r)) ? 'sent' : 'failed';
     } catch {
       sheet = 'failed';
     }
