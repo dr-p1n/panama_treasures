@@ -245,7 +245,7 @@ export const watches: Watch[] = [
     id: "pt-015",
     slug: "cartier-tank-solo-3765",
     brand: "Cartier",
-    model: "tank solo",
+    model: "Ballon Bleu",
     reference: "3765",
     movement: 'Automatic',
     caseSizeMm: 42,
