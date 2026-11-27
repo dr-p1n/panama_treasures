@@ -796,7 +796,8 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/rolex-datejust-116200.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-27",
   },
   {
     id: "pt-052",
