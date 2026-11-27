@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, fromSearch, campaignContext, priceView,
+  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, liveOffer, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, fromSearch, campaignContext, priceView,
 } from '../src/lib/campaign-logic.ts';
 
 const T = 1_800_000_000_000;
@@ -206,4 +206,15 @@ test('J: a piece without a campaign price shows no price while the campaign is u
   assert.equal(priceView('upcoming', null), 'soon');
   assert.equal(priceView('ended', null), 'catalog');
   assert.equal(priceView('ended', 800), 'catalog');
+});
+
+test('liveOffer: the catalog pages show the campaign price only while a campaign is live and lists the piece lower', () => {
+  const c = { slug: 'black-friday', startsAt: 1000, endsAt: 2000, pieces: [{ id: 'pt-1', priceUsd: 900, wasPriceUsd: null }, { id: 'pt-2', priceUsd: null, wasPriceUsd: null }, { id: 'pt-3', priceUsd: 1500, wasPriceUsd: null }, { id: 'pt-4', priceUsd: 800, wasPriceUsd: 'null' }] };
+  assert.deepEqual(liveOffer([c], 1500, 'pt-1', 1200), { priceUsd: 900, originalUsd: 1200, slug: 'black-friday' });
+  assert.equal(liveOffer([c], 999, 'pt-1', 1200), null);   // before the start
+  assert.equal(liveOffer([c], 2000, 'pt-1', 1200), null);  // after the end
+  assert.equal(liveOffer([c], 1500, 'pt-2', 1200), null);  // listed without a campaign price
+  assert.equal(liveOffer([c], 1500, 'pt-3', 1200), null);  // never advertises a rise as a discount
+  assert.equal(liveOffer([c], 1500, 'pt-9', 1200), null);  // not in the campaign
+  assert.equal(liveOffer([c], 1500, 'pt-4', 1000)?.originalUsd, 1000); // a stray text in the data falls back to the catalog price
 });
