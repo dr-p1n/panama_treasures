@@ -9,7 +9,7 @@ import Countdown from '@/components/CampaignCountdown';
 import AppImage from '@/components/ui/AppImage';
 import { formatPrice } from '@/data/watches';
 import type { Campaign } from '@/data/campaigns';
-import { CONSENT_TEXT, campaignContext, originalPrice, priceView, percentOff, phaseAt, type Phase } from '@/lib/campaign-logic';
+import { CONSENT_TEXT, campaignContext, originalPrice, priceView, phaseAt, type Phase } from '@/lib/campaign-logic';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
 export interface CampaignPieceView {
@@ -181,7 +181,6 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
   const available = p.status === 'Available';
   const view = priceView(phase, p.priceUsd);
   const original = originalPrice(p);
-  const off = original != null ? percentOff(original, p.priceUsd as number) : 0;
   const waHref = trackedWhatsAppHref({
     itemId: p.id,
     itemSlug: p.slug,
@@ -217,7 +216,7 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
         {/* The price: before the start the campaign price is not shown, so the page never advertises an offer that is not on yet. */}
         <div className="mt-4 min-h-[3.25rem]">
           {view === 'campaign' ? (
-            // Side by side on one line: the campaign price, the original price struck through, and the percentage off.
+            // Side by side on one line: the campaign price and the original price struck through (no percentage: the shop shows the two prices only).
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-2xl text-rosegold font-display">{formatPrice(p.priceUsd as number)}</span>
               {original != null ? (
@@ -226,7 +225,6 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
                   {formatPrice(original)}
                 </s>
               ) : null}
-              {off > 0 ? <span className="border border-rosegold/50 px-2 py-0.5 text-2xs tracking-widest text-rosegold">−{off}%</span> : null}
             </p>
           ) : view === 'from' && campaign.startsAt != null ? (
             <p className="text-sm text-offwhite/70">
