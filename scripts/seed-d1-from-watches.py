@@ -18,6 +18,7 @@ an edit made in D1 since. Migrations must already be applied.
 """
 import argparse
 import json
+from datetime import datetime, timezone
 import sqlite3
 import sys
 import time
@@ -41,7 +42,13 @@ def q(value) -> str:
 def build_statements(watches, now_ms: int):
     stmts = []
     for order, w in enumerate(watches, start=1):
-        sold_at = now_ms if w['status'] == 'Sold' else None
+        # A Sold piece keeps the Panama day it already carries in watches.json (noon, so no time zone edge moves it);
+        # only a Sold piece with no day yet is stamped "now". Without this the round-trip gate passed only on the
+        # same Panama day as the newest soldAt and failed the publish workflow from the next day on.
+        sold_at = None
+        if w['status'] == 'Sold':
+            day = w.get('soldAt')
+            sold_at = int(datetime.strptime(day, '%Y-%m-%d').replace(tzinfo=timezone.utc).timestamp() * 1000) + 17 * 3600 * 1000 if day else now_ms
         stmts.append(
             'INSERT OR IGNORE INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at, sold_at) '
             f"VALUES ({q(w['id'])}, 'watch', {q(w['slug'])}, {q(w['status'])}, {q(int(w['priceUsd']))}, "
