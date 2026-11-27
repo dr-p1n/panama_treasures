@@ -12,13 +12,13 @@ export function cleanReference(reference: string | undefined): string | null {
 // The message a customer sends from a watch's WhatsApp button. The reference
 // alone is not unique (several editions share one), so it carries the size,
 // the price and the piece's own URL, which is what tells the team which one.
-export function watchWhatsAppMessage(watch: Watch): string {
+export function watchWhatsAppMessage(watch: Watch, offer?: { priceUsd: number } | null): string {
   const ref = cleanReference(watch.reference);
   const details = [
     `${watch.brand} ${watch.model}`,
     ref ? `Ref. ${ref}` : null,
     watch.caseSizeMm ? `${watch.caseSizeMm} mm` : null,
-    formatPrice(watch.priceUsd),
+    offer ? `${formatPrice(offer.priceUsd)} (precio de la campaña)` : formatPrice(watch.priceUsd),
   ].filter(Boolean).join(' · ');
 
   return `Hola, me interesa esta pieza:\n${details}\n${SITE_URL}/product/${watch.slug}`;

@@ -172,6 +172,29 @@ export async function handleRegistration(args: {
   }
 }
 
+/**
+ * The campaign price of one piece while a campaign is live, for the catalog pages (cards and the piece page): the special
+ * price and the original struck through next to it. Null when no live campaign lists the piece with a lower price, so the
+ * catalog price shows alone. Decided in the browser from the dates, so nothing needs publishing when a campaign starts or ends.
+ */
+export interface OfferSource {
+  slug: string;
+  startsAt: number | null;
+  endsAt: number | null;
+  pieces: { id: string; priceUsd: number | null; wasPriceUsd: number | null }[];
+}
+export interface LiveOffer { priceUsd: number; originalUsd: number; slug: string }
+export function liveOffer(list: OfferSource[], now: number, id: string, catalogPriceUsd: number): LiveOffer | null {
+  const live = list.filter((c) => phaseAt(c, now) === 'live').sort((a, b) => (a.endsAt ?? Infinity) - (b.endsAt ?? Infinity));
+  for (const c of live) {
+    const piece = c.pieces.find((x) => x.id === id);
+    if (!piece || typeof piece.priceUsd !== 'number') continue;
+    const original = originalPrice({ priceUsd: piece.priceUsd, wasPriceUsd: piece.wasPriceUsd, catalogPriceUsd });
+    if (original != null) return { priceUsd: piece.priceUsd, originalUsd: original, slug: c.slug };
+  }
+  return null;
+}
+
 // ── The site-wide promotion (the entry screen and the bar above the navigation) ──
 // Only `ready` campaigns reach src/data/campaigns.json, so a draft never shows; nothing shows before publish or after the end.
 export interface PromoSource {
