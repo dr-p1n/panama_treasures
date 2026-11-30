@@ -1022,7 +1022,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-formula-1-cac1111-0.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-066",
