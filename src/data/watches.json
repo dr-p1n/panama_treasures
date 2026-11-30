@@ -159,8 +159,9 @@
         800
       ]
     ],
-    "status": "Reserved",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-008",
@@ -506,8 +507,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-023",
@@ -621,8 +623,9 @@
         800
       ]
     ],
-    "status": "Reserved",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-028",
@@ -667,8 +670,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-030",
@@ -713,8 +717,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-032",
@@ -736,8 +741,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-033",
@@ -851,8 +857,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-038",
@@ -874,8 +881,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-039",
@@ -897,8 +905,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-040",
@@ -1036,8 +1045,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-046",
@@ -1059,8 +1069,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-047",
@@ -1315,8 +1326,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-058",
@@ -1545,8 +1557,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-068",
@@ -2281,8 +2294,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-103",

@@ -133,7 +133,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-must-21-901172732.png"],
     imageSizes: [[800, 800]],
-    status: 'Reserved',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-008",
@@ -360,7 +361,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/frederique-constant-heart-beat-moonphase-fc-330-335x4p4-5-6.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-023",
@@ -435,7 +437,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/hublot-big-bang-301rx612895.png"],
     imageSizes: [[800, 800]],
-    status: 'Reserved',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-028",
@@ -465,7 +468,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/longines-conquest-gmt-l3-687-4.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-030",
@@ -495,7 +499,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/longines-master-collection-l2-793-4-51-7.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-032",
@@ -510,7 +515,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/longines-hydro-conquest-l3-696-4-13-6.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-033",
@@ -585,7 +591,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/longines-master-collection-l2-673-4.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-038",
@@ -600,7 +607,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/omega-seamaster-cosmic-160-022.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-039",
@@ -615,7 +623,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/omega-speedmaster-3820-53.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-040",
@@ -706,7 +715,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/omega-constellation-1362-70-00.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-046",
@@ -721,7 +731,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/omega-lady-seamaster-st796-0811.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-047",
@@ -889,7 +900,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-formula-1-cau1116.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-058",
@@ -1039,7 +1051,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-carrera-cv2010-3.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-068",
@@ -1519,7 +1532,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-formula-caz1010.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-11-30",
   },
   {
     id: "pt-103",
