@@ -9,6 +9,7 @@ import { publishPreview } from '../src/lib/publish.js';
 import { parseClient } from '../src/lib/vip.js';
 import { canDecide, parseDraftBatch, parseIds, presentDraft } from '../src/lib/drafts.js';
 import { presentJewelDraft } from '../src/lib/jewelry-drafts.js';
+import { dailyCounts } from '../src/lib/charts.js';
 import { KEY_RE, changedFields, findCollection, COLLECTIONS, parseContentPatch, recordLabel, warningsOf } from '../src/lib/content.js';
 
 const DEMO_EMAIL = { owner: 'propietario@ejemplo.com', editor: 'editor@ejemplo.com', sales: 'ventas@ejemplo.com' };
@@ -257,6 +258,11 @@ function route(path, method, init) {
     return json({
       now: Date.now(),
       inventory: { available: n('Available'), reserved: n('Reserved'), sold: n('Sold'), newPieces: [], unpublished: publishState().unpublished },
+      // The charts: brands are counted from the demo's own pieces; the weekly sales are INVENTED (the demo keeps no sale history).
+      charts: {
+        brands: Object.values(db.items.reduce((m, r) => { const k = `${r.brand}|${r.status}`; (m[k] ||= { brand: r.brand, status: r.status, n: 0 }).n += 1; return m; }, {})),
+        sold: (() => { const m = dailyCounts([], Date.now()); const mock = [0, 2, 1, 3, 0, 4, 2, 1, 5, 3, 0, 2, 6, 3, 4, 1, 2, 7, 3, 2, 4, 0, 3, 5, 2, 1, 4, 3, 2, 1, 2]; return { ...m, days: m.days.map((_, i) => (i <= m.today ? mock[i % mock.length] : 0)) }; })(),
+      },
       ...(can(role, 'GET', '/admin/api/consultas') ? { consultas: { new: 1 } } : {}),
       ...(can(role, 'GET', '/admin/api/leads') ? { appointments: { requested: 2 }, purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
       ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 1, latest: { id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', status: 'ready', phase: 'live', startsAt: Date.now() - 86_400_000, endsAt: Date.now() + 4 * 86_400_000 } } } : {}),
