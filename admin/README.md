@@ -46,6 +46,9 @@ sign in with Cloudflare or a one-time PIN on the Access app (Dario's usual way);
 - **Publicar** = `POST /admin/api/publish` dispatches `publish-inventory.yml` through the GitHub API. Needs the secret
   `GITHUB_DISPATCH_TOKEN` (fine-grained PAT, Actions: read & write on this repo, nothing else); without it the button is
   disabled and the API answers 503. One dispatch a minute. Optional vars: `GITHUB_REPO`, `GITHUB_WORKFLOW`, `GITHUB_REF`, `GITHUB_API_BASE`.
+  The button is **Revisar y publicar**: it opens a dialog fed by `GET /admin/api/publish/preview` (read-only, same roles as Publicar), which compares D1
+  with `meta.published_state` and lists new, sold, re-priced, otherwise changed, removed and left-out watches; nothing is sent until the person
+  confirms. Jewelry, gems, page copy and campaigns have no snapshot, so the dialog only says they are published too. Tests: `publish.test.mjs`, `publish-format.test.mjs`.
   **Environments:** `GITHUB_REF` decides which branch the workflow runs on (default `main` = production). A testing admin sets
   `GITHUB_REF=staging`; `publish-inventory.yml` then commits to `staging`, never dispatches the production deploy, and needs its own
   `STAGING_CLOUDFLARE_ACCOUNT_ID`, `STAGING_D1_DATABASE_ID` and `STAGING_CLOUDFLARE_API_TOKEN` (it refuses the production account).
