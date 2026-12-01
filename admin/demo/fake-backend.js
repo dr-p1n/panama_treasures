@@ -290,7 +290,20 @@ function route(path, method, init) {
     return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
   }
   if (path === '/admin/api/leads/appointments' && GET) {
-    return json({ appointments: [], counts: { requested: 0, confirmed: 0, declined: 0, cancelled: 0, done: 0, total: 0 }, capacity: 2, now: Date.now() });
+    // Invented people and times: the screen needs a few rows to show the search and the filters.
+    const now = Date.now();
+    const at = (days, hour) => { const d = new Date(now + days * 86_400_000); d.setUTCHours(hour + 5, 0, 0, 0); return d.getTime(); };
+    const row = (id, kind, status, name, whatsapp, piece, days, hour, extra = {}) => ({ id, kind, status, name: `Ejemplo: ${name}`, whatsapp, email: '', piece, message: '', slotStart: at(days, hour), lang: 'es', createdAt: now - id * 3_600_000, consentVersion: 'v1', handledBy: '', invite: null, quote: null, ...extra });
+    const appointments = [
+      row(1, 'view', 'requested', 'Beto Gómez', '50762223333', 'pt-012', 2, 11),
+      row(2, 'sell', 'requested', 'Carla Ruiz', '50764445555', 'Omega Seamaster', 3, 15, { email: 'carla@example.com', message: 'Tengo la caja y los papeles.' }),
+      row(3, 'view', 'confirmed', 'Dani Soto', '50766667777', 'pt-031', 1, 10, { handledBy: 'demo' }),
+      row(4, 'view', 'done', 'Elena Vega', '50768889999', 'pt-007', -6, 11, { handledBy: 'demo' }),
+      row(5, 'sell', 'declined', 'Fabio Núñez', '50761112222', 'Rolex Datejust', -3, 16, { handledBy: 'demo' }),
+      row(6, 'view', 'cancelled', 'Gina Ortega', '50763334444', '', -9, 12, { handledBy: 'demo' }),
+    ];
+    const counts = { requested: 2, confirmed: 1, declined: 1, cancelled: 1, done: 1, total: 6 };
+    return json({ appointments, counts, capacity: 2, now });
   }
   // Clientes > Por responder: invented people, the same blocks the real API sends to each role. Saving is not available in the static demo,
   // but "Agregar cliente" still checks its fields with the real validator so the field errors can be seen.
@@ -336,6 +349,8 @@ function route(path, method, init) {
           purchases: [{ id: 2, description: 'Ejemplo: Cartier Tank', boughtOn: '2026-05-02', notes: '', createdBy: 'demo', createdAt: now }, { id: 1, description: 'Ejemplo: Omega Speedmaster', boughtOn: '2025-12-24', notes: '', createdBy: 'demo', createdAt: now }],
           invites: [{ id: 1, state: 'active', createdAt: now - 3 * 86_400_000, expiresAt: now + 27 * 86_400_000, uses: 2, lastSeenAt: now - 86_400_000 }] },
         { id: 2, name: 'Ejemplo: Beto Gómez', whatsapp: '50762223333', interests: ['watch'], notes: '', consentNote: 'Por WhatsApp', consentOn: dayOf(-3), createdBy: 'demo', createdAt: now, updatedBy: 'demo', updatedAt: now, purchases: [], invites: [] },
+        { id: 3, name: 'Ejemplo: Carla Ruiz', whatsapp: '50764445555', interests: ['jewelry', 'gem'], notes: 'Busca un anillo con esmeralda.', consentNote: 'Formulario del sitio', consentOn: dayOf(-20), createdBy: 'demo', createdAt: now, updatedBy: 'demo', updatedAt: now, purchases: [], invites: [] },
+        { id: 4, name: 'Ejemplo: Dani Soto', whatsapp: '50766667777', interests: ['watch'], notes: '', consentNote: 'En el local', consentOn: dayOf(-40), createdBy: 'demo', createdAt: now, updatedBy: 'demo', updatedAt: now, purchases: [{ id: 3, description: 'Ejemplo: Tudor Black Bay', boughtOn: '2026-03-14', notes: '', createdBy: 'demo', createdAt: now }], invites: [{ id: 2, state: 'expired', createdAt: now - 60 * 86_400_000, expiresAt: now - 30 * 86_400_000, uses: 1, lastSeenAt: now - 45 * 86_400_000 }] },
       ],
     });
   }
