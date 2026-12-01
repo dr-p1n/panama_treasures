@@ -24,6 +24,15 @@ test('rows: an editor only sees the list (an owner decides); appointments need t
   assert.deepEqual(s.map((r) => [r.key, r.text, r.button?.tab]), [['approve', 'piezas esperan aprobación de un propietario', undefined], ['appointments', 'cita por confirmar', 'leads']]);
 });
 
+test('rows: unanswered consultas get their own row with a Responder button, only when the role has the tab', () => {
+  const withTab = { role: 'sales', tabs: ['summary', 'inventory', 'leads', 'consultas'] };
+  const r = attentionRows({ consultas: { new: 2 } }, withTab);
+  assert.deepEqual([r[0].key, r[0].count, r[0].text, r[0].button], ['consultas', 2, 'consultas «Comparte tu pieza» sin responder', { label: 'Responder', tab: 'consultas', primary: false }]);
+  assert.equal(attentionRows({ consultas: { new: 1 } }, withTab)[0].text, 'consulta «Comparte tu pieza» sin responder');
+  assert.equal(attentionRows({ consultas: { new: 1 } }, editor)[0].button, null);
+  assert.deepEqual(attentionRows({ consultas: { new: 0 } }, withTab), []);
+});
+
 test('rows: zero, missing and junk counts draw nothing', () => {
   assert.deepEqual(attentionRows({}, owner), []);
   assert.deepEqual(attentionRows({ drafts: { pending: 0 }, jewelryDrafts: { pending: null, gems: 'x' }, appointments: { requested: 0 } }, owner), []);

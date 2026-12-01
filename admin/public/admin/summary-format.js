@@ -25,6 +25,11 @@ export function attentionRows(s, me) {
   if (requested > 0) {
     rows.push({ key: 'appointments', count: requested, text: plural(requested, 'cita por confirmar', 'citas por confirmar'), button: has('leads') ? { label: 'Ver citas', tab: 'leads', primary: false } : null });
   }
+
+  const consultas = s.consultas?.new || 0; // the API sends it only to roles that may open Consultas
+  if (consultas > 0) {
+    rows.push({ key: 'consultas', count: consultas, text: plural(consultas, 'consulta «Comparte tu pieza» sin responder', 'consultas «Comparte tu pieza» sin responder'), button: has('consultas') ? { label: 'Responder', tab: 'consultas', primary: false } : null });
+  }
   return rows;
 }
 

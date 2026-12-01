@@ -59,7 +59,7 @@ test('summary: purchases are open sell appointments (owner and sales only), requ
   assert.equal(s.purchases.upcoming, 1);
   assert.equal(s.purchases.unquoted, 0);
   assert.deepEqual(s.purchases.next.map((p) => p.piece), ['Omega Seamaster', 'Rolex Datejust']);
-  assert.ok(!JSON.stringify(s).includes('Ana') && !JSON.stringify(s).includes('5076'));
+  assert.ok(!JSON.stringify(s).includes('Ana') && !JSON.stringify(s).includes('50760000000')); // the full number: a timestamp can contain '5076' by chance and made this test flaky
   const ed = await (await call(db, 'ed@x.com', '/admin/api/summary')).json();
   assert.equal('purchases' in ed, false);
 });

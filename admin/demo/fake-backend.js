@@ -6,6 +6,7 @@ import { can, tabsFor, ROLE_LABEL } from '../src/lib/roles.js';
 import { messageFor } from '../src/lib/messages.js';
 import { diff, eventValue, onSite, parsePatch, toItem, warningsFor } from '../src/lib/inventory.js';
 import { publishPreview } from '../src/lib/publish.js';
+import { parseClient } from '../src/lib/vip.js';
 import { canDecide, parseDraftBatch, parseIds, presentDraft } from '../src/lib/drafts.js';
 import { KEY_RE, changedFields, findCollection, COLLECTIONS, parseContentPatch, recordLabel, warningsOf } from '../src/lib/content.js';
 
@@ -210,6 +211,7 @@ function route(path, method, init) {
     return json({
       now: Date.now(),
       inventory: { available: n('Available'), reserved: n('Reserved'), sold: n('Sold'), newPieces: [], unpublished: publishState().unpublished },
+      ...(can(role, 'GET', '/admin/api/consultas') ? { consultas: { new: 1 } } : {}),
       ...(can(role, 'GET', '/admin/api/leads') ? { appointments: { requested: 2 }, purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
       ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 1, latest: { id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', status: 'ready', phase: 'live', startsAt: Date.now() - 86_400_000, endsAt: Date.now() + 4 * 86_400_000 } } } : {}),
       ...(can(role, 'GET', '/admin/api/drafts') ? { drafts: { pending: db.drafts.filter((d) => d.status === 'pending').length } } : {}),
@@ -254,8 +256,67 @@ function route(path, method, init) {
     return refuse(405, 'method_not_allowed');
   }
   // The static demo has no database, so the board shows its honest empty state rather than an error.
+  if (path === '/admin/api/consultas' && GET) {
+    // Example consultations (invented names and numbers): the real list reads consulta_shares.
+    const t = Date.now();
+    const rows = [
+      { id: 3, product: 'quilate', material: 'oro', certainty: 'probable', name: 'Ejemplo: Ana Pérez', contact: '50760001111', lang: 'es', consentAt: t - 7_200_000, consentVersion: 'v1', mailTeam: 'sent', mailClient: 'skipped', sheet: 'failed', status: 'new', createdAt: t - 7_200_000, handledBy: null, handledAt: null },
+      { id: 2, product: 'buril', material: 'reloj', certainty: '', name: 'Ejemplo: Beto Gómez', contact: 'beto@example.com', lang: 'en', consentAt: t - 90_000_000, consentVersion: 'v1', mailTeam: 'sent', mailClient: 'skipped', sheet: 'sent', status: 'contacted', createdAt: t - 90_000_000, handledBy: 'demo', handledAt: t - 80_000_000 },
+      { id: 1, product: 'quilate', material: 'oro', certainty: 'documentada', name: 'Ejemplo: Carla Ruiz', contact: '50762223333', lang: 'es', consentAt: t - 200_000_000, consentVersion: 'v1', mailTeam: 'sent', mailClient: 'sent', sheet: 'sent', status: 'closed', createdAt: t - 200_000_000, handledBy: 'demo', handledAt: t - 190_000_000 },
+    ];
+    const counts = { new: 1, contacted: 1, closed: 1, total: 3 };
+    return json({ consultas: rows, counts, now: t });
+  }
+  if (path.startsWith('/admin/api/consultas')) return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
+  // Campañas: two invented ones (a draft that can be deleted, a live one that can be archived); saving is not available in the static demo.
+  if (path.startsWith('/admin/api/campaigns')) {
+    const t = Date.now();
+    const mk = (id, slug, status, titleEs, startsAt, endsAt) => ({
+      id, slug, status, titleEs, titleEn: titleEs, subtitleEs: '', subtitleEn: '', introEs: ['Ejemplo: texto de introducción.'], introEn: ['Example: intro text.'], termsEs: [], termsEn: [],
+      ctaLabelEs: '', ctaLabelEn: '', ctaMessageEs: '', ctaMessageEn: '', heroImage: '', startsAt, endsAt,
+      formEnabled: false, formHeadingEs: '', formHeadingEn: '', formButtonEs: '', formButtonEn: '', formThanksEs: '', formThanksEn: '', formAskEmail: false, formAskMessage: false,
+      createdAt: t - 86_400_000, updatedAt: t - 3_600_000, updatedBy: 'demo',
+    });
+    const camps = { 'cmp-002': { c: mk('cmp-002', 'ejemplo-borrador', 'draft', 'Ejemplo: borrador sin publicar', null, null), phase: 'draft', deletable: true, pieces: 0 }, 'cmp-001': { c: mk('cmp-001', 'ejemplo-temporada', 'ready', 'Ejemplo: campaña de temporada', t - 86_400_000, t + 4 * 86_400_000), phase: 'live', deletable: false, pieces: 3 } };
+    if (path === '/admin/api/campaigns' && GET) {
+      return json({ campaigns: Object.values(camps).map(({ c, phase, pieces }) => ({ id: c.id, slug: c.slug, status: c.status, phase, titleEs: c.titleEs, titleEn: c.titleEn, startsAt: c.startsAt, endsAt: c.endsAt, pieces, updatedAt: c.updatedAt })), publish: publishState() });
+    }
+    const one = path.match(/^\/admin\/api\/campaigns\/([^/]+)$/);
+    if (one && GET && camps[one[1]]) {
+      const { c, phase, deletable, pieces } = camps[one[1]];
+      const items = db.items.slice(0, pieces).map((r, i) => ({ itemId: r.id, priceUsd: null, wasPriceUsd: null, label: `${r.brand} ${r.model}`, catalogPriceUsd: r.price_usd, status: r.status, onSite: true, position: i }));
+      return json({ campaign: c, phase, deletable, items, warnings: [], events: [{ field: 'created', old: null, new: c.slug, actor: 'demo', at: c.createdAt }] });
+    }
+    return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
+  }
   if (path === '/admin/api/leads/appointments' && GET) {
     return json({ appointments: [], counts: { requested: 0, confirmed: 0, declined: 0, cancelled: 0, done: 0, total: 0 }, capacity: 2, now: Date.now() });
+  }
+  // Clientes > Por responder: invented people, the same blocks the real API sends to each role. Saving is not available in the static demo,
+  // but "Agregar cliente" still checks its fields with the real validator so the field errors can be seen.
+  if (path === '/admin/api/clients/todo' && GET) {
+    const t = Date.now();
+    const out = { now: t, lists: [] };
+    if (can(role, 'GET', '/admin/api/leads')) {
+      out.appointments = {
+        waiting: 2, items: [
+          { id: 1, kind: 'view', name: 'Ejemplo: Beto Gómez', slotStart: t + 2 * 86_400_000, status: 'requested' },
+          { id: 2, kind: 'sell', name: 'Ejemplo: Carla Ruiz', slotStart: t + 3 * 86_400_000, status: 'requested' },
+        ],
+        upcomingCount: 1, upcoming: [{ id: 3, kind: 'view', name: 'Ejemplo: Dani Soto', slotStart: t + 86_400_000, status: 'confirmed' }],
+      };
+      out.lists.push('appointments');
+    }
+    if (can(role, 'GET', '/admin/api/consultas')) { out.consultas = { waiting: 1, items: [{ id: 3, name: 'Ejemplo: Ana Pérez', createdAt: t - 7_200_000 }] }; out.lists.push('consultas'); }
+    if (can(role, 'GET', '/admin/api/campaigns')) { out.registrations = { waiting: 3, items: [{ id: 1, name: 'Ejemplo: Eli Mora', campaign: 'Ejemplo: campaña de temporada', createdAt: t - 3_600_000 }, { id: 2, name: 'Ejemplo: Fabi León', campaign: 'Ejemplo: campaña de temporada', createdAt: t - 9_000_000 }] }; out.lists.push('registrations'); }
+    if (can(role, 'GET', '/admin/api/vip')) { out.vip = { clients: 2 }; out.lists.push('vip'); }
+    return json(out);
+  }
+  if (path === '/admin/api/vip/clients' && method === 'POST') {
+    const body = readBody(init) || {};
+    const p = parseClient(body, { creating: true });
+    if (p.err) return json({ error: 'invalid', message: 'Revise los campos marcados.', fields: p.err.fields }, 400);
+    return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
   }
   // VIP: a read-only sample ("Ejemplo:" rows) so the screen shows what the team will use; saving is not available in this static demo.
   if (path === '/admin/api/vip' && GET) {

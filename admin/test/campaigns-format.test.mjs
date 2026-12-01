@@ -55,3 +55,19 @@ test('dates read day first, in Spanish, never month/day/year', () => {
   assert.match(long, /hora de Panamá/);
   assert.equal(longWhenPanama(null), 'Sin fecha');
 });
+
+import { nextStep, STEP_LABELS } from '../public/admin/campaigns-format.js';
+test('nextStep: a draft is told the one thing it lacks, in order: pieces, dates, then "Lista"', () => {
+  assert.deepEqual(STEP_LABELS, ['Borrador', 'Lista', 'En vivo']);
+  assert.match(nextStep({ startsAt: null, endsAt: null }, 0, 'draft').text, /añada las piezas/);
+  assert.match(nextStep({ startsAt: null, endsAt: 5 }, 3, 'draft').text, /fecha de inicio y de cierre/);
+  assert.match(nextStep({ startsAt: 1, endsAt: 5 }, 3, 'draft').text, /«Lista para publicar»/);
+  assert.equal(nextStep({ startsAt: 1, endsAt: 5 }, 3, 'draft').current, 0);
+});
+test('nextStep: ready and upcoming point at Publicar, live is step 3, ended and archived have nothing left', () => {
+  assert.deepEqual([nextStep({}, 1, 'upcoming').current, nextStep({}, 1, 'upcoming').done], [1, false]);
+  assert.match(nextStep({}, 1, 'upcoming').text, /Revisar y publicar/);
+  assert.deepEqual([nextStep({}, 1, 'live').current, nextStep({}, 1, 'live').done], [2, false]);
+  assert.equal(nextStep({}, 1, 'ended').done, true);
+  assert.deepEqual([nextStep({}, 1, 'archived').current, nextStep({}, 1, 'archived').done], [-1, true]);
+});

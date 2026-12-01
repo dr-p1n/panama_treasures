@@ -79,7 +79,7 @@ test('OWNER_EMAILS bootstraps an owner with no database row (and works without a
     assert.equal(res.status, 200);
     const me = await res.json();
     assert.deepEqual([me.email, me.role, me.roleLabel], ['julio@example.com', 'owner', 'Propietario']);
-    assert.deepEqual(me.tabs, ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'vip']);
+    assert.deepEqual(me.tabs, ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip']);
   } finally { s.restore(); }
 });
 

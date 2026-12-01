@@ -4,7 +4,7 @@
 
 export const TAB_LABEL = {
   summary: 'Resumen', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas',
-  content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', vip: 'VIP',
+  content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', todo: 'Por responder',
 };
 
 const ENTRIES = [
@@ -16,7 +16,7 @@ const ENTRIES = [
       { id: 'approve', label: 'Por aprobar', tabs: ['drafts', 'jewelry-drafts', 'gem-drafts'] }, // one queue, filtered by kind
     ],
   },
-  { id: 'clients', label: 'Clientes', icon: 'clients', views: [{ id: 'leads', label: 'Citas', tabs: ['leads'] }, { id: 'vip', label: 'VIP', tabs: ['vip'] }] },
+  { id: 'clients', label: 'Clientes', icon: 'clients', views: [{ id: 'todo', label: 'Por responder', tabs: ['todo'] }, { id: 'leads', label: 'Citas', tabs: ['leads'] }, { id: 'consultas', label: 'Consultas', tabs: ['consultas'] }, { id: 'vip', label: 'VIP', tabs: ['vip'] }] },
   { id: 'campaigns', label: 'Campañas', icon: 'campaigns', views: [{ id: 'campaigns', label: 'Campañas', tabs: ['campaigns'] }, { id: 'pipeline', label: 'Próximamente', tabs: ['pipeline'] }] },
   { id: 'content', label: 'Contenido', icon: 'content', views: [{ id: 'content', label: 'Contenido', tabs: ['content'] }] },
 ];
@@ -49,5 +49,5 @@ export function badgeCounts(summary) {
   const n = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
   const approve = { drafts: n(summary?.drafts?.pending), 'jewelry-drafts': n(summary?.jewelryDrafts?.pending), 'gem-drafts': n(summary?.gemDrafts?.pending) };
   const queue = approve.drafts + approve['jewelry-drafts'] + approve['gem-drafts'];
-  return { approve, entries: { inventory: queue, clients: n(summary?.purchases?.requested) } };
+  return { approve, entries: { inventory: queue, clients: n(summary?.purchases?.requested) + n(summary?.consultas?.new) } };
 }
