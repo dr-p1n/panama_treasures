@@ -420,3 +420,31 @@ input[type="file"]:hover::file-selector-button { background: var(--raised-2); bo
 .pub-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .dlg-actions { position: sticky; bottom: -16px; display: flex; justify-content: flex-end; gap: 8px; margin: 12px -16px -16px; padding: 12px 16px; background: var(--raised); border-top: 1px solid var(--line-strong); }
 @media (max-width: 480px) { .dlg-actions .btn { flex: 1; } }
+
+/* ── Menu: five entries. Wide screen: a list at the side. Phone: a fixed bar at the bottom, within thumb reach; the screens of the
+   open entry sit under the brand as chips. Stepped greys only; the count badge is the one light mark. ── */
+.nav-ico { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.nav-n, .chip-n { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 0.72rem; font-weight: 700; line-height: 20px; text-align: center; }
+.chip-n { margin-left: 8px; }
+.subnav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 12px 0 0; padding: 0 var(--gutter); }
+.subnav::-webkit-scrollbar { display: none; }
+.subnav[hidden] { display: none; }
+.subnav .chip { flex: none; }
+.subnav.filters { margin-top: 8px; }
+.dr-toolbar { position: sticky; bottom: 0; z-index: 10; background: var(--raised); }
+@media (max-width: 959px) {
+  .side { padding-bottom: 12px; }
+  .nav { display: block; position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; margin: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); overflow: visible; background: var(--panel); border-top: 1px solid var(--line-strong); }
+  .nav .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .nav .tab { position: relative; flex-direction: column; justify-content: center; gap: 2px; width: 100%; min-height: 56px; padding: 4px 2px; border-color: transparent; border-radius: 8px; font-size: 0.72rem; }
+  .nav .tab[aria-current="page"] { background: var(--fill-2); border-color: var(--line-strong); color: var(--white); }
+  .nav-n { position: absolute; top: 2px; left: calc(50% + 4px); }
+  .tab-body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .dr-toolbar { bottom: calc(68px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 960px) {
+  .subnav { padding: 0 32px; margin-top: 16px; }
+  .nav .tab { justify-content: flex-start; gap: 12px; }
+  .nav .tab .nav-n { margin-left: auto; }
+}
