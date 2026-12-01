@@ -96,6 +96,9 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
 - **Order of deploy:** apply `0010` to the D1 first (additive, the old admin keeps working), then deploy `pt-admin`.
 - The **Catálogo** tab only points to Inventario; there is no separate photo screen.
 
+## Resumen ("Qué necesita atención")
+`GET /admin/api/summary` feeds it; `summary-format.js` turns it into rows, each a count and one button: pieces waiting for approval (the three queues added up; owners "Revisar y aprobar", others "Ver la lista"), appointments to confirm (`appointments.requested`: every kind still `requested`; owner and sales only), and, when something is unpublished, the same publish bar as Inventario ("Revisar y publicar"). Below: Inventario counts and the latest campaign (with its end date). The two "Sin conectar" blocks (visits, Quilate/Buril prospects) are gone, and so are `visits` and `prospects` in the API: no source, no block. Not yet: "consultas de Comparte tu pieza sin responder" (needs the `consulta_shares` read that comes with the Clientes panel). Tests: `summary.test.mjs`, `summary-format.test.mjs`.
+
 ## Por aprobar (the approval queue for new pieces)
 
 - Migration `0011_catalog_drafts.sql` (`catalog_drafts`). **Not applied to any D1 yet.** Apply it before deploying this admin version: additive, so the previous version keeps working if the table exists first.
