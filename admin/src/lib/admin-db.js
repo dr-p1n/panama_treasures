@@ -674,6 +674,10 @@ export const listOpenPurchases = async (db, limit = 6) =>
       ORDER BY (status = 'requested') DESC, slot_start LIMIT ?`,
   ).bind(limit).all()).results;
 
+/** Appointments of any kind still waiting for the team to answer (status 'requested'). */
+export const countRequestedAppointments = async (db) =>
+  (await db.prepare(`SELECT COUNT(*) AS n FROM appointments WHERE status = 'requested'`).first())?.n || 0;
+
 export const countOpenPurchases = (db, now) =>
   db.prepare(
     `SELECT SUM(status = 'requested') AS requested, SUM(status = 'confirmed' AND slot_start >= ?) AS upcoming,

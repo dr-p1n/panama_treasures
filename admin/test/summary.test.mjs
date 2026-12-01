@@ -16,15 +16,15 @@ function fixture() {
   return db;
 }
 
-test('summary: counts come from D1; visits and prospects say they are not connected (no invented figures)', async () => {
+test('summary: counts come from D1; there is no visits or prospects block (no source, so no invented figures)', async () => {
   const db = fixture();
   const res = await call(db, 'ed@x.com', '/admin/api/summary');
   assert.equal(res.status, 200);
   const s = await res.json();
   const total = db.raw.prepare(`SELECT COUNT(*) AS n FROM items WHERE kind='watch'`).get().n;
   assert.equal(s.inventory.available + s.inventory.reserved + s.inventory.sold, total);
-  assert.deepEqual(s.visits, { connected: false });
-  assert.deepEqual(s.prospects, { connected: false });
+  assert.equal('visits' in s, false);
+  assert.equal('prospects' in s, false);
   assert.deepEqual(s.inventory.newPieces, []); // seeded pieces are not "new inventory"
 });
 
@@ -62,4 +62,20 @@ test('summary: purchases are open sell appointments (owner and sales only), requ
   assert.ok(!JSON.stringify(s).includes('Ana') && !JSON.stringify(s).includes('5076'));
   const ed = await (await call(db, 'ed@x.com', '/admin/api/summary')).json();
   assert.equal('purchases' in ed, false);
+});
+
+test('summary: appointments.requested counts every kind still waiting for an answer (owner and sales only); the latest campaign carries its dates', async () => {
+  const db = fixture();
+  const ins = db.raw.prepare(`INSERT INTO appointments (kind, piece, slot_start, name, whatsapp, consent_at, consent_version, status, created_at) VALUES (?, 'x', ?, 'Ana', '50760000000', 1, 'v1', ?, 1)`);
+  const future = Date.now() + 86_400_000;
+  ins.run('sell', future, 'requested');
+  ins.run('view', future, 'requested');
+  ins.run('view', future, 'confirmed');
+  ins.run('view', future, 'cancelled');
+  assert.deepEqual((await (await call(db, 'sales@x.com', '/admin/api/summary')).json()).appointments, { requested: 2 });
+  assert.equal('appointments' in (await (await call(db, 'ed@x.com', '/admin/api/summary')).json()), false);
+  db.raw.exec(`INSERT INTO campaigns (id, slug, status, title_es, title_en, intro_es, intro_en, terms_es, terms_en, hero_image, starts_at, ends_at, created_at, updated_at, updated_by)
+    VALUES ('cmp-009', 'bf', 'ready', 'Black Friday', 'Black Friday', '[]', '[]', '[]', '[]', '', 1000, 2000, 1, 1, 'test')`);
+  const latest = (await (await call(db, 'ed@x.com', '/admin/api/summary')).json()).campaigns.latest;
+  assert.deepEqual([latest.startsAt, latest.endsAt], [1000, 2000]);
 });

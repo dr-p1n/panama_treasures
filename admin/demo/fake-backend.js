@@ -209,11 +209,10 @@ function route(path, method, init) {
     const n = (st) => db.items.filter((r) => r.status === st).length;
     return json({
       now: Date.now(),
-      inventory: { available: n('Available'), reserved: n('Reserved'), sold: n('Sold'), newPieces: [], unpublished: false },
-      visits: { connected: false }, prospects: { connected: false },
+      inventory: { available: n('Available'), reserved: n('Reserved'), sold: n('Sold'), newPieces: [], unpublished: publishState().unpublished },
       ...(can(role, 'GET', '/admin/api/consultas') ? { consultas: { new: 1 } } : {}),
-      ...(can(role, 'GET', '/admin/api/leads') ? { purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
-      ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 0, latest: null } } : {}),
+      ...(can(role, 'GET', '/admin/api/leads') ? { appointments: { requested: 2 }, purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
+      ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 1, latest: { id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', status: 'ready', phase: 'live', startsAt: Date.now() - 86_400_000, endsAt: Date.now() + 4 * 86_400_000 } } } : {}),
       ...(can(role, 'GET', '/admin/api/drafts') ? { drafts: { pending: db.drafts.filter((d) => d.status === 'pending').length } } : {}),
     });
   }
