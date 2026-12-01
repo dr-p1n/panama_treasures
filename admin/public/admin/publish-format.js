@@ -44,4 +44,18 @@ export const PUBLISH_TEXT = {
   none: 'No hay cambios de relojes para listar.',
   footnote: 'También se publican los cambios de joyas y gemas, contenido y campañas; aquí no se listan.',
   failed: 'No se pudo revisar los cambios. Puede publicar igual o intentar de nuevo.',
+  again: 'Publicar de nuevo',
+  againNote: 'No hay cambios sin publicar. Publicar de nuevo vuelve a generar el sitio con lo que hay ahora; sirve, por ejemplo, después de una mejora del sistema.',
 };
+
+/**
+ * The button the banner draws, or null for none. With changes waiting it is the main action; with the site up to date it stays
+ * available as a quiet "Publicar de nuevo" (a new rule in the publish job only takes effect on the next publish, and nothing
+ * changes in D1 to bring the old button back). Not configured: the main button is drawn disabled, the quiet one is not drawn.
+ */
+export function publishButton(state) {
+  if (!state) return null;
+  if (state.unpublished) return { label: PUBLISH_TEXT.open, primary: true, disabled: !state.configured };
+  if (state.configured) return { label: PUBLISH_TEXT.again, primary: false, disabled: false };
+  return null;
+}
