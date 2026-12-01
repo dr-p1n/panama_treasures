@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import ConsultaShell from './ConsultaShell';
 import ShareForm from './ShareForm';
-import { Breadcrumb, ConsultaTabs, Faqs, PageHero, RelatedLinks, Steps, StoreBlock } from './ConsultaParts';
+import { Breadcrumb, ConsultaTabs, PageHero, RelatedLinks, Steps, StoreBlock } from './ConsultaParts';
 import { consultaGraph } from './jsonld';
 import { consultaMetadata } from './metadata';
 import { CONSULTA_PATHS, HUB } from '@/data/consulta-digital';
@@ -48,7 +48,6 @@ export default function ConsultaDigitalPage() {
 
       <Steps title="Cómo funciona la consulta" steps={HUB.steps} />
       <ShareForm />
-      <Faqs title="Preguntas frecuentes sobre la consulta digital" items={HUB.faq} />
       <RelatedLinks
         links={[
           { href: '/compro-oro-panama', title: 'Compro oro en Panamá', text: 'Cómo es el proceso en el local.', lang: 'es' },
