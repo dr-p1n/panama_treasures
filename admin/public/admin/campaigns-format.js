@@ -3,6 +3,25 @@ export const CAMPAIGN_STATUS_LABEL = { draft: 'Borrador', ready: 'Lista para pub
 export const PHASE_LABEL = { draft: 'Borrador', upcoming: 'Próxima', live: 'En curso', ended: 'Finalizada', archived: 'Archivada' };
 export const PHASE_TONE = { draft: 'muted', upcoming: 'warn', live: 'ok', ended: 'muted', archived: 'muted' };
 
+/**
+ * The three steps of a campaign (Borrador, Lista, En vivo) and one line saying what to do next. Texts are DRAFTS until Julio approves them.
+ * `current` is the step index (0 to 2); `done` is true when nothing is left to do (finished or archived).
+ * `c` is the saved campaign, `pieces` how many it lists, `phase` the one the API computed.
+ */
+export const STEP_LABELS = ['Borrador', 'Lista', 'En vivo'];
+export function nextStep(c, pieces, phase) {
+  if (phase === 'archived') return { current: -1, done: true, text: 'Archivada: ya no sale en el sitio después de publicar. Si la necesita otra vez, cambie el estado a «Borrador».' };
+  if (phase === 'ended') return { current: 2, done: true, text: 'Terminó. Cuando quiera, archívela para que salga del sitio en la próxima publicación.' };
+  if (phase === 'draft') {
+    let text = 'Siguiente: cambie el estado a «Lista para publicar» y guarde.';
+    if (!pieces) text = 'Siguiente: añada las piezas de la campaña.';
+    else if (c.startsAt == null || c.endsAt == null) text = 'Siguiente: ponga la fecha de inicio y de cierre.';
+    return { current: 0, done: false, text };
+  }
+  if (phase === 'upcoming') return { current: 1, done: false, text: 'Siguiente: pulse «Revisar y publicar». La página se abre sola en la fecha de inicio.' };
+  return { current: 2, done: false, text: 'En vivo. Si cambió algo, pulse «Revisar y publicar» para que llegue al sitio.' };
+}
+
 /** One textarea holds the paragraphs, separated by a blank line. */
 export const paragraphsToText = (list) => (Array.isArray(list) ? list.join('\n\n') : '');
 export const textToParagraphs = (text) => String(text ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);

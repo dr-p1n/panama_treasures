@@ -138,3 +138,65 @@ test('saving the registration form settings persists them, logs one event per fi
   const row = db.raw.prepare('SELECT form_enabled, form_ask_email, form_ask_message FROM campaigns WHERE id = ?').get(A.campaign.id);
   assert.deepEqual({ ...row }, { form_enabled: 1, form_ask_email: 1, form_ask_message: 0 });
 });
+
+test('delete: only a draft that never was "Lista" and has no registrations; the id is never handed out twice', async () => {
+  const db = fixture();
+  await create(db); // cmp-001
+  await create(db, { slug: 'cyber-monday', titleEs: 'Cyber Monday' }); // cmp-002
+  const del = (id, body = { confirm: id }) => send(db, 'ed@x.com', 'DELETE', `/admin/api/campaigns/${id}`, body);
+  const one = await (await call(db, 'ed@x.com', '/admin/api/campaigns/cmp-002')).json();
+  assert.equal(one.deletable, true);
+  assert.equal((await send(db, 'sales@x.com', 'DELETE', '/admin/api/campaigns/cmp-002', { confirm: 'cmp-002' })).status, 403);
+  assert.equal((await del('cmp-002', {})).status, 400); // the id must be repeated
+  assert.equal((await del('cmp-009')).status, 404);
+  // pieces and prices of the draft go with it
+  await send(db, 'ed@x.com', 'PUT', '/admin/api/campaigns/cmp-002/items', { items: [{ itemId: 'pt-001' }] });
+  const ok = await del('cmp-002');
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { deleted: 'cmp-002' });
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM campaigns WHERE id = 'cmp-002'`).get().n, 0);
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM campaign_items WHERE campaign_id = 'cmp-002'`).get().n, 0);
+  assert.deepEqual(events(db, 'cmp-002').map((e) => [e.field, e.old_value]).slice(-1), [['deleted', '"cyber-monday"']]); // the history stays
+  assert.equal((await del('cmp-002')).status, 404);
+  // the next campaign does not take the deleted id (its history would otherwise be mixed in)
+  const again = await (await create(db, { slug: 'otra', titleEs: 'Otra' })).json();
+  assert.equal(again.campaign.id, 'cmp-003');
+  assert.deepEqual(events(db, 'cmp-003').map((e) => e.field), ['created']);
+});
+
+test('delete is refused for a campaign that was ever "Lista", for an archived one and for one with registrations', async () => {
+  const db = fixture();
+  const { campaign } = await (await create(db)).json(); // cmp-001
+  const patch = (id, b) => send(db, 'ed@x.com', 'PATCH', `/admin/api/campaigns/${id}`, b);
+  const del = (id) => send(db, 'ed@x.com', 'DELETE', `/admin/api/campaigns/${id}`, { confirm: id });
+  // ready, then back to draft: the history says it could have been published
+  const ready = await (await patch('cmp-001', { status: 'ready', expectedUpdatedAt: campaign.updatedAt })).json();
+  const back = await (await patch('cmp-001', { status: 'draft', expectedUpdatedAt: ready.campaign.updatedAt })).json();
+  assert.equal(back.deletable, false);
+  let r = await del('cmp-001');
+  assert.equal(r.status, 409);
+  assert.equal((await r.json()).error, 'campaign_was_ready');
+  // archived
+  const arch = await (await patch('cmp-001', { status: 'archived', expectedUpdatedAt: back.campaign.updatedAt })).json();
+  assert.equal(arch.campaign.status, 'archived');
+  r = await del('cmp-001');
+  assert.equal((await r.json()).error, 'campaign_not_draft');
+  // a draft with a sign-up
+  await create(db, { slug: 'registros', titleEs: 'R' }); // cmp-002
+  db.raw.prepare(`INSERT INTO campaign_registrations (campaign_id, name, whatsapp, lang, consent_at, consent_version, created_at) VALUES ('cmp-002', 'Ana', '5071234567', 'es', ?, 'v1', ?)`).run(T0, T0);
+  const noDel = await (await call(db, 'ed@x.com', '/admin/api/campaigns/cmp-002')).json();
+  assert.equal(noDel.deletable, false);
+  r = await del('cmp-002');
+  assert.equal(r.status, 409);
+  assert.equal((await r.json()).error, 'campaign_has_registrations');
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM campaigns`).get().n, 2);
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM campaign_registrations`).get().n, 1);
+});
+
+test('delete: a stale screen (the campaign changed since it was read) cannot delete', async () => {
+  const db = fixture();
+  await create(db);
+  const { deleteCampaign } = await import('../src/lib/admin-db.js');
+  assert.equal(await deleteCampaign(db, { id: 'cmp-001', seenUpdatedAt: 1, now: T0 + 5, actor: 'ed@x.com' }), false);
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM campaigns`).get().n, 1);
+});

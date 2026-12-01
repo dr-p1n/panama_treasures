@@ -2,8 +2,9 @@
 // and English side by side, its pieces with optional campaign prices. Saving never blocks on a warning.
 import { api, el, toast, uploadFile } from './dom.js';
 import { fieldErrors, formatMoney, formatWhen, itemNo, STATUS_LABEL } from './format.js';
-import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, PHASE_TONE, REG_STATUS_LABEL, campaignEventText, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
+import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, STEP_LABELS, nextStep, PHASE_TONE, REG_STATUS_LABEL, campaignEventText, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { askConfirm } from './confirm-dialog.js';
 import { lintPair } from './lint.js';
 import { msToPanama, panamaToMs } from './dates.js';
 import { createPublishBar } from './publish-bar.js';
@@ -43,19 +44,6 @@ export async function renderCampaigns(root) {
     }
   }
 
-  // Black Friday Weekend, ready in one click: the draft, its Panama dates and the sign-up form on. Pieces and prices are added after.
-  async function createBlackFriday() {
-    try {
-      const out = await api('/admin/api/campaigns', { method: 'POST', body: { slug: 'black-friday', titleEs: 'Black Friday Weekend', titleEn: 'Black Friday Weekend' } });
-      await api(path(out.campaign.id), { method: 'PATCH', body: { expectedUpdatedAt: out.campaign.updatedAt, startsAt: '2026-11-27T00:00', endsAt: '2026-11-30T23:59', formEnabled: true } });
-      bar.markChanged();
-      toast('Black Friday Weekend creada como borrador, con sus fechas y el formulario. Añada las piezas y los precios.');
-      showOne(out.campaign.id);
-    } catch (err) {
-      toast(err.data?.fields ? fieldErrors(err.data.fields) : err.message, { tone: 'error' });
-    }
-  }
-
   function showNew() {
     setDirty(false);
     const slug = el('input', { type: 'text', name: 'slug', maxlength: '60', placeholder: 'black-friday-2026', autocomplete: 'off', autocapitalize: 'none' });
@@ -76,11 +64,7 @@ export async function renderCampaigns(root) {
       }
     } },
     el('h2', {}, 'Nueva campaña'),
-    el('div', { class: 'notice' },
-      el('p', {}, el('strong', {}, 'Black Friday Weekend')),
-      el('p', { class: 'muted small' }, 'Crea el borrador con la dirección black-friday, el título «Black Friday Weekend», inicio el viernes 27 de noviembre a las 00:00, cierre el lunes 30 a las 23:59 (hora de Panamá) y el formulario de registro encendido. Después solo falta añadir las piezas y los precios.'),
-      el('button', { type: 'button', class: 'btn primary', onclick: createBlackFriday }, 'Crear Black Friday Weekend con un clic')),
-    el('p', { class: 'muted small' }, 'O cree otra campaña. La dirección no se puede cambiar después: es el enlace que se comparte. Solo letras minúsculas, números y guiones.'),
+    el('p', { class: 'muted small' }, 'La dirección no se puede cambiar después: es el enlace que se comparte. Solo letras minúsculas, números y guiones.'),
     el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Dirección (después de /campaigns/)'), slug),
     el('div', { class: 'cols' }, el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Título en español'), es), el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Title in English'), en)),
     errors,
@@ -221,7 +205,7 @@ export async function renderCampaigns(root) {
     trackForm(form);
     const pieces = piecesCard(out, auto);
     // replaceChildren(null) would write the text "null", so an absent banner is dropped first.
-    body.replaceChildren(...[backLink(), recoveryBanner(out, savedForm), form, pieces, registrationsCard(c), warningsCard(warnings), historyCard(events)].filter(Boolean));
+    body.replaceChildren(...[backLink(), recoveryBanner(out, savedForm), form, pieces, registrationsCard(c), warningsCard(warnings), historyCard(events), endCard(out), stepsBar(out)].filter(Boolean));
     if (!body.querySelector('.recovery')) auto.armed = true;
 
     // A copy left by an earlier session that still differs from what is saved: offer it back. Until the person chooses, no new
@@ -252,6 +236,60 @@ export async function renderCampaigns(root) {
       for (const [k, box] of Object.entries(flags)) if (k in v) { box.checked = Boolean(v[k]); box.dispatchEvent(new Event('change', { bubbles: true })); }
       for (const k of Object.keys(fset)) if (k in v) fset[k](v[k]);
     }
+  }
+
+  /** Borrador → Lista → En vivo, with what to do next. Sticky at the bottom (above the menu bar on a phone). */
+  function stepsBar({ campaign: c, items, phase }) {
+    const n = nextStep(c, items.length, phase);
+    return el('nav', { class: 'cstep', 'aria-label': 'Avance de la campaña' },
+      el('ol', { class: 'cstep-list' }, STEP_LABELS.map((label, i) => el('li', {
+        class: `cstep-i ${i < n.current || (n.done && n.current === 2) ? 'is-done' : ''} ${i === n.current && !n.done ? 'is-now' : ''}`,
+        'aria-current': i === n.current && !n.done ? 'step' : null,
+      }, el('span', { class: 'cstep-n', 'aria-hidden': 'true' }, String(i + 1)), label))),
+      el('p', { class: 'cstep-next' }, n.text));
+  }
+
+  /**
+   * The end of a campaign's life, at the bottom of its screen. A draft that never reached the site can be deleted (the server checks:
+   * never "Lista", no registrations). Anything else is archived: it leaves the site at the next Publicar and keeps its registrations.
+   */
+  function endCard(out) {
+    const { campaign: c, deletable } = out;
+    const name = c.titleEs || c.titleEn || c.slug;
+    if (deletable) {
+      return el('div', { class: 'danger-zone' },
+        el('p', { class: 'muted small' }, 'Este borrador nunca salió en el sitio y no tiene registros: puede eliminarlo. No se puede deshacer.'),
+        el('button', { type: 'button', class: 'btn danger', onclick: async () => {
+          if (!confirmLeave()) return;
+          if (!(await askConfirm({ title: 'Eliminar borrador', message: [`¿Eliminar el borrador «${name}» y sus piezas?`, 'No se puede deshacer.'], confirmLabel: 'Eliminar borrador', danger: true }))) return;
+          try {
+            await api(path(c.id), { method: 'DELETE', body: { confirm: c.id } });
+            setDirty(false); clearDraft(store, c.id);
+            toast('Borrador eliminado.');
+            showList(true);
+          } catch (err) {
+            toast(err.message, { tone: 'error' });
+            if (err.code === 'conflict') showOne(c.id);
+          }
+        } }, 'Eliminar borrador'));
+    }
+    if (c.status === 'archived') return null;
+    return el('div', { class: 'danger-zone' },
+      el('p', { class: 'muted small' }, 'Archivar la saca del sitio en la próxima publicación. Se conservan sus piezas, sus registros y su historial.'),
+      el('button', { type: 'button', class: 'btn', onclick: async () => {
+        if (!confirmLeave()) return;
+        if (!(await askConfirm({ title: 'Archivar campaña', message: [`¿Archivar «${name}»?`, 'Deja de salir en el sitio después de pulsar «Revisar y publicar». Puede volver a ponerla en «Borrador» o «Lista» cuando quiera.'], confirmLabel: 'Archivar' }))) return;
+        try {
+          await api(path(c.id), { method: 'PATCH', body: { status: 'archived', expectedUpdatedAt: c.updatedAt } });
+          setDirty(false);
+          bar.markChanged();
+          toast('Campaña archivada. Pulse «Revisar y publicar» para que salga del sitio.');
+          showOne(c.id);
+        } catch (err) {
+          toast(err.message, { tone: 'error' });
+          if (err.code === 'conflict') showOne(c.id);
+        }
+      } }, 'Archivar'));
   }
 
   /**
@@ -325,7 +363,7 @@ export async function renderCampaigns(root) {
     }
 
     async function remove(r) {
-      if (!globalThis.confirm(`¿Eliminar el registro de ${r.name}? Se borra para siempre y no se puede deshacer. Úselo cuando la persona pida cancelar sus datos.`)) return;
+      if (!(await askConfirm({ title: 'Eliminar el registro', message: [`¿Eliminar el registro de ${r.name}?`, 'Se borra para siempre y no se puede deshacer. Úselo cuando la persona pida cancelar sus datos.'], confirmLabel: 'Eliminar', danger: true }))) return;
       try {
         await api(`${path(c.id)}/registrations/${r.id}`, { method: 'DELETE' });
         toast('Registro eliminado.');

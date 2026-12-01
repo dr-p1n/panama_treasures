@@ -208,3 +208,11 @@ Clientes > **Consultas** reads `consulta_shares` (migration 0016): the people wh
 - **Hard-rule warnings** (`public/admin/lint.js`, shared by the Worker and the browser, never blocking): guarantee or
   certification wording (a negation in the same sentence is a disclaimer, not a claim), review markup, hype, a missing
   Spanish or English half, mismatched paragraph counts, `[[CONFIRM]]` placeholders.
+
+
+## Campañas: eliminar, archivar y el siguiente paso
+- **Eliminar borrador** (`DELETE /admin/api/campaigns/<id>` with `{ confirm: "<id>" }`, owner and editor): only a campaign that is a `draft`, was never `ready` (its history has no `status` event to or from `ready`) and has no registrations. The guard is inside the SQL (`deleteCampaign`), so a stale screen or a race cannot delete; otherwise 409 `campaign_not_draft` / `campaign_was_ready` / `campaign_has_registrations`. Its pieces go with it, its history keeps a `deleted` line, and `meta.campaign_seq_floor` keeps the next `cmp-NNN` above it (no id is handed out twice). Nothing publishable changes, so `last_change_at` is not touched. `GET` of a campaign returns `deletable`.
+- **Archivar**: anything else is archived (`status: archived`, the existing PATCH): it leaves the site at the next Publicar and keeps its pieces, registrations and history. Both buttons sit at the bottom of the campaign screen and ask in a styled in-page dialog (`confirm-dialog.js`, `askConfirm`), not the browser's `confirm()`.
+- The hard-coded "Crear Black Friday Weekend con un clic" is gone from "Nueva campaña".
+- **Borrador → Lista → En vivo**: a sticky bar at the bottom of the campaign screen (above the phone menu bar) with the three steps and one "Siguiente: …" line from `nextStep()` in `campaigns-format.js` (pieces, then dates, then "Lista", then Publicar). Texts are drafts until Julio approves them.
+- Tests: `campaigns-api.test.mjs` (delete rules, id floor, stale screen), `campaigns-format.test.mjs` (`nextStep`).

@@ -469,3 +469,17 @@ input[type="file"]:hover::file-selector-button { background: var(--raised-2); bo
 .nav-n, .chip-n { background: var(--gold); color: #17130a; }
 .att-row b, .stat strong { color: var(--white); }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline-color: var(--gold); }
+
+/* ── Campañas: Borrador → Lista → En vivo, a sticky bar with the next step (above the menu bar on a phone) ── */
+.cstep { position: sticky; bottom: 0; z-index: 10; margin: 16px 0 0; padding: 10px var(--gutter); background: var(--raised); border: 1px solid var(--line-strong); border-radius: 10px; }
+.cstep-list { display: flex; gap: 8px 16px; flex-wrap: wrap; margin: 0 0 6px; padding: 0; list-style: none; }
+.cstep-i { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; }
+.cstep-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); font-size: 0.75rem; }
+.cstep-i.is-done { color: var(--text); }
+.cstep-i.is-done .cstep-n { background: var(--fill-2); }
+.cstep-i.is-now { color: var(--white); font-weight: 600; }
+.cstep-i.is-now .cstep-n { background: var(--gold); border-color: var(--gold); color: #17130a; }
+.cstep-next { margin: 0; font-size: 0.95rem; }
+@media (max-width: 959px) { .cstep { bottom: calc(68px + env(safe-area-inset-bottom)); } }
+.danger-zone + .danger-zone { margin-top: 12px; }
+.danger-zone:has(+ .cstep) { margin-bottom: 12px; }

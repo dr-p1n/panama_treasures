@@ -267,6 +267,27 @@ function route(path, method, init) {
     return json({ consultas: rows, counts, now: t });
   }
   if (path.startsWith('/admin/api/consultas')) return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
+  // Campañas: two invented ones (a draft that can be deleted, a live one that can be archived); saving is not available in the static demo.
+  if (path.startsWith('/admin/api/campaigns')) {
+    const t = Date.now();
+    const mk = (id, slug, status, titleEs, startsAt, endsAt) => ({
+      id, slug, status, titleEs, titleEn: titleEs, subtitleEs: '', subtitleEn: '', introEs: ['Ejemplo: texto de introducción.'], introEn: ['Example: intro text.'], termsEs: [], termsEn: [],
+      ctaLabelEs: '', ctaLabelEn: '', ctaMessageEs: '', ctaMessageEn: '', heroImage: '', startsAt, endsAt,
+      formEnabled: false, formHeadingEs: '', formHeadingEn: '', formButtonEs: '', formButtonEn: '', formThanksEs: '', formThanksEn: '', formAskEmail: false, formAskMessage: false,
+      createdAt: t - 86_400_000, updatedAt: t - 3_600_000, updatedBy: 'demo',
+    });
+    const camps = { 'cmp-002': { c: mk('cmp-002', 'ejemplo-borrador', 'draft', 'Ejemplo: borrador sin publicar', null, null), phase: 'draft', deletable: true, pieces: 0 }, 'cmp-001': { c: mk('cmp-001', 'ejemplo-temporada', 'ready', 'Ejemplo: campaña de temporada', t - 86_400_000, t + 4 * 86_400_000), phase: 'live', deletable: false, pieces: 3 } };
+    if (path === '/admin/api/campaigns' && GET) {
+      return json({ campaigns: Object.values(camps).map(({ c, phase, pieces }) => ({ id: c.id, slug: c.slug, status: c.status, phase, titleEs: c.titleEs, titleEn: c.titleEn, startsAt: c.startsAt, endsAt: c.endsAt, pieces, updatedAt: c.updatedAt })), publish: publishState() });
+    }
+    const one = path.match(/^\/admin\/api\/campaigns\/([^/]+)$/);
+    if (one && GET && camps[one[1]]) {
+      const { c, phase, deletable, pieces } = camps[one[1]];
+      const items = db.items.slice(0, pieces).map((r, i) => ({ itemId: r.id, priceUsd: null, wasPriceUsd: null, label: `${r.brand} ${r.model}`, catalogPriceUsd: r.price_usd, status: r.status, onSite: true, position: i }));
+      return json({ campaign: c, phase, deletable, items, warnings: [], events: [{ field: 'created', old: null, new: c.slug, actor: 'demo', at: c.createdAt }] });
+    }
+    return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
+  }
   if (path === '/admin/api/leads/appointments' && GET) {
     return json({ appointments: [], counts: { requested: 0, confirmed: 0, declined: 0, cancelled: 0, done: 0, total: 0 }, capacity: 2, now: Date.now() });
   }
