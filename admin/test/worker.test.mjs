@@ -79,7 +79,7 @@ test('OWNER_EMAILS bootstraps an owner with no database row (and works without a
     assert.equal(res.status, 200);
     const me = await res.json();
     assert.deepEqual([me.email, me.role, me.roleLabel], ['julio@example.com', 'owner', 'Propietario']);
-    assert.deepEqual(me.tabs, ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']);
+    assert.deepEqual(me.tabs, ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'vip']);
   } finally { s.restore(); }
 });
 
@@ -177,6 +177,7 @@ test('the shell, the assets and the redirect for a signed-in owner', async () =>
     const html = await page.text();
     assert.match(html, /lang="es"/);
     assert.match(html, /src="\/admin\/admin\.js"/);
+    assert.match(html, /<link rel="icon" href="\/admin\/favicon\.svg"/); // the tab icon is a flat file under /admin/
     // CSP-safe markup: no inline script, style attribute, <style> or on*= handler.
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i);
     assert.doesNotMatch(html, /\sstyle\s*=|<style|\son[a-z]+\s*=/i);
@@ -187,6 +188,7 @@ test('the shell, the assets and the redirect for a signed-in owner', async () =>
     const css = await call(s.request('/admin/admin.css'), env);
     assert.equal(css.status, 200);
     assert.equal(css.headers.get('Cache-Control'), 'private, no-cache');
+    assert.equal((await call(s.request('/admin/favicon.svg'), env)).status, 200);
     // Only flat .js/.css files under /admin/ are served from the asset layer.
     for (const p of ['/admin/_headers', '/admin/../secret.js', '/admin/a/b.js', '/admin/x.html']) {
       assert.equal((await call(s.request(p), env)).status, 404, p);

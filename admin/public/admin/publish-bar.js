@@ -1,7 +1,7 @@
 // The "unpublished changes" banner and the Publicar button, shared by Inventario and Contenido.
 import { api, el, toast } from './dom.js';
 import { publishBanner } from './format.js';
-import { PUBLISH_TEXT as T, previewSections } from './publish-format.js';
+import { PUBLISH_TEXT as T, previewSections, publishButton } from './publish-format.js';
 
 export function createPublishBar() {
   const node = el('div', { class: 'banner' });
@@ -45,7 +45,8 @@ export function createPublishBar() {
       const { preview } = await api('/admin/api/publish/preview');
       const sections = previewSections(preview);
       const note = el('p', { class: 'muted small' }, T.footnote);
-      body.replaceChildren(...(!preview.known ? [el('p', {}, T.unknown)] : sections.length ? sections.map(sectionNode) : [el('p', {}, T.none)]), note);
+      const intro = state?.unpublished ? null : el('p', {}, T.againNote);
+      body.replaceChildren(intro, ...(!preview.known ? [el('p', {}, T.unknown)] : sections.length ? sections.map(sectionNode) : [el('p', {}, T.none)]), note);
     } catch {
       body.replaceChildren(el('p', {}, T.failed));
     }
@@ -56,10 +57,11 @@ export function createPublishBar() {
     const b = publishBanner(state);
     if (!b) return node.replaceChildren();
     const parts = [el('span', {}, b.text)];
-    if (state.unpublished) {
-      const btn = el('button', { type: 'button', class: 'btn primary', onclick: (ev) => review(ev.currentTarget) }, T.open);
+    const spec = publishButton(state);
+    if (spec) {
+      const btn = el('button', { type: 'button', class: spec.primary ? 'btn primary' : 'btn', onclick: (ev) => review(ev.currentTarget) }, spec.label);
       parts.push(btn);
-      if (!state.configured) {
+      if (spec.disabled) {
         btn.disabled = true;
         parts.push(el('span', { class: 'muted small' }, 'Publicar todavía no está configurado.'));
       }

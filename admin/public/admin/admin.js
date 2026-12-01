@@ -11,19 +11,10 @@ import { renderPipeline } from './pipeline.js';
 import { renderVip } from './vip.js';
 import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
+import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate } from './nav.js';
+import { icon } from './icons.js';
 
-const TAB_LABEL = { summary: 'Resumen', inventory: 'Inventario', jewelry: 'Joyas y gemas', drafts: 'Por aprobar', 'jewelry-drafts': 'Joyas por aprobar', 'gem-drafts': 'Gemas por aprobar', content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', photos: 'Fotos', leads: 'Citas', vip: 'VIP' };
-// The workstation groups screens by the job they do. A tab the role does not have is simply not drawn;
-// a group left empty disappears; a tab no group names lands in "Otros" so nothing is ever hidden by mistake.
-const GROUPS = [
-  { label: 'General', tabs: ['summary'] },
-  { label: 'Operación', tabs: ['inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'photos'] },
-  { label: 'Clientes', tabs: ['leads', 'vip'] },
-  { label: 'Marketing', tabs: ['campaigns', 'pipeline'] },
-  { label: 'Sitio web', tabs: ['content'] },
-];
-const groupOf = (tab) => (GROUPS.find((g) => g.tabs.includes(tab)) || { label: 'Otros' }).label;
-const BUILT = new Set(['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'vip']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -32,17 +23,27 @@ function render(me) {
   const body = el('div', { class: 'tab-body' });
   const crumb = el('h2', { class: 'crumb' });
   const nav = el('nav', { class: 'nav', 'aria-label': 'Secciones del panel' });
+  const subnav = el('div', { class: 'subnav', 'aria-label': 'Pantallas de la sección' });
+  const filters = el('div', { class: 'subnav filters', 'aria-label': 'Filtrar por tipo' });
+  const menu = buildNav(me.tabs);
   const fromHash = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
-  let current = me.tabs.includes(fromHash) ? fromHash : me.tabs[0];
+  let current = locate(menu, fromHash) ? fromHash : menu[0]?.views[0]?.tabs[0];
+  const lastTab = {};   // entry id -> the tab last open in it, so coming back lands where you were
+  let counts = badgeCounts(null);
 
   function show(tab) {
     if (tab !== current && !confirmLeave()) return;
     setDirty(false);
     current = tab;
-    for (const b of nav.querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
-    crumb.textContent = `${groupOf(tab)} / ${TAB_LABEL[tab] || tab}`;
+    const at = locate(menu, tab);
+    if (at) {
+      lastTab[at.entry.id] = tab;
+      crumb.textContent = `${at.entry.label}${at.entry.views.length > 1 || at.entry.label !== at.view.label ? ` / ${at.view.label}` : ''}`;
+    } else crumb.textContent = TAB_LABEL[tab] || tab;
+    drawMenu();
     try { history.replaceState(null, '', `#/${tab}`); } catch { /* the preview iframe may forbid it */ }
     body.scrollTop = 0;
+    refreshBadges();
     if (tab === 'summary') return renderSummary(body, me, show);
     if (tab === 'inventory') return renderInventory(body, me);
     if (tab === 'jewelry') return renderJewelry(body, me);
@@ -54,26 +55,53 @@ function render(me) {
     if (tab === 'pipeline') return renderPipeline(body, me, show);
     if (tab === 'leads') return renderAppointments(body);
     if (tab === 'vip') return renderVip(body);
-    if (tab === 'photos') return body.replaceChildren(el('section', { class: 'card' },
-      el('h2', {}, 'Fotos del catálogo'),
-      el('p', { class: 'muted' }, 'Las fotos de cada reloj se ven y se cambian en Inventario: abra la pieza con Editar, sección Foto. Para un reloj nuevo, use Nueva pieza.')));
     if (PREVIEW[tab]) return PREVIEW[tab](body, me); // only the static demo registers any (see admin/demo)
     body.replaceChildren(el('section', { class: 'card' },
       el('h2', {}, 'En construcción'),
       el('p', { class: 'muted' }, `${TAB_LABEL[tab] || tab} todavía no se puede usar desde aquí.`)));
   }
 
-  const labels = [...GROUPS.map((g) => g.label), 'Otros'];
-  for (const label of labels) {
-    const inGroup = me.tabs.filter((t) => groupOf(t) === label);
-    if (!inGroup.length) continue;
+  const badge = (n, what) => (n ? el('span', { class: 'nav-n', 'aria-label': `${n} ${what}` }, String(n)) : null);
+
+  /** The five entries (a side list on a wide screen, a fixed bar at the bottom on a phone), the screens of the open entry, and the queue's filter. */
+  function drawMenu() {
+    const at = locate(menu, current);
     const list = el('ul', { class: 'tabs' });
-    for (const t of inGroup) {
+    for (const entry of menu) {
+      const here = at?.entry.id === entry.id;
+      const n = counts.entries[entry.id] || 0;
       list.append(el('li', {}, el('button', {
-        class: 'tab', type: 'button', 'data-tab': t, 'aria-current': t === current ? 'page' : 'false', onclick: () => show(t),
-      }, TAB_LABEL[t] || t, BUILT.has(t) ? null : el('span', { class: 'soon' }, PREVIEW[t] ? 'vista previa' : 'en construcción'))));
+        class: 'tab', type: 'button', 'data-tab': lastTab[entry.id] || firstTab(entry.views[0]), 'aria-current': here ? 'page' : 'false',
+        onclick: () => show(lastTab[entry.id] || firstTab(entry.views[0])),
+      }, icon(entry.icon), el('span', { class: 'nav-text' }, entry.label), badge(n, 'por atender'))));
     }
-    nav.append(el('div', { class: 'nav-group' }, el('p', { class: 'nav-label' }, label), list));
+    nav.replaceChildren(list);
+
+    const views = at && at.entry.views.length > 1 ? at.entry.views : [];
+    subnav.replaceChildren(...views.map((v) => {
+      const open = v === at.view;
+      const n = v.id === 'approve' ? counts.entries.inventory : 0;
+      return el('button', { class: 'chip', type: 'button', 'aria-pressed': open ? 'true' : 'false', 'aria-current': open ? 'page' : 'false', onclick: () => show(open ? current : lastTab[`${at.entry.id}:${v.id}`] || firstTab(v)) },
+        v.label, n ? el('span', { class: 'chip-n' }, String(n)) : null);
+    }));
+    subnav.hidden = !views.length;
+
+    const kinds = at && at.view.tabs.length > 1 ? at.view.tabs : [];
+    filters.replaceChildren(...kinds.map((t) => {
+      const open = t === current;
+      return el('button', { class: 'chip', type: 'button', 'aria-pressed': open ? 'true' : 'false', onclick: () => show(t) },
+        TAB_LABEL[t] || t, counts.approve[t] ? el('span', { class: 'chip-n' }, String(counts.approve[t])) : null);
+    }));
+    filters.hidden = !kinds.length;
+    if (at) lastTab[`${at.entry.id}:${at.view.id}`] = current;
+  }
+
+  /** The numbers on the menu come from the same summary the first screen uses; a failure just leaves them off. */
+  async function refreshBadges() {
+    try {
+      counts = badgeCounts(await api('/admin/api/summary'));
+      drawMenu();
+    } catch { /* no badges is fine */ }
   }
 
   // append(null) would write the text "null", so absent parts are filtered out first.
@@ -85,7 +113,7 @@ function render(me) {
       el('div', { class: 'who' }, el('strong', {}, me.email), el('span', { class: 'role' }, me.roleLabel))),
     el('main', { class: 'main' },
       el('header', { class: 'topbar' }, crumb, me.dev ? el('span', { class: 'badge' }, 'Modo local') : null),
-      body),
+      subnav, filters, body),
   ].filter(Boolean));
   if (current) show(current);
 }
