@@ -8,6 +8,7 @@ import { diff, eventValue, onSite, parsePatch, toItem, warningsFor } from '../sr
 import { publishPreview } from '../src/lib/publish.js';
 import { parseClient } from '../src/lib/vip.js';
 import { canDecide, parseDraftBatch, parseIds, presentDraft } from '../src/lib/drafts.js';
+import { presentJewelDraft } from '../src/lib/jewelry-drafts.js';
 import { KEY_RE, changedFields, findCollection, COLLECTIONS, parseContentPatch, recordLabel, warningsOf } from '../src/lib/content.js';
 
 const DEMO_EMAIL = { owner: 'propietario@ejemplo.com', editor: 'editor@ejemplo.com', sales: 'ventas@ejemplo.com' };
@@ -29,7 +30,17 @@ export function resetDemo() {
     events: [],
     content: seed.content.map((r) => ({ ...r, data: clone(r.data), updated_at: base - 1000, updated_by: 'seed' })),
     contentEvents: [],
-    drafts: [],
+    // Invented pieces waiting for approval (watches, jewelry and a gem), so "Por aprobar > Todas" has something to show.
+    drafts: [
+      { id: 1, status: 'pending', source: 'manual', batch: '', batch_label: '', slug: 'demo-tudor-black-bay-58', brand: 'Ejemplo: Tudor', model: 'Black Bay 58', reference: '79030N', movement: 'Automatic', case_size_mm: 39, has_box: 1, has_papers: 1, price_usd: 3800, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 5 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+      { id: 2, status: 'pending', source: 'import', batch: 'imp-demo', batch_label: 'novedades-diciembre.xlsx', slug: 'demo-seiko-presage', brand: 'Ejemplo: Seiko', model: 'Presage', reference: 'SRPB41', movement: 'Automatic', case_size_mm: 40.5, has_box: 1, has_papers: 0, price_usd: 420, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 3 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+      { id: 3, status: 'pending', source: 'import', batch: 'imp-demo', batch_label: 'novedades-diciembre.xlsx', slug: 'demo-orient-bambino', brand: 'Ejemplo: Orient', model: 'Bambino', reference: 'RA-AC0M', movement: 'Automatic', case_size_mm: 40.5, has_box: 0, has_papers: 0, price_usd: 250, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 3 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+    ],
+    jewelDrafts: [
+      { id: 1, status: 'pending', source: 'manual', batch: '', batch_label: '', slug: 'demo-anillo-oro', category: 'ring', title_es: 'Ejemplo: Anillo de oro 18k', title_en: '', reference: '', material: 'Oro 18k', weight_g: 4.2, stones: '', has_certificate: 0, has_box: 1, price_usd: 1450, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 4 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+      { id: 2, status: 'pending', source: 'import', batch: 'imp-demo-gemas', batch_label: 'gemas.csv', slug: 'demo-esmeralda', category: 'gem', title_es: 'Ejemplo: Esmeralda 1.2 ct', title_en: '', reference: '', material: 'Esmeralda', weight_g: 0.24, stones: '', has_certificate: 1, has_box: 0, price_usd: 2100, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 2 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+      { id: 3, status: 'rejected', source: 'manual', batch: '', batch_label: '', slug: 'demo-collar', category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, price_usd: 380, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 30 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 20 * 3_600_000, reject_reason: 'Falta el precio final', item_id: null },
+    ],
     meta: { last_change_at: base - 1000, last_published_at: base, published_state: published },
   };
 }
@@ -115,6 +126,41 @@ function demoDrafts(path, method, init) {
   const m = path.match(/^\/admin\/api\/drafts\/(\d+)$/);
   if (m && method === 'DELETE') {
     const d = db.drafts.find((x) => x.id === Number(m[1]));
+    if (!d) return refuse(404, 'not_found');
+    if (!canDecide(role) && d.submitted_by !== actor) return refuse(403, 'forbidden_role');
+    if (d.status !== 'pending') return refuse(409, 'not_pending');
+    Object.assign(d, { status: 'withdrawn', decided_by: actor, decided_at: Date.now() });
+    return json({ ok: true });
+  }
+  return refuse(404, 'not_found');
+}
+
+/** The jewelry and gem queue in memory (same table, two screens): list, approve, reject, withdraw. Saving a photo is not part of the demo. */
+function demoJewelDrafts(path, method, init) {
+  const actor = DEMO_EMAIL[role];
+  const kindOk = (d) => !init.kind || (init.kind === 'gem') === (d.category === 'gem');
+  if (path === '/admin/api/jewelry-drafts' && (method === 'GET' || method === 'HEAD')) {
+    const decided = db.jewelDrafts.filter((d) => d.status !== 'pending' && kindOk(d)).sort((a, b) => (b.decided_at || 0) - (a.decided_at || 0));
+    return json({ pending: db.jewelDrafts.filter((d) => d.status === 'pending' && kindOk(d)).map(presentJewelDraft), decided: decided.map(presentJewelDraft), canDecide: canDecide(role) });
+  }
+  if ((path === '/admin/api/jewelry-drafts/approve' || path === '/admin/api/jewelry-drafts/reject') && method === 'POST') {
+    if (!canDecide(role)) return refuse(403, 'forbidden_role');
+    const body = readBody(init);
+    const ids = parseIds(body);
+    if (!ids) return refuse(400, 'invalid', { fields: { ids: 'invalid' } });
+    const approving = path.endsWith('/approve');
+    const out = approving ? { approved: [], failed: [] } : { rejected: [], failed: [] };
+    for (const id of ids) {
+      const d = db.jewelDrafts.find((x) => x.id === id && x.status === 'pending');
+      if (!d) { out.failed.push({ id, code: 'not_pending' }); continue; }
+      Object.assign(d, { status: approving ? 'approved' : 'rejected', reject_reason: approving ? '' : String(body.reason || '').slice(0, 200), decided_by: actor, decided_at: Date.now(), item_id: approving ? `jw-${id}` : null });
+      (approving ? out.approved : out.rejected).push(approving ? { id, itemId: d.item_id } : id);
+    }
+    return json(out);
+  }
+  const m = path.match(/^\/admin\/api\/jewelry-drafts\/(\d+)$/);
+  if (m && method === 'DELETE') {
+    const d = db.jewelDrafts.find((x) => x.id === Number(m[1]));
     if (!d) return refuse(404, 'not_found');
     if (!canDecide(role) && d.submitted_by !== actor) return refuse(403, 'forbidden_role');
     if (d.status !== 'pending') return refuse(409, 'not_pending');
@@ -215,9 +261,11 @@ function route(path, method, init) {
       ...(can(role, 'GET', '/admin/api/leads') ? { appointments: { requested: 2 }, purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
       ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 1, latest: { id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', status: 'ready', phase: 'live', startsAt: Date.now() - 86_400_000, endsAt: Date.now() + 4 * 86_400_000 } } } : {}),
       ...(can(role, 'GET', '/admin/api/drafts') ? { drafts: { pending: db.drafts.filter((d) => d.status === 'pending').length } } : {}),
+      ...(can(role, 'GET', '/admin/api/jewelry-drafts') ? { jewelryDrafts: { pending: db.jewelDrafts.filter((d) => d.status === 'pending' && d.category !== 'gem').length, gems: db.jewelDrafts.filter((d) => d.status === 'pending' && d.category === 'gem').length } } : {}),
     });
   }
   if (path === '/admin/api/drafts' || path.startsWith('/admin/api/drafts/')) return demoDrafts(path, method, init);
+  if (path === '/admin/api/jewelry-drafts' || path.startsWith('/admin/api/jewelry-drafts/')) return demoJewelDrafts(path, method, init);
   if (path === '/admin/api/inventory' && GET) {
     return json({ items: db.items.map(present), publish: publishState() });
   }
@@ -382,7 +430,7 @@ export function installDemo(data) {
     if (!url.pathname.startsWith('/admin/api/')) return realFetch(input, init);
     await new Promise((r) => setTimeout(r, 60)); // a little latency so saves feel like saves
     try {
-      return route(url.pathname, (init.method || 'GET').toUpperCase(), { ...init, dry: url.searchParams.get('dry') === '1' });
+      return route(url.pathname, (init.method || 'GET').toUpperCase(), { ...init, dry: url.searchParams.get('dry') === '1', kind: url.searchParams.get('kind') });
     } catch (err) {
       console.error(err);
       return refuse(500, 'internal_error');

@@ -6,6 +6,7 @@ import { renderConsultas } from './consultas.js';
 import { renderTodo } from './todo.js';
 import { renderContent } from './content.js';
 import { renderDrafts } from './drafts.js';
+import { renderDraftsAll } from './drafts-all.js';
 import { renderInventory } from './inventory.js';
 import { renderJewelry } from './jewelry.js';
 import { renderJewelryDrafts } from './jewelry-drafts.js';
@@ -16,7 +17,7 @@ import { confirmLeave, setDirty } from './guard.js';
 import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead } from './nav.js';
 import { icon } from './icons.js';
 
-const BUILT = new Set(['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'todo']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'jewelry', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'todo']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -51,6 +52,7 @@ function render(me) {
     if (tab === 'summary') return renderSummary(body, me, show);
     if (tab === 'inventory') return renderInventory(body, me);
     if (tab === 'jewelry') return renderJewelry(body, me);
+    if (tab === 'approve-all') return renderDraftsAll(body, me);
     if (tab === 'drafts') return renderDrafts(body, me);
     if (tab === 'jewelry-drafts') return renderJewelryDrafts(body, me, 'jewelry');
     if (tab === 'gem-drafts') return renderJewelryDrafts(body, me, 'gem');

@@ -232,6 +232,13 @@ Clientes > **Consultas** reads `consulta_shares` (migration 0016): the people wh
 - Palette: the dark gold is unchanged; the uppercase, letter-spaced style was removed from the sidebar ("Panel del equipo", the role).
 - Tests: `nav.test.mjs` (`pageHead` for every screen of every role, the sub-screens per role).
 
+## Por aprobar > Todas
+- **"Todas"** is the first chip of Por aprobar (and the screen it opens on): watches, jewelry and gems waiting for approval in one list, grouped by batch (one file, or one piece typed by hand), with **one Aprobar / Rechazar bar** (`drafts-all.js`, pure parts in `drafts-all-format.js`). It is not a tab of the API: `buildNav` adds `approve-all` when a role has at least two of the three queues, so sales never sees it and a role with one queue gets no merged list.
+- No server change. It reads `GET /admin/api/drafts` and `GET /admin/api/jewelry-drafts` (jewelry and gems share that table) and sends each decision to the queue it belongs to: `drafts/approve|reject` for watches, `jewelry-drafts/approve|reject` for the rest. The two tables number their ids separately, so the selection holds keys (`w:5`, `j:5`) and `splitSelection` turns them back into one id list per endpoint. A failure in one request never hides the other's result (each failure gets its own toast); only approving a watch marks the site as having unpublished changes.
+- Photo upload and Retirar work on each row (same rules as in each queue: the owner, or whoever submitted it). Importing a file stays in Relojes / Joyas / Gemas, where each template is.
+- **Fixed:** the gem count of the badges read `summary.gemDrafts.pending`, which the API never sends (it sends `jewelryDrafts.gems`), so pending gems never showed on their chip or on Inventario. `badgeCounts` now reads the real shape and adds the total for "Todas".
+- Demo: three invented watches, two jewelry/gem pieces and one rejected piece wait in the queue, and the demo now serves `/admin/api/jewelry-drafts`. Tests: `drafts-all.test.mjs`, `nav.test.mjs`.
+
 ## Buscar y filtrar en Citas, Consultas y VIP
 - Each list has a search box and one row of chips per filter, drawn by `filterBar()` in `list-filter.js`; the matching is pure and lives in `filter-format.js` (`textMatch`, `filterItems`, `countBy`, `shownLine`). The lists are small and already in the browser, so nothing changes in the API.
 - The search ignores case and accents, every word must appear in some field, and a phone number matches however it was typed (`6000-0000` finds `+507 6000 0000`; fewer than 3 digits only match as plain text).

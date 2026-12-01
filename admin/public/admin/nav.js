@@ -3,7 +3,7 @@
 // A tab the role does not have is never drawn; a view or entry left with nothing disappears. All texts are DRAFTS until approved.
 
 export const TAB_LABEL = {
-  summary: 'Resumen', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas',
+  summary: 'Resumen', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
   content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', todo: 'Por responder',
 };
 
@@ -14,7 +14,7 @@ const ENTRIES = [
     id: 'inventory', label: 'Inventario', icon: 'inventory', views: [
       { id: 'inventory', label: 'Relojes', about: 'Todas las piezas: estado, precio, datos y fotos.', tabs: ['inventory'] },
       { id: 'jewelry', label: 'Joyas y gemas', about: 'Joyas y gemas sueltas del inventario.', tabs: ['jewelry'] },
-      { id: 'approve', label: 'Por aprobar', about: 'Altas importadas que esperan su revisión antes de entrar al catálogo.', tabs: ['drafts', 'jewelry-drafts', 'gem-drafts'] }, // one queue, filtered by kind
+      { id: 'approve', label: 'Por aprobar', about: 'Altas importadas que esperan su revisión antes de entrar al catálogo.', tabs: ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts'] }, // one queue: "Todas" first, then filtered by kind
     ],
   },
   {
@@ -38,6 +38,8 @@ const RETIRED = new Set(['photos']); // the "Fotos" pointer tab: photos are chan
 /** The menu for the tabs a role has: [{ id, label, icon, views: [{ id, label, tabs }] }]. A tab no entry names lands in "Otros", so nothing is hidden by mistake. */
 export function buildNav(tabs) {
   const have = new Set(tabs);
+  // "Todas" is not a tab of the API: it is the three queues read together, so it exists when a role has at least two of them.
+  if (['drafts', 'jewelry-drafts', 'gem-drafts'].filter((t) => have.has(t)).length >= 2) have.add('approve-all');
   const named = new Set(ENTRIES.flatMap((e) => e.views.flatMap((v) => v.tabs)));
   const nav = ENTRIES.map((e) => ({
     ...e,
@@ -67,7 +69,8 @@ export const firstTab = (view) => view.tabs[0];
 /** Counts for the badges, from /admin/api/summary (blocks a role may not read are simply absent). Zero is not shown. */
 export function badgeCounts(summary) {
   const n = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
-  const approve = { drafts: n(summary?.drafts?.pending), 'jewelry-drafts': n(summary?.jewelryDrafts?.pending), 'gem-drafts': n(summary?.gemDrafts?.pending) };
+  const approve = { drafts: n(summary?.drafts?.pending), 'jewelry-drafts': n(summary?.jewelryDrafts?.pending), 'gem-drafts': n(summary?.jewelryDrafts?.gems) }; // the API sends the gems next to the jewelry: { jewelryDrafts: { pending, gems } }
   const queue = approve.drafts + approve['jewelry-drafts'] + approve['gem-drafts'];
+  approve['approve-all'] = queue;
   return { approve, entries: { inventory: queue, clients: n(summary?.purchases?.requested) + n(summary?.consultas?.new) } };
 }
