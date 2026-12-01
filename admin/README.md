@@ -96,6 +96,9 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
 - **Order of deploy:** apply `0010` to the D1 first (additive, the old admin keeps working), then deploy `pt-admin`.
 - The **Catálogo** tab only points to Inventario; there is no separate photo screen.
 
+## Menu (five entries)
+`public/admin/nav.js` groups the tab ids the API and `roles.js` already know into **Resumen, Inventario (Relojes | Joyas y gemas | Por aprobar), Clientes (Citas | VIP), Campañas (Campañas | Próximamente), Contenido**; the three approval queues are one "Por aprobar" view with a Relojes / Joyas / Gemas filter. A tab the role lacks is never drawn, and an entry left empty disappears (tested in `nav.test.mjs`). Old hashes (`#/drafts`, `#/gem-drafts`...) still work. Wide screen: side list; phone: a fixed bar at the bottom with badges (pending queue items on Inventario, appointments to answer on Clientes, from `/admin/api/summary`). The "Fotos" pointer tab is gone (photos change in Inventario > Editar). The tab icon is `/admin/favicon.svg`.
+
 ## Por aprobar (the approval queue for new pieces)
 
 - Migration `0011_catalog_drafts.sql` (`catalog_drafts`). **Not applied to any D1 yet.** Apply it before deploying this admin version: additive, so the previous version keeps working if the table exists first.

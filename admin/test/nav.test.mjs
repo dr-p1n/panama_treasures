@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { badgeCounts, buildNav, firstTab, locate } from '../public/admin/nav.js';
+import { tabsFor } from '../src/lib/roles.js';
+
+const shape = (nav) => nav.map((e) => [e.label, e.views.map((v) => v.label)]);
+
+test('owner: five entries, the three approval queues are one "Por aprobar" view, no Fotos', () => {
+  const nav = buildNav(tabsFor('owner'));
+  assert.deepEqual(shape(nav), [
+    ['Resumen', ['Resumen']],
+    ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar']],
+    ['Clientes', ['Citas', 'VIP']],
+    ['Campañas', ['Campañas', 'Próximamente']],
+    ['Contenido', ['Contenido']],
+  ]);
+  assert.deepEqual(nav[1].views[2].tabs, ['drafts', 'jewelry-drafts', 'gem-drafts']);
+  assert.equal(nav.some((e) => e.label === 'Otros'), false);
+});
+
+test('a tab a role does not have is never drawn: sales sees Resumen, Inventario (no queue) and Clientes (only Citas)', () => {
+  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Resumen', ['Resumen']], ['Inventario', ['Relojes', 'Joyas y gemas']], ['Clientes', ['Citas']]]);
+});
+
+test('editor: no Citas, so Clientes holds only VIP; an empty entry disappears; no role gets an empty menu', () => {
+  const nav = buildNav(tabsFor('editor'));
+  assert.deepEqual(nav.find((e) => e.id === 'clients').views.map((v) => v.label), ['VIP']);
+  assert.deepEqual(buildNav([]), []);
+  assert.deepEqual(buildNav(['content']).map((e) => e.id), ['content']);
+});
+
+test('a tab no entry names lands in "Otros" instead of vanishing; the retired Fotos tab does not', () => {
+  const nav = buildNav(['summary', 'photos', 'catalog']);
+  assert.deepEqual(shape(nav), [['Resumen', ['Resumen']], ['Otros', ['catalog']]]);
+});
+
+test('locate finds the entry and view of any tab, including the old hash ids; unknown is null', () => {
+  const nav = buildNav(tabsFor('owner'));
+  assert.equal(locate(nav, 'gem-drafts').entry.id, 'inventory');
+  assert.equal(locate(nav, 'gem-drafts').view.id, 'approve');
+  assert.equal(locate(nav, 'pipeline').entry.id, 'campaigns');
+  assert.equal(locate(nav, 'vip').entry.id, 'clients');
+  assert.equal(locate(nav, 'photos'), null);
+  assert.equal(firstTab(locate(nav, 'drafts').view), 'drafts');
+});
+
+test('badgeCounts: pending queues add up under Inventario, requested appointments under Clientes; absent blocks are zero', () => {
+  const c = badgeCounts({ drafts: { pending: 2 }, jewelryDrafts: { pending: 1 }, gemDrafts: { pending: 0 }, purchases: { requested: 4 } });
+  assert.deepEqual(c, { approve: { drafts: 2, 'jewelry-drafts': 1, 'gem-drafts': 0 }, entries: { inventory: 3, clients: 4 } });
+  assert.deepEqual(badgeCounts(null).entries, { inventory: 0, clients: 0 });
+  assert.deepEqual(badgeCounts({ drafts: { pending: 'x' } }).entries, { inventory: 0, clients: 0 });
+});
