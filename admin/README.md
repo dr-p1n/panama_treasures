@@ -46,7 +46,7 @@ sign in with Cloudflare or a one-time PIN on the Access app (Dario's usual way);
 - **Publicar** = `POST /admin/api/publish` dispatches `publish-inventory.yml` through the GitHub API. Needs the secret
   `GITHUB_DISPATCH_TOKEN` (fine-grained PAT, Actions: read & write on this repo, nothing else); without it the button is
   disabled and the API answers 503. One dispatch a minute. Optional vars: `GITHUB_REPO`, `GITHUB_WORKFLOW`, `GITHUB_REF`, `GITHUB_API_BASE`.
-  The button is **Revisar y publicar**: it opens a dialog fed by `GET /admin/api/publish/preview` (read-only, same roles as Publicar), which compares D1
+  With the site up to date the same dialog opens from a quiet **Publicar de nuevo** (a change in the publish job only takes effect on the next publish, and nothing in D1 changes to bring the main button back). The button is **Revisar y publicar**: it opens a dialog fed by `GET /admin/api/publish/preview` (read-only, same roles as Publicar), which compares D1
   with `meta.published_state` and lists new, sold, re-priced, otherwise changed, removed and left-out watches; nothing is sent until the person
   confirms. Jewelry, gems, page copy and campaigns have no snapshot, so the dialog only says they are published too. Tests: `publish.test.mjs`, `publish-format.test.mjs`.
   **Environments:** `GITHUB_REF` decides which branch the workflow runs on (default `main` = production). A testing admin sets

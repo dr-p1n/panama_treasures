@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeLine, previewSections, PUBLISH_TEXT } from '../public/admin/publish-format.js';
+import { changeLine, previewSections, publishButton, PUBLISH_TEXT } from '../public/admin/publish-format.js';
 
 const pv = {
   known: true,
@@ -37,4 +37,12 @@ test('previewSections: empty sections vanish; unknown preview draws nothing', ()
   assert.deepEqual(previewSections({ known: false, newPieces: [], changed: [], removed: [], leftOut: [] }), []);
   assert.deepEqual(previewSections(undefined), []);
   assert.match(PUBLISH_TEXT.open, /Revisar y publicar/);
+});
+
+test('publishButton: main action with changes; a quiet "Publicar de nuevo" when up to date; nothing without a token', () => {
+  assert.equal(publishButton(null), null);
+  assert.deepEqual(publishButton({ unpublished: true, configured: true }), { label: 'Revisar y publicar', primary: true, disabled: false });
+  assert.deepEqual(publishButton({ unpublished: true, configured: false }), { label: 'Revisar y publicar', primary: true, disabled: true });
+  assert.deepEqual(publishButton({ unpublished: false, configured: true }), { label: 'Publicar de nuevo', primary: false, disabled: false });
+  assert.equal(publishButton({ unpublished: false, configured: false }), null);
 });
