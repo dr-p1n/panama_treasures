@@ -39,9 +39,10 @@ export function csvCell(value) {
 export const panamaTime = (ms) => (ms == null ? '' : msToPanama(ms).replace('T', ' '));
 
 /** The registrations as CSV for Excel: a BOM so accents survive, CRLF lines, Spanish headers, Panama time. */
-export function registrationsCsv(rows) {
-  const head = ['Fecha', 'Nombre', 'WhatsApp', 'Correo', 'Mensaje', 'Idioma', 'Estado', 'Consentimiento', 'Versión del texto', 'Atendido por', 'Atendido el'];
+export function registrationsCsv(rows, { withCampaign = false } = {}) {
+  const head = [...(withCampaign ? ['Campaña'] : []), 'Fecha', 'Nombre', 'WhatsApp', 'Correo', 'Mensaje', 'Idioma', 'Estado', 'Consentimiento', 'Versión del texto', 'Atendido por', 'Atendido el'];
   const lines = rows.map((r) => [
+    ...(withCampaign ? [r.campaign_title || r.campaign_slug || r.campaign_id] : []),
     panamaTime(r.created_at), r.name, r.whatsapp, r.email, r.message, r.lang === 'en' ? 'Inglés' : 'Español', REG_STATUS_LABEL[r.status] || r.status,
     panamaTime(r.consent_at), r.consent_version, r.handled_by ?? '', panamaTime(r.handled_at),
   ]);

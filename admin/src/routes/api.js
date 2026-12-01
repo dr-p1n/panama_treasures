@@ -3,12 +3,13 @@ import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listWatchRows, campaignWasReady, countCampaignRegistrations, deleteCampaign, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
+  listRecentNewPieces, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
 import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
+import { appointmentsCsv, clientsCsv } from '../lib/lists.js';
 import { consultasCsv, countConsultas, parseConsultaPatch, presentConsulta } from '../lib/consultas.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
@@ -488,6 +489,63 @@ async function listRegistrations(request, env, id) {
   return json({ registrations: rows.map(presentRegistration), counts: countByStatus(rows) });
 }
 
+/** One log line per download: who, which list, how many (never a name or a contact). Registrations also leave a history line on each campaign. */
+const logDownload = (list, user, count) => console.log(JSON.stringify({ msg: 'clients.exported', list, by: user.email, count }));
+
+async function exportClients(request, env, user) {
+  const rows = await listClientRows(env.DB);
+  logDownload('vip_clients', user, rows.length);
+  return new Response(clientsCsv(rows), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="clientes-vip.csv"' } });
+}
+
+async function exportAppointments(request, env, user) {
+  const rows = await listAppointmentRows(env.DB);
+  logDownload('appointments', user, rows.length);
+  return new Response(appointmentsCsv(rows), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="citas.csv"' } });
+}
+
+async function exportAllRegistrations(request, env, user) {
+  const rows = await listAllRegistrationRows(env.DB);
+  const now = Date.now();
+  const per = new Map();
+  for (const r of rows) per.set(r.campaign_id, (per.get(r.campaign_id) || 0) + 1);
+  for (const [campaignId, count] of per) await logRegistrationsExport(env.DB, { campaignId, count, now, actor: user.email });
+  logDownload('campaign_registrations', user, rows.length);
+  return new Response(registrationsCsv(rows, { withCampaign: true }), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="registros-de-campanas.csv"' } });
+}
+
+/**
+ * Clientes > "Por responder": what is waiting for an answer and what is coming up, in one read. Each block is personal data and is drawn
+ * only for the roles that may open its own list (appointments and consultas: owner and sales; registrations and VIP: owner and editor).
+ */
+async function getClientsTodo(env, user) {
+  const now = Date.now();
+  const roleCan = (area) => can(user.role, 'GET', `/admin/api/${area}`);
+  const out = { now, lists: [] };
+  if (roleCan('leads')) {
+    const rows = await listAppointmentRows(env.DB);
+    const waiting = rows.filter((r) => r.status === 'requested');
+    const upcoming = rows.filter((r) => r.status === 'confirmed' && r.slot_start > now).sort((a, b) => a.slot_start - b.slot_start);
+    out.appointments = { waiting: waiting.length, items: waiting.slice(0, 5).map(presentAppointment), upcomingCount: upcoming.length, upcoming: upcoming.slice(0, 5).map(presentAppointment) };
+    out.lists.push('appointments');
+  }
+  if (roleCan('consultas')) {
+    const rows = (await listConsultaRows(env.DB, 500)).filter((r) => r.status === 'new');
+    out.consultas = { waiting: rows.length, items: rows.slice(0, 5).map(presentConsulta) };
+    out.lists.push('consultas');
+  }
+  if (roleCan('campaigns')) {
+    const rows = (await listAllRegistrationRows(env.DB, 1000)).filter((r) => r.status === 'new');
+    out.registrations = { waiting: rows.length, items: rows.slice(0, 5).map((r) => ({ ...presentRegistration(r), campaignId: r.campaign_id, campaign: r.campaign_title || r.campaign_slug || r.campaign_id })) };
+    out.lists.push('registrations');
+  }
+  if (roleCan('vip')) {
+    out.vip = { clients: (await listClientRows(env.DB)).length };
+    out.lists.push('vip');
+  }
+  return json(out);
+}
+
 async function exportRegistrations(request, env, id, user) {
   const campaign = await getCampaignRow(env.DB, id);
   if (!campaign) return fail(404, 'not_found');
@@ -600,7 +658,7 @@ async function listVip(request, env) {
 async function postClient(request, env, user) {
   const parsed = await readJson(request);
   if (parsed.err) return parsed.err;
-  const d = parseClient(parsed.body);
+  const d = parseClient(parsed.body, { creating: true });
   if (d.err) return fail(d.err.status, d.err.code, { fields: d.err.fields });
   const id = await createClient(env.DB, { d, actor: user.email, now: Date.now() });
   return json({ client: presentClient(await getClientRow(env.DB, id)) }, 201);
@@ -888,6 +946,10 @@ export async function handleApi(request, env, user, url) {
     if (!CAMPAIGN_ID_RE.test(up[1])) return fail(404, 'not_found');
     return method === 'PUT' ? uploadCampaignImage(request, env, up[1], user) : fail(405, 'method_not_allowed');
   }
+  if (path === '/admin/api/campaigns/registrations.csv') return GET ? exportAllRegistrations(request, env, user) : fail(405, 'method_not_allowed');
+  if (path === '/admin/api/clients/todo') return GET ? getClientsTodo(env, user) : fail(405, 'method_not_allowed');
+  if (path === '/admin/api/vip/clients.csv') return GET ? exportClients(request, env, user) : fail(405, 'method_not_allowed');
+  if (path === '/admin/api/leads/appointments.csv') return GET ? exportAppointments(request, env, user) : fail(405, 'method_not_allowed');
   const rg = path.match(/^\/admin\/api\/campaigns\/([^/]+)\/registrations(\.csv|\/(\d{1,12}))?$/);
   if (rg) {
     if (!CAMPAIGN_ID_RE.test(rg[1])) return fail(404, 'not_found');

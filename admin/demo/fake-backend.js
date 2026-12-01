@@ -6,6 +6,7 @@ import { can, tabsFor, ROLE_LABEL } from '../src/lib/roles.js';
 import { messageFor } from '../src/lib/messages.js';
 import { diff, eventValue, onSite, parsePatch, toItem, warningsFor } from '../src/lib/inventory.js';
 import { publishPreview } from '../src/lib/publish.js';
+import { parseClient } from '../src/lib/vip.js';
 import { canDecide, parseDraftBatch, parseIds, presentDraft } from '../src/lib/drafts.js';
 import { KEY_RE, changedFields, findCollection, COLLECTIONS, parseContentPatch, recordLabel, warningsOf } from '../src/lib/content.js';
 
@@ -290,6 +291,32 @@ function route(path, method, init) {
   }
   if (path === '/admin/api/leads/appointments' && GET) {
     return json({ appointments: [], counts: { requested: 0, confirmed: 0, declined: 0, cancelled: 0, done: 0, total: 0 }, capacity: 2, now: Date.now() });
+  }
+  // Clientes > Por responder: invented people, the same blocks the real API sends to each role. Saving is not available in the static demo,
+  // but "Agregar cliente" still checks its fields with the real validator so the field errors can be seen.
+  if (path === '/admin/api/clients/todo' && GET) {
+    const t = Date.now();
+    const out = { now: t, lists: [] };
+    if (can(role, 'GET', '/admin/api/leads')) {
+      out.appointments = {
+        waiting: 2, items: [
+          { id: 1, kind: 'view', name: 'Ejemplo: Beto Gómez', slotStart: t + 2 * 86_400_000, status: 'requested' },
+          { id: 2, kind: 'sell', name: 'Ejemplo: Carla Ruiz', slotStart: t + 3 * 86_400_000, status: 'requested' },
+        ],
+        upcomingCount: 1, upcoming: [{ id: 3, kind: 'view', name: 'Ejemplo: Dani Soto', slotStart: t + 86_400_000, status: 'confirmed' }],
+      };
+      out.lists.push('appointments');
+    }
+    if (can(role, 'GET', '/admin/api/consultas')) { out.consultas = { waiting: 1, items: [{ id: 3, name: 'Ejemplo: Ana Pérez', createdAt: t - 7_200_000 }] }; out.lists.push('consultas'); }
+    if (can(role, 'GET', '/admin/api/campaigns')) { out.registrations = { waiting: 3, items: [{ id: 1, name: 'Ejemplo: Eli Mora', campaign: 'Ejemplo: campaña de temporada', createdAt: t - 3_600_000 }, { id: 2, name: 'Ejemplo: Fabi León', campaign: 'Ejemplo: campaña de temporada', createdAt: t - 9_000_000 }] }; out.lists.push('registrations'); }
+    if (can(role, 'GET', '/admin/api/vip')) { out.vip = { clients: 2 }; out.lists.push('vip'); }
+    return json(out);
+  }
+  if (path === '/admin/api/vip/clients' && method === 'POST') {
+    const body = readBody(init) || {};
+    const p = parseClient(body, { creating: true });
+    if (p.err) return json({ error: 'invalid', message: 'Revise los campos marcados.', fields: p.err.fields }, 400);
+    return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
   }
   // VIP: a read-only sample ("Ejemplo:" rows) so the screen shows what the team will use; saving is not available in this static demo.
   if (path === '/admin/api/vip' && GET) {

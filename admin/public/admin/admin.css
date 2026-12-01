@@ -470,6 +470,33 @@ input[type="file"]:hover::file-selector-button { background: var(--raised-2); bo
 .att-row b, .stat strong { color: var(--white); }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline-color: var(--gold); }
 
+/* ── Clientes > Por responder, and the "Agregar cliente" dialog ── */
+.todo-n { font-size: 1.5rem; color: var(--white); font-weight: 700; }
+.todo-list { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.todo-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.ac-form { display: grid; gap: 14px; margin-top: 8px; }
+.ac-field { display: grid; gap: 4px; }
+.ac-field label { display: grid; gap: 4px; }
+.ac-interests { margin: 0; padding: 0; border: 0; }
+.ac-interests .row { gap: 4px 16px; }
+input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--danger); }
+
+/* ── Clientes in columns on a wide screen (one column per job: waiting, coming up, lists); stacked on a phone ── */
+.todo-intro p { margin: 12px 0 12px; }
+.todo-cols { display: grid; gap: 12px; grid-template-columns: 1fr; align-items: start; }
+.todo-col { margin-top: 0; display: grid; gap: 12px; }
+.todo-col-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--gold); }
+.todo-col-head h2 { margin: 0; }
+.todo-col-n { font-size: 1.5rem; font-weight: 700; color: var(--white); }
+.todo-col > p, .todo-col > .row { margin: 0; }
+.todo-block { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.todo-block:first-of-type { border-top: 0; padding-top: 0; }
+.todo-block h3 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 1rem; }
+.todo-block .todo-n { font-size: 1.25rem; }
+.todo-block > p, .todo-block > .row { margin: 0; }
+.todo-block .todo-list { margin: 0; }
+@media (min-width: 1100px) { .todo-cols.cols-2 { grid-template-columns: repeat(2, 1fr); } .todo-cols.cols-3 { grid-template-columns: repeat(3, 1fr); } }
+
 /* ── Campañas: Borrador → Lista → En vivo, a sticky bar with the next step (above the menu bar on a phone) ── */
 .cstep { position: sticky; bottom: 0; z-index: 10; margin: 16px 0 0; padding: 10px var(--gutter); background: var(--raised); border: 1px solid var(--line-strong); border-radius: 10px; }
 .cstep-list { display: flex; gap: 8px 16px; flex-wrap: wrap; margin: 0 0 6px; padding: 0; list-style: none; }
