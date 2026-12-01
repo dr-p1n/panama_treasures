@@ -3,7 +3,7 @@ import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
+  listRecentNewPieces, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listWatchRows, campaignWasReady, countCampaignRegistrations, deleteCampaign, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
@@ -375,13 +375,21 @@ async function catalogFor(env, ids) {
   ]);
 }
 
+/** Why a campaign cannot be deleted, or null when it can: only a draft that never reached the site and has no sign-ups. */
+async function campaignDeleteBlock(env, row) {
+  if (row.status !== 'draft') return 'campaign_not_draft';
+  if (await campaignWasReady(env.DB, row.id)) return 'campaign_was_ready';
+  if ((await countCampaignRegistrations(env.DB, row.id)) > 0) return 'campaign_has_registrations';
+  return null;
+}
+
 async function presentCampaign(env, row) {
   const campaign = campaignOf(row);
   const rows = await listCampaignItemRows(env.DB, row.id);
   const items = rows.map((r) => ({ itemId: r.item_id, priceUsd: r.price_usd, wasPriceUsd: r.was_price_usd }));
   const catalog = await catalogFor(env, items.map((i) => i.itemId));
   return {
-    campaign, phase: phaseOf(campaign),
+    campaign, phase: phaseOf(campaign), deletable: (await campaignDeleteBlock(env, row)) === null,
     items: items.map((i) => ({ ...i, label: catalog[i.itemId]?.label ?? i.itemId, catalogPriceUsd: catalog[i.itemId]?.priceUsd ?? null, status: catalog[i.itemId]?.status ?? null, onSite: catalog[i.itemId]?.onSite ?? null })),
     warnings: campaignWarnings(campaign, items, catalog),
   };
@@ -432,6 +440,22 @@ async function patchCampaign(request, env, id, user) {
     return fail(409, 'conflict', { campaign: fresh ? campaignOf(fresh) : null });
   }
   return json({ ...(await presentCampaign(env, await getCampaignRow(env.DB, id))), changed: changes.map((c) => c.field) });
+}
+
+/**
+ * "Eliminar borrador": a draft that never was "Lista" and has no registrations. The body repeats the id (`confirm`) so a stray request
+ * cannot delete. Anything that reached the site is archived instead (PATCH status 'archived'), never deleted.
+ */
+async function removeCampaign(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  if (parsed.body?.confirm !== id) return fail(400, 'confirm_required');
+  const row = await getCampaignRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  const block = await campaignDeleteBlock(env, row);
+  if (block) return fail(409, block);
+  if (!(await deleteCampaign(env.DB, { id, seenUpdatedAt: row.updated_at, now: Math.max(Date.now(), row.updated_at + 1), actor: user.email }))) return fail(409, 'conflict');
+  return json({ deleted: id });
 }
 
 async function putCampaignItems(request, env, id, user) {
@@ -921,6 +945,7 @@ export async function handleApi(request, env, user, url) {
     if (cm[2]) return method === 'PUT' ? putCampaignItems(request, env, cm[1], user) : fail(405, 'method_not_allowed');
     if (GET) return getCampaign(request, env, cm[1]);
     if (method === 'PATCH') return patchCampaign(request, env, cm[1], user);
+    if (method === 'DELETE') return removeCampaign(request, env, cm[1], user);
     return fail(405, 'method_not_allowed');
   }
   if (path === '/admin/api/publish/preview' && GET) return getPublishPreview(env);
