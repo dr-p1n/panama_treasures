@@ -27,3 +27,4 @@ jobs:
       - run: node --test scripts/test-check-release-campaigns.mjs
       - run: node --test scripts/test-check-release-jewelry.mjs
       - run: node --test scripts/test-campaigns-export.mjs
+      - run: node --test scripts/test-vip-email.mjs

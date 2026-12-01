@@ -1,4 +1,5 @@
 // D1 queries for the admin. All SQL lives in this file; routes never build SQL.
+import { emailColumns } from './vip-email.js';
 
 /** The active admin_users row for an email, or null. */
 export const getAdminUser = (db, email) =>
@@ -634,23 +635,61 @@ export const listPurchaseRows = async (db) => (await db.prepare(`SELECT * FROM v
 
 const CLIENT_COLUMN = { name: 'name', whatsapp: 'whatsapp', interests: 'interests', notes: 'notes', consentNote: 'consent_note', consentOn: 'consent_on' };
 
+const panamaToday = (now) => new Date(now - 5 * 3_600_000).toISOString().slice(0, 10);
+
 export async function createClient(db, { d, actor, now }) {
+  const e = emailColumns({}, d, panamaToday(now));
   const res = await db.prepare(
-    `INSERT INTO vip_clients (name, whatsapp, interests, notes, consent_note, consent_on, created_by, created_at, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(d.name, d.whatsapp, d.interests, d.notes, d.consentNote, d.consentOn, actor, now, actor, now).run();
+    `INSERT INTO vip_clients (name, whatsapp, interests, notes, consent_note, consent_on, email, email_consent_on, email_consent_version, email_optout_at, email_token, created_by, created_at, updated_by, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(d.name, d.whatsapp, d.interests, d.notes, d.consentNote, d.consentOn, e.email, e.email_consent_on, e.email_consent_version, e.email_optout_at, e.email_token, actor, now, actor, now).run();
   const id = Number(res.meta?.last_row_id);
   await clientEvent(db, id, 'created', actor, now).run();
+  if (e.email_consent_on) await clientEvent(db, id, 'email_consent_recorded', actor, now).run();
   return id;
 }
 
 export async function updateClient(db, { id, d, actor, now }) {
-  const cols = Object.keys(d).map((k) => CLIENT_COLUMN[k]);
-  const [, upd] = await db.batch([
+  const { email, emailConsent, ...plain } = d;
+  const sets = Object.fromEntries(Object.entries(plain).map(([k, v]) => [CLIENT_COLUMN[k], v]));
+  const extra = [];
+  if (email !== undefined || emailConsent !== undefined) {
+    const before = await getClientRow(db, id);
+    if (!before) return false;
+    const e = emailColumns(before, d, panamaToday(now));
+    Object.assign(sets, e);
+    if (e.email_consent_on && e.email_consent_on !== before.email_consent_on) extra.push('email_consent_recorded');
+    if (!e.email_consent_on && before.email_consent_on) extra.push('email_consent_withdrawn');
+  }
+  const cols = Object.keys(sets);
+  const stmts = [
     db.prepare(`INSERT INTO vip_client_events (client_id, field, actor, at) SELECT id, 'updated', ?, ? FROM vip_clients WHERE id = ?`).bind(actor, now, id),
-    db.prepare(`UPDATE vip_clients SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ?, updated_by = ? WHERE id = ?`).bind(...Object.values(d), now, actor, id),
-  ]);
+    db.prepare(`UPDATE vip_clients SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ?, updated_by = ? WHERE id = ?`).bind(...Object.values(sets), now, actor, id),
+    ...extra.map((f) => db.prepare(`INSERT INTO vip_client_events (client_id, field, actor, at) SELECT id, ?, ?, ? FROM vip_clients WHERE id = ?`).bind(f, actor, now, id)),
+  ];
+  const [, upd] = await db.batch(stmts);
   return upd.meta.changes === 1;
 }
+
+/** Clients that may be e-mailed now (address + consent + no opt-out), minus those already sent this announcement `batch`. */
+export const listEmailableClients = async (db, batch) =>
+  (await db.prepare(
+    `SELECT c.* FROM vip_clients c
+     WHERE c.email != '' AND c.email_consent_on IS NOT NULL AND c.email_optout_at IS NULL AND c.email_token != ''
+       AND NOT EXISTS (SELECT 1 FROM vip_email_log l WHERE l.batch = ? AND l.client_id = c.id AND l.status = 'sent')
+     ORDER BY c.name COLLATE NOCASE, c.id LIMIT 1000`,
+  ).bind(batch).all()).results;
+
+export const countEmailBlocked = async (db) =>
+  (await db.prepare(
+    `SELECT SUM(email = '') AS no_email, SUM(email != '' AND email_consent_on IS NULL) AS no_consent, SUM(email_optout_at IS NOT NULL) AS opted_out FROM vip_clients`,
+  ).first()) ?? {};
+
+/** One line per send attempt: ids only, never an address or a text. */
+export const logEmailSends = (db, rows, { kind, batch, actor, now }) =>
+  rows.length
+    ? db.batch(rows.map((r) => db.prepare(`INSERT INTO vip_email_log (client_id, kind, batch, status, actor, at) VALUES (?, ?, ?, ?, ?, ?)`).bind(r.clientId, kind, batch, r.status, actor, now)))
+    : Promise.resolve([]);
 
 /** Erase a client on request (/arco-rights): the client and the purchases go, their invitations are revoked and lose the name. */
 export async function deleteClient(db, { id, actor, now }) {
