@@ -523,3 +523,20 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
   .sub:hover:not([aria-current="page"]) { background: var(--fill); color: var(--text); }
   .sub[aria-current="page"] { background: var(--fill-2); color: var(--white); font-weight: 600; }
 }
+
+/* ── Search and filter chips above a list (Citas, Consultas, VIP) ──
+   One search box, then one row of chips per filter (they scroll sideways on a phone); the counts are plain text, not the gold badge. ── */
+.fbar { display: grid; gap: 8px; margin-top: 12px; }
+.fbar[hidden] { display: none; }
+.fbar input[type="search"] { width: 100%; max-width: 26rem; margin-top: 0; }
+.fbar-groups { display: grid; gap: 6px; }
+.fbar-group { display: grid; gap: 2px; }
+.fbar-label { font-size: 0.85rem; color: var(--faint); }
+.fbar .chips { margin: 0; }
+.fbar-line { margin: 0; }
+.chip-c { margin-left: 4px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] .chip-c { color: inherit; opacity: 0.7; }
+@media (min-width: 960px) {
+  .fbar-group { grid-template-columns: 5.5rem 1fr; align-items: center; }
+  .fbar .chips { flex-wrap: wrap; overflow: visible; }
+}
