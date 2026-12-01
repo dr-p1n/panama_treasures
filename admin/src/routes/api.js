@@ -3,12 +3,13 @@ import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
+  listRecentNewPieces, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
 import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
+import { consultasCsv, countConsultas, parseConsultaPatch, presentConsulta } from '../lib/consultas.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
 import { diff, eventValue, onSite, parseNewItem, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
@@ -489,6 +490,38 @@ async function removeRegistration(request, env, id, rid, user) {
   return json({ ok: true });
 }
 
+// ── "Comparte tu pieza" consultations (personal data: owner and sales). The person's words are never edited; only the status moves. ──
+async function listConsultas(request, env) {
+  const rows = await listConsultaRows(env.DB);
+  return json({ consultas: rows.map(presentConsulta), counts: countConsultas(rows), now: Date.now() });
+}
+
+async function exportConsultas(request, env, user) {
+  const rows = await listConsultaRows(env.DB, 5000);
+  // The download is personal data, so it leaves a trace of who and when (a count, never a name or contact).
+  console.log(JSON.stringify({ msg: 'consultas.exported', by: user.email, count: rows.length }));
+  return new Response(consultasCsv(rows), {
+    headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="consultas.csv"' },
+  });
+}
+
+async function patchConsulta(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseConsultaPatch(parsed.body);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const row = await getConsultaRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  if (row.status !== p.status) await setConsultaStatus(env.DB, { id, status: p.status, now: Date.now(), actor: user.email });
+  return json({ consulta: presentConsulta(await getConsultaRow(env.DB, id) ?? row) });
+}
+
+async function removeConsulta(request, env, id, user) {
+  if (!(await deleteConsulta(env.DB, id))) return fail(404, 'not_found');
+  console.log(JSON.stringify({ msg: 'consultas.deleted', by: user.email, id })); // an ARCO cancellation: who and which row, never what it said
+  return json({ ok: true });
+}
+
 // ── Appointments (personal data: owner and sales, the people who meet the client; the editor never sees them) ──
 async function listAppointments(request, env) {
   const rows = await listAppointmentRows(env.DB);
@@ -747,6 +780,7 @@ async function getSummary(env, user) {
       next: rows.map((r) => ({ id: r.id, piece: r.piece, slotStart: r.slot_start, status: r.status, quoted: r.quote_usd != null })),
     };
   }
+  if (roleCan('consultas')) out.consultas = { new: await countNewConsultas(env.DB) };
   // The second catalog (jewelry and gems), apart from the watches above.
   {
     const [jc, jr] = await Promise.all([countJewelsByStatus(env.DB), listRecentNewJewels(env.DB, now - 2 * WEEK_MS)]);
@@ -867,6 +901,14 @@ export async function handleApi(request, env, user, url) {
     return fail(405, 'method_not_allowed');
   }
   if (path === '/admin/api/vip/upload' && method === 'PUT') return uploadVipImage(request, env, user);
+  if (path === '/admin/api/consultas/export' && GET) return exportConsultas(request, env, user);
+  const cs = path.match(/^\/admin\/api\/consultas(?:\/(\d{1,12}))?$/);
+  if (cs) {
+    if (!cs[1]) return GET ? listConsultas(request, env) : fail(405, 'method_not_allowed');
+    if (method === 'PATCH') return patchConsulta(request, env, Number(cs[1]), user);
+    if (method === 'DELETE') return removeConsulta(request, env, Number(cs[1]), user);
+    return fail(405, 'method_not_allowed');
+  }
   const ap = path.match(/^\/admin\/api\/leads\/appointments(?:\/(\d{1,12}))?$/);
   if (ap) {
     if (!ap[1]) return GET ? listAppointments(request, env) : fail(405, 'method_not_allowed');

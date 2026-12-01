@@ -448,3 +448,4 @@ input[type="file"]:hover::file-selector-button { background: var(--raised-2); bo
   .nav .tab { justify-content: flex-start; gap: 12px; }
   .nav .tab .nav-n { margin-left: auto; }
 }
+.para a:not(.btn) { color: var(--accent); overflow-wrap: anywhere; }

@@ -36,7 +36,7 @@ export function csvCell(value) {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-const panamaTime = (ms) => (ms == null ? '' : msToPanama(ms).replace('T', ' '));
+export const panamaTime = (ms) => (ms == null ? '' : msToPanama(ms).replace('T', ' '));
 
 /** The registrations as CSV for Excel: a BOM so accents survive, CRLF lines, Spanish headers, Panama time. */
 export function registrationsCsv(rows) {
