@@ -190,7 +190,7 @@ export function sheetRow(s: Share, createdAt: number): Record<string, string> {
   };
 }
 
-export interface MailMessage { to: string; subject: string; html: string; text: string }
+export interface MailMessage { to: string; subject: string; html: string; text: string; replyTo?: string }
 
 /** The notice for Daniel (Quilate) or Dario (Buril). The address comes from a secret, never from code. */
 export function teamMail(s: Share, to: string): MailMessage {
@@ -226,13 +226,15 @@ export interface Notifier {
   /** Resend key and sender; without them every mail is 'skipped'. */
   resendKey?: string;
   from?: string;
+  /** Where a client's reply to the confirmation goes (a secret). The sending address has no mailbox, so without this a reply would bounce. */
+  replyTo?: string;
   /** Team addresses per product (secrets). */
   notify?: Partial<Record<Product, string>>;
   /** An Apps Script (or similar) URL that appends a row; without it the Sheet is 'skipped'. */
   sheetWebhook?: string;
   /** Shared secret the Apps Script checks, so only this site can add rows (an Apps Script web app cannot read headers, so it travels in the body). */
   sheetToken?: string;
-  fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean }>;
+  fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean; text?: () => Promise<string> }>;
 }
 
 async function send(n: Notifier, m: MailMessage): Promise<Channel> {
@@ -241,11 +243,25 @@ async function send(n: Notifier, m: MailMessage): Promise<Channel> {
     const r = await n.fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { authorization: `Bearer ${n.resendKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: n.from, to: [m.to], subject: m.subject, html: m.html, text: m.text }),
+      body: JSON.stringify({ from: n.from, to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(m.replyTo ? { reply_to: m.replyTo } : {}) }),
     });
     return r.ok ? 'sent' : 'failed';
   } catch {
     return 'failed';
+  }
+}
+
+/**
+ * An Apps Script web app answers 200 even when it refuses the row ({"ok":false,"error":"forbidden"} for a wrong token) and even when
+ * the deployment is not public (an HTML sign-in page). So an HTTP 200 is not enough: the row counts as written only when the reply is
+ * JSON with ok === true.
+ */
+async function sheetConfirmed(r: { ok: boolean; text?: () => Promise<string> }): Promise<boolean> {
+  if (!r.ok || !r.text) return false;
+  try {
+    return (JSON.parse(await r.text()) as { ok?: unknown } | null)?.ok === true;
+  } catch {
+    return false;
   }
 }
 
@@ -254,12 +270,12 @@ export async function notifyAll(n: Notifier, s: Share, createdAt: number): Promi
   const teamTo = n.notify?.[s.product];
   const mailTeam: Channel = teamTo ? await send(n, teamMail(s, teamTo)) : 'skipped';
   const cm = clientMail(s);
-  const mailClient: Channel = cm ? await send(n, cm) : 'skipped';
+  const mailClient: Channel = cm ? await send(n, n.replyTo ? { ...cm, replyTo: n.replyTo } : cm) : 'skipped';
   let sheet: Channel = 'skipped';
   if (n.sheetWebhook) {
     try {
       const r = await n.fetch(n.sheetWebhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: n.sheetToken ?? '', ...sheetRow(s, createdAt) }) });
-      sheet = r.ok ? 'sent' : 'failed';
+      sheet = (await sheetConfirmed(r)) ? 'sent' : 'failed';
     } catch {
       sheet = 'failed';
     }

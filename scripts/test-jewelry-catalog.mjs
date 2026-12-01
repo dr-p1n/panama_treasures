@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO } from './content-modules.mjs';
-import { materialGroup, MATERIAL_GROUPS, MATERIAL_LABEL, catalogDate, catalogJewelry, csvCell as jewelryCell, inBand, isListed, jewelryCsv, jewelryFileName, relatedJewelry, sortPieces } from '../src/lib/jewelry-catalog.ts';
+import { materialGroup, MATERIAL_GROUPS, MATERIAL_LABEL, catalogDate, catalogJewelry, csvCell as jewelryCell, inBand, isListed, jewelryCsv, jewelryFileName, relatedJewelry, sortPieces, purityOf, comparePurity, stoneTypes, stoneCarats, inCaratBand, inGramBand, applyFilters, filterOptions, NO_FILTERS } from '../src/lib/jewelry-catalog.ts';
 import { csvCell } from '../src/lib/catalog-export.ts';
 import { parseCsv } from '../src/lib/csv.ts';
 
@@ -90,4 +90,68 @@ test('the piece page prerenders a placeholder when nothing is listed (Cloudflare
   assert.match(src, /const NO_PIECE = '__none__'/);
   assert.match(src, /listedJewelry\.length \? listedJewelry\.map\(\(p\) => \(\{ slug: p\.slug \}\)\) : \[\{ slug: NO_PIECE \}\]/);
   assert.match(src, /dynamicParams = false/);
+});
+
+test('I: purity is read from the material text; gold fineness shows as its karat; nothing is guessed', () => {
+  assert.equal(purityOf('Oro 18k'), '18k');
+  assert.equal(purityOf('Oro blanco 14 kt'), '14k');
+  assert.equal(purityOf('Gold 24K'), '24k');
+  assert.equal(purityOf('Oro 750'), '18k');
+  assert.equal(purityOf('Plata 925'), '925');
+  assert.equal(purityOf('Platino 950'), '950');
+  for (const m of ['', 'Oro', 'Platino', 'Acero', 'Oro 7k', 'Oro 30k']) assert.equal(purityOf(m), null, m);
+  assert.deepEqual(['925', '14k', '18k', '950', '24k'].sort(comparePurity), ['24k', '18k', '14k', '950', '925']);
+});
+
+test('J: stone type and carats come from the stone text (a loose gem falls back to its title); an unknown stone is "other"', () => {
+  const g = (over) => piece({ stones: '', ...over });
+  assert.deepEqual(stoneTypes(g({ stones: 'Diamante 0.50 ct' })), ['diamond']);
+  assert.deepEqual(stoneTypes(g({ stones: 'Diamantes 0,30 ct; Zafiro 1,2 ct' })), ['diamond', 'sapphire']);
+  assert.deepEqual(stoneTypes(g({ stones: 'Rubí' })), ['ruby']);
+  assert.deepEqual(stoneTypes(g({ stones: 'Moissanita 1 ct' })), ['other']);
+  assert.deepEqual(stoneTypes(g({})), []);
+  assert.deepEqual(stoneTypes(g({ category: 'gem', titleEs: 'Esmeralda colombiana 1.2 ct', titleEn: 'Colombian emerald' })), ['emerald']);
+  assert.deepEqual(stoneTypes(g({ category: 'ring', titleEs: 'Anillo de esmeralda' })), [], 'a ring with no stone text does not borrow its title');
+  assert.equal(stoneCarats(g({ stones: 'Diamantes 0,30 ct; Zafiro 1,2 ct' })), 1.5);
+  assert.equal(stoneCarats(g({ stones: 'Diamante 0.50 ct' })), 0.5);
+  assert.equal(stoneCarats(g({ stones: 'Perlas' })), 0);
+  assert.equal(stoneCarats(g({ category: 'gem', titleEs: 'Esmeralda 1.2 ct', titleEn: '' })), 1.2);
+});
+
+test('K: carat and gram bands include the lower edge, exclude the upper, and never match an unknown (0)', () => {
+  assert.ok(inCaratBand(0.49, 'under0.5') && !inCaratBand(0.5, 'under0.5') && inCaratBand(0.5, '0.5-0.99') && inCaratBand(0.99, '0.5-0.99'));
+  assert.ok(inCaratBand(1, '1-1.99') && !inCaratBand(2, '1-1.99') && inCaratBand(2, '2+'));
+  assert.ok(!inCaratBand(0, 'under0.5') && !inCaratBand(0, '2+') && inCaratBand(0, 'All'));
+  assert.ok(inGramBand(4.9, 'under5') && inGramBand(5, '5-14.9') && inGramBand(14.9, '5-14.9') && inGramBand(15, '15-29.9') && inGramBand(30, '30+'));
+  assert.ok(!inGramBand(0, 'under5') && !inGramBand(0, '30+') && inGramBand(0, 'All'));
+});
+
+test('L: applyFilters is an AND of every filter, brand is optional, and the offered options are only values some piece has', () => {
+  const all = [
+    piece({ id: 'a', material: 'Oro 18k', weightG: 4, stones: 'Diamante 0.50 ct', priceUsd: 2000, brand: 'Cartier', hasCertificate: true }),
+    piece({ id: 'b', material: 'Oro 14k', weightG: 12, stones: 'Zafiro 1.2 ct', priceUsd: 800 }),
+    piece({ id: 'c', material: 'Plata 925', weightG: 0, stones: '', priceUsd: 150, brand: '  ' }),
+    piece({ id: 'd', category: 'gem', material: '', weightG: 0, stones: '', titleEs: 'Esmeralda 2.1 ct', titleEn: '', priceUsd: 9000 }),
+  ];
+  const ids = (f) => applyFilters(all, { ...NO_FILTERS, ...f }).map((p) => p.id);
+  assert.deepEqual(ids({}), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(ids({ material: 'gold' }), ['a', 'b']);
+  assert.deepEqual(ids({ purity: '18k' }), ['a']);
+  assert.deepEqual(ids({ stone: 'sapphire' }), ['b']);
+  assert.deepEqual(ids({ stone: 'emerald', carats: '2+' }), ['d']);
+  assert.deepEqual(ids({ carats: 'under0.5' }), []);
+  assert.deepEqual(ids({ grams: '5-14.9' }), ['b']);
+  assert.deepEqual(ids({ grams: 'under5' }), ['a']);
+  assert.deepEqual(ids({ price: '5000+' }), ['d']);
+  assert.deepEqual(ids({ brand: 'Cartier' }), ['a']);
+  assert.deepEqual(ids({ certOnly: true }), ['a']);
+  assert.deepEqual(ids({ material: 'gold', purity: '14k', price: '500-1499' }), ['b']);
+  assert.deepEqual(ids({ material: 'silver', purity: '18k' }), []);
+  const o = filterOptions(all);
+  assert.deepEqual(o.purities, ['18k', '14k', '925']);
+  assert.deepEqual(o.stones, ['diamond', 'emerald', 'sapphire']);
+  assert.deepEqual(o.brands, ['Cartier']);
+  assert.ok(o.carats && o.grams);
+  const none = filterOptions([piece({ material: 'Oro', weightG: 0, stones: '' })]);
+  assert.deepEqual([none.purities, none.stones, none.brands, none.carats, none.grams], [[], [], [], false, false]);
 });

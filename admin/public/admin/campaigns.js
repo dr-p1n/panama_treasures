@@ -2,11 +2,13 @@
 // and English side by side, its pieces with optional campaign prices. Saving never blocks on a warning.
 import { api, el, toast, uploadFile } from './dom.js';
 import { fieldErrors, formatMoney, formatWhen, itemNo, STATUS_LABEL } from './format.js';
-import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, PHASE_TONE, REG_STATUS_LABEL, campaignEventText, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
+import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, STEP_LABELS, nextStep, PHASE_TONE, REG_STATUS_LABEL, campaignEventText, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { askConfirm } from './confirm-dialog.js';
 import { lintPair } from './lint.js';
 import { msToPanama, panamaToMs } from './dates.js';
 import { createPublishBar } from './publish-bar.js';
+import { browserStore, clearDraft, clearPart, listDrafts, loadDraft, sameData, saveDraft, usefulDraft } from './campaign-autosave.js';
 import { BIG_CHANGE_PCT, applyPlan, clearPrices, discountedPrice, inventoryRows, parsePercent, percentOff, planDiscount } from './campaign-pricing.js';
 
 // Keep in step with MAX_ITEMS in admin/src/lib/campaigns.js.
@@ -16,6 +18,7 @@ const path = (id) => `/admin/api/campaigns/${encodeURIComponent(id)}`;
 
 export async function renderCampaigns(root) {
   const bar = createPublishBar();
+  const store = browserStore(); // emergency copy of unsaved work; null when the browser blocks storage
   const body = el('div', {});
   root.replaceChildren(bar.node, body);
 
@@ -26,12 +29,14 @@ export async function renderCampaigns(root) {
     try {
       const data = await api('/admin/api/campaigns');
       bar.set(data.publish);
+      const unsaved = new Map(listDrafts(store).map((d) => [d.id, d.savedAt]));
       body.replaceChildren(
         el('p', { class: 'muted small' }, 'Páginas de campaña de temporada. Una campaña se publica cuando está "Lista" y se pulsa Publicar; no inventamos precios ni condiciones: todo lo escribe usted.'),
         el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva campaña')),
         data.campaigns.length
           ? el('ul', { class: 'records' }, data.campaigns.map((c) => el('li', {}, el('button', { type: 'button', class: 'record', onclick: () => showOne(c.id) },
             el('span', { class: 'record-label' }, c.titleEs || c.titleEn || c.slug, el('span', { class: 'muted small' }, ` · ${c.pieces} pieza(s) · ${whenPanama(c.startsAt)} a ${whenPanama(c.endsAt)}`)),
+            unsaved.has(String(c.id)) ? el('span', { class: 'badge warn', title: `Copia de seguridad del ${formatWhen(unsaved.get(String(c.id)))}` }, 'Cambios sin guardar') : null,
             el('span', { class: `badge ${PHASE_TONE[c.phase] === 'ok' ? 'ok' : PHASE_TONE[c.phase] === 'warn' ? 'warn' : ''}` }, PHASE_LABEL[c.phase])))))
           : el('p', { class: 'muted' }, 'Todavía no hay campañas.'));
     } catch (err) {
@@ -84,6 +89,7 @@ export async function renderCampaigns(root) {
   function draw(out, events) {
     const { campaign: c, items, warnings, phase } = out;
     const f = {}; // field -> () => value
+    const fset = {}; // field -> (value) => puts it back (used to restore a copy)
     const text = (value, rows = 2) => { const t = el('textarea', { rows: String(rows), maxlength: '8000' }); t.value = value ?? ''; return t; };
     const line = (value) => { const i = el('input', { type: 'text', maxlength: '300' }); i.value = value ?? ''; return i; };
     const col = (lang, input) => el('label', { class: 'col' }, el('span', { class: 'lang' }, lang), input);
@@ -94,6 +100,8 @@ export async function renderCampaigns(root) {
       const b = kind === 'paras' ? make(paragraphsToText(c[`${base}En`]), rows) : make(c[`${base}En`]);
       f[`${base}Es`] = kind === 'paras' ? () => textToParagraphs(a.value) : () => a.value;
       f[`${base}En`] = kind === 'paras' ? () => textToParagraphs(b.value) : () => b.value;
+      const put = (input) => (v) => { input.value = kind === 'paras' ? paragraphsToText(v) : (v ?? ''); input.dispatchEvent(new Event('input', { bubbles: true })); };
+      fset[`${base}Es`] = put(a); fset[`${base}En`] = put(b);
       const warn = el('ul', { class: 'warns', 'aria-live': 'polite' });
       const check = () => warn.replaceChildren(...lintPair(a.value, b.value).map((w) => el('li', { class: 'warn-line' }, `⚠ ${w.message}`)));
       a.addEventListener('input', check); b.addEventListener('input', check); check();
@@ -131,11 +139,28 @@ export async function renderCampaigns(root) {
     flags.formEnabled.addEventListener('change', showForm); showForm();
     const errors = el('p', { class: 'field-error', role: 'alert' });
 
-    async function save(ev) {
-      ev.preventDefault();
+    const readForm = () => {
       const next = { status: status.value, startsAt: starts.value || null, endsAt: ends.value || null, heroImage: hero.value };
       for (const [k, box] of Object.entries(flags)) next[k] = box.checked;
       for (const [k, read] of Object.entries(f)) next[k] = read();
+      return next;
+    };
+
+    // ── Emergency copy: while something is unsaved, a copy is left in this browser every second or so (see campaign-autosave.js). ──
+    const auto = { armed: false, dead: false, timer: null, pieces: null, restorePieces: null, note: el('p', { class: 'hint', 'aria-live': 'polite' }) };
+    let savedForm = null;
+    const flush = () => {
+      if (!auto.armed || auto.dead || !store) return;
+      const form = readForm();
+      const ok = saveDraft(store, c.id, { baseUpdatedAt: c.updatedAt, form: sameData(form, savedForm) ? null : form, pieces: auto.pieces });
+      auto.note.textContent = ok ? `Copia de seguridad automática en este navegador: ${formatWhen(Date.now())}.` : '';
+    };
+    const schedule = () => { clearTimeout(auto.timer); auto.timer = setTimeout(flush, 1000); };
+    auto.setPieces = (rows) => { auto.pieces = rows; schedule(); };
+
+    async function save(ev) {
+      ev.preventDefault();
+      const next = readForm();
       const patch = { expectedUpdatedAt: c.updatedAt };
       const same = { status: c.status, startsAt: msToPanama(c.startsAt) || null, endsAt: msToPanama(c.endsAt) || null, heroImage: c.heroImage };
       for (const [k, v] of Object.entries(next)) {
@@ -146,6 +171,7 @@ export async function renderCampaigns(root) {
       errors.textContent = '';
       try {
         const res = await api(path(c.id), { method: 'PATCH', body: patch });
+        clearTimeout(auto.timer); auto.dead = true; clearPart(store, c.id, 'form');
         bar.markChanged();
         toast(res.warnings.length ? `Guardado, con ${res.warnings.length} aviso(s).` : 'Guardado.', { tone: res.warnings.length ? 'warn' : 'ok' });
         showOne(c.id, { keepScroll: true });
@@ -173,8 +199,97 @@ export async function renderCampaigns(root) {
       errors,
       el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Guardar campaña'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Volver')));
 
+    savedForm = readForm();
+    form.addEventListener('input', schedule); form.addEventListener('change', schedule);
+    form.querySelector('h2').after(auto.note);
     trackForm(form);
-    body.replaceChildren(backLink(), form, piecesCard(out), registrationsCard(c), warningsCard(warnings), historyCard(events));
+    const pieces = piecesCard(out, auto);
+    // replaceChildren(null) would write the text "null", so an absent banner is dropped first.
+    body.replaceChildren(...[backLink(), recoveryBanner(out, savedForm), form, pieces, registrationsCard(c), warningsCard(warnings), historyCard(events), endCard(out), stepsBar(out)].filter(Boolean));
+    if (!body.querySelector('.recovery')) auto.armed = true;
+
+    // A copy left by an earlier session that still differs from what is saved: offer it back. Until the person chooses, no new
+    // copy is written, so the old one cannot be overwritten by a few keystrokes.
+    function recoveryBanner(out, saved) {
+      const d = usefulDraft(loadDraft(store, c.id), saved, out.items);
+      if (!d) { clearDraft(store, c.id); return null; }
+      const parts = [d.form ? 'datos de la campaña' : null, d.pieces ? 'piezas y precios' : null].filter(Boolean).join(' y ');
+      const box = el('div', { class: 'notice recovery', role: 'status' },
+        el('p', {}, el('strong', {}, 'Hay cambios sin guardar de una sesión anterior. '), `Copia de seguridad del ${formatWhen(d.savedAt)}: ${parts}.`),
+        d.baseUpdatedAt !== c.updatedAt ? el('p', { class: 'muted small' }, 'La campaña se guardó después de esa copia. Revise los datos antes de guardar.') : null,
+        el('p', { class: 'muted small' }, 'Mientras no elija, no se hace una copia nueva.'),
+        el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'btn primary', onclick: () => {
+            if (d.form) restoreForm(d.form);
+            if (d.pieces) auto.restorePieces(d.pieces);
+            setDirty(true); box.remove(); auto.armed = true; schedule();
+          } }, 'Restaurar'),
+          el('button', { type: 'button', class: 'btn', onclick: () => { clearDraft(store, c.id); box.remove(); auto.armed = true; } }, 'Descartar')));
+      return box;
+    }
+
+    function restoreForm(v) {
+      if ('status' in v) status.value = v.status;
+      if ('startsAt' in v) { starts.value = v.startsAt ?? ''; starts.dispatchEvent(new Event('input', { bubbles: true })); }
+      if ('endsAt' in v) { ends.value = v.endsAt ?? ''; ends.dispatchEvent(new Event('input', { bubbles: true })); }
+      if ('heroImage' in v) { hero.value = v.heroImage ?? ''; hero.dispatchEvent(new Event('input', { bubbles: true })); }
+      for (const [k, box] of Object.entries(flags)) if (k in v) { box.checked = Boolean(v[k]); box.dispatchEvent(new Event('change', { bubbles: true })); }
+      for (const k of Object.keys(fset)) if (k in v) fset[k](v[k]);
+    }
+  }
+
+  /** Borrador → Lista → En vivo, with what to do next. Sticky at the bottom (above the menu bar on a phone). */
+  function stepsBar({ campaign: c, items, phase }) {
+    const n = nextStep(c, items.length, phase);
+    return el('nav', { class: 'cstep', 'aria-label': 'Avance de la campaña' },
+      el('ol', { class: 'cstep-list' }, STEP_LABELS.map((label, i) => el('li', {
+        class: `cstep-i ${i < n.current || (n.done && n.current === 2) ? 'is-done' : ''} ${i === n.current && !n.done ? 'is-now' : ''}`,
+        'aria-current': i === n.current && !n.done ? 'step' : null,
+      }, el('span', { class: 'cstep-n', 'aria-hidden': 'true' }, String(i + 1)), label))),
+      el('p', { class: 'cstep-next' }, n.text));
+  }
+
+  /**
+   * The end of a campaign's life, at the bottom of its screen. A draft that never reached the site can be deleted (the server checks:
+   * never "Lista", no registrations). Anything else is archived: it leaves the site at the next Publicar and keeps its registrations.
+   */
+  function endCard(out) {
+    const { campaign: c, deletable } = out;
+    const name = c.titleEs || c.titleEn || c.slug;
+    if (deletable) {
+      return el('div', { class: 'danger-zone' },
+        el('p', { class: 'muted small' }, 'Este borrador nunca salió en el sitio y no tiene registros: puede eliminarlo. No se puede deshacer.'),
+        el('button', { type: 'button', class: 'btn danger', onclick: async () => {
+          if (!confirmLeave()) return;
+          if (!(await askConfirm({ title: 'Eliminar borrador', message: [`¿Eliminar el borrador «${name}» y sus piezas?`, 'No se puede deshacer.'], confirmLabel: 'Eliminar borrador', danger: true }))) return;
+          try {
+            await api(path(c.id), { method: 'DELETE', body: { confirm: c.id } });
+            setDirty(false); clearDraft(store, c.id);
+            toast('Borrador eliminado.');
+            showList(true);
+          } catch (err) {
+            toast(err.message, { tone: 'error' });
+            if (err.code === 'conflict') showOne(c.id);
+          }
+        } }, 'Eliminar borrador'));
+    }
+    if (c.status === 'archived') return null;
+    return el('div', { class: 'danger-zone' },
+      el('p', { class: 'muted small' }, 'Archivar la saca del sitio en la próxima publicación. Se conservan sus piezas, sus registros y su historial.'),
+      el('button', { type: 'button', class: 'btn', onclick: async () => {
+        if (!confirmLeave()) return;
+        if (!(await askConfirm({ title: 'Archivar campaña', message: [`¿Archivar «${name}»?`, 'Deja de salir en el sitio después de pulsar «Revisar y publicar». Puede volver a ponerla en «Borrador» o «Lista» cuando quiera.'], confirmLabel: 'Archivar' }))) return;
+        try {
+          await api(path(c.id), { method: 'PATCH', body: { status: 'archived', expectedUpdatedAt: c.updatedAt } });
+          setDirty(false);
+          bar.markChanged();
+          toast('Campaña archivada. Pulse «Revisar y publicar» para que salga del sitio.');
+          showOne(c.id);
+        } catch (err) {
+          toast(err.message, { tone: 'error' });
+          if (err.code === 'conflict') showOne(c.id);
+        }
+      } }, 'Archivar'));
   }
 
   /**
@@ -248,7 +363,7 @@ export async function renderCampaigns(root) {
     }
 
     async function remove(r) {
-      if (!globalThis.confirm(`¿Eliminar el registro de ${r.name}? Se borra para siempre y no se puede deshacer. Úselo cuando la persona pida cancelar sus datos.`)) return;
+      if (!(await askConfirm({ title: 'Eliminar el registro', message: [`¿Eliminar el registro de ${r.name}?`, 'Se borra para siempre y no se puede deshacer. Úselo cuando la persona pida cancelar sus datos.'], confirmLabel: 'Eliminar', danger: true }))) return;
       try {
         await api(`${path(c.id)}/registrations/${r.id}`, { method: 'DELETE' });
         toast('Registro eliminado.');
@@ -273,12 +388,13 @@ export async function renderCampaigns(root) {
     return card;
   }
 
-  function piecesCard(out) {
+  function piecesCard(out, auto) {
     const c = out.campaign;
     let rows = out.items.map((i) => ({ ...i }));
     const saved = out.items.map((i) => ({ itemId: i.itemId, priceUsd: i.priceUsd, wasPriceUsd: i.wasPriceUsd }));
     const marked = new Set();
     let filter = '';
+    let onlyMissing = false;
     const list = el('div', { class: 'price-rows' });
     const count = el('p', { class: 'muted small', 'aria-live': 'polite' });
     const err = el('p', { class: 'field-error', role: 'alert' });
@@ -289,8 +405,8 @@ export async function renderCampaigns(root) {
     let inventory = null;
 
     const current = () => rows.map((r) => ({ itemId: r.itemId, priceUsd: r.priceUsd ?? null, wasPriceUsd: r.wasPriceUsd ?? null }));
-    const dirty = () => { const same = sameItems(current(), saved); saveBtn.disabled = same; if (!same) setDirty(true); };
-    const visible = () => rows.filter((r) => !filter || `${r.itemId} ${r.label}`.toLowerCase().includes(filter));
+    const dirty = () => { const same = sameItems(current(), saved); saveBtn.disabled = same; if (!same) setDirty(true); auto.setPieces(same ? null : rows.map((r) => ({ ...r }))); };
+    const visible = () => rows.filter((r) => (!filter || `${r.itemId} ${r.label}`.toLowerCase().includes(filter)) && (!onlyMissing || r.priceUsd == null));
 
     // Watches and, from the second catalog, jewelry and gems: one list, each piece with its own number (PT-, PJ-, PG-).
     async function loadInventory() {
@@ -307,23 +423,27 @@ export async function renderCampaigns(root) {
       const shown = visible();
       list.replaceChildren(...(rows.length ? shown.map(row) : [el('p', { class: 'muted small' }, 'Sin piezas todavía.')]));
       const priced = rows.filter((r) => r.priceUsd != null).length;
-      count.textContent = rows.length ? `${rows.length} pieza(s) · ${priced} con precio de campaña · ${marked.size} marcada(s)${filter ? ` · se ven ${shown.length}` : ''}` : '';
+      count.textContent = rows.length ? `${rows.length} pieza(s) · ${priced} con precio especial · ${rows.length - priced} sin precio especial · ${marked.size} marcada(s)${filter || onlyMissing ? ` · se ven ${shown.length}` : ''}` : '';
       dirty();
     }
+
+    const field = (caption, input) => el('label', { class: 'pfield' }, el('span', { class: 'lang' }, caption), input);
 
     function row(r) {
       const i = rows.indexOf(r);
       const box = el('input', { type: 'checkbox', checked: marked.has(r.itemId), 'aria-label': `Marcar ${r.label}` });
       box.addEventListener('change', () => { if (box.checked) marked.add(r.itemId); else marked.delete(r.itemId); count.textContent = count.textContent.replace(/\d+ marcada/, `${marked.size} marcada`); });
-      const price = el('input', { type: 'text', inputmode: 'numeric', placeholder: r.catalogPriceUsd != null ? formatMoney(r.catalogPriceUsd) : 'catálogo', 'aria-label': `Precio de campaña de ${r.label}` });
+      // Three labelled fields, left to right: the price today (read-only: what is struck through on the page), the % off, the special price.
+      const base = r.wasPriceUsd ?? r.catalogPriceUsd;
+      const current = el('input', { type: 'text', readonly: true, tabindex: '-1', class: 'readonly', 'aria-label': `Precio actual de ${r.label}` });
+      current.value = base != null ? formatMoney(base) : 'sin precio';
+      const price = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'sin descuento', 'aria-label': `Precio especial de ${r.label}` });
       price.value = r.priceUsd ?? '';
       // The discount can be typed either way: the price, or the percentage off the catalog price (Dario decides piece by piece).
-      const off = el('input', { type: 'text', inputmode: 'decimal', maxlength: '5', placeholder: '% dto.', 'aria-label': `Descuento en porcentaje de ${r.label}` });
-      const was = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'anterior', 'aria-label': `Precio anterior de ${r.label} (opcional; vacío usa el del catálogo)` });
-      was.value = r.wasPriceUsd ?? '';
+      const off = el('input', { type: 'text', inputmode: 'decimal', maxlength: '5', placeholder: '%', 'aria-label': `Porcentaje de descuento de ${r.label}` });
       const showOff = () => { const p = percentOff(r.wasPriceUsd ?? r.catalogPriceUsd, r.priceUsd); off.value = p ? String(p) : ''; };
-      const take = () => { r.priceUsd = priceFromText(price.value); r.wasPriceUsd = priceFromText(was.value); showOff(); dirty(); };
-      price.addEventListener('input', take); was.addEventListener('input', take);
+      const take = () => { r.priceUsd = priceFromText(price.value); showOff(); dirty(); };
+      price.addEventListener('input', take);
       off.addEventListener('input', () => {
         const t = off.value.trim();
         if (t === '') { r.priceUsd = null; price.value = ''; dirty(); return; }
@@ -339,7 +459,7 @@ export async function renderCampaigns(root) {
         el('div', { class: 'prow-name' },
           el('strong', {}, `${itemNo({ id: r.itemId })} · ${r.label}`),
           el('span', { class: 'muted small' }, ` ${r.status ? STATUS_LABEL[r.status] : ''}${r.onSite === false ? ' · no está en el sitio' : ''}${r.catalogPriceUsd != null ? ` · catálogo ${formatMoney(r.catalogPriceUsd)}` : ''}`)),
-        el('div', { class: 'prow-prices' }, price, off, was),
+        el('div', { class: 'prow-prices' }, field('Precio actual', current), field('% de descuento', off), field('Precio especial', price)),
         el('div', { class: 'prow-actions' },
           el('button', { type: 'button', class: 'link small', disabled: i === 0, onclick: () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); } }, 'Subir'),
           el('button', { type: 'button', class: 'link small', disabled: i === rows.length - 1, onclick: () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); } }, 'Bajar'),
@@ -404,9 +524,16 @@ export async function renderCampaigns(root) {
       el('p', { class: 'muted small' }, 'Añada todo el inventario disponible, marque las piezas y escriba el porcentaje. El precio original que se muestra tachado al lado del precio de campaña es el del catálogo. Se ve una vista previa antes de aplicar.'),
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: addAll }, 'Añadir todo el inventario disponible')),
       filterBox,
+      el('label', { class: 'check' }, (() => { const b = el('input', { type: 'checkbox' }); b.addEventListener('change', () => { onlyMissing = b.checked; draw(); }); return b; })(), ' Ver solo las que todavía no tienen precio especial'),
       el('div', { class: 'row' },
         el('button', { type: 'button', class: 'btn', onclick: () => { for (const r of visible()) marked.add(r.itemId); draw(); } }, 'Marcar las que se ven'),
-        el('button', { type: 'button', class: 'btn', onclick: () => { marked.clear(); draw(); } }, 'Desmarcar todas')),
+        el('button', { type: 'button', class: 'btn', onclick: () => { marked.clear(); draw(); } }, 'Desmarcar todas'),
+        el('button', { type: 'button', class: 'btn', onclick: () => {
+          if (!marked.size) { bulkNote.textContent = 'Marque primero las piezas que quiere sacar de la campaña.'; return; }
+          const n = marked.size;
+          rows = rows.filter((r) => !marked.has(r.itemId)); marked.clear(); draw();
+          bulkNote.textContent = `Se sacaron ${n} pieza(s) de la campaña. Siguen en el catálogo. Pulse "Guardar piezas" para conservarlo.`;
+        } }, 'Sacar las marcadas de la campaña')),
       el('div', { class: 'cols' },
         el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Descuento (%) sobre el catálogo'), pct),
         el('div', { class: 'col' }, el('span', { class: 'lang' }, ' '), el('div', { class: 'row' },
@@ -420,6 +547,7 @@ export async function renderCampaigns(root) {
       err.textContent = '';
       try {
         await api(`${path(c.id)}/items`, { method: 'PUT', body: { items, expectedUpdatedAt: c.updatedAt } });
+        clearTimeout(auto.timer); auto.dead = true; clearPart(store, c.id, 'pieces');
         bar.markChanged();
         toast('Piezas guardadas.');
         showOne(c.id, { keepScroll: true });
@@ -428,9 +556,10 @@ export async function renderCampaigns(root) {
         err.textContent = e.data?.fields ? fieldErrors(e.data.fields) : e.message;
       }
     }
+    auto.restorePieces = (saved) => { rows = saved.map((r) => ({ ...r })); marked.clear(); draw(); };
     draw();
     return el('section', { class: 'card' }, el('h3', {}, 'Piezas de la campaña'),
-      el('p', { class: 'muted small' }, 'El precio de campaña se deja vacío para usar el del catálogo. Con un precio de campaña menor, la página muestra al lado el precio del catálogo tachado. Solo escriba un "anterior" si fue un precio real publicado antes y es distinto del catálogo.'),
+      el('p', { class: 'muted small' }, 'Cada pieza muestra su precio actual (el del catálogo). Escriba el porcentaje de descuento o el precio especial: uno calcula el otro. Con un precio especial menor, la página muestra al lado el precio actual tachado. Sin precio especial, la pieza usa el del catálogo.'),
       bulk, count, list, picker, results, err, el('div', { class: 'row' }, saveBtn));
   }
 

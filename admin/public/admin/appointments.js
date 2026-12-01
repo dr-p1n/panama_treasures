@@ -1,6 +1,8 @@
 // Citas: the appointments people request on the public site (to see a piece, or to bring one to sell). The visitor only asks;
 // the shop confirms by WhatsApp and has the last word. A horario holds at most 2 confirmed appointments, enforced by the server.
 import { api, el, toast } from './dom.js';
+import { countBy, filterItems } from './filter-format.js';
+import { filterBar } from './list-filter.js';
 
 const BASE = '/admin/api/leads/appointments';
 const STATUS_LABEL = { requested: 'Por confirmar', confirmed: 'Confirmada', declined: 'Rechazada', cancelled: 'Cancelada', done: 'Realizada' };
@@ -24,10 +26,17 @@ export const waLink = (a, text) => `https://wa.me/${String(a.whatsapp).replace(/
 export function renderAppointments(body) {
   const summary = el('p', { class: 'muted small' }, 'Cargando…');
   const sections = el('div', { class: 'collections' });
+  let last = null; // the last answer of the API: the chips and the search redraw from it without asking again
+  const asOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
+  const bar = filterBar({
+    label: 'Buscar citas', placeholder: 'Buscar: nombre, WhatsApp o pieza',
+    groups: [{ id: 'status', label: 'Estado', options: asOptions(STATUS_LABEL) }, { id: 'kind', label: 'Tipo', options: asOptions(KIND_LABEL) }],
+    onChange: () => { if (last) sections.replaceChildren(...draw(last)); },
+  });
+  bar.node.hidden = true;
   body.replaceChildren(el('section', { class: 'card' },
-    el('h2', {}, 'Citas'),
     el('p', { class: 'muted small' }, 'Los clientes solicitan una cita desde el sitio; usted la confirma por WhatsApp y tiene la última palabra. Cada horario admite 2 citas confirmadas como máximo.'),
-    summary),
+    summary, bar.node),
   sections);
 
   async function load() {
@@ -35,6 +44,7 @@ export function renderAppointments(body) {
       const out = await api(BASE);
       const n = out.counts;
       summary.textContent = n.total ? `${n.requested} por confirmar · ${n.confirmed} confirmada(s) · ${n.total} en total.` : 'Todavía no hay citas solicitadas.';
+      last = out;
       sections.replaceChildren(...draw(out));
     } catch (err) {
       sections.replaceChildren(el('p', { class: 'notice error' }, err.message));
@@ -107,22 +117,32 @@ export function renderAppointments(body) {
 
   function draw(out) {
     const now = out.now;
-    const all = out.appointments;
-    const taken = new Map();
-    for (const a of all) if (a.status === 'confirmed') taken.set(a.slotStart, (taken.get(a.slotStart) ?? 0) + 1);
+    const everyone = out.appointments;
+    const taken = new Map(); // the places a horario has taken count every confirmed appointment, not only the ones that match the search
+    for (const a of everyone) if (a.status === 'confirmed') taken.set(a.slotStart, (taken.get(a.slotStart) ?? 0) + 1);
+    const { query, picks } = bar.state;
+    const all = filterItems(everyone, {
+      query,
+      text: (a) => [a.name, a.whatsapp, a.email, a.piece, a.message, a.invite?.label, KIND_LABEL[a.kind], a.handledBy],
+      checks: [(a) => !picks.status || a.status === picks.status, (a) => !picks.kind || a.kind === picks.kind],
+    });
+    const filtered = query.trim() !== '' || Object.values(picks).some(Boolean);
+    bar.node.hidden = !everyone.length;
+    bar.update({ countsByGroup: { status: countBy(everyone, (a) => a.status), kind: countBy(everyone, (a) => a.kind) }, shown: all.length, total: everyone.length });
     // Invited clients first, then by date: the page tells them their request arrives marked.
     const byWhen = (x, y) => Number(!!y.invite) - Number(!!x.invite) || x.slotStart - y.slotStart;
     const pending = all.filter((a) => a.status === 'requested' && a.slotStart > now).sort(byWhen);
     const upcoming = all.filter((a) => a.status === 'confirmed' && a.slotStart > now).sort(byWhen);
     const rest = all.filter((a) => !pending.includes(a) && !upcoming.includes(a)).sort((x, y) => y.slotStart - x.slotStart);
-    const block = (title, list, empty) => el('section', { class: 'card' }, el('h3', {}, `${title} (${list.length})`),
-      ...(list.length ? list.map((a) => card(a, taken.get(a.slotStart) ?? 0)) : [el('p', { class: 'muted small' }, empty)]));
+    // While a search or a chip is on, a block with nothing in it is left out: "No hay solicitudes pendientes" would read as if there were none at all.
+    const block = (title, list, empty) => (filtered && !list.length ? null : el('section', { class: 'card' }, el('h3', {}, `${title} (${list.length})`),
+      ...(list.length ? list.map((a) => card(a, taken.get(a.slotStart) ?? 0)) : [el('p', { class: 'muted small' }, empty)])));
     return [
       block('Por confirmar', pending, 'No hay solicitudes pendientes.'),
       block('Confirmadas, próximas', upcoming, 'No hay citas confirmadas próximas.'),
-      el('details', { class: 'card' }, el('summary', {}, `Pasadas y cerradas (${rest.length})`),
+      filtered && !rest.length ? null : el('details', { class: 'card', open: filtered }, el('summary', {}, `Pasadas y cerradas (${rest.length})`),
         ...(rest.length ? rest.map((a) => card(a, taken.get(a.slotStart) ?? 0)) : [el('p', { class: 'muted small' }, 'Nada todavía.')])),
-    ];
+    ].filter(Boolean);
   }
 
   load();

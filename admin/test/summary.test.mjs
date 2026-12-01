@@ -16,15 +16,15 @@ function fixture() {
   return db;
 }
 
-test('summary: counts come from D1; visits and prospects say they are not connected (no invented figures)', async () => {
+test('summary: counts come from D1; there is no visits or prospects block (no source, so no invented figures)', async () => {
   const db = fixture();
   const res = await call(db, 'ed@x.com', '/admin/api/summary');
   assert.equal(res.status, 200);
   const s = await res.json();
   const total = db.raw.prepare(`SELECT COUNT(*) AS n FROM items WHERE kind='watch'`).get().n;
   assert.equal(s.inventory.available + s.inventory.reserved + s.inventory.sold, total);
-  assert.deepEqual(s.visits, { connected: false });
-  assert.deepEqual(s.prospects, { connected: false });
+  assert.equal('visits' in s, false);
+  assert.equal('prospects' in s, false);
   assert.deepEqual(s.inventory.newPieces, []); // seeded pieces are not "new inventory"
 });
 
@@ -59,7 +59,53 @@ test('summary: purchases are open sell appointments (owner and sales only), requ
   assert.equal(s.purchases.upcoming, 1);
   assert.equal(s.purchases.unquoted, 0);
   assert.deepEqual(s.purchases.next.map((p) => p.piece), ['Omega Seamaster', 'Rolex Datejust']);
-  assert.ok(!JSON.stringify(s).includes('Ana') && !JSON.stringify(s).includes('5076'));
+  assert.ok(!JSON.stringify(s).includes('Ana') && !JSON.stringify(s).includes('50760000000')); // the full number: a timestamp can contain '5076' by chance and made this test flaky
   const ed = await (await call(db, 'ed@x.com', '/admin/api/summary')).json();
   assert.equal('purchases' in ed, false);
+});
+
+test('summary: appointments.requested counts every kind still waiting for an answer (owner and sales only); the latest campaign carries its dates', async () => {
+  const db = fixture();
+  const ins = db.raw.prepare(`INSERT INTO appointments (kind, piece, slot_start, name, whatsapp, consent_at, consent_version, status, created_at) VALUES (?, 'x', ?, 'Ana', '50760000000', 1, 'v1', ?, 1)`);
+  const future = Date.now() + 86_400_000;
+  ins.run('sell', future, 'requested');
+  ins.run('view', future, 'requested');
+  ins.run('view', future, 'confirmed');
+  ins.run('view', future, 'cancelled');
+  assert.deepEqual((await (await call(db, 'sales@x.com', '/admin/api/summary')).json()).appointments, { requested: 2 });
+  assert.equal('appointments' in (await (await call(db, 'ed@x.com', '/admin/api/summary')).json()), false);
+  db.raw.exec(`INSERT INTO campaigns (id, slug, status, title_es, title_en, intro_es, intro_en, terms_es, terms_en, hero_image, starts_at, ends_at, created_at, updated_at, updated_by)
+    VALUES ('cmp-009', 'bf', 'ready', 'Black Friday', 'Black Friday', '[]', '[]', '[]', '[]', '', 1000, 2000, 1, 1, 'test')`);
+  const latest = (await (await call(db, 'ed@x.com', '/admin/api/summary')).json()).campaigns.latest;
+  assert.deepEqual([latest.startsAt, latest.endsAt], [1000, 2000]);
+});
+
+test('summary charts: brands add up to the watch counts for every role, and the sales are one count per day of the current month', async () => {
+  const db = fixture();
+  db.raw.exec(`INSERT INTO admin_users (email, role) VALUES ('ow@x.com','owner')`);
+  for (const email of ['ow@x.com', 'ed@x.com', 'sales@x.com']) {
+    const s = await (await call(db, email, '/admin/api/summary')).json();
+    const n = s.charts.brands.reduce((t, r) => t + r.n, 0);
+    assert.equal(n, s.inventory.available + s.inventory.reserved + s.inventory.sold, email);
+    assert.ok(s.charts.brands.every((r) => typeof r.brand === 'string' && r.brand && ['Available', 'Reserved', 'Sold'].includes(r.status)));
+    const { monthStart, today, days } = s.charts.sold;
+    assert.ok(days.length >= 28 && days.length <= 31);
+    assert.ok(Number.isInteger(today) && today >= 0 && today < days.length);
+    assert.ok(days.every((c, i) => Number.isInteger(c) && c >= 0 && (i <= today || c === 0)));
+    assert.equal(new Date(monthStart).getUTCDate() + new Date(monthStart).getUTCHours() * 100, 1 + 500); // day 1 at 05:00 UTC = 00:00 Panama
+  }
+});
+
+test('summary charts: a piece marked sold lands on the day of its sold date; one from the month before, or never dated, does not', async () => {
+  const db = fixture();
+  const { monthStart } = (await (await call(db, 'ed@x.com', '/admin/api/summary')).json()).charts.sold;
+  const ids = db.raw.prepare(`SELECT id FROM items WHERE kind = 'watch' LIMIT 4`).all().map((r) => r.id);
+  const sell = db.raw.prepare(`UPDATE items SET status = 'Sold', sold_at = ? WHERE id = ?`);
+  sell.run(monthStart, ids[0]);                    // 00:00 Panama on day 1: the first column
+  sell.run(monthStart + 3_600_000, ids[3]);        // an hour later, same day
+  sell.run(monthStart - 1, ids[1]);                // one millisecond earlier: last month
+  db.raw.prepare(`UPDATE items SET status = 'Sold', sold_at = NULL WHERE id = ?`).run(ids[2]); // sold, no date
+  const { days } = (await (await call(db, 'ed@x.com', '/admin/api/summary')).json()).charts.sold;
+  assert.equal(days[0], 2);
+  assert.equal(days.reduce((t, c) => t + c, 0), 2);
 });

@@ -7,18 +7,23 @@ import Footer from '@/components/Footer';
 import CookieBanner from '@/components/CookieBanner';
 import AppImage from '@/components/ui/AppImage';
 import { formatPrice } from '@/data/watches';
-import { CATEGORY_ONE, CATEGORY_PLURAL, isListed, jewelryCsv, jewelryFileName, jewelryTitle, type JewelryCategory, type JewelryPiece } from '@/lib/jewelry-catalog';
+import ExtraFilterBoxes, { BasicFilterBoxes, hasExtraFilters } from '@/components/JewelryFilterBoxes';
+import { CATEGORY_ONE, CATEGORY_PLURAL, NO_FILTERS, applyFilters, filterOptions, isListed, jewelryCsv, jewelryFileName, jewelryTitle, type JewelryCategory, type JewelryFilters, type JewelryPiece } from '@/lib/jewelry-catalog';
 
 /** The jewelry and gems sheet, Excel file and PDF brochure: the same three things the watch catalog gives, grouped by type instead of brand. */
 function Content({ pieces, date }: { pieces: JewelryPiece[]; date: string }) {
   const { t, lang } = useLanguage();
-  const [category, setCategory] = useState<JewelryCategory | ''>('');
+  const [f, setF] = useState<JewelryFilters>(NO_FILTERS);
+  const set = (patch: Partial<JewelryFilters>) => setF((prev) => ({ ...prev, ...patch }));
+  const category: JewelryCategory | '' = f.category === 'All' ? '' : f.category;
+  const setCategory = (c: JewelryCategory | '') => set({ category: c || 'All' });
   const [preparing, setPreparing] = useState(false);
   // The brochure's photos stay unloaded (no src) until the print button is pressed, so opening the page costs nothing extra.
   const [armed, setArmed] = useState(false);
 
   const present = useMemo(() => Array.from(new Set(pieces.map((p) => p.category))), [pieces]);
-  const shown = useMemo(() => (category ? pieces.filter((p) => p.category === category) : pieces), [pieces, category]);
+  const options = useMemo(() => filterOptions(pieces), [pieces]);
+  const shown = useMemo(() => applyFilters(pieces, f), [pieces, f]);
   const groups = useMemo(() => {
     const m = new Map<JewelryCategory, JewelryPiece[]>();
     for (const p of shown) {
@@ -110,6 +115,16 @@ function Content({ pieces, date }: { pieces: JewelryPiece[]; date: string }) {
                   </button>
                 ))}
               </div>
+              {/* The same filters as the gallery; the PDF and the Excel file follow what is shown here. */}
+              <div className="no-print mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-5xl">
+                <BasicFilterBoxes f={f} set={set} pieces={pieces} />
+                {hasExtraFilters(options) && <ExtraFilterBoxes f={f} set={set} options={options} />}
+              </div>
+              {JSON.stringify(f) !== JSON.stringify(NO_FILTERS) && (
+                <p className="no-print mt-3">
+                  <button type="button" onClick={() => setF(NO_FILTERS)} className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-offwhite transition-colors">{t('Limpiar filtros', 'Clear filters')}</button>
+                </p>
+              )}
             </>
           )}
           <p className="no-print mt-4">

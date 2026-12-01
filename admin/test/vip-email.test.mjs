@@ -18,7 +18,12 @@ const fixture = () => {
   db.raw.exec(`INSERT INTO admin_users (email, role) VALUES ('boss@x.com','owner'), ('sales@x.com','sales')`);
   return db;
 };
-const newClient = async (db, over = {}) => (await (await post(db, '/admin/api/vip/clients', { name: 'Ana Pérez', whatsapp: '+507 6000-0000', email: 'ana@example.test', emailConsent: true, ...over })).json()).client;
+// A new client now needs a WhatsApp number and a consent note (staging rules); every call gets its own number (an empty one means "any").
+let phoneSeq = 0;
+const newClient = async (db, over = {}) => {
+  const whatsapp = over.whatsapp || `+507 6000-${String(1000 + phoneSeq++)}`;
+  return (await (await post(db, '/admin/api/vip/clients', { name: 'Ana Pérez', consentNote: 'Lo pidió por WhatsApp', email: 'ana@example.test', emailConsent: true, ...over, whatsapp })).json()).client;
+};
 const row = (db, id) => db.raw.prepare('SELECT * FROM vip_clients WHERE id = ?').get(id);
 
 /** Replace global fetch for one test; records the calls. */

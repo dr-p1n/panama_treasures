@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import Header from '@/components/Header';
+import { CampaignSplash } from '@/components/CampaignPromo';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
@@ -87,6 +88,7 @@ function HomepageContent() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(featuredWatchesSchema) }} />
 
       <div className="page-enter">
+        <CampaignSplash />
         <Header />
 
         {/* ═══════════════════════════════════════

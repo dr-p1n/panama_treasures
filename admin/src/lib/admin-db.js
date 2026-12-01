@@ -328,8 +328,8 @@ const JSON_FIELDS = new Set(['introEs', 'introEn', 'termsEs', 'termsEn']);
 const dbValue = (field, v) => (JSON_FIELDS.has(field) ? JSON.stringify(v) : FLAG_FIELDS.has(field) ? (v ? 1 : 0) : v);
 
 /**
- * Create a campaign. The id is the next free `cmp-NNN` (campaigns are archived, never deleted, so an id is
- * never reused), taken inside the insert so two creators cannot get the same one. Returns the new id, or
+ * Create a campaign. The id is the next free `cmp-NNN`, above any deleted one (meta.campaign_seq_floor, see deleteCampaign), so an id is
+ * never reused, taken inside the insert so two creators cannot get the same one. Returns the new id, or
  * null when the slug is already taken.
  */
 export async function createCampaign(db, { d, now, actor }) {
@@ -339,7 +339,7 @@ export async function createCampaign(db, { d, now, actor }) {
     await db.batch([
       db.prepare(
         `INSERT INTO campaigns (id, ${cols.join(', ')}, created_at, updated_at, updated_by)
-         SELECT 'cmp-' || printf('%03d', COALESCE(MAX(CAST(substr(id, 5) AS INTEGER)), 0) + 1), ${fields.map(() => '?').join(', ')}, ?, ?, ?
+         SELECT 'cmp-' || printf('%03d', MAX(COALESCE(MAX(CAST(substr(id, 5) AS INTEGER)), 0), COALESCE((SELECT CAST(value AS INTEGER) FROM meta WHERE key = 'campaign_seq_floor'), 0)) + 1), ${fields.map(() => '?').join(', ')}, ?, ?, ?
          FROM campaigns`,
       ).bind(...fields.map((f) => dbValue(f, d[f])), now, now, actor),
       db.prepare(
@@ -353,6 +353,41 @@ export async function createCampaign(db, { d, now, actor }) {
     throw err;
   }
   return (await db.prepare(`SELECT id FROM campaigns WHERE slug = ?`).bind(d.slug).first()).id;
+}
+
+/**
+ * Has this campaign ever been marked "Lista" (the only state the publish job exports)? Its history says so, even if it went back to draft.
+ * A campaign that never was cannot have reached the site.
+ */
+export const campaignWasReady = async (db, id) =>
+  Boolean(await db.prepare(`SELECT 1 AS x FROM campaign_events WHERE campaign_id = ? AND field = 'status' AND (new_value = '"ready"' OR old_value = '"ready"') LIMIT 1`).bind(id).first());
+
+export const countCampaignRegistrations = async (db, id) =>
+  (await db.prepare(`SELECT COUNT(*) AS n FROM campaign_registrations WHERE campaign_id = ?`).bind(id).first()).n;
+
+/**
+ * Delete a draft campaign for good. The guard lives in the statements themselves: still a draft, unchanged since the caller read it
+ * (`seenUpdatedAt`), never marked "Lista", no registrations. Its history keeps a 'deleted' line (events outlive a campaign) and the id
+ * floor keeps the next `cmp-NNN` above this one. One batch; returns true when the row went.
+ */
+const DELETABLE_CAMPAIGN = `FROM campaigns c WHERE c.id = ? AND c.updated_at = ? AND c.status = 'draft'
+  AND NOT EXISTS (SELECT 1 FROM campaign_registrations r WHERE r.campaign_id = c.id)
+  AND NOT EXISTS (SELECT 1 FROM campaign_events e WHERE e.campaign_id = c.id AND e.field = 'status' AND (e.new_value = '"ready"' OR e.old_value = '"ready"'))`;
+export async function deleteCampaign(db, { id, seenUpdatedAt, now, actor }) {
+  const args = [id, seenUpdatedAt];
+  const res = await db.batch([
+    db.prepare(`INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) SELECT c.id, 'deleted', json_quote(c.slug), NULL, ?, ? ${DELETABLE_CAMPAIGN}`).bind(actor, now, ...args),
+    db.prepare(
+      `INSERT INTO meta (key, value)
+       SELECT 'campaign_seq_floor', CAST(MAX(CAST(substr(c.id, 5) AS INTEGER), COALESCE((SELECT CAST(value AS INTEGER) FROM meta WHERE key = 'campaign_seq_floor'), 0)) AS TEXT) ${DELETABLE_CAMPAIGN}
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    ).bind(...args),
+    db.prepare(`DELETE FROM campaign_items WHERE campaign_id IN (SELECT c.id ${DELETABLE_CAMPAIGN})`).bind(...args),
+    db.prepare(`DELETE FROM campaigns AS c WHERE c.id = ? AND c.updated_at = ? AND c.status = 'draft'
+      AND NOT EXISTS (SELECT 1 FROM campaign_registrations r WHERE r.campaign_id = c.id)
+      AND NOT EXISTS (SELECT 1 FROM campaign_events e WHERE e.campaign_id = c.id AND e.field = 'status' AND (e.new_value = '"ready"' OR e.old_value = '"ready"'))`).bind(...args),
+  ]);
+  return res[3].meta.changes === 1; // nothing publishable changed (it was never "Lista"), so last_change_at stays
 }
 
 /** Apply changed campaign fields atomically, guarded by the updated_at the caller read. `changes` is [{ field, old, new }]. */
@@ -414,6 +449,10 @@ export async function deleteRegistration(db, { campaignId, id, now, actor }) {
   return del.meta.changes === 1;
 }
 
+/** Every campaign's registrations, newest first, with the campaign's title (the Clientes list and its CSV). */
+export const listAllRegistrationRows = async (db, limit = 5000) =>
+  (await db.prepare(`SELECT r.*, c.title_es AS campaign_title, c.slug AS campaign_slug FROM campaign_registrations r LEFT JOIN campaigns c ON c.id = r.campaign_id ORDER BY r.created_at DESC, r.id DESC LIMIT ?`).bind(limit).all()).results;
+
 /** Record that someone downloaded the list (it is personal data, so the history says who and when). */
 export const logRegistrationsExport = (db, { campaignId, count, now, actor }) =>
   db.prepare(`INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) VALUES (?, 'registrations_exported', NULL, ?, ?, ?)`)
@@ -437,6 +476,30 @@ export async function replaceCampaignItems(db, { id, seenUpdatedAt, now, items, 
   ];
   const results = await db.batch(stmts);
   return results[results.length - 2].meta.changes === 1;
+}
+
+// ── "Comparte tu pieza" consultations (migration 0016). Personal data: owner and sales only. ──
+export const listConsultaRows = async (db, limit = 500) =>
+  (await db.prepare(`SELECT * FROM consulta_shares ORDER BY created_at DESC, id DESC LIMIT ?`).bind(limit).all()).results;
+
+export const getConsultaRow = (db, id) => db.prepare(`SELECT * FROM consulta_shares WHERE id = ?`).bind(id).first();
+
+export async function countNewConsultas(db) {
+  return (await db.prepare(`SELECT COUNT(*) AS n FROM consulta_shares WHERE status = 'new'`).first())?.n || 0;
+}
+
+/** Move a consultation to another status. Returns false when it is gone or already in that status. */
+export async function setConsultaStatus(db, { id, status, now, actor }) {
+  const res = await db.prepare(
+    `UPDATE consulta_shares SET status = ?, handled_by = ?, handled_at = ? WHERE id = ? AND status != ?`,
+  ).bind(status, status === 'new' ? null : actor, status === 'new' ? null : now, id, status).run();
+  return res.meta.changes === 1;
+}
+
+/** Delete one consultation (an ARCO cancellation). Returns false when it is already gone. */
+export async function deleteConsulta(db, id) {
+  const res = await db.prepare(`DELETE FROM consulta_shares WHERE id = ?`).bind(id).run();
+  return res.meta.changes === 1;
 }
 
 // ── Appointments ──
@@ -670,6 +733,13 @@ export const listRecentNewPieces = async (db, since, limit = 6) =>
 export const countWatchesByStatus = async (db) =>
   (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind = 'watch' GROUP BY status`).all()).results;
 
+/** Resumen charts: watches by brand and status, and the moments pieces (watches, jewelry and gems) were marked as sold since `since`. */
+export const countWatchesByBrandStatus = async (db) =>
+  (await db.prepare(`SELECT w.brand AS brand, i.status AS status, COUNT(*) AS n FROM items i JOIN watch_specs w ON w.item_id = i.id WHERE i.kind = 'watch' GROUP BY w.brand, i.status`).all()).results;
+
+export const listSoldTimes = async (db, since) =>
+  (await db.prepare(`SELECT sold_at FROM items WHERE status = 'Sold' AND sold_at IS NOT NULL AND sold_at >= ?`).bind(since).all()).results.map((r) => r.sold_at);
+
 /** The second catalog in the Resumen: counts by status and the pieces created in the last days (jewelry and gems together). */
 export const countJewelsByStatus = async (db) =>
   (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind IN ('jewelry', 'gem') GROUP BY status`).all()).results;
@@ -688,6 +758,10 @@ export const listOpenPurchases = async (db, limit = 6) =>
     `SELECT id, piece, slot_start, status, quote_usd FROM appointments WHERE kind = 'sell' AND status IN ('requested', 'confirmed')
       ORDER BY (status = 'requested') DESC, slot_start LIMIT ?`,
   ).bind(limit).all()).results;
+
+/** Appointments of any kind still waiting for the team to answer (status 'requested'). */
+export const countRequestedAppointments = async (db) =>
+  (await db.prepare(`SELECT COUNT(*) AS n FROM appointments WHERE status = 'requested'`).first())?.n || 0;
 
 export const countOpenPurchases = (db, now) =>
   db.prepare(

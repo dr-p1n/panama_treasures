@@ -53,7 +53,7 @@ test('parseInvite: a client replaces the label; without one the label is still r
 test('owner and editor manage clients; sales never see them', async () => {
   const db = fixture();
   assert.equal((await send(db, 'sales@x.com', 'POST', '/admin/api/vip/clients', { name: 'Ana' })).status, 403);
-  for (const who of ['boss@x.com', 'ed@x.com']) assert.equal((await send(db, who, 'POST', '/admin/api/vip/clients', { name: `Cliente ${who}` })).status, 201);
+  for (const who of ['boss@x.com', 'ed@x.com']) assert.equal((await send(db, who, 'POST', '/admin/api/vip/clients', { name: `Cliente ${who}`, whatsapp: '50760001111', consentNote: 'Por WhatsApp' })).status, 201);
   assert.equal((await call(db, 'sales@x.com', '/admin/api/vip')).status, 403);
 });
 
@@ -93,8 +93,8 @@ test('client life: create, edit, purchase history, invite through the client, de
 
 test('purchase delete is scoped to its client', async () => {
   const db = fixture();
-  const a = (await (await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Ana' })).json()).client.id;
-  const b = (await (await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Beto' })).json()).client.id;
+  const a = (await (await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Ana', whatsapp: '50760001111', consentNote: 'En el local' })).json()).client.id;
+  const b = (await (await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Beto', whatsapp: '50760002222', consentNote: 'En el local' })).json()).client.id;
   const { id } = await (await send(db, 'ed@x.com', 'POST', `/admin/api/vip/clients/${a}/purchases`, { description: 'Seiko' })).json();
   assert.equal((await call(db, 'ed@x.com', `/admin/api/vip/clients/${b}/purchases/${id}`, { method: 'DELETE' })).status, 404);
   assert.equal((await call(db, 'ed@x.com', `/admin/api/vip/clients/${a}/purchases/${id}`, { method: 'DELETE' })).status, 200);
@@ -135,7 +135,7 @@ test('reserved piece validation', () => {
 test('LEAK: a VIP piece never enters items, specs, photos or the approval queue', async () => {
   const db = fixture();
   await send(db, 'ed@x.com', 'POST', '/admin/api/vip/entries', watch({ titleEs: 'PIEZA-SOLO-VIP-9X', image: 'https://media.panamatreasures.com/vip/abc123.jpg' }));
-  await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Cliente-Privado-9X', whatsapp: '50760001111' });
+  await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Cliente-Privado-9X', whatsapp: '50760001111', consentNote: 'Por WhatsApp' });
   for (const t of ['items', 'watch_specs', 'item_photos', 'catalog_drafts', 'campaigns', 'campaign_items', 'enquiries']) {
     assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0, t);
   }

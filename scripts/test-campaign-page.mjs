@@ -6,12 +6,13 @@
 //   node --test scripts/test-campaign-page.mjs        # npm run test:campaign-page
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import {
+ readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, parseRegistration, percentOff, phaseAt,
+  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, liveOffer, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, fromSearch, campaignContext, priceView,
 } from '../src/lib/campaign-logic.ts';
 
 const T = 1_800_000_000_000;
@@ -36,6 +37,7 @@ test('A2: the struck-through price is the previous price the shop typed, else th
   assert.equal(originalPrice({ priceUsd: null, wasPriceUsd: 11000, catalogPriceUsd: 12000 }), null); // no campaign price: the catalog price shows alone
   assert.equal(originalPrice({ priceUsd: 12000, wasPriceUsd: null, catalogPriceUsd: 12000 }), null);
   assert.equal(originalPrice({ priceUsd: 13000, wasPriceUsd: null, catalogPriceUsd: 12000 }), null); // never advertises a rise as a discount
+  assert.equal(originalPrice({ priceUsd: 9600, wasPriceUsd: 'null', catalogPriceUsd: 12000 }), 12000); // a stray text in the data never hides the original
   assert.equal(percentOff(12000, 9600), 20);
   assert.equal(percentOff(12000, 12000), 0);
 });
@@ -146,7 +148,8 @@ test('F: the table has no column for an IP address, a browser or a location; the
     assert.match(CONSENT_TEXT[lang], /81/);
     assert.match(CONSENT_TEXT[lang], /ARCO/);
   }
-  assert.equal(CONSENT_VERSION, 'v1');
+  assert.equal(CONSENT_VERSION, 'v2');
+  for (const lang of ['es', 'en']) assert.match(CONSENT_TEXT[lang], /promo/i, 'the consent covers upcoming promotions');
 });
 
 test('G: the page prerenders a placeholder when there is no campaign (the Pages build fails without it), and the placeholder can never be a real slug', () => {
@@ -156,4 +159,62 @@ test('G: the page prerenders a placeholder when there is no campaign (the Pages 
   assert.doesNotMatch(page, /runtime\s*=\s*'edge'/, 'an edge page would not be prerendered, and would lose its per-route CSP hashes');
   // the admin's slug rule (admin/src/lib/campaigns.js) starts with a letter or digit, so "__none__" is never a campaign
   assert.equal(/^[a-z0-9][a-z0-9-]{2,60}$/.test('__none__'), false);
+});
+
+test('A3: countdownParts splits the time left, never goes negative, and is done at zero', () => {
+  const start = Date.UTC(2026, 10, 27, 5, 0, 0); // Fri 2026-11-27 00:00 Panama (UTC-5)
+  const end = start + 96 * 3600 * 1000 - 1000;   // Mon 2026-11-30 23:59:59 Panama
+  assert.deepEqual(countdownParts(start, start - (2 * 86400 + 3 * 3600 + 4 * 60 + 5) * 1000), { days: 2, hours: 3, minutes: 4, seconds: 5, done: false });
+  assert.deepEqual(countdownParts(end, start), { days: 3, hours: 23, minutes: 59, seconds: 59, done: false });
+  assert.deepEqual(countdownParts(start, start), { days: 0, hours: 0, minutes: 0, seconds: 0, done: true });
+  assert.equal(countdownParts(start, start + 5000).done, true);
+  assert.equal(countdownParts(start, start + 5000).seconds, 0);
+});
+
+test('H: the site promotes the live campaign, else the next upcoming one, and never an ended one', () => {
+  const c = (slug, startsAt, endsAt) => ({ slug, titleEs: slug, titleEn: slug, subtitleEs: '', subtitleEn: '', heroImage: '', startsAt, endsAt });
+  const H = 3600000, now = Date.UTC(2026, 10, 26, 18, 0, 0);
+  assert.equal(activePromo([], now), null);
+  assert.equal(activePromo([c('old', now - 9 * H, now - H)], now), null);
+  const up = activePromo([c('later', now + 30 * H, now + 90 * H), c('soon', now + 6 * H, now + 100 * H)], now);
+  assert.deepEqual([up.slug, up.phase, up.target], ['soon', 'upcoming', now + 6 * H]);
+  const live = activePromo([c('soon', now + 6 * H, now + 100 * H), c('b', now - H, now + 20 * H), c('a', now - H, now + 10 * H)], now);
+  assert.deepEqual([live.slug, live.phase, live.target], ['a', 'live', now + 10 * H]);
+  assert.equal(activePromo([c('open', now - H, null)], now).target, null);
+});
+
+test('H: a visitor arriving from a search engine skips the entry screen; others and bad values do not', () => {
+  for (const r of ['https://www.google.com/', 'https://google.com.pa/search?q=x', 'https://www.bing.com/', 'https://duckduckgo.com/']) assert.equal(fromSearch(r), true, r);
+  for (const r of ['', 'not a url', 'https://instagram.com/', 'https://l.facebook.com/', 'https://notgoogle.example/', 'https://panamatreasures.com/']) assert.equal(fromSearch(r), false, r);
+});
+
+test('I: the black-friday slug carries its own context (discounts on every piece, "Precio Black Friday"); other slugs get none', () => {
+  const c = campaignContext('black-friday');
+  assert.equal(c.kickerEs, '');
+  assert.equal(c.subtitleEs, 'Descuentos en todo el catálogo');
+  assert.equal(c.subtitleEn, 'Discounts across the entire catalog');
+  assert.equal(c.priceLabelEs, 'Precio Black Friday');
+  assert.equal(c.priceLabelEn, 'Black Friday price');
+  for (const slug of ['calibre-96', 'dia-de-la-madre', '', '__none__']) assert.equal(campaignContext(slug), null, slug);
+});
+
+test('J: a piece without a campaign price shows no price while the campaign is upcoming or live; the catalog price only after it ends', () => {
+  assert.equal(priceView(null, 1000), 'none');
+  assert.equal(priceView('live', 800), 'campaign');
+  assert.equal(priceView('upcoming', 800), 'from');
+  assert.equal(priceView('live', null), 'soon');
+  assert.equal(priceView('upcoming', null), 'soon');
+  assert.equal(priceView('ended', null), 'catalog');
+  assert.equal(priceView('ended', 800), 'catalog');
+});
+
+test('liveOffer: the catalog pages show the campaign price only while a campaign is live and lists the piece lower', () => {
+  const c = { slug: 'black-friday', startsAt: 1000, endsAt: 2000, pieces: [{ id: 'pt-1', priceUsd: 900, wasPriceUsd: null }, { id: 'pt-2', priceUsd: null, wasPriceUsd: null }, { id: 'pt-3', priceUsd: 1500, wasPriceUsd: null }, { id: 'pt-4', priceUsd: 800, wasPriceUsd: 'null' }] };
+  assert.deepEqual(liveOffer([c], 1500, 'pt-1', 1200), { priceUsd: 900, originalUsd: 1200, slug: 'black-friday' });
+  assert.equal(liveOffer([c], 999, 'pt-1', 1200), null);   // before the start
+  assert.equal(liveOffer([c], 2000, 'pt-1', 1200), null);  // after the end
+  assert.equal(liveOffer([c], 1500, 'pt-2', 1200), null);  // listed without a campaign price
+  assert.equal(liveOffer([c], 1500, 'pt-3', 1200), null);  // never advertises a rise as a discount
+  assert.equal(liveOffer([c], 1500, 'pt-9', 1200), null);  // not in the campaign
+  assert.equal(liveOffer([c], 1500, 'pt-4', 1000)?.originalUsd, 1000); // a stray text in the data falls back to the catalog price
 });

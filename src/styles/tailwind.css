@@ -16,6 +16,10 @@
   --gold: #d2b787;
   --gold-light: #e6d6b4;
   --gold-dark: #a88460;
+  /* Rose gold: special announcements only (campaign bar, entry screen, campaign page); see tailwind.config.js. */
+  --rose: #e3a999;
+  --rose-light: #f3d2c6;
+  --rose-dark: #b76e79;
   --offwhite: #f8f6f1;
   --offwhite-dark: #222222;
   --charcoal: #a6a6a6;
@@ -321,8 +325,13 @@ body {
   .whatsapp-float {
     bottom: calc(var(--cookie-h, 0px) + 2rem);
     right: 2rem;
-    width: 52px;
-    height: 52px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .whatsapp-float svg {
+    width: 20px;
+    height: 20px;
   }
 }
 
@@ -911,4 +920,42 @@ body:has(.compare-tray) {
   .glass {
     background: var(--graphite);
   }
+}
+
+/* The campaign bar above the navigation sets --promo-h while it is showing; the page starts below it. */
+body {
+  padding-top: var(--promo-h, 0px);
+}
+
+/* The campaign bar: brushed rose gold. A vertical gloss over a horizontal metal gradient (light and dark bands), a lit top edge,
+   and a darker bottom edge. No animation. The text stays dark (#2a1512) on the light bands, 5:1 or better on the darkest stop. */
+.bg-rose-metal {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 48%, rgba(120, 52, 52, 0) 52%, rgba(120, 52, 52, 0.22) 100%),
+    linear-gradient(100deg, #c4807c 0%, #e9b3a3 14%, #f8d9cc 26%, #e2a396 40%, #cf8d86 52%, #f2c8ba 66%, #f9dccf 76%, #daa093 88%, #c4807c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(110, 48, 50, 0.45), 0 2px 8px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* The rose gold button of the special announcements, the same shape as .btn-primary. */
+.btn-rose {
+  background: var(--rose);
+  color: var(--navy);
+  border: 1px solid var(--rose);
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 1rem 2.5rem;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-rose:hover {
+  background: var(--rose-dark);
+  color: var(--navy);
+  border-color: var(--rose-dark);
+}
+.theme-rose .form-input:focus {
+  border-color: var(--rose);
 }

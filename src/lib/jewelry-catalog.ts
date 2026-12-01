@@ -25,6 +25,8 @@ export interface JewelryPiece {
   hasBox: boolean;
   status: 'Available' | 'Reserved' | 'Sold';
   priceUsd: number;
+  /** Maker or designer, when the piece has one ("Cartier", "Tiffany & Co."); empty or missing = not applicable. */
+  brand?: string;
   /** Site path of the photo ("/images/jewelry/<slug>.jpg"), or "" when the piece has none yet. */
   image: string;
 }
@@ -136,4 +138,98 @@ export function materialGroup(material: string): MaterialGroup | null {
   if (/\b(platino|platinum)\b/.test(m)) return 'platinum';
   if (/\b(plata|silver)\b/.test(m)) return 'silver';
   return 'other';
+}
+
+// ── more qualitative filters, read from the text the shop already writes ──
+// Nothing here adds data: purity comes from `material` ("Oro 18k", "Plata 925"), the stone type and carats from `stones`
+// ("Diamante 0.50 ct"), the weight from `weightG`. A piece whose text does not say it has no value and never matches that filter.
+
+// Purity: "18k", "14 kt", or a fineness number. On gold a fineness is shown as the karat it stands for (750 = 18k).
+const GOLD_FINENESS: Record<string, string> = { '999': '24k', '916': '22k', '750': '18k', '585': '14k', '417': '10k', '375': '9k' };
+export function purityOf(material: string): string | null {
+  const m = fold(material);
+  const k = m.match(/\b(\d{1,2})\s*(?:k|kt|kts|quilates?)\b/);
+  if (k && Number(k[1]) >= 8 && Number(k[1]) <= 24) return `${Number(k[1])}k`;
+  const f = m.match(/\b(375|417|585|750|875|916|925|950|958|999)\b/);
+  if (!f) return null;
+  return materialGroup(material) === 'gold' && GOLD_FINENESS[f[1]] ? GOLD_FINENESS[f[1]] : f[1];
+}
+/** Highest purity first: 24k, 18k, 14k … then fineness numbers high to low. */
+export const comparePurity = (a: string, b: string): number => {
+  const ka = a.endsWith('k'), kb = b.endsWith('k');
+  if (ka !== kb) return ka ? -1 : 1;
+  return parseInt(b, 10) - parseInt(a, 10);
+};
+
+export type StoneType = 'diamond' | 'emerald' | 'ruby' | 'sapphire' | 'pearl' | 'amethyst' | 'topaz' | 'opal' | 'aquamarine' | 'tanzanite' | 'turquoise' | 'garnet' | 'tourmaline' | 'other';
+export const STONE_TYPES: StoneType[] = ['diamond', 'emerald', 'ruby', 'sapphire', 'pearl', 'amethyst', 'topaz', 'opal', 'aquamarine', 'tanzanite', 'turquoise', 'garnet', 'tourmaline', 'other'];
+export const STONE_LABEL: Record<Lang, Record<StoneType, string>> = {
+  es: { diamond: 'Diamante', emerald: 'Esmeralda', ruby: 'Rubí', sapphire: 'Zafiro', pearl: 'Perla', amethyst: 'Amatista', topaz: 'Topacio', opal: 'Ópalo', aquamarine: 'Aguamarina', tanzanite: 'Tanzanita', turquoise: 'Turquesa', garnet: 'Granate', tourmaline: 'Turmalina', other: 'Otra piedra' },
+  en: { diamond: 'Diamond', emerald: 'Emerald', ruby: 'Ruby', sapphire: 'Sapphire', pearl: 'Pearl', amethyst: 'Amethyst', topaz: 'Topaz', opal: 'Opal', aquamarine: 'Aquamarine', tanzanite: 'Tanzanite', turquoise: 'Turquoise', garnet: 'Garnet', tourmaline: 'Tourmaline', other: 'Other stone' },
+};
+const STONE_WORDS: [StoneType, RegExp][] = [
+  ['diamond', /\b(diamante|diamantes|diamond|diamonds)\b/], ['emerald', /\b(esmeralda|esmeraldas|emerald|emeralds)\b/], ['ruby', /\b(rubi|rubies|ruby)\b/],
+  ['sapphire', /\b(zafiro|zafiros|sapphire|sapphires)\b/], ['pearl', /\b(perla|perlas|pearl|pearls)\b/], ['amethyst', /\b(amatista|amatistas|amethyst|amethysts)\b/],
+  ['topaz', /\b(topacio|topacios|topaz)\b/], ['opal', /\b(opalo|opalos|opal|opals)\b/], ['aquamarine', /\b(aguamarina|aguamarinas|aquamarine|aquamarines)\b/],
+  ['tanzanite', /\b(tanzanita|tanzanitas|tanzanite)\b/], ['turquoise', /\b(turquesa|turquesas|turquoise)\b/], ['garnet', /\b(granate|granates|garnet|garnets)\b/],
+  ['tourmaline', /\b(turmalina|turmalinas|tourmaline)\b/],
+];
+/** The text a piece's stones are read from: its `stones`; a loose gem with none falls back to its title ("Esmeralda colombiana 1.2 ct"). */
+const stoneText = (p: Pick<JewelryPiece, 'stones' | 'category' | 'titleEs' | 'titleEn'>): string => p.stones.trim() || (p.category === 'gem' ? `${p.titleEs} ${p.titleEn}` : '');
+export function stoneTypes(p: Pick<JewelryPiece, 'stones' | 'category' | 'titleEs' | 'titleEn'>): StoneType[] {
+  const text = fold(stoneText(p));
+  if (!text.trim()) return [];
+  const found = STONE_WORDS.filter(([, re]) => re.test(text)).map(([k]) => k);
+  return found.length ? found : ['other'];
+}
+/** Total carats written in the stone text ("Diamante 0.50 ct, Zafiro 1,2 ct" = 1.7); 0 when it gives none. */
+export function stoneCarats(p: Pick<JewelryPiece, 'stones' | 'category' | 'titleEs' | 'titleEn'>): number {
+  const text = fold(stoneText(p));
+  let total = 0;
+  for (const m of text.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:ct|cts|carat|carats|quilate|quilates)\b/g)) total += Number(m[1].replace(',', '.'));
+  return Math.round(total * 1000) / 1000;
+}
+
+export type CaratBand = 'All' | 'under0.5' | '0.5-0.99' | '1-1.99' | '2+';
+export const inCaratBand = (ct: number, band: CaratBand): boolean =>
+  band === 'All' || (ct > 0 && (band === 'under0.5' ? ct < 0.5 : band === '0.5-0.99' ? ct >= 0.5 && ct < 1 : band === '1-1.99' ? ct >= 1 && ct < 2 : ct >= 2));
+export type GramBand = 'All' | 'under5' | '5-14.9' | '15-29.9' | '30+';
+export const inGramBand = (g: number, band: GramBand): boolean =>
+  band === 'All' || (g > 0 && (band === 'under5' ? g < 5 : band === '5-14.9' ? g >= 5 && g < 15 : band === '15-29.9' ? g >= 15 && g < 30 : g >= 30));
+
+export interface JewelryFilters {
+  category: 'All' | JewelryCategory;
+  price: PriceBand;
+  material: 'All' | MaterialGroup;
+  purity: 'All' | string;
+  stone: 'All' | StoneType;
+  carats: CaratBand;
+  grams: GramBand;
+  brand: 'All' | string;
+  certOnly: boolean;
+}
+export const NO_FILTERS: JewelryFilters = { category: 'All', price: 'All', material: 'All', purity: 'All', stone: 'All', carats: 'All', grams: 'All', brand: 'All', certOnly: false };
+
+/** Every filter must match (AND). A piece that does not state the thing being filtered never matches it. */
+export function applyFilters(pieces: JewelryPiece[], f: JewelryFilters): JewelryPiece[] {
+  return pieces.filter(
+    (p) =>
+      (f.category === 'All' || p.category === f.category) &&
+      inBand(p.priceUsd, f.price) &&
+      (f.material === 'All' || materialGroup(p.material) === f.material) &&
+      (f.purity === 'All' || purityOf(p.material) === f.purity) &&
+      (f.stone === 'All' || stoneTypes(p).includes(f.stone)) &&
+      inCaratBand(stoneCarats(p), f.carats) &&
+      inGramBand(p.weightG, f.grams) &&
+      (f.brand === 'All' || (p.brand ?? '').trim() === f.brand) &&
+      (!f.certOnly || p.hasCertificate)
+  );
+}
+
+/** The options a filter should offer: only values some listed piece really has, so no choice is ever empty. */
+export function filterOptions(pieces: JewelryPiece[]) {
+  const purities = Array.from(new Set(pieces.map((p) => purityOf(p.material)).filter((x): x is string => x != null))).sort(comparePurity);
+  const stones = STONE_TYPES.filter((k) => pieces.some((p) => stoneTypes(p).includes(k)));
+  const brands = Array.from(new Set(pieces.map((p) => (p.brand ?? '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'en'));
+  return { purities, stones, brands, carats: pieces.some((p) => stoneCarats(p) > 0), grams: pieces.some((p) => p.weightG > 0) };
 }

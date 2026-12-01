@@ -3,20 +3,23 @@ import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
+  listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
 import { EMAIL_CONSENT_TEXT, MAX_PER_SEND, announcementMail, inviteMail, isEmailable, maskEmail, parseAnnouncement, sendMail } from '../lib/vip-email.js';
 import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
+import { appointmentsCsv, clientsCsv } from '../lib/lists.js';
+import { consultasCsv, countConsultas, parseConsultaPatch, presentConsulta } from '../lib/consultas.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
 import { diff, eventValue, onSite, parseNewItem, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
 import { MAX_DRAFT_BODY, canDecide, canSubmit, parseDraftBatch, parseIds, presentDraft } from '../lib/drafts.js';
 import { cleanText } from '../lib/validate.js';
 import { dayOf, parsePipeline, presentCampaignRow, presentPipeline } from '../lib/pipeline.js';
-import { dispatchPublish, publishState } from '../lib/publish.js';
+import { dailyCounts } from '../lib/charts.js';
+import { dispatchPublish, publishPreview, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
 
@@ -375,13 +378,21 @@ async function catalogFor(env, ids) {
   ]);
 }
 
+/** Why a campaign cannot be deleted, or null when it can: only a draft that never reached the site and has no sign-ups. */
+async function campaignDeleteBlock(env, row) {
+  if (row.status !== 'draft') return 'campaign_not_draft';
+  if (await campaignWasReady(env.DB, row.id)) return 'campaign_was_ready';
+  if ((await countCampaignRegistrations(env.DB, row.id)) > 0) return 'campaign_has_registrations';
+  return null;
+}
+
 async function presentCampaign(env, row) {
   const campaign = campaignOf(row);
   const rows = await listCampaignItemRows(env.DB, row.id);
   const items = rows.map((r) => ({ itemId: r.item_id, priceUsd: r.price_usd, wasPriceUsd: r.was_price_usd }));
   const catalog = await catalogFor(env, items.map((i) => i.itemId));
   return {
-    campaign, phase: phaseOf(campaign),
+    campaign, phase: phaseOf(campaign), deletable: (await campaignDeleteBlock(env, row)) === null,
     items: items.map((i) => ({ ...i, label: catalog[i.itemId]?.label ?? i.itemId, catalogPriceUsd: catalog[i.itemId]?.priceUsd ?? null, status: catalog[i.itemId]?.status ?? null, onSite: catalog[i.itemId]?.onSite ?? null })),
     warnings: campaignWarnings(campaign, items, catalog),
   };
@@ -434,6 +445,22 @@ async function patchCampaign(request, env, id, user) {
   return json({ ...(await presentCampaign(env, await getCampaignRow(env.DB, id))), changed: changes.map((c) => c.field) });
 }
 
+/**
+ * "Eliminar borrador": a draft that never was "Lista" and has no registrations. The body repeats the id (`confirm`) so a stray request
+ * cannot delete. Anything that reached the site is archived instead (PATCH status 'archived'), never deleted.
+ */
+async function removeCampaign(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  if (parsed.body?.confirm !== id) return fail(400, 'confirm_required');
+  const row = await getCampaignRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  const block = await campaignDeleteBlock(env, row);
+  if (block) return fail(409, block);
+  if (!(await deleteCampaign(env.DB, { id, seenUpdatedAt: row.updated_at, now: Math.max(Date.now(), row.updated_at + 1), actor: user.email }))) return fail(409, 'conflict');
+  return json({ deleted: id });
+}
+
 async function putCampaignItems(request, env, id, user) {
   const parsed = await readJson(request);
   if (parsed.err) return parsed.err;
@@ -464,6 +491,63 @@ async function listRegistrations(request, env, id) {
   return json({ registrations: rows.map(presentRegistration), counts: countByStatus(rows) });
 }
 
+/** One log line per download: who, which list, how many (never a name or a contact). Registrations also leave a history line on each campaign. */
+const logDownload = (list, user, count) => console.log(JSON.stringify({ msg: 'clients.exported', list, by: user.email, count }));
+
+async function exportClients(request, env, user) {
+  const rows = await listClientRows(env.DB);
+  logDownload('vip_clients', user, rows.length);
+  return new Response(clientsCsv(rows), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="clientes-vip.csv"' } });
+}
+
+async function exportAppointments(request, env, user) {
+  const rows = await listAppointmentRows(env.DB);
+  logDownload('appointments', user, rows.length);
+  return new Response(appointmentsCsv(rows), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="citas.csv"' } });
+}
+
+async function exportAllRegistrations(request, env, user) {
+  const rows = await listAllRegistrationRows(env.DB);
+  const now = Date.now();
+  const per = new Map();
+  for (const r of rows) per.set(r.campaign_id, (per.get(r.campaign_id) || 0) + 1);
+  for (const [campaignId, count] of per) await logRegistrationsExport(env.DB, { campaignId, count, now, actor: user.email });
+  logDownload('campaign_registrations', user, rows.length);
+  return new Response(registrationsCsv(rows, { withCampaign: true }), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="registros-de-campanas.csv"' } });
+}
+
+/**
+ * Clientes > "Por responder": what is waiting for an answer and what is coming up, in one read. Each block is personal data and is drawn
+ * only for the roles that may open its own list (appointments and consultas: owner and sales; registrations and VIP: owner and editor).
+ */
+async function getClientsTodo(env, user) {
+  const now = Date.now();
+  const roleCan = (area) => can(user.role, 'GET', `/admin/api/${area}`);
+  const out = { now, lists: [] };
+  if (roleCan('leads')) {
+    const rows = await listAppointmentRows(env.DB);
+    const waiting = rows.filter((r) => r.status === 'requested');
+    const upcoming = rows.filter((r) => r.status === 'confirmed' && r.slot_start > now).sort((a, b) => a.slot_start - b.slot_start);
+    out.appointments = { waiting: waiting.length, items: waiting.slice(0, 5).map(presentAppointment), upcomingCount: upcoming.length, upcoming: upcoming.slice(0, 5).map(presentAppointment) };
+    out.lists.push('appointments');
+  }
+  if (roleCan('consultas')) {
+    const rows = (await listConsultaRows(env.DB, 500)).filter((r) => r.status === 'new');
+    out.consultas = { waiting: rows.length, items: rows.slice(0, 5).map(presentConsulta) };
+    out.lists.push('consultas');
+  }
+  if (roleCan('campaigns')) {
+    const rows = (await listAllRegistrationRows(env.DB, 1000)).filter((r) => r.status === 'new');
+    out.registrations = { waiting: rows.length, items: rows.slice(0, 5).map((r) => ({ ...presentRegistration(r), campaignId: r.campaign_id, campaign: r.campaign_title || r.campaign_slug || r.campaign_id })) };
+    out.lists.push('registrations');
+  }
+  if (roleCan('vip')) {
+    out.vip = { clients: (await listClientRows(env.DB)).length };
+    out.lists.push('vip');
+  }
+  return json(out);
+}
+
 async function exportRegistrations(request, env, id, user) {
   const campaign = await getCampaignRow(env.DB, id);
   if (!campaign) return fail(404, 'not_found');
@@ -487,6 +571,38 @@ async function patchRegistration(request, env, id, rid, user) {
 
 async function removeRegistration(request, env, id, rid, user) {
   if (!(await deleteRegistration(env.DB, { campaignId: id, id: rid, now: Date.now(), actor: user.email }))) return fail(404, 'not_found');
+  return json({ ok: true });
+}
+
+// ── "Comparte tu pieza" consultations (personal data: owner and sales). The person's words are never edited; only the status moves. ──
+async function listConsultas(request, env) {
+  const rows = await listConsultaRows(env.DB);
+  return json({ consultas: rows.map(presentConsulta), counts: countConsultas(rows), now: Date.now() });
+}
+
+async function exportConsultas(request, env, user) {
+  const rows = await listConsultaRows(env.DB, 5000);
+  // The download is personal data, so it leaves a trace of who and when (a count, never a name or contact).
+  console.log(JSON.stringify({ msg: 'consultas.exported', by: user.email, count: rows.length }));
+  return new Response(consultasCsv(rows), {
+    headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="consultas.csv"' },
+  });
+}
+
+async function patchConsulta(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseConsultaPatch(parsed.body);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const row = await getConsultaRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  if (row.status !== p.status) await setConsultaStatus(env.DB, { id, status: p.status, now: Date.now(), actor: user.email });
+  return json({ consulta: presentConsulta(await getConsultaRow(env.DB, id) ?? row) });
+}
+
+async function removeConsulta(request, env, id, user) {
+  if (!(await deleteConsulta(env.DB, id))) return fail(404, 'not_found');
+  console.log(JSON.stringify({ msg: 'consultas.deleted', by: user.email, id })); // an ARCO cancellation: who and which row, never what it said
   return json({ ok: true });
 }
 
@@ -544,7 +660,7 @@ async function listVip(request, env) {
 async function postClient(request, env, user) {
   const parsed = await readJson(request);
   if (parsed.err) return parsed.err;
-  const d = parseClient(parsed.body);
+  const d = parseClient(parsed.body, { creating: true });
   if (d.err) return fail(d.err.status, d.err.code, { fields: d.err.fields });
   const id = await createClient(env.DB, { d, actor: user.email, now: Date.now() });
   return json({ client: presentClient(await getClientRow(env.DB, id)) }, 201);
@@ -697,6 +813,13 @@ async function uploadCampaignImage(request, env, id, user) {
   return json({ url, key, bytes: bytes.length, type: kind.type });
 }
 
+/** What the next Publicar will change in the watch catalog. Read-only; any role that may publish may look. */
+async function getPublishPreview(env) {
+  const [rows, m, state] = await Promise.all([listWatchRows(env.DB), getMeta(env.DB, ['published_state', 'last_published_at']), publishState(env.DB, env)]);
+  const ctx = parseMeta(m);
+  return json({ ...state, preview: publishPreview(rows, ctx.published, ctx.lastPublishedAt) });
+}
+
 async function publishNow(request, env, user) {
   const r = await dispatchPublish(env.DB, env);
   if (!r.ok) return fail(r.status, r.code, r.githubStatus ? { githubStatus: r.githubStatus } : {});
@@ -752,10 +875,12 @@ async function removePipeline(request, env, id) {
 async function getSummary(env, user) {
   const now = Date.now();
   const roleCan = (area) => can(user.role, 'GET', `/admin/api/${area}`);
-  const [counts, recent, meta] = await Promise.all([
+  const [counts, recent, meta, brands, soldTimes] = await Promise.all([
     countWatchesByStatus(env.DB),
     listRecentNewPieces(env.DB, now - 2 * WEEK_MS),
     getMeta(env.DB, ['last_change_at', 'last_published_at']),
+    countWatchesByBrandStatus(env.DB),
+    listSoldTimes(env.DB, dailyCounts([], now).monthStart),
   ]);
   const by = Object.fromEntries(counts.map((r) => [r.status, r.n]));
   const out = {
@@ -765,16 +890,19 @@ async function getSummary(env, user) {
       newPieces: recent.map((r) => ({ id: r.id, title: [r.brand, r.model, r.reference].filter(Boolean).join(' '), status: r.status, priceUsd: r.price_usd, createdAt: r.created_at, hasPhoto: Boolean(r.has_photo) })),
       unpublished: Number(meta.last_change_at || 0) > Number(meta.last_published_at || 0),
     },
-    visits: { connected: false },     // no analytics source is wired to the admin yet
-    prospects: { connected: false },  // Quilate and Buril exist only as demos; there is no lead table to read
+    // The Resumen charts. Brands: every watch brand with its counts per status. Sold: pieces (watches, jewelry and gems) per day whose "sold"
+    // date falls in the current month in Panama time: { monthStart, today, days: [n, ...] }.
+    charts: { brands, sold: dailyCounts(soldTimes, now) },
   };
   if (roleCan('leads')) {
     const [c, rows] = await Promise.all([countOpenPurchases(env.DB, now), listOpenPurchases(env.DB)]);
+    out.appointments = { requested: await countRequestedAppointments(env.DB) }; // every kind (sell and viewing) still waiting for an answer
     out.purchases = {
       requested: c?.requested || 0, upcoming: c?.upcoming || 0, unquoted: c?.unquoted || 0,
       next: rows.map((r) => ({ id: r.id, piece: r.piece, slotStart: r.slot_start, status: r.status, quoted: r.quote_usd != null })),
     };
   }
+  if (roleCan('consultas')) out.consultas = { new: await countNewConsultas(env.DB) };
   // The second catalog (jewelry and gems), apart from the watches above.
   {
     const [jc, jr] = await Promise.all([countJewelsByStatus(env.DB), listRecentNewJewels(env.DB, now - 2 * WEEK_MS)]);
@@ -791,7 +919,7 @@ async function getSummary(env, user) {
     const latest = rows[0];
     out.campaigns = {
       total: rows.length,
-      latest: latest ? { id: latest.id, title: latest.title_es || latest.slug, status: latest.status, phase: phaseOf({ status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at }, now) } : null,
+      latest: latest ? { id: latest.id, title: latest.title_es || latest.slug, status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at, phase: phaseOf({ status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at }, now) } : null,
     };
   }
   return json(out);
@@ -859,6 +987,10 @@ export async function handleApi(request, env, user, url) {
     if (!CAMPAIGN_ID_RE.test(up[1])) return fail(404, 'not_found');
     return method === 'PUT' ? uploadCampaignImage(request, env, up[1], user) : fail(405, 'method_not_allowed');
   }
+  if (path === '/admin/api/campaigns/registrations.csv') return GET ? exportAllRegistrations(request, env, user) : fail(405, 'method_not_allowed');
+  if (path === '/admin/api/clients/todo') return GET ? getClientsTodo(env, user) : fail(405, 'method_not_allowed');
+  if (path === '/admin/api/vip/clients.csv') return GET ? exportClients(request, env, user) : fail(405, 'method_not_allowed');
+  if (path === '/admin/api/leads/appointments.csv') return GET ? exportAppointments(request, env, user) : fail(405, 'method_not_allowed');
   const rg = path.match(/^\/admin\/api\/campaigns\/([^/]+)\/registrations(\.csv|\/(\d{1,12}))?$/);
   if (rg) {
     if (!CAMPAIGN_ID_RE.test(rg[1])) return fail(404, 'not_found');
@@ -896,6 +1028,14 @@ export async function handleApi(request, env, user, url) {
     return fail(405, 'method_not_allowed');
   }
   if (path === '/admin/api/vip/upload' && method === 'PUT') return uploadVipImage(request, env, user);
+  if (path === '/admin/api/consultas/export' && GET) return exportConsultas(request, env, user);
+  const cs = path.match(/^\/admin\/api\/consultas(?:\/(\d{1,12}))?$/);
+  if (cs) {
+    if (!cs[1]) return GET ? listConsultas(request, env) : fail(405, 'method_not_allowed');
+    if (method === 'PATCH') return patchConsulta(request, env, Number(cs[1]), user);
+    if (method === 'DELETE') return removeConsulta(request, env, Number(cs[1]), user);
+    return fail(405, 'method_not_allowed');
+  }
   const ap = path.match(/^\/admin\/api\/leads\/appointments(?:\/(\d{1,12}))?$/);
   if (ap) {
     if (!ap[1]) return GET ? listAppointments(request, env) : fail(405, 'method_not_allowed');
@@ -909,8 +1049,10 @@ export async function handleApi(request, env, user, url) {
     if (cm[2]) return method === 'PUT' ? putCampaignItems(request, env, cm[1], user) : fail(405, 'method_not_allowed');
     if (GET) return getCampaign(request, env, cm[1]);
     if (method === 'PATCH') return patchCampaign(request, env, cm[1], user);
+    if (method === 'DELETE') return removeCampaign(request, env, cm[1], user);
     return fail(405, 'method_not_allowed');
   }
+  if (path === '/admin/api/publish/preview' && GET) return getPublishPreview(env);
   if (path === '/admin/api/publish' && GET) return json(await publishState(env.DB, env));
   if (path === '/admin/api/publish' && method === 'POST') return publishNow(request, env, user);
   return fail(404, 'not_found');

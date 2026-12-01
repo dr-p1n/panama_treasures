@@ -6,6 +6,8 @@ import CompareToggle from '@/components/CompareToggle';
 import { Watch, formatPrice } from '@/data/watches';
 import { useLanguage } from '@/context/LanguageContext';
 import { trackedWhatsAppHref } from '@/lib/tracking';
+import { watchWhatsAppMessage } from '@/lib/watch-whatsapp';
+import { useLiveOffer } from '@/lib/use-live-offer';
 
 interface WatchCardProps {
   watch: Watch;
@@ -14,6 +16,7 @@ interface WatchCardProps {
 
 export default function WatchCard({ watch, priority = false }: WatchCardProps) {
   const { t } = useLanguage();
+  const offer = useLiveOffer(watch.id, watch.priceUsd);
 
   const conditionClass = watch.condition
     ? { Mint: 'badge-mint', Excellent: 'badge-excellent', Good: 'badge-good' }[watch.condition]
@@ -35,7 +38,7 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
     itemId: watch.id,
     itemSlug: watch.slug,
     channel: 'card',
-    message: `Hola, me interesa el ${watch.brand} ${watch.model} Ref. ${watch.reference}`,
+    message: watchWhatsAppMessage(watch),
   });
 
   return (
@@ -79,9 +82,20 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
               {watch.model}
             </p>
           </div>
-          <p className="font-display text-lg text-offwhite font-medium flex-shrink-0">
-            {formatPrice(watch.priceUsd)}
-          </p>
+          {offer ? (
+            // Campaign live: the special price in rose gold with the catalog price struck through under it.
+            <p className="flex-shrink-0 text-right">
+              <span className="block font-display text-lg text-rosegold font-medium">{formatPrice(offer.priceUsd)}</span>
+              <s className="block text-xs text-offwhite/55">
+                <span className="sr-only">{t('Precio original: ', 'Original price: ')}</span>
+                {formatPrice(offer.originalUsd)}
+              </s>
+            </p>
+          ) : (
+            <p className="font-display text-lg text-offwhite font-medium flex-shrink-0">
+              {formatPrice(watch.priceUsd)}
+            </p>
+          )}
         </div>
 
         <p className="text-2xs text-offwhite/50 tracking-wide mt-3 mb-4">

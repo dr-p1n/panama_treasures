@@ -18,6 +18,7 @@ const ALL = ['owner', 'editor', 'sales'];
 // Areas by path segment: `/admin/api/<area>` and everything under it. First match wins.
 const AREAS = [
   ['users', ['owner']],
+  ['clients', ALL],     // Clientes > Por responder: one read, each block filtered by role in the handler
   ['summary', ALL],     // the landing screen; each block inside is filtered by role in the handler
   ['inventory', ALL],   // Sold/Reserved from a phone is the point; field-level limits arrive with the editor
   ['jewelry', ALL],     // the second catalog: same split as inventory (sales: status, price, box, certificate; owner and editor: the rest)
@@ -33,6 +34,7 @@ const AREAS = [
   ['photos', ['owner', 'editor']],
   ['upload', ['owner', 'editor']],
   ['leads', ['owner', 'sales']],
+  ['consultas', ['owner', 'sales']], // "Comparte tu pieza": a name and a contact, so the same people who meet the client
   ['pipeline', ['owner', 'editor']], // Próximamente: the team's calendar of what is coming up (videos, catalogs); read-only for campaigns and the queue
   ['vip', ['owner', 'editor']], // invites and the private menu; the people who curate the site, not the floor staff
 ];
@@ -54,8 +56,8 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
-  if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'leads'];
-  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'photos', 'vip'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'photos', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'todo', 'leads', 'consultas'];
+  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip'];
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }
