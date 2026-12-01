@@ -21,7 +21,7 @@ function refuse(path, status, code) {
 }
 
 const READ = new Set(['GET', 'HEAD']);
-const ASSET_RE = /^\/admin\/[a-z0-9-]+\.(js|css)$/;
+const ASSET_RE = /^\/admin\/[a-z0-9-]+\.(js|css|svg)$/;
 
 /** Roles come from OWNER_EMAILS (bootstrap, cannot be lowered) or an active admin_users row; nothing else gets in. */
 async function resolveUser(env, auth) {

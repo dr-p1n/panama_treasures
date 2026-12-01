@@ -131,8 +131,8 @@ export async function renderJewelryDrafts(root, me, kind = 'jewelry') {
     drawToolbar();
     fill(queueBox,
       el('h2', { class: 'dr-h' }, `Por aprobar (${state.pending.length})`),
-      state.pending.length ? toolbar : null,
-      ...(blocks.length ? blocks : [el('section', { class: 'card' }, el('p', { class: 'muted' }, copy.empty))]));
+      ...(blocks.length ? blocks : [el('section', { class: 'card' }, el('p', { class: 'muted' }, copy.empty))]),
+      state.pending.length ? toolbar : null);
   }
 
   function drawHistory() {

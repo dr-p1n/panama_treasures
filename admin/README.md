@@ -46,7 +46,7 @@ sign in with Cloudflare or a one-time PIN on the Access app (Dario's usual way);
 - **Publicar** = `POST /admin/api/publish` dispatches `publish-inventory.yml` through the GitHub API. Needs the secret
   `GITHUB_DISPATCH_TOKEN` (fine-grained PAT, Actions: read & write on this repo, nothing else); without it the button is
   disabled and the API answers 503. One dispatch a minute. Optional vars: `GITHUB_REPO`, `GITHUB_WORKFLOW`, `GITHUB_REF`, `GITHUB_API_BASE`.
-  The button is **Revisar y publicar**: it opens a dialog fed by `GET /admin/api/publish/preview` (read-only, same roles as Publicar), which compares D1
+  With the site up to date the same dialog opens from a quiet **Publicar de nuevo** (a change in the publish job only takes effect on the next publish, and nothing in D1 changes to bring the main button back). The button is **Revisar y publicar**: it opens a dialog fed by `GET /admin/api/publish/preview` (read-only, same roles as Publicar), which compares D1
   with `meta.published_state` and lists new, sold, re-priced, otherwise changed, removed and left-out watches; nothing is sent until the person
   confirms. Jewelry, gems, page copy and campaigns have no snapshot, so the dialog only says they are published too. Tests: `publish.test.mjs`, `publish-format.test.mjs`.
   **Environments:** `GITHUB_REF` decides which branch the workflow runs on (default `main` = production). A testing admin sets
@@ -95,6 +95,12 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
 - **Publish:** `scripts/fetch-watch-photos-from-d1.mjs` runs before the importer, downloads each uploaded photo from the media host, checks its type and content hash, writes `public/images/watches/catalog/<slug>.<ext>` and removes the other extension. A failed download or a missing table (0010 not applied) skips that piece and deletes nothing. The workflow commits `public/images/watches/catalog` with the snapshot. Gates: `admin/test/inventory-new.test.mjs`, `npm run test:watch-photos`.
 - **Order of deploy:** apply `0010` to the D1 first (additive, the old admin keeps working), then deploy `pt-admin`.
 - The **Catálogo** tab only points to Inventario; there is no separate photo screen.
+
+## Resumen ("Qué necesita atención")
+`GET /admin/api/summary` feeds it; `summary-format.js` turns it into rows, each a count and one button: pieces waiting for approval (the three queues added up; owners "Revisar y aprobar", others "Ver la lista"), appointments to confirm (`appointments.requested`: every kind still `requested`; owner and sales only), and, when something is unpublished, the same publish bar as Inventario ("Revisar y publicar"). Below: Inventario counts and the latest campaign (with its end date). The two "Sin conectar" blocks (visits, Quilate/Buril prospects) are gone, and so are `visits` and `prospects` in the API: no source, no block. Not yet: "consultas de Comparte tu pieza sin responder" (needs the `consulta_shares` read that comes with the Clientes panel). Tests: `summary.test.mjs`, `summary-format.test.mjs`.
+
+## Menu (five entries)
+`public/admin/nav.js` groups the tab ids the API and `roles.js` already know into **Resumen, Inventario (Relojes | Joyas y gemas | Por aprobar), Clientes (Citas | VIP), Campañas (Campañas | Próximamente), Contenido**; the three approval queues are one "Por aprobar" view with a Relojes / Joyas / Gemas filter. A tab the role lacks is never drawn, and an entry left empty disappears (tested in `nav.test.mjs`). Old hashes (`#/drafts`, `#/gem-drafts`...) still work. Wide screen: side list; phone: a fixed bar at the bottom with badges (pending queue items on Inventario, appointments to answer on Clientes, from `/admin/api/summary`). The "Fotos" pointer tab is gone (photos change in Inventario > Editar). The tab icon is `/admin/favicon.svg`.
 
 ## Por aprobar (the approval queue for new pieces)
 
