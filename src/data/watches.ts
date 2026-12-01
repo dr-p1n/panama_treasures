@@ -872,7 +872,8 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/rolex-submariner-116200.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-01",
   },
   {
     id: "pt-056",

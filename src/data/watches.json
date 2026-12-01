@@ -1282,8 +1282,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-01"
   },
   {
     "id": "pt-056",
