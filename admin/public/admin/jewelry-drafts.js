@@ -86,10 +86,10 @@ export async function renderJewelryDrafts(root, me, kind = 'jewelry') {
   function draftRow(d) {
     const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de ${draftTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f); } });
     return el('li', { class: 'dr-row', 'data-id': String(d.id) },
-      isOwner ? el('input', {
+      isOwner ? el('label', { class: 'dr-pick' }, el('input', {
         type: 'checkbox', class: 'dr-check', checked: state.selected.has(d.id), 'aria-label': `Elegir ${draftTitle(d)}`,
         onchange: (e) => { e.target.checked ? state.selected.add(d.id) : state.selected.delete(d.id); drawToolbar(); },
-      }) : null,
+      })) : null,
       el('div', { class: 'dr-main' },
         el('p', { class: 'dr-title' }, draftTitle(d)),
         el('p', { class: 'muted small' }, [CATEGORY_LABEL[d.category] || d.category, formatMoney(d.priceUsd), jewelDetail(d)].filter(Boolean).join(' · ')),

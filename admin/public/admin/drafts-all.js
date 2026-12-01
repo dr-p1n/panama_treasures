@@ -83,10 +83,10 @@ export async function renderDraftsAll(root, me) {
       : jewelDetail(d);
     const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de ${title(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f); } });
     return el('li', { class: 'dr-row', 'data-key': d.key },
-      isOwner ? el('input', {
+      isOwner ? el('label', { class: 'dr-pick' }, el('input', {
         type: 'checkbox', class: 'dr-check', checked: state.selected.has(d.key), 'aria-label': `Elegir ${title(d)}`,
         onchange: (e) => { e.target.checked ? state.selected.add(d.key) : state.selected.delete(d.key); drawToolbar(); },
-      }) : null,
+      })) : null,
       el('div', { class: 'dr-main' },
         el('p', { class: 'dr-title' }, title(d), ' ', el('span', { class: 'badge' }, kindLabel(d, CATEGORY_LABEL))),
         el('p', { class: 'muted small' }, [formatMoney(d.priceUsd), detail].filter(Boolean).join(' · ')),
