@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
-import { dispatchPublish, publishState, THROTTLE_MS } from '../src/lib/publish.js';
+import { dispatchPublish, publishPreview, publishState, THROTTLE_MS } from '../src/lib/publish.js';
 import { memoryDb, seedWatches } from './helpers.mjs';
 
 const T0 = 1_700_000_000_000;
