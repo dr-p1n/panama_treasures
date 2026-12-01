@@ -427,6 +427,11 @@
         "id": "pt-105",
         "priceUsd": 2400,
         "wasPriceUsd": null
+      },
+      {
+        "id": "pt-028",
+        "priceUsd": 800,
+        "wasPriceUsd": null
       }
     ]
   }
