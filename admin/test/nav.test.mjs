@@ -14,7 +14,7 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
     ['Campañas', ['Campañas', 'Próximamente']],
     ['Contenido', ['Contenido']],
   ]);
-  assert.deepEqual(nav[1].views[2].tabs, ['drafts', 'jewelry-drafts', 'gem-drafts']);
+  assert.deepEqual(nav[1].views[2].tabs, ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts']);
   assert.equal(nav.some((e) => e.label === 'Otros'), false);
 });
 
@@ -41,12 +41,16 @@ test('locate finds the entry and view of any tab, including the old hash ids; un
   assert.equal(locate(nav, 'pipeline').entry.id, 'campaigns');
   assert.equal(locate(nav, 'vip').entry.id, 'clients');
   assert.equal(locate(nav, 'photos'), null);
-  assert.equal(firstTab(locate(nav, 'drafts').view), 'drafts');
+  assert.equal(firstTab(locate(nav, 'drafts').view), 'approve-all'); // Por aprobar opens on "Todas"
 });
 
 test('badgeCounts: pending queues add up under Inventario, requested appointments under Clientes; absent blocks are zero', () => {
-  const c = badgeCounts({ drafts: { pending: 2 }, jewelryDrafts: { pending: 1 }, gemDrafts: { pending: 0 }, purchases: { requested: 4 }, consultas: { new: 2 } });
-  assert.deepEqual(c, { approve: { drafts: 2, 'jewelry-drafts': 1, 'gem-drafts': 0 }, entries: { inventory: 3, clients: 6 } });
+  const c = badgeCounts({ drafts: { pending: 2 }, jewelryDrafts: { pending: 1, gems: 0 }, purchases: { requested: 4 }, consultas: { new: 2 } });
+  assert.deepEqual(c, { approve: { drafts: 2, 'jewelry-drafts': 1, 'gem-drafts': 0, 'approve-all': 3 }, entries: { inventory: 3, clients: 6 } });
+  // the gems come as `jewelryDrafts.gems` (the shape /admin/api/summary really sends): they count in their chip, in Todas and on Inventario
+  const g = badgeCounts({ drafts: { pending: 1 }, jewelryDrafts: { pending: 2, gems: 3 } });
+  assert.deepEqual(g.approve, { drafts: 1, 'jewelry-drafts': 2, 'gem-drafts': 3, 'approve-all': 6 });
+  assert.equal(g.entries.inventory, 6);
   assert.deepEqual(badgeCounts(null).entries, { inventory: 0, clients: 0 });
   assert.deepEqual(badgeCounts({ drafts: { pending: 'x' } }).entries, { inventory: 0, clients: 0 });
 });
@@ -71,4 +75,15 @@ test('the sub-screens a sidebar draws are the views of the entry: a role never g
   assert.deepEqual(clients('editor'), ['todo', 'vip']);
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(nav.filter((e) => e.views.length > 1).map((e) => e.id), ['inventory', 'clients', 'campaigns']);
+});
+
+test('"Todas" (Por aprobar) is first and exists only for a role that has at least two of the queues', () => {
+  const approve = (tabs) => buildNav(tabs).find((e) => e.id === 'inventory')?.views.find((v) => v.id === 'approve')?.tabs;
+  assert.deepEqual(approve(tabsFor('owner')), ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts']);
+  assert.deepEqual(approve(tabsFor('editor')), ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts']);
+  assert.equal(approve(tabsFor('sales')), undefined);
+  assert.deepEqual(approve(['inventory', 'drafts']), ['drafts']);                    // one queue alone: no point in a merged list
+  assert.deepEqual(approve(['inventory', 'jewelry-drafts', 'gem-drafts']), ['approve-all', 'jewelry-drafts', 'gem-drafts']);
+  assert.equal(locate(buildNav(tabsFor('owner')), 'approve-all').view.id, 'approve');
+  assert.equal(pageHead(buildNav(tabsFor('owner')), 'approve-all').title, 'Por aprobar');
 });
