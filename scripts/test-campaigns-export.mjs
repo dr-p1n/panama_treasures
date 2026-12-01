@@ -2,7 +2,8 @@
 //   A  no campaigns (or only drafts / archived) -> [] and a second run changes nothing;
 //   B  only `ready` campaigns are exported, pieces in order, a [[CONFIRM]] campaign is held back;
 //   C  the export is deterministic (same D1 -> same bytes) and one price edit changes exactly one line;
-//   D  a failing query throws and leaves the file exactly as it was.
+//   D  a failing query throws and leaves the file exactly as it was;
+//   F  a piece marked Vendido leaves the campaign at the next export, keeps its row in D1, and returns when it is available again.
 //
 //   node --test scripts/test-campaigns-export.mjs        # npm run test:campaigns-export
 import test from 'node:test';
@@ -118,4 +119,25 @@ test('E: the registration form is exported only when it is on, and never carries
   assert.deepEqual(list[0].form, { headingEs: 'Regístrese', headingEn: 'Register', buttonEs: 'Enviar', buttonEn: 'Send', thanksEs: 'Gracias.', thanksEn: 'Thank you.', askEmail: true, askMessage: false });
   assert.equal(list[1].form, null);
   assert.equal(/Ana Prueba|50760000000/.test(text), false, 'personal data must never reach the public repo');
+});
+
+test('F: a sold piece is left out of the export, its D1 row stays, and it comes back (with its price) when it is available again', () => {
+  const fx = fixture('f', (db) => {
+    campaign(db, 'cmp-001', 'black-friday', 'ready');
+    piece(db, 'cmp-001', 'pt-001', 1, 8000, 9000);
+    piece(db, 'cmp-001', 'pt-002', 2, 2900, 3200);
+    piece(db, 'cmp-001', 'pt-003', 3);
+    db.prepare(`UPDATE items SET status = 'Sold' WHERE id = 'pt-002'`).run();
+    db.prepare(`UPDATE items SET status = 'Reserved' WHERE id = 'pt-003'`).run();
+  });
+  const r = run(fx);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /Left out 1 sold piece\(s\): pt-002/);
+  assert.deepEqual(JSON.parse(out(fx))[0].pieces.map((p) => p.id), ['pt-001', 'pt-003']); // Reserved stays: the page labels it
+  const db = new DatabaseSync(fx.path);
+  assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM campaign_items WHERE item_id = 'pt-002'`).get().n, 1);
+  db.prepare(`UPDATE items SET status = 'Available' WHERE id = 'pt-002'`).run();
+  db.close();
+  assert.equal(run(fx).status, 0);
+  assert.deepEqual(JSON.parse(out(fx))[0].pieces.map((p) => [p.id, p.priceUsd]), [['pt-001', 8000], ['pt-002', 2900], ['pt-003', null]]);
 });

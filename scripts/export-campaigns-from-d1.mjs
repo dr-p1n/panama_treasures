@@ -6,6 +6,8 @@
 //   --root DIR                                                  # a copy of the repo (tests)
 //
 // The real D1 needs CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN and D1_DATABASE_ID, like the other exporters.
+// A piece marked Vendido leaves the campaign page at the next publish: the export skips it. D1 keeps its row (and its campaign
+// price), so a piece set back to Disponible or Reservado returns to the page with the price it had.
 // Draft and archived campaigns are never exported. A ready campaign that still contains a [[CONFIRM: ...]]
 // placeholder is held back (same rule as the copy editor: nothing unresolved is published) and named on stderr.
 // Unlike the content export, "no campaigns" is a normal state: the file becomes []. A failed query throws and
@@ -26,8 +28,11 @@ const Q_CAMPAIGNS = `SELECT id, slug, status, title_es, title_en, subtitle_es, s
   cta_label_es, cta_label_en, cta_message_es, cta_message_en, hero_image, starts_at, ends_at,
   form_enabled, form_heading_es, form_heading_en, form_button_es, form_button_en, form_thanks_es, form_thanks_en, form_ask_email, form_ask_message
   FROM campaigns WHERE status = 'ready' ORDER BY id`;
+const READY = `campaign_id IN (SELECT id FROM campaigns WHERE status = 'ready')`;
+const SOLD = `item_id IN (SELECT id FROM items WHERE status = 'Sold')`;
 const Q_ITEMS = `SELECT campaign_id, item_id, price_usd, was_price_usd FROM campaign_items
-  WHERE campaign_id IN (SELECT id FROM campaigns WHERE status = 'ready') ORDER BY campaign_id, position, item_id`;
+  WHERE ${READY} AND NOT (${SOLD}) ORDER BY campaign_id, position, item_id`;
+const Q_SOLD = `SELECT campaign_id, item_id FROM campaign_items WHERE ${READY} AND ${SOLD} ORDER BY campaign_id, item_id`;
 
 async function query(sql) {
   if (arg('--sqlite')) {
@@ -52,6 +57,7 @@ const parse = (text, what) => { try { return JSON.parse(text); } catch { throw n
 
 const campaigns = await query(Q_CAMPAIGNS);
 const itemRows = await query(Q_ITEMS);
+const soldRows = await query(Q_SOLD);
 const out = [];
 for (const r of campaigns) {
   const c = {
@@ -69,6 +75,8 @@ for (const r of campaigns) {
   const items = itemRows.filter((i) => i.campaign_id === r.id).map((i) => ({ itemId: i.item_id, priceUsd: i.price_usd, wasPriceUsd: i.was_price_usd }));
   out.push(toExport(c, items));
 }
+
+if (soldRows.length) console.error(`Left out ${soldRows.length} sold piece(s): ${soldRows.map((r) => r.item_id).join(', ')}`);
 
 const next = `${JSON.stringify(out, null, 2)}\n`;
 let before = null;
