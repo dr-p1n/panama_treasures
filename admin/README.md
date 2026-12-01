@@ -216,3 +216,11 @@ Clientes > **Consultas** reads `consulta_shares` (migration 0016): the people wh
 - **Columns:** from 1100 px the screen is laid out as columns (`todoColumns` in `todo-format.js`): Por responder (citas, consultas, registros), Próximas citas, Listas (Agregar cliente, VIP, Descargar lista); a column a role has no data for is not drawn; stacked on a phone.
 - **Not in this change:** the merged "Todas" list in Por aprobar (it needs three endpoints behind one Aprobar bar).
 - Tests: `clients-lists.test.mjs` (required fields, the four CSVs and their roles, the log line, the blocks per role), `todo-format.test.mjs`; `summary.test.mjs` no longer fails by chance when a timestamp contains "5076".
+
+
+## Campañas: eliminar, archivar y el siguiente paso
+- **Eliminar borrador** (`DELETE /admin/api/campaigns/<id>` with `{ confirm: "<id>" }`, owner and editor): only a campaign that is a `draft`, was never `ready` (its history has no `status` event to or from `ready`) and has no registrations. The guard is inside the SQL (`deleteCampaign`), so a stale screen or a race cannot delete; otherwise 409 `campaign_not_draft` / `campaign_was_ready` / `campaign_has_registrations`. Its pieces go with it, its history keeps a `deleted` line, and `meta.campaign_seq_floor` keeps the next `cmp-NNN` above it (no id is handed out twice). Nothing publishable changes, so `last_change_at` is not touched. `GET` of a campaign returns `deletable`.
+- **Archivar**: anything else is archived (`status: archived`, the existing PATCH): it leaves the site at the next Publicar and keeps its pieces, registrations and history. Both buttons sit at the bottom of the campaign screen and ask in a styled in-page dialog (`confirm-dialog.js`, `askConfirm`), not the browser's `confirm()`.
+- The hard-coded "Crear Black Friday Weekend con un clic" is gone from "Nueva campaña".
+- **Borrador → Lista → En vivo**: a sticky bar at the bottom of the campaign screen (above the phone menu bar) with the three steps and one "Siguiente: …" line from `nextStep()` in `campaigns-format.js` (pieces, then dates, then "Lista", then Publicar). Texts are drafts until Julio approves them.
+- Tests: `campaigns-api.test.mjs` (delete rules, id floor, stale screen), `campaigns-format.test.mjs` (`nextStep`).
