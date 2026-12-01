@@ -45,3 +45,22 @@ test('Agregar cliente: the server\'s field codes become one Spanish line per fie
   assert.equal(clientFieldErrors({ whatsapp: 'invalid' }).whatsapp, 'Escriba un WhatsApp válido, con código de país (de 8 a 15 números).');
   assert.equal(clientFieldErrors({ zzz: 'unknown' }).zzz, 'Revise este campo.');
 });
+
+import { todoColumns } from '../public/admin/todo-format.js';
+test('columns: three for the owner; sales cannot add clients; the editor has no appointments column', () => {
+  const owner = todoColumns(todo, ['leads', 'consultas', 'campaigns', 'vip']);
+  assert.deepEqual(owner.map((c) => c.key), ['waiting', 'upcoming', 'lists']);
+  assert.deepEqual(owner[0].blocks.map((b) => b.key), ['appointments', 'consultas', 'registrations']);
+  assert.equal(owner[0].count, 10);
+  assert.equal(owner[1].count, 1);
+  assert.deepEqual(owner[2].actions, ['add', 'download']);
+  assert.equal(owner[2].count, null);
+  const sales = todoColumns({ appointments: todo.appointments, consultas: todo.consultas }, ['leads', 'consultas']);
+  assert.deepEqual(sales.map((c) => c.key), ['waiting', 'upcoming', 'lists']);
+  assert.deepEqual(sales[2].actions, ['download']); // sales cannot add VIP clients
+  assert.deepEqual(sales[2].blocks, []);
+  const editor = todoColumns({ registrations: todo.registrations, vip: todo.vip }, ['campaigns', 'vip']);
+  assert.deepEqual(editor.map((c) => c.key), ['waiting', 'lists']);
+  assert.deepEqual(editor[1].actions, ['add', 'download']);
+  assert.deepEqual(todoColumns({}, []), []);
+});

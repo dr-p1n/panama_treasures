@@ -3,7 +3,7 @@
 // its list: the API sends it only to them. Personal data, so it stays in this screen and in the CSV a person asked for.
 import { api, el } from './dom.js';
 import { openAddClient } from './client-add.js';
-import { downloadLists, todoBlocks, waitingTotal } from './todo-format.js';
+import { downloadLists, todoColumns, waitingTotal } from './todo-format.js';
 
 export async function renderTodo(body, me, go) {
   body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
@@ -12,22 +12,29 @@ export async function renderTodo(body, me, go) {
 
   const canAdd = me.tabs.includes('vip');
   const lists = downloadLists(me.tabs);
-  const head = el('section', { class: 'card' },
-    el('h2', {}, 'Por responder'),
-    el('p', { class: 'muted small' }, waitingTotal(t) ? 'Esto es lo que espera una respuesta. Respóndales por WhatsApp o correo y márquelo en su pantalla.' : 'Todo al día: nada espera su respuesta.'),
-    el('div', { class: 'row' }, canAdd ? el('button', { type: 'button', class: 'btn primary', onclick: () => openAddClient({ onAdded: () => renderTodo(body, me, go) }) }, 'Agregar cliente') : null));
+  const add = () => openAddClient({ onAdded: () => renderTodo(body, me, go) });
 
-  const download = lists.length ? el('section', { class: 'card' },
-    el('h2', {}, 'Descargar lista'),
-    el('p', { class: 'muted small' }, 'Un archivo CSV para Excel por lista. Tiene datos personales: úselo solo para el trabajo del equipo. Queda anotado quién lo descargó.'),
-    el('div', { class: 'row' }, lists.map((l) => el('a', { class: 'btn', href: l.href, download: l.file }, l.label)))) : null;
-
-  const blocks = todoBlocks(t, me.tabs).map((b) => el('section', { class: 'card todo-block' },
-    el('h2', {}, el('span', { class: 'todo-n' }, String(b.count)), b.title),
+  const blockNode = (b, col) => el('section', { class: 'todo-block' },
+    col.key === 'upcoming' ? null : el('h3', {}, el('span', { class: 'todo-n' }, String(b.count)), b.title), // the column's own title already says it
     b.items.length
       ? el('ul', { class: 'todo-list' }, b.items.map((i) => el('li', {}, el('span', {}, i.title), el('span', { class: 'muted small' }, i.detail))))
       : (b.key === 'vip' && b.count ? null : el('p', { class: 'muted small' }, b.empty)),
-    b.button ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => go(b.button.tab) }, b.button.label)) : null));
+    b.button ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => go(b.button.tab) }, b.button.label)) : null);
 
-  body.replaceChildren(...[head, ...blocks, download].filter(Boolean));
+  const downloadNode = () => el('section', { class: 'todo-block' },
+    el('h3', {}, 'Descargar lista'),
+    el('p', { class: 'muted small' }, 'Un archivo CSV para Excel por lista. Tiene datos personales: úselo solo para el trabajo del equipo. Queda anotado quién lo descargó.'),
+    el('div', { class: 'row' }, lists.map((l) => el('a', { class: 'btn', href: l.href, download: l.file }, l.label))));
+
+  const column = (c) => el('section', { class: 'card todo-col' },
+    el('header', { class: 'todo-col-head' }, el('h2', {}, c.title), c.count == null ? null : el('span', { class: 'todo-col-n', 'aria-label': `${c.count} en total` }, String(c.count))),
+    el('p', { class: 'muted small' }, c.hint),
+    c.actions.includes('add') && canAdd ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: add }, 'Agregar cliente')) : null,
+    ...c.blocks.map((b) => blockNode(b, c)),
+    c.actions.includes('download') ? downloadNode() : null);
+
+  const cols = todoColumns(t, me.tabs);
+  body.replaceChildren(
+    el('div', { class: 'todo-intro' }, el('p', { class: 'muted' }, waitingTotal(t) ? 'Clientes: lo que espera una respuesta, lo que viene y sus listas.' : 'Todo al día: nada espera su respuesta. Aquí también están las próximas citas y sus listas.')),
+    el('div', { class: `todo-cols cols-${cols.length}` }, cols.map(column)));
 }

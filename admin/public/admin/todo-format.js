@@ -83,3 +83,26 @@ export function clientFieldErrors(fields = {}) {
   for (const [k, code] of Object.entries(fields)) out[k] = code === 'required' && k === 'whatsapp' ? 'Falta el WhatsApp.' : TEXT[k] || 'Revise este campo.';
   return out;
 }
+
+/**
+ * The same blocks laid out as columns for a wide screen (Verite's Clientes page is the model): each column has a title, a count and its own
+ * actions; a column a role has nothing for is not drawn. `actions` are keys the screen turns into buttons: 'add' (Agregar cliente) and
+ * 'download' (the lists the person may download). Stacked on a phone. Texts are DRAFTS until Julio approves them.
+ */
+export function todoColumns(t, tabs) {
+  const blocks = todoBlocks(t, tabs);
+  const by = Object.fromEntries(blocks.map((b) => [b.key, b]));
+  const cols = [];
+  const waiting = ['appointments', 'consultas', 'registrations'].map((k) => by[k]).filter(Boolean);
+  if (waiting.length) cols.push({ key: 'waiting', title: 'Por responder', hint: 'Respóndales por WhatsApp o correo y márquelo en su pantalla.', count: waitingTotal(t), blocks: waiting, actions: [] });
+  if (by.upcoming) cols.push({ key: 'upcoming', title: 'Próximas citas', hint: 'Citas confirmadas que todavía no llegan.', count: by.upcoming.count, blocks: [by.upcoming], actions: [] });
+  const lists = downloadLists(tabs);
+  const side = [by.vip].filter(Boolean);
+  if (side.length || lists.length) {
+    cols.push({
+      key: 'lists', title: 'Listas', hint: 'Su lista de clientes y los archivos para Excel.', count: null, // a count here would only repeat the VIP block
+      blocks: side, actions: [...(tabs.includes('vip') ? ['add'] : []), ...(lists.length ? ['download'] : [])],
+    });
+  }
+  return cols;
+}
