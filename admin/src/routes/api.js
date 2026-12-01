@@ -3,7 +3,7 @@ import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
+  listRecentNewPieces, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
@@ -737,11 +737,10 @@ async function getSummary(env, user) {
       newPieces: recent.map((r) => ({ id: r.id, title: [r.brand, r.model, r.reference].filter(Boolean).join(' '), status: r.status, priceUsd: r.price_usd, createdAt: r.created_at, hasPhoto: Boolean(r.has_photo) })),
       unpublished: Number(meta.last_change_at || 0) > Number(meta.last_published_at || 0),
     },
-    visits: { connected: false },     // no analytics source is wired to the admin yet
-    prospects: { connected: false },  // Quilate and Buril exist only as demos; there is no lead table to read
   };
   if (roleCan('leads')) {
     const [c, rows] = await Promise.all([countOpenPurchases(env.DB, now), listOpenPurchases(env.DB)]);
+    out.appointments = { requested: await countRequestedAppointments(env.DB) }; // every kind (sell and viewing) still waiting for an answer
     out.purchases = {
       requested: c?.requested || 0, upcoming: c?.upcoming || 0, unquoted: c?.unquoted || 0,
       next: rows.map((r) => ({ id: r.id, piece: r.piece, slotStart: r.slot_start, status: r.status, quoted: r.quote_usd != null })),
@@ -763,7 +762,7 @@ async function getSummary(env, user) {
     const latest = rows[0];
     out.campaigns = {
       total: rows.length,
-      latest: latest ? { id: latest.id, title: latest.title_es || latest.slug, status: latest.status, phase: phaseOf({ status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at }, now) } : null,
+      latest: latest ? { id: latest.id, title: latest.title_es || latest.slug, status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at, phase: phaseOf({ status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at }, now) } : null,
     };
   }
   return json(out);
