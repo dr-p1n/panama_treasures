@@ -25,7 +25,6 @@ export function renderAppointments(body) {
   const summary = el('p', { class: 'muted small' }, 'Cargando…');
   const sections = el('div', { class: 'collections' });
   body.replaceChildren(el('section', { class: 'card' },
-    el('h2', {}, 'Citas'),
     el('p', { class: 'muted small' }, 'Los clientes solicitan una cita desde el sitio; usted la confirma por WhatsApp y tiene la última palabra. Cada horario admite 2 citas confirmadas como máximo.'),
     summary),
   sections);

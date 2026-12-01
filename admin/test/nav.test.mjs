@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { badgeCounts, buildNav, firstTab, locate } from '../public/admin/nav.js';
+import { badgeCounts, buildNav, firstTab, locate, pageHead } from '../public/admin/nav.js';
 import { tabsFor } from '../src/lib/roles.js';
 
 const shape = (nav) => nav.map((e) => [e.label, e.views.map((v) => v.label)]);
@@ -49,4 +49,26 @@ test('badgeCounts: pending queues add up under Inventario, requested appointment
   assert.deepEqual(c, { approve: { drafts: 2, 'jewelry-drafts': 1, 'gem-drafts': 0 }, entries: { inventory: 3, clients: 6 } });
   assert.deepEqual(badgeCounts(null).entries, { inventory: 0, clients: 0 });
   assert.deepEqual(badgeCounts({ drafts: { pending: 'x' } }).entries, { inventory: 0, clients: 0 });
+});
+
+test('pageHead: every screen of every role has a title and a one-line context; a tab no entry names gets its label and no line', () => {
+  for (const role of ['owner', 'editor', 'sales']) {
+    const nav = buildNav(tabsFor(role));
+    for (const e of nav) for (const v of e.views) for (const t of v.tabs) {
+      const head = pageHead(nav, t);
+      assert.equal(head.title, v.label);
+      assert.ok(head.about.length > 10 && !head.about.includes('\n'), `${role}/${t} needs a context line`);
+    }
+  }
+  assert.deepEqual(pageHead(buildNav(['summary', 'catalog']), 'catalog'), { title: 'catalog', about: '' });
+  assert.equal(pageHead(buildNav(tabsFor('owner')), 'gem-drafts').title, 'Por aprobar');
+});
+
+test('the sub-screens a sidebar draws are the views of the entry: a role never gets one it lacks, and a single-view entry has none', () => {
+  const clients = (role) => buildNav(tabsFor(role)).find((e) => e.id === 'clients').views.map((v) => v.id);
+  assert.deepEqual(clients('owner'), ['todo', 'leads', 'consultas', 'vip']);
+  assert.deepEqual(clients('sales'), ['todo', 'leads', 'consultas']);
+  assert.deepEqual(clients('editor'), ['todo', 'vip']);
+  const nav = buildNav(tabsFor('owner'));
+  assert.deepEqual(nav.filter((e) => e.views.length > 1).map((e) => e.id), ['inventory', 'clients', 'campaigns']);
 });
