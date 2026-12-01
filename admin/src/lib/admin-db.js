@@ -694,6 +694,13 @@ export const listRecentNewPieces = async (db, since, limit = 6) =>
 export const countWatchesByStatus = async (db) =>
   (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind = 'watch' GROUP BY status`).all()).results;
 
+/** Resumen charts: watches by brand and status, and the moments pieces (watches, jewelry and gems) were marked as sold since `since`. */
+export const countWatchesByBrandStatus = async (db) =>
+  (await db.prepare(`SELECT w.brand AS brand, i.status AS status, COUNT(*) AS n FROM items i JOIN watch_specs w ON w.item_id = i.id WHERE i.kind = 'watch' GROUP BY w.brand, i.status`).all()).results;
+
+export const listSoldTimes = async (db, since) =>
+  (await db.prepare(`SELECT sold_at FROM items WHERE status = 'Sold' AND sold_at IS NOT NULL AND sold_at >= ?`).bind(since).all()).results.map((r) => r.sold_at);
+
 /** The second catalog in the Resumen: counts by status and the pieces created in the last days (jewelry and gems together). */
 export const countJewelsByStatus = async (db) =>
   (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind IN ('jewelry', 'gem') GROUP BY status`).all()).results;
