@@ -540,3 +540,17 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
   .fbar-group { grid-template-columns: 5.5rem 1fr; align-items: center; }
   .fbar .chips { flex-wrap: wrap; overflow: visible; }
 }
+
+/* ── Touch targets: 44 px on a phone or any touch screen ──
+   The small buttons (.btn.sm, 36 px for a mouse), the file picker, the plain text links in a list (WhatsApp, e-mail, the piece), the folding
+   headers and the tick box that picks a piece in Por aprobar were 18 to 41 px tall. On a wide screen with a mouse nothing changes.
+   A link keeps its place in the line: the extra height is padding, which grows the area that answers a tap, not the line. ── */
+.dr-pick { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -4px 0 -4px -10px; cursor: pointer; }
+.dr-pick .dr-check { margin: 0; }
+@media (max-width: 959px), (pointer: coarse) {
+  .btn.sm { min-height: 44px; }
+  input[type="file"]::file-selector-button { min-height: 44px; }
+  .tab-body a:not(.btn) { padding-block: 14px; }
+  details.card > summary { padding-block: 10px; }
+  .para > summary { padding-block: 2px; }
+}
