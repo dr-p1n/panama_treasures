@@ -1,0 +1,85 @@
+// Clientes > "Por responder": turns /admin/api/clients/todo into the blocks the screen draws, and the "Agregar cliente" form's field errors.
+// No DOM, so node --test can import it. All texts are Spanish DRAFTS until Julio approves them. A block exists only when the API sent it
+// (the API sends each one only to the roles that may open that list), so a role never sees a list it cannot open.
+
+const plural = (n, one, many) => (n === 1 ? one : many);
+const KIND = { view: 'Ver una pieza', sell: 'Vender una pieza' };
+const dayTime = (ms) => new Intl.DateTimeFormat('es', { timeZone: 'America/Panama', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+const stamp = (ms) => new Intl.DateTimeFormat('es', { timeZone: 'America/Panama', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+
+/** The lists a person may download, from the tabs they have: [{ key, label, href, file }]. Each CSV route enforces the same roles. */
+export function downloadLists(tabs) {
+  const has = (t) => tabs.includes(t);
+  return [
+    has('vip') ? { key: 'vip', label: 'Clientes VIP', href: '/admin/api/vip/clients.csv', file: 'clientes-vip.csv' } : null,
+    has('campaigns') ? { key: 'registrations', label: 'Registros de campañas', href: '/admin/api/campaigns/registrations.csv', file: 'registros-de-campanas.csv' } : null,
+    has('leads') ? { key: 'appointments', label: 'Citas', href: '/admin/api/leads/appointments.csv', file: 'citas.csv' } : null,
+    has('consultas') ? { key: 'consultas', label: 'Consultas «Comparte tu pieza»', href: '/admin/api/consultas/export', file: 'consultas.csv' } : null,
+  ].filter(Boolean);
+}
+
+/**
+ * [{ key, title, count, empty, items: [{ title, detail }], button: { label, tab } | null }]. `waiting` blocks first (what needs an answer),
+ * then what is coming up. A button is drawn only when the person has the screen it leads to.
+ */
+export function todoBlocks(t, tabs) {
+  const has = (tab) => tabs.includes(tab);
+  const blocks = [];
+  if (t.appointments) {
+    const a = t.appointments;
+    blocks.push({
+      key: 'appointments', title: 'Citas por confirmar', count: a.waiting, empty: 'No hay citas por confirmar.',
+      items: a.items.map((x) => ({ title: `${KIND[x.kind] || x.kind} · ${x.name}`, detail: dayTime(x.slotStart) })),
+      button: has('leads') ? { label: a.waiting > a.items.length ? `Ver las ${a.waiting} citas` : 'Abrir citas', tab: 'leads' } : null,
+    });
+  }
+  if (t.consultas) {
+    const c = t.consultas;
+    blocks.push({
+      key: 'consultas', title: plural(c.waiting, 'Consulta «Comparte tu pieza» sin responder', 'Consultas «Comparte tu pieza» sin responder'), count: c.waiting, empty: 'No hay consultas sin responder.',
+      items: c.items.map((x) => ({ title: x.name, detail: stamp(x.createdAt) })),
+      button: has('consultas') ? { label: c.waiting > c.items.length ? `Ver las ${c.waiting} consultas` : 'Abrir consultas', tab: 'consultas' } : null,
+    });
+  }
+  if (t.registrations) {
+    const r = t.registrations;
+    blocks.push({
+      key: 'registrations', title: plural(r.waiting, 'Registro de campaña sin atender', 'Registros de campaña sin atender'), count: r.waiting, empty: 'No hay registros sin atender.',
+      items: r.items.map((x) => ({ title: `${x.name} · ${x.campaign}`, detail: stamp(x.createdAt) })),
+      button: has('campaigns') ? { label: 'Abrir campañas', tab: 'campaigns' } : null, // each campaign's registrations are inside its own screen
+    });
+  }
+  if (t.appointments) {
+    const a = t.appointments;
+    blocks.push({
+      key: 'upcoming', title: 'Próximas citas', count: a.upcomingCount, empty: 'No hay citas confirmadas por venir.',
+      items: a.upcoming.map((x) => ({ title: `${KIND[x.kind] || x.kind} · ${x.name}`, detail: dayTime(x.slotStart) })),
+      button: has('leads') && a.upcomingCount ? { label: 'Abrir citas', tab: 'leads' } : null,
+    });
+  }
+  if (t.vip) {
+    blocks.push({
+      key: 'vip', title: 'Clientes VIP', count: t.vip.clients, empty: 'Todavía no hay clientes VIP.', items: [],
+      button: has('vip') ? { label: 'Abrir VIP', tab: 'vip' } : null,
+    });
+  }
+  return blocks;
+}
+
+/** Everything that needs an answer, added up (the three "waiting" blocks), for the all-clear line. */
+export const waitingTotal = (t) => (t.appointments?.waiting || 0) + (t.consultas?.waiting || 0) + (t.registrations?.waiting || 0);
+
+/** Spanish text for the fields the server refused when adding a client, to show next to each field. */
+export function clientFieldErrors(fields = {}) {
+  const TEXT = {
+    name: 'Escriba el nombre (2 letras o más).',
+    whatsapp: 'Escriba un WhatsApp válido, con código de país (de 8 a 15 números).',
+    consentNote: 'Diga cómo y cuándo aceptó que lo contactemos.',
+    consentOn: 'Esa fecha no es válida.',
+    interests: 'Elija al menos un interés válido.',
+    notes: 'Las notas son demasiado largas.',
+  };
+  const out = {};
+  for (const [k, code] of Object.entries(fields)) out[k] = code === 'required' && k === 'whatsapp' ? 'Falta el WhatsApp.' : TEXT[k] || 'Revise este campo.';
+  return out;
+}

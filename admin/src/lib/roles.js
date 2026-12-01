@@ -18,6 +18,7 @@ const ALL = ['owner', 'editor', 'sales'];
 // Areas by path segment: `/admin/api/<area>` and everything under it. First match wins.
 const AREAS = [
   ['users', ['owner']],
+  ['clients', ALL],     // Clientes > Por responder: one read, each block filtered by role in the handler
   ['summary', ALL],     // the landing screen; each block inside is filtered by role in the handler
   ['inventory', ALL],   // Sold/Reserved from a phone is the point; field-level limits arrive with the editor
   ['jewelry', ALL],     // the second catalog: same split as inventory (sales: status, price, box, certificate; owner and editor: the rest)
@@ -55,8 +56,8 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
-  if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'leads', 'consultas'];
-  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'vip'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'todo', 'leads', 'consultas'];
+  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip'];
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

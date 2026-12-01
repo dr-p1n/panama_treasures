@@ -413,6 +413,10 @@ export async function deleteRegistration(db, { campaignId, id, now, actor }) {
   return del.meta.changes === 1;
 }
 
+/** Every campaign's registrations, newest first, with the campaign's title (the Clientes list and its CSV). */
+export const listAllRegistrationRows = async (db, limit = 5000) =>
+  (await db.prepare(`SELECT r.*, c.title_es AS campaign_title, c.slug AS campaign_slug FROM campaign_registrations r LEFT JOIN campaigns c ON c.id = r.campaign_id ORDER BY r.created_at DESC, r.id DESC LIMIT ?`).bind(limit).all()).results;
+
 /** Record that someone downloaded the list (it is personal data, so the history says who and when). */
 export const logRegistrationsExport = (db, { campaignId, count, now, actor }) =>
   db.prepare(`INSERT INTO campaign_events (campaign_id, field, old_value, new_value, actor, at) VALUES (?, 'registrations_exported', NULL, ?, ?, ?)`)
