@@ -238,3 +238,10 @@ Clientes > **Consultas** reads `consulta_shares` (migration 0016): the people wh
 - Photo upload and Retirar work on each row (same rules as in each queue: the owner, or whoever submitted it). Importing a file stays in Relojes / Joyas / Gemas, where each template is.
 - **Fixed:** the gem count of the badges read `summary.gemDrafts.pending`, which the API never sends (it sends `jewelryDrafts.gems`), so pending gems never showed on their chip or on Inventario. `badgeCounts` now reads the real shape and adds the total for "Todas".
 - Demo: three invented watches, two jewelry/gem pieces and one rejected piece wait in the queue, and the demo now serves `/admin/api/jewelry-drafts`. Tests: `drafts-all.test.mjs`, `nav.test.mjs`.
+
+## Buscar y filtrar en Citas, Consultas y VIP
+- Each list has a search box and one row of chips per filter, drawn by `filterBar()` in `list-filter.js`; the matching is pure and lives in `filter-format.js` (`textMatch`, `filterItems`, `countBy`, `shownLine`). The lists are small and already in the browser, so nothing changes in the API.
+- The search ignores case and accents, every word must appear in some field, and a phone number matches however it was typed (`6000-0000` finds `+507 6000 0000`; fewer than 3 digits only match as plain text).
+- **Citas:** search over name, WhatsApp, e-mail, piece, message, invitation label; chips by estado and tipo. The "2 de 2 citas confirmadas" count of a horario still counts every appointment, not only the ones that match. While something is filtered, empty blocks are left out and "Pasadas y cerradas" opens by itself.
+- **Consultas:** name, contact, material, certainty; chips by estado and producto. **VIP (Clientes VIP only):** name, WhatsApp, notes, consent, interests, purchases; chips by interés and by invitation (active / none). "Nuevo cliente" stays outside the search. The Invitaciones and Menú privado lists have no search yet.
+- The counts on the chips are plain text (not the gold badge) and always come from the whole list. Texts are drafts until approved. Tests: `list-filter.test.mjs`. The demo's Citas now has six invented appointments and VIP two more clients.
