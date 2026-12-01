@@ -579,7 +579,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/longines-dolce-vita-l5-158-4-84-6.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-01",
   },
   {
     id: "pt-037",
