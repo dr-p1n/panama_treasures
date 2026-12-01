@@ -173,18 +173,17 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
   .tab:has(.soon) { opacity: 0.6; }
 }
 
-/* ── Workstation shell: sidebar (grouped screens) + main (breadcrumb bar, then the screen). Phone keeps one strip. ── */
+/* ── Workstation shell: sidebar (grouped screens) + main (page title with its context line, then the screen). ── */
 .app.ws { max-width: none; padding: 0; display: block; }
 .side { padding: 12px var(--gutter) 0; border-bottom: 1px solid var(--line); background: var(--panel); }
 .brand h1 { font-size: 1.05rem; }
-.brand-sub { margin: 0; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.brand-sub { margin: 0; font-size: 0.8rem; color: var(--muted); }
 .nav { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; margin: 8px 0 0; padding-bottom: 8px; }
 .nav::-webkit-scrollbar { display: none; }
 .nav-group { flex: none; }
 .nav-label { display: none; margin: 0 0 4px; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .nav .tabs { margin: 0; }
 .side .who { display: none; }
-.topbar { display: none; }
 .tab-body { padding: 0 var(--gutter) 24px; }
 
 @media (min-width: 960px) {
@@ -198,10 +197,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
   .nav .tab:hover { background: var(--bg); color: var(--text); }
   .nav .tab[aria-current="page"] { background: var(--bg); border-color: var(--line); color: var(--white); box-shadow: inset 3px 0 0 var(--accent); }
   .side .who { display: grid; gap: 2px; padding: 12px; border-top: 1px solid var(--line); font-size: 0.85rem; overflow-wrap: anywhere; }
-  .side .who .role { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .side .who .role { font-size: 0.8rem; }
   .main { min-width: 0; }
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 32px; height: 56px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
-  .crumb { margin: 0; font-size: 0.95rem; font-weight: 500; color: var(--muted); }
   .tab-body { padding: 8px 32px 48px; max-width: 1440px; }
   .toast { left: 280px; top: var(--gutter); bottom: auto; } /* on a wide screen the message appears where the eye is, at the top, not at the far bottom edge */
 }
@@ -235,13 +232,11 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
   body { background: #050506; }
   .app.ws { position: relative; isolation: isolate; }
   h2, .nav .tab[aria-current="page"], .stat strong, .brand h1 { color: var(--paper); }
-  .crumb { color: var(--accent); }
   .btn.primary { background: var(--paper); border-color: var(--paper); color: var(--ink); }
   .btn.primary:hover { background: #fff; }
   .chip[aria-pressed="true"], .seg-btn[aria-pressed="true"] { color: var(--ink); background: var(--paper); border-color: var(--paper); }
 
   .side { background: var(--glass-strong); border-right-color: var(--glass-line); }
-  .topbar { background: rgba(8, 8, 10, 0.55); border-bottom-color: var(--glass-line); }
   .nav .tab:hover { background: var(--glass); }
   .nav .tab[aria-current="page"] { background: rgba(236, 235, 231, 0.08); border-color: var(--glass-line); box-shadow: inset 3px 0 0 var(--paper); }
 
@@ -258,14 +253,14 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 /* Blur only where the browser can do it; otherwise the panels fall back to a solid dark fill. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   @media (min-width: 960px) {
-    .side, .topbar, .card, .item, .collection, .pair, .banner, .toast, .btn:not(.primary) { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+    .side, .card, .item, .collection, .pair, .banner, .toast, .btn:not(.primary) { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  @media (min-width: 960px) { .card, .item, .collection, .pair, .banner, .side, .topbar { background: #121214; } }
+  @media (min-width: 960px) { .card, .item, .collection, .pair, .banner, .side { background: #121214; } }
 }
 @media (prefers-reduced-transparency: reduce) {
-  @media (min-width: 960px) { .card, .item, .collection, .pair, .banner, .side, .topbar, .toast { background: #121214; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+  @media (min-width: 960px) { .card, .item, .collection, .pair, .banner, .side, .toast { background: #121214; backdrop-filter: none; -webkit-backdrop-filter: none; } }
 }
 
 /* ── Por aprobar: the approval queue and the file import ── */
@@ -341,7 +336,7 @@ input[type="text"], input[type="search"], input[type="url"], input[type="email"]
 input[type="date"], input[type="time"], input[type="datetime-local"], select, textarea { background: var(--bg); border-color: var(--line-strong); }
 .record, .dr-row, .pipe-row, .sum-list li { background: var(--raised); border-color: var(--line); }
 .record:hover, .dr-row:hover, .pipe-row:hover { background: var(--raised-2); }
-.bar, .panel, .para, .side, .topbar, .brand { border-color: var(--line-strong); }
+.bar, .panel, .para, .side, .brand { border-color: var(--line-strong); }
 .card, .item, .collection, .pair { border-color: var(--line); }
 .stat strong { color: var(--paper); }
 .stat > span, .stat small { color: var(--muted); }
@@ -358,9 +353,7 @@ details.card > summary { color: var(--text); }
 @media (min-width: 960px) {
   body { background: #0f1012; }
   h2 { color: var(--paper); }
-  .crumb { color: var(--muted); }
   .side { background: rgba(0, 0, 0, 0.38); }
-  .topbar { background: rgba(255, 255, 255, 0.05); }
   .nav .tab:hover { background: var(--fill); }
   .nav .tab[aria-current="page"] { background: rgba(236, 235, 231, 0.16); border-color: rgba(255, 255, 255, 0.2); }
   .card, .item, .collection, .pair { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.12); }
@@ -510,3 +503,103 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 @media (max-width: 959px) { .cstep { bottom: calc(68px + env(safe-area-inset-bottom)); } }
 .danger-zone + .danger-zone { margin-top: 12px; }
 .danger-zone:has(+ .cstep) { margin-bottom: 12px; }
+
+/* ── Page title with a line of context, and the screens under each menu entry ──
+   Wide screen (>= 960px): every entry with more than one screen lists them under it, always visible, and the chips above the page are gone
+   (the Relojes / Joyas / Gemas filter of "Por aprobar" stays: it filters a screen, it is not one). Phone: the bottom bar of five stays
+   and the chips above the page do the job of the sub-screens. Greys only; gold only on the count badge (and the entry's mark above). ── */
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px var(--gutter) 0; }
+.page-title { margin: 0; font-size: 1.35rem; line-height: 1.25; font-weight: 600; color: var(--white); }
+.page-about { margin: 4px 0 0; max-width: 62ch; font-size: 0.95rem; color: var(--muted); }
+.page-about[hidden] { display: none; }
+.subs { display: none; margin: 0; padding: 0; list-style: none; }
+.sub-n { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--gold); color: #17130a; font-size: 0.72rem; font-weight: 700; line-height: 20px; text-align: center; }
+@media (min-width: 960px) {
+  .page-head { padding: 28px 32px 0; }
+  .page-title { font-size: 1.6rem; }
+  .subnav:not(.filters) { display: none; }
+  .subs { display: grid; gap: 1px; margin: 2px 0 8px 27px; padding: 0 0 0 10px; border-left: 1px solid var(--line-strong); }
+  .sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer; }
+  .sub:hover:not([aria-current="page"]) { background: var(--fill); color: var(--text); }
+  .sub[aria-current="page"] { background: var(--fill-2); color: var(--white); font-weight: 600; }
+}
+
+/* ── Search and filter chips above a list (Citas, Consultas, VIP) ──
+   One search box, then one row of chips per filter (they scroll sideways on a phone); the counts are plain text, not the gold badge. ── */
+.fbar { display: grid; gap: 8px; margin-top: 12px; }
+.fbar[hidden] { display: none; }
+.fbar input[type="search"] { width: 100%; max-width: 26rem; margin-top: 0; }
+.fbar-groups { display: grid; gap: 6px; }
+.fbar-group { display: grid; gap: 2px; }
+.fbar-label { font-size: 0.85rem; color: var(--faint); }
+.fbar .chips { margin: 0; }
+.fbar-line { margin: 0; }
+.chip-c { margin-left: 4px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] .chip-c { color: inherit; opacity: 0.7; }
+@media (min-width: 960px) {
+  .fbar-group { grid-template-columns: 5.5rem 1fr; align-items: center; }
+  .fbar .chips { flex-wrap: wrap; overflow: visible; }
+}
+
+/* ── Touch targets: 44 px on a phone or any touch screen ──
+   The small buttons (.btn.sm, 36 px for a mouse), the file picker, the plain text links in a list (WhatsApp, e-mail, the piece), the folding
+   headers and the tick box that picks a piece in Por aprobar were 18 to 41 px tall. On a wide screen with a mouse nothing changes.
+   A link keeps its place in the line: the extra height is padding, which grows the area that answers a tap, not the line. ── */
+.dr-pick { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -4px 0 -4px -10px; cursor: pointer; }
+.dr-pick .dr-check { margin: 0; }
+@media (max-width: 959px), (pointer: coarse) {
+  .btn.sm { min-height: 44px; }
+  input[type="file"]::file-selector-button { min-height: 44px; }
+  .tab-body a:not(.btn) { padding-block: 14px; }
+  details.card > summary { padding-block: 10px; }
+  .para > summary { padding-block: 2px; }
+}
+
+/* ── Resumen charts (hand-drawn SVG, see charts.js) ──
+   Stepped greys, and a pattern as well as lightness: solid light = Disponible / full week, hatched = Reservada / running week, dark with an
+   outline = Vendida. The bars are drawn with percentages and no viewBox, so the hatch keeps its angle at any width. ── */
+.ch-list { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.ch-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: baseline; }
+.ch-label { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.ch-bar { grid-column: 1 / -1; display: block; width: 100%; height: 16px; }
+.ch-available { fill: var(--text-2); }
+.ch-sold { fill: var(--line-strong); stroke: var(--faint); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ch-hatch-bg { fill: var(--raised-2); }
+.ch-hatch-line { stroke: var(--text-2); stroke-width: 1.5; }
+.ch-hatch { stroke: var(--text-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ch-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.85rem; color: var(--muted); }
+.ch-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.ch-swatch { flex: none; }
+.ch-plot { max-width: 46rem; margin-top: 12px; }
+.ch-cols { display: block; width: 100%; height: 140px; }
+.ch-base { stroke: var(--line-strong); stroke-width: 1; }
+.ch-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 4px; text-align: center; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-days span { white-space: nowrap; overflow: visible; }
+.ch-days .ch-now { color: var(--white); font-weight: 700; }
+.ch-future { fill: var(--line-strong); }
+.ch-month-name { margin: 2px 0 0; font-size: 0.85rem; color: var(--text-2); }
+.ch .stats { margin-top: 12px; }
+.ch > .muted.small { margin: 10px 0 0; }
+.ch-table { margin-top: 8px; }
+.ch-table > summary { cursor: pointer; padding-block: 10px; color: var(--text-2); }
+.ch-table table { width: 100%; margin-top: 4px; border-collapse: collapse; font-size: 0.9rem; }
+.ch-table th, .ch-table td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.ch-table th:first-child, .ch-table td:first-child { text-align: left; }
+.ch-table thead th { color: var(--muted); font-weight: 500; }
+.ch-table tbody th { color: var(--text); font-weight: 400; }
+
+/* Every brand is listed, so the brand card takes the full width of the row on a wide screen and the list flows into two columns. */
+@media (min-width: 720px) {
+  .ch-list { column-count: 2; column-gap: 32px; display: block; }
+  .ch-row { break-inside: avoid; margin-bottom: 10px; }
+}
+.ch-wide { grid-column: 1 / -1; }
+
+/* What has not been sold: the number comes first on every brand row, and under the weekly sales there is one bar of what is still for sale. */
+.ch-n { white-space: nowrap; font-weight: 400; color: var(--text-2); }
+.ch-n b { color: var(--white); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ch-of { color: var(--faint); }
+.ch-stock { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); max-width: 46rem; }
+.ch-stock-t { margin: 0 0 6px; color: var(--text-2); }
+.ch-stock-t b { color: var(--white); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.ch-table tfoot th, .ch-table tfoot td { color: var(--white); font-weight: 600; border-bottom: 0; }

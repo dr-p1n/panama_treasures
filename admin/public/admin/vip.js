@@ -2,6 +2,8 @@
 // revocable) and the Menú privado (reserved pieces and offers only invited clients see). Nothing here is on the public site or in the catalog:
 // it lives apart and opens only with an invite code. Client data is personal: it never leaves the admin.
 import { api, el, toast, uploadFile } from './dom.js';
+import { countBy, filterItems } from './filter-format.js';
+import { filterBar } from './list-filter.js';
 
 const BASE = '/admin/api/vip';
 const STATE_LABEL = { active: 'Activa', revoked: 'Revocada', expired: 'Vencida' };
@@ -15,18 +17,29 @@ export function renderVip(body) {
   const invitesBox = el('div', { class: 'collections' }, el('p', { class: 'muted small' }, 'Cargando…'));
   const entriesBox = el('div', { class: 'collections' });
   const clientsBox = el('div', { class: 'collections' });
+  const newClientBox = el('div', { class: 'collections' }); // "Nuevo cliente" stays out of the search: it is not a client yet
+  let clients = [];
+  const hasInvite = (c) => (c.invites.some((i) => i.state === 'active') ? 'active' : 'none');
+  const bar = filterBar({
+    label: 'Buscar clientes VIP', placeholder: 'Buscar: nombre, nota o compra',
+    groups: [
+      { id: 'interest', label: 'Interés', options: Object.entries(INTEREST_LABEL).map(([value, label]) => ({ value, label })) },
+      { id: 'invite', label: 'Invitación', options: [{ value: 'active', label: 'Con invitación activa' }, { value: 'none', label: 'Sin invitación activa' }] },
+    ],
+    onChange: drawClients,
+  });
+  bar.node.hidden = true;
   const fresh = el('div'); // the one place a new code is shown
   const label = el('input', { type: 'text', maxlength: '100', placeholder: 'Para quién es (nota interna, p. ej. Sr. Pérez)', 'aria-label': 'Nombre o nota de la invitación' });
   const days = el('input', { type: 'number', min: '1', max: '365', step: '1', inputmode: 'numeric', placeholder: 'Días de vigencia (vacío = no vence)', 'aria-label': 'Días de vigencia' });
 
   body.replaceChildren(
     el('section', { class: 'card' },
-      el('h2', {}, 'VIP'),
       el('p', { class: 'muted small' }, 'Un espacio privado para clientes invitados: piezas y ofertas que no están en el sitio público. Cada cliente recibe su propio enlace; usted puede revocarlo en cualquier momento.')),
     el('section', { class: 'card' },
       el('h3', {}, 'Clientes VIP'),
       el('p', { class: 'muted small' }, 'La lista de la tienda. Son datos personales: solo se ven aquí y se borran a solicitud del cliente. Las invitaciones se crean desde cada cliente.'),
-      clientsBox),
+      bar.node, clientsBox, newClientBox),
     el('section', { class: 'card' },
       el('h3', {}, 'Invitaciones'),
       el('p', { class: 'muted small' }, 'El enlace se muestra una sola vez, al crearlo: cópielo y envíelo por WhatsApp. No se puede volver a ver (solo se guarda una huella).'),
@@ -41,11 +54,26 @@ export function renderVip(body) {
     try {
       const out = await api(BASE);
       invitesBox.replaceChildren(...(out.invites.length ? out.invites.map(inviteRow) : [el('p', { class: 'muted small' }, 'Todavía no hay invitaciones.')]));
-      clientsBox.replaceChildren(...out.clients.map(clientCard), clientForm(null));
+      clients = out.clients;
+      drawClients();
+      newClientBox.replaceChildren(clientForm(null));
       entriesBox.replaceChildren(...out.entries.map(entryForm), entryForm(null));
     } catch (err) {
       invitesBox.replaceChildren(el('p', { class: 'notice error' }, err.message));
     }
+  }
+
+  /** Draws the clients that match the search and the chips; the chips' counts always come from the whole list. */
+  function drawClients() {
+    const { query, picks } = bar.state;
+    const rows = filterItems(clients, {
+      query,
+      text: (c) => [c.name, c.whatsapp, c.notes, c.consentNote, ...c.interests.map((i) => INTEREST_LABEL[i]), ...c.purchases.map((p) => p.description)],
+      checks: [(c) => !picks.interest || c.interests.includes(picks.interest), (c) => !picks.invite || hasInvite(c) === picks.invite],
+    });
+    clientsBox.replaceChildren(...rows.map(clientCard));
+    bar.node.hidden = !clients.length;
+    bar.update({ countsByGroup: { interest: countBy(clients, (c) => c.interests), invite: countBy(clients, hasInvite) }, shown: rows.length, total: clients.length });
   }
 
   async function createInvite() {

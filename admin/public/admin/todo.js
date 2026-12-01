@@ -34,7 +34,9 @@ export async function renderTodo(body, me, go) {
     c.actions.includes('download') ? downloadNode() : null);
 
   const cols = todoColumns(t, me.tabs);
-  body.replaceChildren(
-    el('div', { class: 'todo-intro' }, el('p', { class: 'muted' }, waitingTotal(t) ? 'Clientes: lo que espera una respuesta, lo que viene y sus listas.' : 'Todo al día: nada espera su respuesta. Aquí también están las próximas citas y sus listas.')),
-    el('div', { class: `todo-cols cols-${cols.length}` }, cols.map(column)));
+  body.replaceChildren(...[
+    // The page title's context line already says what the screen is for; this line appears only when there is news: nothing waits.
+    waitingTotal(t) ? null : el('div', { class: 'todo-intro' }, el('p', { class: 'muted' }, 'Todo al día: nada espera su respuesta. Aquí también están las próximas citas y sus listas.')),
+    el('div', { class: `todo-cols cols-${cols.length}` }, cols.map(column)),
+  ].filter(Boolean)); // replaceChildren(null) would write the text "null"
 }

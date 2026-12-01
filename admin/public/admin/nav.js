@@ -3,28 +3,43 @@
 // A tab the role does not have is never drawn; a view or entry left with nothing disappears. All texts are DRAFTS until approved.
 
 export const TAB_LABEL = {
-  summary: 'Resumen', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas',
+  summary: 'Resumen', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
   content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', todo: 'Por responder',
 };
 
+// `about` is the one line under the page title: what the screen is for. DRAFTS until Julio approves them (usted, no invented data).
 const ENTRIES = [
-  { id: 'summary', label: 'Resumen', icon: 'summary', views: [{ id: 'summary', label: 'Resumen', tabs: ['summary'] }] },
+  { id: 'summary', label: 'Resumen', icon: 'summary', views: [{ id: 'summary', label: 'Resumen', about: 'Lo que necesita su atención hoy.', tabs: ['summary'] }] },
   {
     id: 'inventory', label: 'Inventario', icon: 'inventory', views: [
-      { id: 'inventory', label: 'Relojes', tabs: ['inventory'] },
-      { id: 'jewelry', label: 'Joyas y gemas', tabs: ['jewelry'] },
-      { id: 'approve', label: 'Por aprobar', tabs: ['drafts', 'jewelry-drafts', 'gem-drafts'] }, // one queue, filtered by kind
+      { id: 'inventory', label: 'Relojes', about: 'Todas las piezas: estado, precio, datos y fotos.', tabs: ['inventory'] },
+      { id: 'jewelry', label: 'Joyas y gemas', about: 'Joyas y gemas sueltas del inventario.', tabs: ['jewelry'] },
+      { id: 'approve', label: 'Por aprobar', about: 'Altas importadas que esperan su revisión antes de entrar al catálogo.', tabs: ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts'] }, // one queue: "Todas" first, then filtered by kind
     ],
   },
-  { id: 'clients', label: 'Clientes', icon: 'clients', views: [{ id: 'todo', label: 'Por responder', tabs: ['todo'] }, { id: 'leads', label: 'Citas', tabs: ['leads'] }, { id: 'consultas', label: 'Consultas', tabs: ['consultas'] }, { id: 'vip', label: 'VIP', tabs: ['vip'] }] },
-  { id: 'campaigns', label: 'Campañas', icon: 'campaigns', views: [{ id: 'campaigns', label: 'Campañas', tabs: ['campaigns'] }, { id: 'pipeline', label: 'Próximamente', tabs: ['pipeline'] }] },
-  { id: 'content', label: 'Contenido', icon: 'content', views: [{ id: 'content', label: 'Contenido', tabs: ['content'] }] },
+  {
+    id: 'clients', label: 'Clientes', icon: 'clients', views: [
+      { id: 'todo', label: 'Por responder', about: 'Lo que espera una respuesta: citas, consultas y registros de campaña.', tabs: ['todo'] },
+      { id: 'leads', label: 'Citas', about: 'Solicitudes de cita por confirmar y próximas visitas.', tabs: ['leads'] },
+      { id: 'consultas', label: 'Consultas', about: 'Lo que los clientes enviaron desde «Comparte tu pieza».', tabs: ['consultas'] },
+      { id: 'vip', label: 'VIP', about: 'Lista de clientes VIP, sus invitaciones y el menú privado.', tabs: ['vip'] },
+    ],
+  },
+  {
+    id: 'campaigns', label: 'Campañas', icon: 'campaigns', views: [
+      { id: 'campaigns', label: 'Campañas', about: 'Crear, preparar y poner en vivo las campañas, y ver sus registros.', tabs: ['campaigns'] },
+      { id: 'pipeline', label: 'Próximamente', about: 'Lo que viene, por fecha: campañas, catálogos por aprobar y avisos del equipo.', tabs: ['pipeline'] },
+    ],
+  },
+  { id: 'content', label: 'Contenido', icon: 'content', views: [{ id: 'content', label: 'Contenido', about: 'Los textos del sitio, en español e inglés.', tabs: ['content'] }] },
 ];
 const RETIRED = new Set(['photos']); // the "Fotos" pointer tab: photos are changed inside Inventario > Editar
 
 /** The menu for the tabs a role has: [{ id, label, icon, views: [{ id, label, tabs }] }]. A tab no entry names lands in "Otros", so nothing is hidden by mistake. */
 export function buildNav(tabs) {
   const have = new Set(tabs);
+  // "Todas" is not a tab of the API: it is the three queues read together, so it exists when a role has at least two of them.
+  if (['drafts', 'jewelry-drafts', 'gem-drafts'].filter((t) => have.has(t)).length >= 2) have.add('approve-all');
   const named = new Set(ENTRIES.flatMap((e) => e.views.flatMap((v) => v.tabs)));
   const nav = ENTRIES.map((e) => ({
     ...e,
@@ -41,13 +56,21 @@ export function locate(nav, tab) {
   return null;
 }
 
+/** What the page header shows for a tab: { title, about }. A tab no view names still gets its label and no line. */
+export function pageHead(nav, tab) {
+  const at = locate(nav, tab);
+  if (!at) return { title: TAB_LABEL[tab] || tab, about: '' };
+  return { title: at.view.label, about: at.view.about || '' };
+}
+
 /** The first tab to open for a view. */
 export const firstTab = (view) => view.tabs[0];
 
 /** Counts for the badges, from /admin/api/summary (blocks a role may not read are simply absent). Zero is not shown. */
 export function badgeCounts(summary) {
   const n = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
-  const approve = { drafts: n(summary?.drafts?.pending), 'jewelry-drafts': n(summary?.jewelryDrafts?.pending), 'gem-drafts': n(summary?.gemDrafts?.pending) };
+  const approve = { drafts: n(summary?.drafts?.pending), 'jewelry-drafts': n(summary?.jewelryDrafts?.pending), 'gem-drafts': n(summary?.jewelryDrafts?.gems) }; // the API sends the gems next to the jewelry: { jewelryDrafts: { pending, gems } }
   const queue = approve.drafts + approve['jewelry-drafts'] + approve['gem-drafts'];
+  approve['approve-all'] = queue;
   return { approve, entries: { inventory: queue, clients: n(summary?.purchases?.requested) + n(summary?.consultas?.new) } };
 }

@@ -3,6 +3,8 @@ import { api, el } from './dom.js';
 import { formatMoney } from './format.js';
 import { whenPanama } from './campaigns-format.js';
 import { createPublishBar } from './publish-bar.js';
+import { brandChart, salesChart } from './charts.js';
+import { unsoldTotals } from './charts-format.js';
 import { SUMMARY_TEXT as T, attentionRows, campaignHeading } from './summary-format.js';
 
 const PHASE = { draft: 'Borrador', ready: 'Lista', upcoming: 'Programada', live: 'En vivo', ended: 'Terminada', archived: 'Archivada' };
@@ -58,5 +60,6 @@ export async function renderSummary(body, me, go) {
     el('h2', { class: 'att-h' }, T.title),
     nothing ? el('p', { class: 'muted' }, T.allClear) : att,
     el('div', { class: 'sum-grid' }, ...[inventory, campaigns].filter(Boolean)),
-  ]);
+    s.charts ? el('div', { class: 'sum-grid' }, salesChart(s.charts.sold, unsoldTotals(inv, s.jewelry)), brandChart(s.charts.brands)) : null, // the charts: only when the API sent them
+  ].filter(Boolean));
 }

@@ -6,6 +6,7 @@ import { renderConsultas } from './consultas.js';
 import { renderTodo } from './todo.js';
 import { renderContent } from './content.js';
 import { renderDrafts } from './drafts.js';
+import { renderDraftsAll } from './drafts-all.js';
 import { renderInventory } from './inventory.js';
 import { renderJewelry } from './jewelry.js';
 import { renderJewelryDrafts } from './jewelry-drafts.js';
@@ -13,17 +14,18 @@ import { renderPipeline } from './pipeline.js';
 import { renderVip } from './vip.js';
 import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
-import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate } from './nav.js';
+import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead } from './nav.js';
 import { icon } from './icons.js';
 
-const BUILT = new Set(['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'todo']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'jewelry', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'todo']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
 
 function render(me) {
   const body = el('div', { class: 'tab-body' });
-  const crumb = el('h2', { class: 'crumb' });
+  const title = el('h2', { class: 'page-title' });
+  const about = el('p', { class: 'page-about' });
   const nav = el('nav', { class: 'nav', 'aria-label': 'Secciones del panel' });
   const subnav = el('div', { class: 'subnav', 'aria-label': 'Pantallas de la sección' });
   const filters = el('div', { class: 'subnav filters', 'aria-label': 'Filtrar por tipo' });
@@ -38,10 +40,11 @@ function render(me) {
     setDirty(false);
     current = tab;
     const at = locate(menu, tab);
-    if (at) {
-      lastTab[at.entry.id] = tab;
-      crumb.textContent = `${at.entry.label}${at.entry.views.length > 1 || at.entry.label !== at.view.label ? ` / ${at.view.label}` : ''}`;
-    } else crumb.textContent = TAB_LABEL[tab] || tab;
+    if (at) lastTab[at.entry.id] = tab;
+    const head = pageHead(menu, tab);
+    title.textContent = head.title;
+    about.textContent = head.about;
+    about.hidden = !head.about;
     drawMenu();
     try { history.replaceState(null, '', `#/${tab}`); } catch { /* the preview iframe may forbid it */ }
     body.scrollTop = 0;
@@ -49,6 +52,7 @@ function render(me) {
     if (tab === 'summary') return renderSummary(body, me, show);
     if (tab === 'inventory') return renderInventory(body, me);
     if (tab === 'jewelry') return renderJewelry(body, me);
+    if (tab === 'approve-all') return renderDraftsAll(body, me);
     if (tab === 'drafts') return renderDrafts(body, me);
     if (tab === 'jewelry-drafts') return renderJewelryDrafts(body, me, 'jewelry');
     if (tab === 'gem-drafts') return renderJewelryDrafts(body, me, 'gem');
@@ -62,7 +66,7 @@ function render(me) {
     if (PREVIEW[tab]) return PREVIEW[tab](body, me); // only the static demo registers any (see admin/demo)
     body.replaceChildren(el('section', { class: 'card' },
       el('h2', {}, 'En construcción'),
-      el('p', { class: 'muted' }, `${TAB_LABEL[tab] || tab} todavía no se puede usar desde aquí.`)));
+      el('p', { class: 'muted' }, `${pageHead(menu, tab).title} todavía no se puede usar desde aquí.`)));
   }
 
   const badge = (n, what) => (n ? el('span', { class: 'nav-n', 'aria-label': `${n} ${what}` }, String(n)) : null);
@@ -74,10 +78,19 @@ function render(me) {
     for (const entry of menu) {
       const here = at?.entry.id === entry.id;
       const n = counts.entries[entry.id] || 0;
-      list.append(el('li', {}, el('button', {
+      // On a wide screen the screens of every entry sit under it, always drawn (CSS hides them on a phone, where the chips do that job).
+      const subs = entry.views.length > 1 ? el('ul', { class: 'subs', 'aria-label': entry.label }, ...entry.views.map((v) => {
+        const open = here && v === at.view;
+        const m = v.id === 'approve' ? counts.entries.inventory : 0;
+        return el('li', {}, el('button', {
+          class: 'sub', type: 'button', 'data-tab': lastTab[`${entry.id}:${v.id}`] || firstTab(v), 'aria-current': open ? 'page' : 'false',
+          onclick: () => show(open ? current : lastTab[`${entry.id}:${v.id}`] || firstTab(v)),
+        }, el('span', {}, v.label), m ? el('span', { class: 'sub-n', 'aria-label': `${m} por aprobar` }, String(m)) : null));
+      })) : null;
+      list.append(el('li', { class: here ? 'is-open' : '' }, el('button', {
         class: 'tab', type: 'button', 'data-tab': lastTab[entry.id] || firstTab(entry.views[0]), 'aria-current': here ? 'page' : 'false',
         onclick: () => show(lastTab[entry.id] || firstTab(entry.views[0])),
-      }, icon(entry.icon), el('span', { class: 'nav-text' }, entry.label), badge(n, 'por atender'))));
+      }, icon(entry.icon), el('span', { class: 'nav-text' }, entry.label), badge(n, 'por atender')), subs));
     }
     nav.replaceChildren(list);
 
@@ -116,7 +129,7 @@ function render(me) {
       nav,
       el('div', { class: 'who' }, el('strong', {}, me.email), el('span', { class: 'role' }, me.roleLabel))),
     el('main', { class: 'main' },
-      el('header', { class: 'topbar' }, crumb, me.dev ? el('span', { class: 'badge' }, 'Modo local') : null),
+      el('header', { class: 'page-head' }, el('div', {}, title, about), me.dev ? el('span', { class: 'badge' }, 'Modo local') : null),
       subnav, filters, body),
   ].filter(Boolean));
   if (current) show(current);

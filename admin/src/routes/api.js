@@ -3,7 +3,7 @@ import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countWatchesByStatus, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
+  listRecentNewPieces, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
@@ -17,6 +17,7 @@ import { diff, eventValue, onSite, parseNewItem, parsePatch, toItem, warningsFor
 import { MAX_DRAFT_BODY, canDecide, canSubmit, parseDraftBatch, parseIds, presentDraft } from '../lib/drafts.js';
 import { cleanText } from '../lib/validate.js';
 import { dayOf, parsePipeline, presentCampaignRow, presentPipeline } from '../lib/pipeline.js';
+import { dailyCounts } from '../lib/charts.js';
 import { dispatchPublish, publishPreview, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
@@ -839,10 +840,12 @@ async function removePipeline(request, env, id) {
 async function getSummary(env, user) {
   const now = Date.now();
   const roleCan = (area) => can(user.role, 'GET', `/admin/api/${area}`);
-  const [counts, recent, meta] = await Promise.all([
+  const [counts, recent, meta, brands, soldTimes] = await Promise.all([
     countWatchesByStatus(env.DB),
     listRecentNewPieces(env.DB, now - 2 * WEEK_MS),
     getMeta(env.DB, ['last_change_at', 'last_published_at']),
+    countWatchesByBrandStatus(env.DB),
+    listSoldTimes(env.DB, dailyCounts([], now).monthStart),
   ]);
   const by = Object.fromEntries(counts.map((r) => [r.status, r.n]));
   const out = {
@@ -852,6 +855,9 @@ async function getSummary(env, user) {
       newPieces: recent.map((r) => ({ id: r.id, title: [r.brand, r.model, r.reference].filter(Boolean).join(' '), status: r.status, priceUsd: r.price_usd, createdAt: r.created_at, hasPhoto: Boolean(r.has_photo) })),
       unpublished: Number(meta.last_change_at || 0) > Number(meta.last_published_at || 0),
     },
+    // The Resumen charts. Brands: every watch brand with its counts per status. Sold: pieces (watches, jewelry and gems) per day whose "sold"
+    // date falls in the current month in Panama time: { monthStart, today, days: [n, ...] }.
+    charts: { brands, sold: dailyCounts(soldTimes, now) },
   };
   if (roleCan('leads')) {
     const [c, rows] = await Promise.all([countOpenPurchases(env.DB, now), listOpenPurchases(env.DB)]);

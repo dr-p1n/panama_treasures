@@ -74,10 +74,10 @@ export async function renderDrafts(root, me) {
     const spec = [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
     const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f); } });
     return el('li', { class: 'dr-row', 'data-id': String(d.id) },
-      isOwner ? el('input', {
+      isOwner ? el('label', { class: 'dr-pick' }, el('input', {
         type: 'checkbox', class: 'dr-check', checked: state.selected.has(d.id), 'aria-label': `Elegir ${itemTitle(d)}`,
         onchange: (e) => { e.target.checked ? state.selected.add(d.id) : state.selected.delete(d.id); drawToolbar(); },
-      }) : null,
+      })) : null,
       el('div', { class: 'dr-main' },
         el('p', { class: 'dr-title' }, itemTitle(d)),
         el('p', { class: 'muted small' }, [formatMoney(d.priceUsd), spec].filter(Boolean).join(' · ')),
