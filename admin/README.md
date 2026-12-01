@@ -136,6 +136,7 @@ on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f
   above the catalog price, and every previous price ("confirm it was a real price"). Nothing here invents a price, a date or a term.
 - The publish job writes `src/data/campaigns.json` from `ready` campaigns only; one that still holds a `[[CONFIRM]]` is held back.
   `npm run test:campaigns-export` is the gate.
+  **A piece marked Vendido is left out of the campaign export** (the page drops it at the next Publicar); its `campaign_items` row and price stay in D1, so setting it back to Disponible or Reservado brings it back. Reserved pieces stay, labelled. The export logs `Left out N sold piece(s)`.
 - **The public page `/campaigns/<slug>`** (Next site, not this Worker): prerendered from `src/data/campaigns.json`, black and gold, ES/EN. The phase
   (upcoming / live / ended) is computed in the visitor's browser from the dates, so no second publish opens or closes it. Before the start the campaign
   price is not shown (a "from <date>" line instead), and a previous price appears only when the shop entered one. `CollectionPage` + `ItemList` of `Product`

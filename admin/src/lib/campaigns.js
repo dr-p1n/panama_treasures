@@ -144,7 +144,7 @@ export function campaignWarnings(c, items = [], catalog = {}) {
   for (const it of items) {
     const cat = catalog[it.itemId];
     if (!cat) { if (Object.keys(catalog).length) add('piece_unknown', `${it.itemId} no está en el inventario.`, { itemId: it.itemId }); continue; }
-    if (cat.status === 'Sold') add('piece_sold', `${it.itemId} está vendida: la página la mostrará como vendida.`, { itemId: it.itemId });
+    if (cat.status === 'Sold') add('piece_sold', `${it.itemId} está vendida: saldrá de la página en la próxima publicación.`, { itemId: it.itemId });
     if (cat.onSite === false) add('piece_off_site', `${it.itemId} no está en el sitio público (por ejemplo, sin foto): no aparecerá en la página.`, { itemId: it.itemId });
     if (it.priceUsd != null && it.wasPriceUsd != null && it.priceUsd >= it.wasPriceUsd) {
       add('price_not_lower', `${it.itemId}: el precio de campaña no es menor que el precio anterior.`, { itemId: it.itemId });
