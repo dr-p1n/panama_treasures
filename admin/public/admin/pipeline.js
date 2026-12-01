@@ -12,7 +12,6 @@ export async function renderPipeline(body, me, go) {
   const list = el('div');
   const formBox = el('div');
   const intro = el('section', { class: 'card' },
-    el('h2', {}, 'Próximamente'),
     el('p', { class: 'muted small' }, 'Lo que viene, en orden de fecha: las campañas, los catálogos que esperan aprobación y lo que el equipo anota aquí (videos por publicar, catálogos por llegar). Las campañas se editan en Campañas y las piezas en Por aprobar; esta lista solo las muestra.'));
   body.replaceChildren(intro, el('section', { class: 'card' }, formBox), list);
 

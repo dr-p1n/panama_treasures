@@ -224,3 +224,10 @@ Clientes > **Consultas** reads `consulta_shares` (migration 0016): the people wh
 - The hard-coded "Crear Black Friday Weekend con un clic" is gone from "Nueva campaña".
 - **Borrador → Lista → En vivo**: a sticky bar at the bottom of the campaign screen (above the phone menu bar) with the three steps and one "Siguiente: …" line from `nextStep()` in `campaigns-format.js` (pieces, then dates, then "Lista", then Publicar). Texts are drafts until Julio approves them.
 - Tests: `campaigns-api.test.mjs` (delete rules, id floor, stale screen), `campaigns-format.test.mjs` (`nextStep`).
+
+## Menú lateral con subpantallas y título de página con contexto
+- **Wide screen (≥ 960 px):** each entry with more than one screen (Inventario, Clientes, Campañas) lists them under it in the sidebar, always visible; the chips above the page are hidden. The Relojes / Joyas / Gemas filter of "Por aprobar" stays as chips (it filters a screen, it is not one). **Phone:** unchanged, the fixed bottom bar of 5 entries plus the chips.
+- A screen a role lacks is never drawn (`buildNav` filters the views; the sidebar and the chips both come from it). The queue count shows on Inventario and on "Por aprobar".
+- **Page title** (`pageHead()` in `nav.js`): the screen's name and one line of context (`about` on each view). The old breadcrumb bar is gone. The repeated card titles inside Citas, Próximamente and VIP were removed; Por responder shows its own line only when nothing waits. All `about` texts are drafts until Julio approves them.
+- Palette: the dark gold is unchanged; the uppercase, letter-spaced style was removed from the sidebar ("Panel del equipo", the role).
+- Tests: `nav.test.mjs` (`pageHead` for every screen of every role, the sub-screens per role).

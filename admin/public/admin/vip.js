@@ -21,7 +21,6 @@ export function renderVip(body) {
 
   body.replaceChildren(
     el('section', { class: 'card' },
-      el('h2', {}, 'VIP'),
       el('p', { class: 'muted small' }, 'Un espacio privado para clientes invitados: piezas y ofertas que no están en el sitio público. Cada cliente recibe su propio enlace; usted puede revocarlo en cualquier momento.')),
     el('section', { class: 'card' },
       el('h3', {}, 'Clientes VIP'),
