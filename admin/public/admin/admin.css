@@ -457,3 +457,15 @@ input[type="file"]:hover::file-selector-button { background: var(--raised-2); bo
   .nav .tab { justify-content: flex-start; gap: 12px; }
   .nav .tab .nav-n { margin-left: auto; }
 }
+.para a:not(.btn) { color: var(--accent); overflow-wrap: anywhere; }
+
+/* ── Dark gold: a quiet accent so the stepped greys do not feel flat (Julio, 30 Nov). Only on marks, never on large fills or body text:
+   the left edge of the rows that need attention, the active menu entry, the count badges and the focus ring. Buttons stay light grey. ── */
+:root { --gold: #b8923a; }
+.att-row, .att .banner { border-left-color: var(--gold); }
+.nav .tab[aria-current="page"] { box-shadow: inset 3px 0 0 var(--gold); }
+.nav .tab[aria-current="page"] .nav-ico { stroke: var(--gold); }
+@media (max-width: 959px) { .nav .tab[aria-current="page"] { box-shadow: inset 0 3px 0 var(--gold); } }
+.nav-n, .chip-n { background: var(--gold); color: #17130a; }
+.att-row b, .stat strong { color: var(--white); }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline-color: var(--gold); }

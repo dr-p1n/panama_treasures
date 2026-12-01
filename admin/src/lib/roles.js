@@ -33,6 +33,7 @@ const AREAS = [
   ['photos', ['owner', 'editor']],
   ['upload', ['owner', 'editor']],
   ['leads', ['owner', 'sales']],
+  ['consultas', ['owner', 'sales']], // "Comparte tu pieza": a name and a contact, so the same people who meet the client
   ['pipeline', ['owner', 'editor']], // Próximamente: the team's calendar of what is coming up (videos, catalogs); read-only for campaigns and the queue
   ['vip', ['owner', 'editor']], // invites and the private menu; the people who curate the site, not the floor staff
 ];
@@ -54,8 +55,8 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
-  if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'leads'];
+  if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'leads', 'consultas'];
   if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'vip'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

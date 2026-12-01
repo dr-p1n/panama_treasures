@@ -438,6 +438,30 @@ export async function replaceCampaignItems(db, { id, seenUpdatedAt, now, items, 
   return results[results.length - 2].meta.changes === 1;
 }
 
+// ── "Comparte tu pieza" consultations (migration 0016). Personal data: owner and sales only. ──
+export const listConsultaRows = async (db, limit = 500) =>
+  (await db.prepare(`SELECT * FROM consulta_shares ORDER BY created_at DESC, id DESC LIMIT ?`).bind(limit).all()).results;
+
+export const getConsultaRow = (db, id) => db.prepare(`SELECT * FROM consulta_shares WHERE id = ?`).bind(id).first();
+
+export async function countNewConsultas(db) {
+  return (await db.prepare(`SELECT COUNT(*) AS n FROM consulta_shares WHERE status = 'new'`).first())?.n || 0;
+}
+
+/** Move a consultation to another status. Returns false when it is gone or already in that status. */
+export async function setConsultaStatus(db, { id, status, now, actor }) {
+  const res = await db.prepare(
+    `UPDATE consulta_shares SET status = ?, handled_by = ?, handled_at = ? WHERE id = ? AND status != ?`,
+  ).bind(status, status === 'new' ? null : actor, status === 'new' ? null : now, id, status).run();
+  return res.meta.changes === 1;
+}
+
+/** Delete one consultation (an ARCO cancellation). Returns false when it is already gone. */
+export async function deleteConsulta(db, id) {
+  const res = await db.prepare(`DELETE FROM consulta_shares WHERE id = ?`).bind(id).run();
+  return res.meta.changes === 1;
+}
+
 // ── Appointments ──
 // Requested on the public site; the shop confirms (by WhatsApp) and has the last word. A slot holds at most CAPACITY CONFIRMED
 // appointments, and the confirmation re-checks that inside the same statement that sets the status, so two staff members confirming

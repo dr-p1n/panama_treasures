@@ -210,6 +210,7 @@ function route(path, method, init) {
     return json({
       now: Date.now(),
       inventory: { available: n('Available'), reserved: n('Reserved'), sold: n('Sold'), newPieces: [], unpublished: publishState().unpublished },
+      ...(can(role, 'GET', '/admin/api/consultas') ? { consultas: { new: 1 } } : {}),
       ...(can(role, 'GET', '/admin/api/leads') ? { appointments: { requested: 2 }, purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
       ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 1, latest: { id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', status: 'ready', phase: 'live', startsAt: Date.now() - 86_400_000, endsAt: Date.now() + 4 * 86_400_000 } } } : {}),
       ...(can(role, 'GET', '/admin/api/drafts') ? { drafts: { pending: db.drafts.filter((d) => d.status === 'pending').length } } : {}),
@@ -254,6 +255,18 @@ function route(path, method, init) {
     return refuse(405, 'method_not_allowed');
   }
   // The static demo has no database, so the board shows its honest empty state rather than an error.
+  if (path === '/admin/api/consultas' && GET) {
+    // Example consultations (invented names and numbers): the real list reads consulta_shares.
+    const t = Date.now();
+    const rows = [
+      { id: 3, product: 'quilate', material: 'oro', certainty: 'probable', name: 'Ejemplo: Ana Pérez', contact: '50760001111', lang: 'es', consentAt: t - 7_200_000, consentVersion: 'v1', mailTeam: 'sent', mailClient: 'skipped', sheet: 'failed', status: 'new', createdAt: t - 7_200_000, handledBy: null, handledAt: null },
+      { id: 2, product: 'buril', material: 'reloj', certainty: '', name: 'Ejemplo: Beto Gómez', contact: 'beto@example.com', lang: 'en', consentAt: t - 90_000_000, consentVersion: 'v1', mailTeam: 'sent', mailClient: 'skipped', sheet: 'sent', status: 'contacted', createdAt: t - 90_000_000, handledBy: 'demo', handledAt: t - 80_000_000 },
+      { id: 1, product: 'quilate', material: 'oro', certainty: 'documentada', name: 'Ejemplo: Carla Ruiz', contact: '50762223333', lang: 'es', consentAt: t - 200_000_000, consentVersion: 'v1', mailTeam: 'sent', mailClient: 'sent', sheet: 'sent', status: 'closed', createdAt: t - 200_000_000, handledBy: 'demo', handledAt: t - 190_000_000 },
+    ];
+    const counts = { new: 1, contacted: 1, closed: 1, total: 3 };
+    return json({ consultas: rows, counts, now: t });
+  }
+  if (path.startsWith('/admin/api/consultas')) return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
   if (path === '/admin/api/leads/appointments' && GET) {
     return json({ appointments: [], counts: { requested: 0, confirmed: 0, declined: 0, cancelled: 0, done: 0, total: 0 }, capacity: 2, now: Date.now() });
   }
