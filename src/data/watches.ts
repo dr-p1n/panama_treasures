@@ -1344,7 +1344,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/omega-seamaster-diver-300m-2221-80-00.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-01",
   },
   {
     id: "pt-090",
