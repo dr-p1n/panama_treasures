@@ -75,11 +75,11 @@ export function CampaignBanner() {
   return (
     <Link
       href={`/campaigns/${promo.slug}`}
-      className="fixed top-0 left-0 right-0 z-[60] flex items-center justify-center gap-2 sm:gap-4 px-3 text-2xs sm:text-xs tracking-widest uppercase hover:brightness-105 transition"
-      style={{ height: BAR_HEIGHT, background: 'linear-gradient(90deg, #c9867f 0%, #ecbcab 50%, #c9867f 100%)', color: '#2a1512' }}
+      className="fixed top-0 left-0 right-0 z-[60] flex items-center justify-center gap-2 sm:gap-4 px-3 text-2xs sm:text-xs tracking-widest font-bold uppercase bg-rose-metal hover:brightness-105 transition"
+      style={{ height: BAR_HEIGHT, color: '#2a1512' }}
     >
-      {kicker ? <strong className="font-semibold">{kicker}</strong> : null}
-      <strong className={`font-semibold ${kicker ? 'hidden sm:inline' : ''}`}>{kicker ? `· ${title}` : title}</strong>
+      {kicker ? <strong className="font-bold">{kicker}</strong> : null}
+      <strong className={`font-bold ${kicker ? 'hidden sm:inline' : ''}`}>{kicker ? `· ${title}` : title}</strong>
       {promo.target != null ? (
         <span className="flex items-center gap-2">
           <span className="hidden sm:inline">{label}</span>
