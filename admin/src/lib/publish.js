@@ -2,6 +2,7 @@
 // commits it to main and deploys. The Worker only dispatches; it never writes to the repository.
 // Needs GITHUB_DISPATCH_TOKEN (a fine-grained PAT, Actions: read & write on this repo, nothing else).
 import { getMeta, setMeta } from './admin-db.js';
+import { onSite, toItem } from './inventory.js';
 
 export const THROTTLE_MS = 60_000;
 const DEFAULTS = { repo: 'dr-p1n/panama_treasures', workflow: 'publish-inventory.yml', ref: 'main', api: 'https://api.github.com' };
@@ -62,4 +63,38 @@ export async function dispatchPublish(db, env, { now = Date.now(), fetchImpl = f
   }
   await setMeta(db, 'last_dispatch_at', now);
   return { ok: true, at: now };
+}
+
+const pieceTitle = (i) => [i.brand, i.model, i.reference].filter(Boolean).join(' ');
+
+/**
+ * What the next publish will do to the watch catalog, piece by piece, read from D1 against the snapshot of the last publish
+ * (meta.published_state). Pure: `rows` are the watch rows, `published` the parsed snapshot or null.
+ *   newPieces  not on the site yet and will go live
+ *   changed    on the site, with a different status, price, box or papers: [{ field, from, to }]
+ *   removed    on the site now, but will come off (a rule now drops it)
+ *   leftOut    touched since the last publish but will not go live, with the reasons (e.g. no_photo)
+ * `known` is false when no publish has been recorded, so nothing can be compared.
+ * Jewelry, gems, page copy and campaigns have no snapshot, so they are not listed here (the client says so).
+ */
+export function publishPreview(rows, published, lastPublishedAt) {
+  const out = { known: Boolean(published) && lastPublishedAt != null, newPieces: [], changed: [], removed: [], leftOut: [] };
+  if (!out.known) return out;
+  for (const row of rows) {
+    const item = toItem(row);
+    const site = onSite(item, published, lastPublishedAt);
+    const base = { id: item.id, title: pieceTitle(item) };
+    const was = published[item.slug];
+    if (site.state === 'pending' && site.isNew) out.newPieces.push({ ...base, priceUsd: item.priceUsd, status: item.status });
+    else if (site.state === 'pending' && was) {
+      const changes = [];
+      if (was.s !== item.status) changes.push({ field: 'status', from: was.s, to: item.status });
+      if (was.p !== item.priceUsd) changes.push({ field: 'priceUsd', from: was.p, to: item.priceUsd });
+      if (was.b !== item.hasBox) changes.push({ field: 'hasBox', from: was.b, to: item.hasBox });
+      if (was.a !== item.hasPapers) changes.push({ field: 'hasPapers', from: was.a, to: item.hasPapers });
+      if (changes.length) out.changed.push({ ...base, changes });
+    } else if (site.state === 'off' && was) out.removed.push({ ...base, reasons: site.reasons || [] });
+    else if (site.state === 'off' && item.updatedAt > lastPublishedAt) out.leftOut.push({ ...base, reasons: site.reasons || [] });
+  }
+  return out;
 }

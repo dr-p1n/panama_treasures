@@ -15,7 +15,7 @@ import { diff, eventValue, onSite, parseNewItem, parsePatch, toItem, warningsFor
 import { MAX_DRAFT_BODY, canDecide, canSubmit, parseDraftBatch, parseIds, presentDraft } from '../lib/drafts.js';
 import { cleanText } from '../lib/validate.js';
 import { dayOf, parsePipeline, presentCampaignRow, presentPipeline } from '../lib/pipeline.js';
-import { dispatchPublish, publishState } from '../lib/publish.js';
+import { dispatchPublish, publishPreview, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
 
@@ -662,6 +662,13 @@ async function uploadCampaignImage(request, env, id, user) {
   return json({ url, key, bytes: bytes.length, type: kind.type });
 }
 
+/** What the next Publicar will change in the watch catalog. Read-only; any role that may publish may look. */
+async function getPublishPreview(env) {
+  const [rows, m, state] = await Promise.all([listWatchRows(env.DB), getMeta(env.DB, ['published_state', 'last_published_at']), publishState(env.DB, env)]);
+  const ctx = parseMeta(m);
+  return json({ ...state, preview: publishPreview(rows, ctx.published, ctx.lastPublishedAt) });
+}
+
 async function publishNow(request, env, user) {
   const r = await dispatchPublish(env.DB, env);
   if (!r.ok) return fail(r.status, r.code, r.githubStatus ? { githubStatus: r.githubStatus } : {});
@@ -875,6 +882,7 @@ export async function handleApi(request, env, user, url) {
     if (method === 'PATCH') return patchCampaign(request, env, cm[1], user);
     return fail(405, 'method_not_allowed');
   }
+  if (path === '/admin/api/publish/preview' && GET) return getPublishPreview(env);
   if (path === '/admin/api/publish' && GET) return json(await publishState(env.DB, env));
   if (path === '/admin/api/publish' && method === 'POST') return publishNow(request, env, user);
   return fail(404, 'not_found');

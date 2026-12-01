@@ -5,6 +5,7 @@
 import { can, tabsFor, ROLE_LABEL } from '../src/lib/roles.js';
 import { messageFor } from '../src/lib/messages.js';
 import { diff, eventValue, onSite, parsePatch, toItem, warningsFor } from '../src/lib/inventory.js';
+import { publishPreview } from '../src/lib/publish.js';
 import { canDecide, parseDraftBatch, parseIds, presentDraft } from '../src/lib/drafts.js';
 import { KEY_RE, changedFields, findCollection, COLLECTIONS, parseContentPatch, recordLabel, warningsOf } from '../src/lib/content.js';
 
@@ -279,6 +280,7 @@ function route(path, method, init) {
     });
   }
   if (path.startsWith('/admin/api/vip/')) return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
+  if (path === '/admin/api/publish/preview' && GET) return json({ ...publishState(), preview: publishPreview(db.items, db.meta.published_state, db.meta.last_published_at) });
   if (path === '/admin/api/publish' && GET) return json(publishState());
   if (path === '/admin/api/publish' && method === 'POST') {
     // Simulated: the real button asks GitHub to run publish-inventory.yml. Here the "site" is the snapshot in memory.
