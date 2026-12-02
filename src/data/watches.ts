@@ -936,7 +936,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-link-wcb2111.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-02",
   },
   {
     id: "pt-060",
