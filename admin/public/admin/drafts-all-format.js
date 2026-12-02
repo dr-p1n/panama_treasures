@@ -45,3 +45,41 @@ export function approvedMessage(done) {
   const tail = done.watch ? ' Pulse Publicar para que los relojes salgan en el sitio.' : ' Todavía no hay publicación de joyas en el sitio.';
   return `${n} ${n === 1 ? 'pieza aprobada' : 'piezas aprobadas'} y ya ${n === 1 ? 'está' : 'están'} ${where}.${tail}`;
 }
+
+// ── Catálogo view: the same pieces as cards, three to a row, like the public catalog, to see them (and their photo) before Publicar. ──
+
+/** The current pieces (watches and jewelry) by `w:<id>` / `j:<id>`, to find the photo an approved piece has now (the draft's photo was only its first one). */
+export function indexItems(watchItems = [], jewelItems = []) {
+  const map = new Map();
+  for (const i of watchItems) map.set(keyOf('watch', i.id), i);
+  for (const i of jewelItems) map.set(keyOf('jewel', i.id), i);
+  return map;
+}
+
+/**
+ * The cards: what waits for approval first (oldest first, as in the list), then the approved pieces (newest first) with the photo
+ * they have now. An approved piece whose item is gone (deleted) or already Sold is left out: nobody needs a photo for it.
+ * Each card: { key, type, id, state: 'pending' | 'approved', draft, itemId, photoUrl, missingPhoto }.
+ */
+export function catalogCards(pending = [], decided = [], items = new Map()) {
+  const cards = pending.map((d) => ({ key: d.key, type: d.type, id: d.id, state: 'pending', draft: d, itemId: null, photoUrl: d.photo?.url ?? null }));
+  for (const d of decided) {
+    if (d.status !== 'approved' || !d.itemId) continue;
+    const item = items.get(keyOf(d.type, d.itemId));
+    if (!item || item.status === 'Sold') continue;
+    cards.push({ key: d.key, type: d.type, id: d.id, state: 'approved', draft: d, itemId: item.id, photoUrl: item.photo?.url ?? null });
+  }
+  return cards.map((c) => ({ ...c, missingPhoto: !c.photoUrl }));
+}
+
+/** Cards, or only the ones with no photo. */
+export const onlyMissing = (cards, on) => (on ? cards.filter((c) => c.missingPhoto) : cards);
+
+/** How many cards lack a photo, for the "Sin foto" chip. */
+export const missingCount = (cards) => cards.filter((c) => c.missingPhoto).length;
+
+/** Where a card's photo goes: a pending draft has its own endpoint, an approved piece the item's. */
+export function photoPath(card) {
+  if (card.state === 'pending') return `${card.type === 'watch' ? '/admin/api/drafts' : '/admin/api/jewelry-drafts'}/${card.id}/photo`;
+  return `${card.type === 'watch' ? '/admin/api/photos' : '/admin/api/photos/jewelry'}/${encodeURIComponent(card.itemId)}`;
+}

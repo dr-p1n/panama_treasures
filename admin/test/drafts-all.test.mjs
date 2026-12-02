@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { approvedMessage, groupBatches, keyOf, kindLabel, mergeDecided, mergePending, splitSelection } from '../public/admin/drafts-all-format.js';
+import { approvedMessage, catalogCards, groupBatches, indexItems, keyOf, kindLabel, mergeDecided, mergePending, missingCount, onlyMissing, photoPath, splitSelection } from '../public/admin/drafts-all-format.js';
 
 const w = (id, at, extra = {}) => ({ id, submittedAt: at, batch: '', ...extra });
 
@@ -44,4 +44,27 @@ test('approvedMessage: says where the pieces went, and only watches ask for Publ
   assert.match(approvedMessage({ watch: 1, jewel: 0 }), /^1 pieza aprobada y ya está en Inventario\. Pulse Publicar/);
   assert.match(approvedMessage({ watch: 0, jewel: 2 }), /^2 piezas aprobadas y ya están en Joyas y gemas\. Todavía no hay publicación/);
   assert.match(approvedMessage({ watch: 2, jewel: 1 }), /^3 piezas aprobadas y ya están en Inventario y en Joyas y gemas\. Pulse Publicar/);
+});
+
+test('catalogCards: pending first, then the approved ones with the photo the piece has now; deleted and sold pieces are left out', () => {
+  const pending = mergePending([{ id: 1, submittedAt: 1, photo: { url: 'https://m/a.jpg' } }], [{ id: 2, submittedAt: 2, photo: null }]);
+  const decided = mergeDecided([{ id: 7, status: 'approved', itemId: 'pt-100', decidedAt: 5 }, { id: 8, status: 'rejected', itemId: null, decidedAt: 6 }],
+    [{ id: 3, status: 'approved', itemId: 'pj-001', decidedAt: 9 }, { id: 4, status: 'approved', itemId: 'pj-002', decidedAt: 8 }, { id: 5, status: 'approved', itemId: 'pj-003', decidedAt: 7 }]);
+  const items = indexItems([{ id: 'pt-100', status: 'Available', photo: { url: 'https://m/w.jpg' } }],
+    [{ id: 'pj-001', status: 'Available', photo: null }, { id: 'pj-002', status: 'Sold', photo: { url: 'https://m/s.jpg' } }]);
+  const cards = catalogCards(pending, decided, items);
+  assert.deepEqual(cards.map((c) => `${c.key}:${c.state}`), ['w:1:pending', 'j:2:pending', 'j:3:approved', 'w:7:approved']);
+  assert.deepEqual(cards.map((c) => c.missingPhoto), [false, true, true, false]);
+  assert.equal(cards[3].photoUrl, 'https://m/w.jpg'); // the item's photo, not the draft's
+  assert.equal(missingCount(cards), 2);
+  assert.deepEqual(onlyMissing(cards, true).map((c) => c.key), ['j:2', 'j:3']);
+  assert.equal(onlyMissing(cards, false).length, 4);
+  assert.deepEqual(catalogCards(), []);
+});
+
+test('photoPath: a pending draft takes its own endpoint, an approved piece the item one', () => {
+  assert.equal(photoPath({ state: 'pending', type: 'watch', id: 4 }), '/admin/api/drafts/4/photo');
+  assert.equal(photoPath({ state: 'pending', type: 'jewel', id: 4 }), '/admin/api/jewelry-drafts/4/photo');
+  assert.equal(photoPath({ state: 'approved', type: 'watch', id: 4, itemId: 'pt-100' }), '/admin/api/photos/pt-100');
+  assert.equal(photoPath({ state: 'approved', type: 'jewel', id: 4, itemId: 'pj-001' }), '/admin/api/photos/jewelry/pj-001');
 });
