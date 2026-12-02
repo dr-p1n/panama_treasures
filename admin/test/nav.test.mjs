@@ -8,7 +8,7 @@ const shape = (nav) => nav.map((e) => [e.label, e.views.map((v) => v.label)]);
 test('owner: five entries, the three approval queues are one "Por aprobar" view, no Fotos', () => {
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(shape(nav), [
-    ['Resumen', ['Resumen']],
+    ['Escritorio', ['Escritorio']],
     ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar']],
     ['Clientes', ['Por responder', 'Citas', 'Consultas', 'VIP']],
     ['Campañas', ['Campañas', 'Próximamente']],
@@ -18,8 +18,8 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
   assert.equal(nav.some((e) => e.label === 'Otros'), false);
 });
 
-test('a tab a role does not have is never drawn: sales sees Resumen, Inventario (no queue) and Clientes (Citas and Consultas, no VIP)', () => {
-  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Resumen', ['Resumen']], ['Inventario', ['Relojes', 'Joyas y gemas']], ['Clientes', ['Por responder', 'Citas', 'Consultas']]]);
+test('a tab a role does not have is never drawn: sales sees Escritorio, Inventario (no queue) and Clientes (Citas and Consultas, no VIP)', () => {
+  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Escritorio', ['Escritorio']], ['Inventario', ['Relojes', 'Joyas y gemas']], ['Clientes', ['Por responder', 'Citas', 'Consultas']]]);
 });
 
 test('editor: no Citas, so Clientes holds Por responder and VIP; an empty entry disappears; no role gets an empty menu', () => {
@@ -31,7 +31,7 @@ test('editor: no Citas, so Clientes holds Por responder and VIP; an empty entry 
 
 test('a tab no entry names lands in "Otros" instead of vanishing; the retired Fotos tab does not', () => {
   const nav = buildNav(['summary', 'photos', 'catalog']);
-  assert.deepEqual(shape(nav), [['Resumen', ['Resumen']], ['Otros', ['catalog']]]);
+  assert.deepEqual(shape(nav), [['Escritorio', ['Escritorio']], ['Otros', ['catalog']]]);
 });
 
 test('locate finds the entry and view of any tab, including the old hash ids; unknown is null', () => {

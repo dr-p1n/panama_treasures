@@ -3,13 +3,13 @@
 // A tab the role does not have is never drawn; a view or entry left with nothing disappears. All texts are DRAFTS until approved.
 
 export const TAB_LABEL = {
-  summary: 'Resumen', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
+  summary: 'Escritorio', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
   content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', todo: 'Por responder',
 };
 
 // `about` is the one line under the page title: what the screen is for. DRAFTS until Julio approves them (usted, no invented data).
 const ENTRIES = [
-  { id: 'summary', label: 'Resumen', icon: 'summary', views: [{ id: 'summary', label: 'Resumen', about: 'Lo que necesita su atención hoy.', tabs: ['summary'] }] },
+  { id: 'summary', label: 'Escritorio', icon: 'summary', views: [{ id: 'summary', label: 'Escritorio', about: 'Su tablero del día: lo que necesita atención, las ventas y el inventario.', tabs: ['summary'] }] },
   {
     id: 'inventory', label: 'Inventario', icon: 'inventory', views: [
       { id: 'inventory', label: 'Relojes', about: 'Todas las piezas: estado, precio, datos y fotos.', tabs: ['inventory'] },

@@ -1,9 +1,9 @@
-// The Resumen charts, drawn by hand as SVG: no library, no `style=""` (the CSP allows none), colours from classes in admin.css.
+// The Escritorio graphs and tables, drawn by hand as SVG and HTML: no library, no `style=""` (the CSP allows none), colours from classes in admin.css.
 // Stepped greys, and a pattern as well as lightness (solid / hatched / dark with an outline) so no meaning rests on shade alone.
-// Every chart has its words (a sentence above) and a real table behind "Ver como tabla"; an empty chart says so instead of drawing nothing.
+// Every graph has its sentence in words and its numbers in a real table next to it; an empty graph says so instead of drawing nothing.
 // The bars use percentages and no viewBox, so the hatch keeps its angle at every width. Texts are Spanish DRAFTS until approved.
 import { el } from './dom.js';
-import { brandRows, brandSummary, columnHeights, labelDays, monthName, salesFigures, salesSummary, segments, shortDay, unsoldSummary } from './charts-format.js';
+import { axisTicks, brandRows, brandSummary, columnHeights, labelDays, monthName, salesDays, salesFigures, salesSummary, segments, shortDay } from './charts-format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 let uid = 0;
@@ -16,7 +16,7 @@ function svg(tag, attrs = {}, ...kids) {
   return node;
 }
 
-/** The diagonal-lines fill used for "reservada" and for the running week. Returns { defs, ref } for `fill`. */
+/** The diagonal-lines fill used for "reservada" and for today. Returns { defs, ref } for `fill`. */
 function hatch() {
   const id = `ch-hatch-${++uid}`;
   const defs = svg('defs', {}, svg('pattern', { id, width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' },
@@ -34,81 +34,80 @@ function legend(items) {
   }));
 }
 
-/** "Ver como tabla": the same numbers as a real table, for a screen reader and for anyone who wants the exact figure. */
-function tableOf(head, rows, foot = []) {
-  const th = (t) => el('th', { scope: 'col' }, t);
-  const line = (r) => el('tr', {}, r.map((c, i) => (i === 0 ? el('th', { scope: 'row' }, c) : el('td', {}, c))));
-  return el('details', { class: 'ch-table' },
-    el('summary', {}, 'Ver como tabla'),
-    el('table', {}, el('thead', {}, el('tr', {}, head.map(th))), el('tbody', {}, rows.map(line)), foot.length ? el('tfoot', {}, foot.map(line)) : null));
+/** One box of the board: a header (title on the left, what the box offers on the right: a count, a month, a button) and a body. */
+export function box(title, right, ...body) {
+  return el('section', { class: 'bd-box' },
+    el('header', { class: 'bd-head' }, el('h2', {}, title), right ? el('div', { class: 'bd-right' }, right) : null),
+    el('div', { class: 'bd-body' }, ...body));
 }
 
-/** What has not been sold, as one bar split into Disponibles (solid) and Reservadas (hatched), with its numbers. `u` = { available, reserved, total }. */
-function stockBlock(u) {
-  const h = hatch();
-  const a = u.total ? (u.available / u.total) * 100 : 0;
-  const bar = svg('svg', { class: 'ch-bar', height: 16, 'aria-hidden': 'true' }, h.defs,
-    a > 0 ? svg('rect', { class: 'ch-available', x: 0, width: pct(a), height: '100%' }) : null,
-    u.reserved > 0 ? svg('rect', { class: 'ch-hatch', x: pct(a), width: pct(100 - a), height: '100%', fill: h.ref }) : null);
-  return el('div', { class: 'ch-stock' },
-    el('p', { class: 'ch-stock-t' }, el('b', {}, String(u.total)), ' sin vender hoy'),
-    u.total ? bar : null,
-    u.total ? legend([{ kind: 'available', label: `Disponibles ${u.available}` }, { kind: 'hatch', label: `Reservadas ${u.reserved}` }]) : el('p', { class: 'muted small' }, unsoldSummary(u)));
-}
+const cell = (c, i) => (i === 0 ? el('th', { scope: 'row' }, c) : el('td', {}, String(c)));
 
-const figure = (title, about, ...kids) => el('section', { class: 'card sum-card ch ch-wide' }, el('h2', {}, title), el('p', { class: 'muted small' }, about), ...kids);
-const SPAN = ['', 'ch-span-1', 'ch-span-2', 'ch-span-3', 'ch-span-4', 'ch-span-5', 'ch-span-6']; // a class per width: a style attribute is not allowed
-
-/** Watches by brand, every brand, each bar split into Disponible / Reservada / Vendida. `data` is charts.brands from /admin/api/summary. */
-export function brandChart(data) {
-  const rows = brandRows(data);
-  const head = ['Inventario por marca', 'Relojes de cada marca y en qué estado están.'];
-  if (!rows.length) return figure(...head, el('p', { class: 'muted' }, brandSummary(rows)));
-  const max = Math.max(...rows.map((r) => r.total));
-  const h = hatch();
-  const list = el('ul', { class: 'ch-list' }, rows.map((r) => {
-    const s = segments(r, max);
-    const seg = (key, cls, fill) => (s[key][1] > 0 ? svg('rect', { class: cls, x: pct(s[key][0]), width: pct(s[key][1]), height: '100%', fill }) : null);
-    return el('li', { class: 'ch-row' },
-      el('span', { class: 'ch-label' }, r.brand),
-      el('span', { class: 'ch-n' }, el('b', {}, String(r.unsold)), ' sin vender', el('span', { class: 'ch-of' }, ` de ${r.total}`)),
-      svg('svg', { class: 'ch-bar', height: 16, 'aria-hidden': 'true' }, h.defs.cloneNode(true), seg('available', 'ch-available'), seg('reserved', 'ch-hatch', h.ref), seg('sold', 'ch-sold')));
-  }));
-  return figure(...head, list,
-    legend([{ kind: 'available', label: 'Disponibles' }, { kind: 'hatch', label: 'Reservadas' }, { kind: 'sold', label: 'Vendidas' }]),
-    el('p', { class: 'muted small' }, brandSummary(rows)),
-    tableOf(['Marca', 'Sin vender', 'Disponibles', 'Reservadas', 'Vendidas', 'Total'], rows.map((r) => [r.brand, r.unsold, r.available, r.reserved, r.sold, r.total])));
-}
-
-/** The small "Ventas" window: today, this month and what is not sold, then one column per day of the month. `sold` is charts.sold from
- *  /admin/api/summary ({ monthStart, today, days }); `unsold` is { available, reserved, total } (see unsoldTotals). */
-export function salesChart(sold, unsold = null) {
+/** The sales of the month as a graph with its two axes, and the days that had sales as a table beside it. `sold` is charts.sold from /admin/api/summary. */
+export function salesChart(sold) {
   const f = salesFigures(sold);
   const month = monthName(sold.monthStart);
-  const stat = (n, label) => el('div', { class: 'stat' }, el('strong', {}, String(n)), el('span', { class: 'muted' }, label));
-  const stats = el('div', { class: 'stats' }, stat(f.today, 'Hoy'), stat(f.month, `En ${month}`), unsold ? stat(unsold.total, 'Sin vender hoy') : null);
-  const head = ['Ventas', 'Piezas marcadas como vendidas, día por día.'];
-  const stock = unsold ? stockBlock(unsold) : null; // what has not been sold, next to what was
-  if (!f.month) return figure(...head, stats, el('p', { class: 'muted' }, salesSummary(sold)), stock);
-
-  const heights = columnHeights(sold.days);
-  const n = sold.days.length;
+  const days = sold.days;
+  const n = days.length;
+  const { top, ticks } = axisTicks(Math.max(0, ...days));
+  const heights = columnHeights(days, top);
   const slot = 100 / n;
-  const gap = slot * 0.12;
+  const gap = slot * 0.14;
   const h = hatch();
-  const cols = svg('svg', { class: 'ch-cols', height: 120, 'aria-hidden': 'true' }, h.defs,
-    svg('line', { class: 'ch-base', x1: 0, x2: '100%', y1: 119.5, y2: 119.5 }),
-    ...sold.days.map((_, i) => {
-      if (i > sold.today) return svg('rect', { class: 'ch-future', x: pct(i * slot + gap), width: pct(slot - 2 * gap), y: 116, height: 3 }); // a day still to come: a small tick
-      return heights[i] > 0 ? svg('rect', { class: i === sold.today ? 'ch-hatch' : 'ch-available', fill: i === sold.today ? h.ref : null, x: pct(i * slot + gap), width: pct(slot - 2 * gap), y: pct(100 - heights[i]), height: pct(heights[i]) }) : null;
-    }));
+  const at = (v) => pct((1 - v / top) * 100); // where a value sits on the vertical axis (0 is the bottom)
+
+  const grid = ticks.map((v) => svg('line', { class: v === 0 ? 'ch-base' : 'ch-grid', x1: 0, x2: '100%', y1: at(v), y2: at(v) }));
+  const cols = days.map((count, i) => {
+    if (i > sold.today) return svg('rect', { class: 'ch-future', x: pct(i * slot + gap), width: pct(slot - 2 * gap), y: '99%', height: '1%' }); // a day still to come: a small tick
+    return count > 0 ? svg('rect', { class: i === sold.today ? 'ch-hatch' : 'ch-available', fill: i === sold.today ? h.ref : null, x: pct(i * slot + gap), width: pct(slot - 2 * gap), y: pct(100 - heights[i]), height: pct(heights[i]) }) : null;
+  });
+  const yAxis = svg('svg', { class: 'ch-yaxis', width: 30, height: 170, 'aria-hidden': 'true' },
+    ticks.map((v) => svg('text', { class: 'ch-ytext', x: 26, y: at(v), 'text-anchor': 'end', 'dominant-baseline': 'central' }, document.createTextNode(String(v)))));
+  const plot = svg('svg', { class: 'ch-cols', height: 170, 'aria-hidden': 'true' }, h.defs, ...grid, ...cols);
   const shown = labelDays(n, sold.today);
-  const days = el('div', { class: 'ch-days' }, sold.days.map((_, i) => el('span', { class: i === sold.today ? 'ch-now' : '' }, shown.has(i + 1) ? String(i + 1) : '')));
-  const plot = el('div', { class: 'ch-plot', 'aria-hidden': 'true' }, cols, days, el('p', { class: 'ch-month-name' }, month));
-  const rows = sold.days.slice(0, sold.today + 1).map((count, i) => [`${i + 1} ${shortDay(sold.monthStart).split(' ')[1]}${i === sold.today ? ' (hoy)' : ''}`, count]);
-  return figure(...head, stats, plot,
-    legend([{ kind: 'available', label: 'Días anteriores' }, { kind: 'hatch', label: 'Hoy' }]),
+  const daysRow = el('div', { class: 'ch-days' }, days.map((_, i) => el('span', { class: i === sold.today ? 'ch-now' : '' }, shown.has(i + 1) ? String(i + 1) : '')));
+  const graph = el('div', { class: 'ch-graph', 'aria-hidden': 'true' },
+    el('p', { class: 'ch-ytitle' }, 'Piezas vendidas por día'), yAxis, plot, el('span', {}), daysRow, el('span', {}), el('p', { class: 'ch-month-name' }, month));
+
+  const sales = salesDays(sold).slice(-7); // the last days that had sales: the graph has the rest
+  const month3 = shortDay(sold.monthStart).split(' ')[1];
+  const table = sales.length
+    ? el('table', { class: 'ch-t' },
+      el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Últimos días con ventas'), el('th', { scope: 'col' }, 'Piezas'))),
+      el('tbody', {}, sales.map((d) => el('tr', {}, cell(`${d.day} ${month3}${d.day === sold.today + 1 ? ' (hoy)' : ''}`, 0), cell(d.n, 1)))),
+      el('tfoot', {}, el('tr', {}, cell('Total del mes', 0), cell(f.month, 1))))
+    : el('p', { class: 'muted' }, 'Ninguna venta marcada este mes.');
+
+  return box(`Ventas de ${month}`, el('span', { class: 'muted small' }, `${f.month} ${f.month === 1 ? 'pieza' : 'piezas'}`),
     el('p', { class: 'muted small' }, salesSummary(sold)),
-    stock,
-    tableOf(['Día', 'Piezas vendidas'], rows, [[`Total de ${month}`, f.month], ...(unsold ? [['Sin vender hoy', unsold.total]] : [])]));
+    el('div', { class: 'ch-split' }, el('div', {}, graph, legend([{ kind: 'available', label: 'Días anteriores' }, { kind: 'hatch', label: 'Hoy' }])), el('div', {}, table)));
+}
+
+/** Watches by brand as a table with a bar in each row: every brand, each bar split into Disponible / Reservada / Vendida, and the numbers in columns. */
+export function brandChart(data) {
+  const rows = brandRows(data);
+  if (!rows.length) return box('Inventario por marca', null, el('p', { class: 'muted' }, brandSummary(rows)));
+  const max = Math.max(...rows.map((r) => r.total));
+  const h = hatch();
+  const sum = (k) => rows.reduce((t, r) => t + r[k], 0);
+  const bar = (r) => {
+    const s = segments(r, max);
+    const seg = (key, cls, fill) => (s[key][1] > 0 ? svg('rect', { class: cls, x: pct(s[key][0]), width: pct(s[key][1]), height: '100%', fill }) : null);
+    return svg('svg', { class: 'ch-bar', height: 14, 'aria-hidden': 'true' }, h.defs.cloneNode(true), seg('available', 'ch-available'), seg('reserved', 'ch-hatch', h.ref), seg('sold', 'ch-sold'));
+  };
+  const num = (v, cls = '') => el('td', { class: cls }, String(v));
+  const table = el('table', { class: 'ch-t ch-bt' },
+    el('thead', {}, el('tr', {},
+      el('th', { scope: 'col' }, 'Marca'), el('th', { scope: 'col', class: 'ch-barcol ch-left' }, 'Estado'), el('th', { scope: 'col' }, 'Sin vender'),
+      el('th', { scope: 'col', class: 'ch-md' }, 'Disponibles'), el('th', { scope: 'col', class: 'ch-md' }, 'Reservadas'), el('th', { scope: 'col', class: 'ch-md' }, 'Vendidas'), el('th', { scope: 'col' }, 'Total'))),
+    el('tbody', {}, rows.map((r) => el('tr', {},
+      el('th', { scope: 'row' }, r.brand), el('td', { class: 'ch-barcol' }, bar(r)), num(r.unsold, 'ch-strong'),
+      num(r.available, 'ch-md'), num(r.reserved, 'ch-md'), num(r.sold, 'ch-md'), num(r.total)))),
+    el('tfoot', {}, el('tr', {},
+      el('th', { scope: 'row' }, 'Total'), el('td', { class: 'ch-barcol' }), num(sum('unsold'), 'ch-strong'),
+      num(sum('available'), 'ch-md'), num(sum('reserved'), 'ch-md'), num(sum('sold'), 'ch-md'), num(sum('total')))));
+  return box('Inventario por marca', el('span', { class: 'muted small' }, `${rows.length} marcas`),
+    el('p', { class: 'muted small' }, brandSummary(rows)),
+    legend([{ kind: 'available', label: 'Disponibles' }, { kind: 'hatch', label: 'Reservadas' }, { kind: 'sold', label: 'Vendidas' }]),
+    el('div', { class: 'ch-scroll' }, table));
 }

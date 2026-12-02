@@ -627,3 +627,60 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .cg-pv-img { display: block; width: 100%; max-height: 60vh; object-fit: contain; background: var(--panel); border-radius: 8px; }
 .cg-pv-none { min-height: 12rem; border-radius: 8px; border: 1px solid var(--line); }
 .cg-dlg .dlg-actions { flex-wrap: wrap; }
+
+/* Escritorio: a board of boxes, like a project-management dashboard. Twelve columns on a wide screen (the four figures take three each, the
+   wide boxes eight and four), one column on a phone (the figures two by two). Each box: a header with its title and what it offers, and a body. */
+.bd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.bd-col { display: flex; flex-direction: column; gap: 12px; }
+.bd > .bd-8, .bd > .bd-4, .bd > .bd-12 { grid-column: 1 / -1; min-width: 0; }
+.bd-col > .bd-box { width: 100%; }
+@media (min-width: 1100px) {
+  .bd { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  .bd-col { gap: 16px; }
+  .bd > .bd-kpi { grid-column: span 3; }
+  .bd > .bd-8 { grid-column: span 8; }
+  .bd > .bd-4 { grid-column: span 4; }
+}
+.bd-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-width: 0; }
+.bd-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 16px; min-height: 52px; background: var(--raised, var(--panel)); border-bottom: 1px solid var(--line); }
+.bd-head h2 { margin: 0; font-size: 1rem; }
+.bd-right { display: flex; align-items: center; gap: 8px; }
+.bd-body { padding: 16px; }
+.bd-body > p { margin: 0 0 8px; }
+.bd-body .att { margin: 0; }
+.badge.count { background: var(--gold); border-color: var(--gold); color: #1a1405; font-weight: 700; }
+.bd-kpi { padding: 14px 16px; }
+.bd-kpi p { margin: 0; }
+.bd-kpi-l { color: var(--muted); font-size: 0.85rem; }
+.bd-kpi-n { margin: 2px 0 4px; font-size: 2.2rem; line-height: 1.1; font-weight: 700; color: var(--white); font-variant-numeric: tabular-nums; }
+
+/* The sales graph: its two axes, and the days that had sales as a table beside it. */
+.ch-split { display: grid; gap: 16px; margin-top: 8px; }
+@media (min-width: 720px) { .ch-split { grid-template-columns: minmax(0, 1fr) 13rem; align-items: start; } }
+.ch-graph { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 6px; }
+.ch-graph .ch-ytitle { grid-column: 1 / -1; margin: 0 0 6px; font-size: 0.8rem; color: var(--muted); }
+.ch-yaxis { display: block; width: 30px; height: 170px; overflow: visible; }
+.ch-ytext { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ch-graph .ch-cols { height: 170px; overflow: visible; }
+.ch-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; shape-rendering: crispEdges; }
+.ch-graph .ch-month-name { grid-column: 2; margin: 2px 0 0; }
+.ch-graph .ch-days { margin-top: 6px; }
+
+/* Tables of the board: the same look for the days of the month, the inventory and the brands. */
+.ch-t { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.ch-t th, .ch-t td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; vertical-align: middle; }
+.ch-t th:first-child, .ch-t td:first-child { text-align: left; }
+.ch-t thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--line-strong); box-shadow: inset 0 -2px 0 var(--gold); }
+.ch-t tbody th { color: var(--text); font-weight: 400; }
+.ch-t tfoot th, .ch-t tfoot td { color: var(--white); font-weight: 600; border-bottom: 0; border-top: 1px solid var(--line-strong); }
+.ch-t tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
+.ch-strong { color: var(--white); font-weight: 700; }
+.ch-bt .ch-barcol { width: 40%; min-width: 4.5rem; }
+@media (max-width: 719px) { .ch-bt th, .ch-bt td { padding-inline: 6px; } .ch-bt tbody th { overflow-wrap: anywhere; } }
+.ch-bt .ch-bar { height: 14px; }
+.ch-bt .ch-md { display: none; }
+@media (min-width: 720px) { .ch-bt .ch-md { display: table-cell; } }
+.ch-scroll { margin-top: 8px; overflow-x: auto; }
+
+.ch-t .ch-left { text-align: left; }
+.bd-4 .ch-t th, .bd-4 .ch-t td { padding-inline: 6px; }
