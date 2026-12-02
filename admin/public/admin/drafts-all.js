@@ -6,29 +6,38 @@ import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
 import { DRAFT_STATUS_LABEL, MOVEMENT_LABEL, approvalFailure, formatMoney, formatWhen, itemTitle, reasonLabel } from './format.js';
 import { CATEGORY_LABEL, draftTitle, jewelApprovalFailure, jewelDetail } from './jewelry-format.js';
-import { approvedMessage, groupBatches, kindLabel, mergeDecided, mergePending, splitSelection } from './drafts-all-format.js';
+import { approvedMessage, catalogCards, groupBatches, indexItems, kindLabel, mergeDecided, mergePending, missingCount, onlyMissing, photoPath, splitSelection } from './drafts-all-format.js';
 
 const PHOTO_MAX = 6 * 1024 * 1024;
 const BASE = { watch: '/admin/api/drafts', jewel: '/admin/api/jewelry-drafts' };
 const fill = (node, ...kids) => node.replaceChildren(...kids.flat().filter(Boolean)); // replaceChildren(null) would write the text "null"
 const title = (d) => (d.type === 'watch' ? itemTitle(d) : draftTitle(d));
+const VIEW_KEY = 'pt-admin-todas-view';
+const readView = () => { try { return globalThis.localStorage?.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } };
+const saveView = (v) => { try { globalThis.localStorage?.setItem(VIEW_KEY, v); } catch { /* a private window: the choice just is not remembered */ } };
 const failureText = (d, code) => (d?.type === 'jewel' ? jewelApprovalFailure(code) : approvalFailure(code));
 
 export async function renderDraftsAll(root, me) {
   const isOwner = me.role === 'owner';
   const has = { watch: me.tabs.includes('drafts'), jewel: me.tabs.includes('jewelry-drafts') };
   const bar = createPublishBar();
-  const state = { pending: [], decided: [], selected: new Set() };
+  const state = { pending: [], decided: [], selected: new Set(), items: new Map(), view: readView(), missingOnly: false };
   const queueBox = el('div', {});
   const historyBox = el('section', { class: 'card' });
   const toolbar = el('div', { class: 'banner dr-toolbar' });
+  const viewBar = el('div', { class: 'cg-bar' });
   const reason = el('input', { type: 'text', maxlength: '200', placeholder: 'Motivo del rechazo (opcional)', 'aria-label': 'Motivo del rechazo' });
 
   async function load() {
-    const [w, j] = await Promise.all([has.watch ? api(BASE.watch) : { pending: [], decided: [] }, has.jewel ? api(BASE.jewel) : { pending: [], decided: [] }]);
+    const none = { pending: [], decided: [] };
+    // The current pieces too (best effort): an approved piece shows the photo it has now, not the one its draft came with.
+    const [w, j, wi, ji] = await Promise.all([has.watch ? api(BASE.watch) : none, has.jewel ? api(BASE.jewel) : none,
+      api('/admin/api/inventory').catch(() => ({ items: [] })), api('/admin/api/jewelry').catch(() => ({ items: [] }))]);
+    state.items = indexItems(wi.items, ji.items);
     state.pending = mergePending(w.pending, j.pending);
     state.decided = mergeDecided(w.decided, j.decided);
     state.selected = new Set([...state.selected].filter((k) => state.pending.some((d) => d.key === k)));
+    drawViewBar();
     drawQueue();
     drawHistory();
   }
@@ -59,12 +68,12 @@ export async function renderDraftsAll(root, me) {
     await load().catch(() => {});
   }
 
-  async function sendPhoto(d, file) {
+  async function sendPhoto(d, file, card = { state: 'pending', type: d.type, id: d.id }) {
     if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('La foto debe ser JPG o PNG.', { tone: 'error' });
     if (file.size > PHOTO_MAX) return toast('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.', { tone: 'error' });
     try {
-      await uploadFile(`${BASE[d.type]}/${d.id}/photo`, file);
-      toast('Foto guardada. Se adjunta a la pieza cuando se apruebe.');
+      await uploadFile(photoPath(card), file);
+      toast(card.state === 'pending' ? 'Foto guardada. Se adjunta a la pieza cuando se apruebe.' : 'Foto guardada. Saldrá en el sitio con el próximo Publicar.');
       await load();
     } catch (err) { toast(err.message, { tone: 'error' }); }
   }
@@ -109,7 +118,86 @@ export async function renderDraftsAll(root, me) {
       el('button', { type: 'button', class: 'btn primary', disabled: n === 0, onclick: () => decide('approve') }, `Aprobar${n ? ` (${n})` : ''}`));
   }
 
+  // ── Catálogo view: cards three to a row, like the public catalog ──
+  const cardDetail = (d) => (d.type === 'watch'
+    ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null]
+    : [jewelDetail(d)]).filter(Boolean).join(' · ');
+  const cardFile = (c, label, after) => {
+    const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `${label} de ${title(c.draft)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) { after?.(); sendPhoto(c.draft, f, c); } } });
+    return el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, label), input);
+  };
+  const canPhoto = (c) => (c.state === 'pending' ? canTouch(c.draft) : isOwner || me.role === 'editor');
+
+  function gridCard(c) {
+    const d = c.draft;
+    const t = title(d);
+    const media = el('button', { type: 'button', class: 'cg-media', 'aria-label': `Vista previa de ${t}`, onclick: () => preview(c) },
+      c.photoUrl ? el('img', { src: c.photoUrl, alt: '', loading: 'lazy' }) : el('span', { class: 'cg-none' }, 'Sin foto'));
+    const pick = c.state === 'pending' && isOwner ? el('label', { class: 'dr-pick cg-pick' }, el('input', {
+      type: 'checkbox', class: 'dr-check', checked: state.selected.has(c.key), 'aria-label': `Elegir ${t}`,
+      onchange: (e) => { e.target.checked ? state.selected.add(c.key) : state.selected.delete(c.key); drawToolbar(); },
+    })) : null;
+    return el('li', { class: 'cg-card', 'data-key': c.key },
+      el('div', { class: 'cg-top' }, media, pick),
+      el('div', { class: 'cg-body' },
+        el('p', { class: 'dr-title' }, t),
+        el('p', { class: 'muted small' }, [kindLabel(d, CATEGORY_LABEL), formatMoney(d.priceUsd)].join(' · ')),
+        el('p', { class: 'cg-state small' },
+          c.state === 'pending' ? 'Espera aprobación' : `Aprobada · ${String(c.itemId).toUpperCase()}`,
+          c.missingPhoto ? el('span', { class: 'badge off' }, 'Sin foto') : null),
+        el('div', { class: 'dr-actions' },
+          el('button', { type: 'button', class: 'btn sm', onclick: () => preview(c) }, 'Vista previa'),
+          canPhoto(c) ? cardFile(c, c.photoUrl ? 'Cambiar foto' : 'Agregar foto') : null)));
+  }
+
+  function preview(c) {
+    const d = c.draft;
+    const t = title(d);
+    const decideBtns = c.state === 'pending' && isOwner ? [
+      el('button', { type: 'button', class: 'btn danger', onclick: () => { dlg.close(); decide('reject', { ...splitSelection(new Set([c.key]), state.pending) }); } }, 'Rechazar'),
+      el('button', { type: 'button', class: 'btn primary', onclick: () => { dlg.close(); decide('approve', { ...splitSelection(new Set([c.key]), state.pending) }); } }, 'Aprobar'),
+    ] : [];
+    const dlg = el('dialog', { class: 'dlg cg-dlg', 'aria-labelledby': 'cg-title' },
+      el('h2', { id: 'cg-title' }, t),
+      c.photoUrl ? el('img', { class: 'cg-pv-img', src: c.photoUrl, alt: `Foto de ${t}` }) : el('p', { class: 'cg-none cg-pv-none' }, 'Sin foto: esta pieza no saldría en el sitio hasta que tenga una.'),
+      el('p', {}, [kindLabel(d, CATEGORY_LABEL), formatMoney(d.priceUsd)].join(' · ')),
+      cardDetail(d) ? el('p', { class: 'muted small' }, cardDetail(d)) : null,
+      d.warnings?.length ? el('p', { class: 'badge off' }, `No saldría en el sitio: ${d.warnings.map((w) => reasonLabel(String(w).split(':')[1])).join(', ')}`) : null,
+      el('p', { class: 'muted small' }, c.state === 'pending' ? `Enviada por ${d.submittedBy} · ${formatWhen(d.submittedAt)}` : `Aprobada por ${d.decidedBy || '—'} · ${d.decidedAt ? formatWhen(d.decidedAt) : ''}`),
+      el('div', { class: 'dlg-actions' },
+        canPhoto(c) ? cardFile(c, c.photoUrl ? 'Cambiar foto' : 'Agregar foto', () => dlg.close()) : null,
+        el('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'Cerrar'), ...decideBtns));
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  function drawGrid() {
+    const all = catalogCards(state.pending, state.decided, state.items);
+    const cards = onlyMissing(all, state.missingOnly);
+    const pend = cards.filter((c) => c.state === 'pending');
+    const appr = cards.filter((c) => c.state === 'approved');
+    const group = (heading, hint, list) => el('section', { class: 'cg-group' },
+      el('h2', { class: 'dr-h' }, `${heading} (${list.length})`), hint ? el('p', { class: 'muted small' }, hint) : null,
+      list.length ? el('ul', { class: 'cg' }, list.map(gridCard)) : el('p', { class: 'muted' }, state.missingOnly ? 'Ninguna sin foto.' : 'Ninguna por ahora.'));
+    drawToolbar();
+    fill(queueBox,
+      group('Esperan aprobación', null, pend),
+      group('Aprobadas recientemente', 'Con la foto que tiene cada pieza ahora. Si falta una o hace falta otra, cámbiela aquí antes de Publicar.', appr),
+      state.pending.length ? toolbar : null);
+  }
+
+  function drawViewBar() {
+    const all = catalogCards(state.pending, state.decided, state.items);
+    const seg = (v, label) => el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(state.view === v), onclick: () => { state.view = v; saveView(v); drawViewBar(); drawQueue(); drawHistory(); } }, label);
+    viewBar.replaceChildren(
+      el('div', { class: 'seg seg2', role: 'group', 'aria-label': 'Cómo ver las piezas' }, seg('grid', 'Catálogo'), seg('list', 'Lista')),
+      state.view === 'grid' ? el('button', { type: 'button', class: 'chip', 'aria-pressed': String(state.missingOnly), onclick: () => { state.missingOnly = !state.missingOnly; drawViewBar(); drawQueue(); } },
+        'Sin foto', el('span', { class: 'chip-c' }, ` ${missingCount(all)}`)) : null);
+  }
+
   function drawQueue() {
+    if (state.view === 'grid') return drawGrid();
     const blocks = groupBatches(state.pending).map((rows) => {
       const first = rows[0];
       const heading = first.source === 'import' ? `${first.batchLabel || 'Archivo importado'} · ${rows.length} ${rows.length === 1 ? 'pieza' : 'piezas'}` : 'Pieza nueva';
@@ -126,8 +214,8 @@ export async function renderDraftsAll(root, me) {
   }
 
   function drawHistory() {
-    historyBox.hidden = !state.decided.length;
-    if (!state.decided.length) return historyBox.replaceChildren();
+    historyBox.hidden = !state.decided.length || state.view === 'grid'; // the catalog view already shows the approved ones
+    if (historyBox.hidden) return historyBox.replaceChildren();
     historyBox.replaceChildren(
       el('h3', {}, 'Decididas recientemente'),
       el('ul', { class: 'sum-list' }, state.decided.map((d) => el('li', {},
@@ -141,7 +229,7 @@ export async function renderDraftsAll(root, me) {
       el('p', { class: 'muted' }, isOwner
         ? 'Todo lo que espera su aprobación: relojes, joyas y gemas juntos. Elija las piezas y apruébelas o recházelas de una vez. Para subir un archivo, elija Relojes, Joyas o Gemas arriba.'
         : 'Todo lo que espera aprobación: relojes, joyas y gemas juntos. Solo un propietario las aprueba. Para subir un archivo, elija Relojes, Joyas o Gemas arriba.')),
-    bar.node, queueBox, historyBox);
+    bar.node, viewBar, queueBox, historyBox);
   try {
     const [pub] = await Promise.all([api('/admin/api/publish').catch(() => null), load()]);
     if (pub) bar.set(pub);
