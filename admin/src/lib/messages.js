@@ -43,6 +43,7 @@ export const MESSAGES = {
   campaign_has_registrations: 'Esta campaña tiene registros de clientes: no se elimina, se archiva. Los registros se borran uno a uno desde su pantalla (cancelación de datos).',
   delete_in_campaign: 'Esa pieza está en una campaña. Quítela de la campaña primero.',
   storage_error: 'No se pudo guardar la imagen. Intente de nuevo en un minuto.',
+  mail_not_configured: 'El envío de e-mails todavía no está configurado. Avise a quien lo administra.',
   internal_error: 'Algo salió mal. Intente de nuevo; si sigue igual, avise a quien lo administra.',
   admin_host_not_configured: 'El panel todavía no está configurado. Avise a quien lo administra.',
 };

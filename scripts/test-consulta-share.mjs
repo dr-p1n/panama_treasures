@@ -149,9 +149,26 @@ test('D: a provider failure or a throw is a status, never an exception, and the 
   assert.deepEqual(await notifyAll(n, share(), T), { mailTeam: 'failed', mailClient: 'skipped', sheet: 'failed' });
 });
 
+// What the Apps Script really sends back: JSON in the body, HTTP 200 whether it wrote the row or refused it.
+const sheetFetch = (log, reply, ok = true) => async (url, init) => { log.push({ url, init }); return { ok, text: async () => reply }; };
+const sheetOf = async (reply, ok) => (await notifyAll({ sheetWebhook: 'https://example.test/hook', sheetToken: 'tok', fetch: sheetFetch([], reply, ok) }, share(), T)).sheet;
+
+test('D: the Sheet counts as sent only when the Apps Script confirms with ok:true, not on any HTTP 200', async () => {
+  assert.equal(await sheetOf('{"ok":true}'), 'sent');
+  assert.equal(await sheetOf('{"ok":false,"error":"forbidden"}'), 'failed', 'wrong token: 200 but the row was refused');
+  assert.equal(await sheetOf('{"ok":false,"error":"invalid"}'), 'failed');
+  assert.equal(await sheetOf('<!doctype html><html>Sign in</html>'), 'failed', 'a non-public deployment answers with a sign-in page');
+  assert.equal(await sheetOf(''), 'failed');
+  assert.equal(await sheetOf('null'), 'failed');
+  assert.equal(await sheetOf('{"ok":"true"}'), 'failed', 'only the boolean true counts');
+  assert.equal(await sheetOf('{"ok":true}', false), 'failed', 'an HTTP error is a failure whatever the body says');
+  const noBody = { sheetWebhook: 'https://example.test/hook', fetch: async () => ({ ok: true }) };
+  assert.equal((await notifyAll(noBody, share(), T)).sheet, 'failed', 'no readable reply is not a confirmation');
+});
+
 test('D: the Sheet call carries the shared token and the six columns, and nothing else', async () => {
   const log = [];
-  const n = { sheetWebhook: 'https://example.test/hook', sheetToken: 'tok', fetch: okFetch(log) };
+  const n = { sheetWebhook: 'https://example.test/hook', sheetToken: 'tok', fetch: sheetFetch(log, '{"ok":true}') };
   assert.deepEqual(await notifyAll(n, share(), T), { mailTeam: 'skipped', mailClient: 'skipped', sheet: 'sent' });
   const body = JSON.parse(log[0].init.body);
   assert.deepEqual(Object.keys(body).sort(), ['certainty', 'contact', 'date', 'material', 'name', 'product', 'token']);

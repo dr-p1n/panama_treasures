@@ -603,3 +603,27 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .ch-stock-t { margin: 0 0 6px; color: var(--text-2); }
 .ch-stock-t b { color: var(--white); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .ch-table tfoot th, .ch-table tfoot td { color: var(--white); font-weight: 600; border-bottom: 0; }
+
+/* Por aprobar > Todas, "Catálogo" view: the pieces as cards, three to a row like the public catalog, so they can be seen (and their photo judged) before Publicar. */
+.cg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.seg.seg2 { grid-template-columns: repeat(2, auto); }
+.seg2 .seg-btn { padding: 0 16px; }
+.cg-group { margin-top: 8px; }
+.cg-group > p { margin: 4px 0 0; }
+.cg { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .cg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.cg-card { display: flex; flex-direction: column; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.cg-top { position: relative; }
+.cg-media { display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+.cg-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cg-none { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 12px; text-align: center; color: var(--muted); background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255, 255, 255, 0.05) 8px 9px); }
+.cg-pick { position: absolute; top: 4px; left: 4px; margin: 0; background: rgba(5, 5, 6, 0.72); border-radius: 8px; }
+.cg-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; }
+.cg-body p { margin: 0; }
+.cg-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); }
+.cg-body .dr-actions { margin-top: auto; padding-top: 8px; }
+.cg-dlg { width: min(36rem, calc(100vw - 2 * var(--gutter))); }
+.cg-dlg p { margin: 8px 0 0; }
+.cg-pv-img { display: block; width: 100%; max-height: 60vh; object-fit: contain; background: var(--panel); border-radius: 8px; }
+.cg-pv-none { min-height: 12rem; border-radius: 8px; border: 1px solid var(--line); }
+.cg-dlg .dlg-actions { flex-wrap: wrap; }

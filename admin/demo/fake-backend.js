@@ -9,6 +9,7 @@ import { publishPreview } from '../src/lib/publish.js';
 import { parseClient } from '../src/lib/vip.js';
 import { canDecide, parseDraftBatch, parseIds, presentDraft } from '../src/lib/drafts.js';
 import { presentJewelDraft } from '../src/lib/jewelry-drafts.js';
+import { toJewel } from '../src/lib/jewelry.js';
 import { dailyCounts } from '../src/lib/charts.js';
 import { KEY_RE, changedFields, findCollection, COLLECTIONS, parseContentPatch, recordLabel, warningsOf } from '../src/lib/content.js';
 
@@ -34,13 +35,19 @@ export function resetDemo() {
     // Invented pieces waiting for approval (watches, jewelry and a gem), so "Por aprobar > Todas" has something to show.
     drafts: [
       { id: 1, status: 'pending', source: 'manual', batch: '', batch_label: '', slug: 'demo-tudor-black-bay-58', brand: 'Ejemplo: Tudor', model: 'Black Bay 58', reference: '79030N', movement: 'Automatic', case_size_mm: 39, has_box: 1, has_papers: 1, price_usd: 3800, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 5 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
-      { id: 2, status: 'pending', source: 'import', batch: 'imp-demo', batch_label: 'novedades-diciembre.xlsx', slug: 'demo-seiko-presage', brand: 'Ejemplo: Seiko', model: 'Presage', reference: 'SRPB41', movement: 'Automatic', case_size_mm: 40.5, has_box: 1, has_papers: 0, price_usd: 420, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 3 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+      { id: 2, status: 'pending', source: 'import', batch: 'imp-demo', batch_label: 'novedades-diciembre.xlsx', slug: 'demo-seiko-presage', brand: 'Ejemplo: Seiko', model: 'Presage', reference: 'SRPB41', movement: 'Automatic', case_size_mm: 40.5, has_box: 1, has_papers: 0, price_usd: 420, item_status: 'Available', photo_key: 'demo-seiko.svg', submitted_by: 'editor@ejemplo.com', submitted_at: now - 3 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
       { id: 3, status: 'pending', source: 'import', batch: 'imp-demo', batch_label: 'novedades-diciembre.xlsx', slug: 'demo-orient-bambino', brand: 'Ejemplo: Orient', model: 'Bambino', reference: 'RA-AC0M', movement: 'Automatic', case_size_mm: 40.5, has_box: 0, has_papers: 0, price_usd: 250, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 3 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
     ],
     jewelDrafts: [
-      { id: 1, status: 'pending', source: 'manual', batch: '', batch_label: '', slug: 'demo-anillo-oro', category: 'ring', title_es: 'Ejemplo: Anillo de oro 18k', title_en: '', reference: '', material: 'Oro 18k', weight_g: 4.2, stones: '', has_certificate: 0, has_box: 1, price_usd: 1450, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 4 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+      { id: 1, status: 'pending', source: 'manual', batch: '', batch_label: '', slug: 'demo-anillo-oro', category: 'ring', title_es: 'Ejemplo: Anillo de oro 18k', title_en: '', reference: '', material: 'Oro 18k', weight_g: 4.2, stones: '', has_certificate: 0, has_box: 1, price_usd: 1450, item_status: 'Available', photo_key: 'demo-anillo.svg', submitted_by: 'editor@ejemplo.com', submitted_at: now - 4 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
       { id: 2, status: 'pending', source: 'import', batch: 'imp-demo-gemas', batch_label: 'gemas.csv', slug: 'demo-esmeralda', category: 'gem', title_es: 'Ejemplo: Esmeralda 1.2 ct', title_en: '', reference: '', material: 'Esmeralda', weight_g: 0.24, stones: '', has_certificate: 1, has_box: 0, price_usd: 2100, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 2 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
       { id: 3, status: 'rejected', source: 'manual', batch: '', batch_label: '', slug: 'demo-collar', category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, price_usd: 380, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 30 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 20 * 3_600_000, reject_reason: 'Falta el precio final', item_id: null },
+      { id: 4, status: 'approved', source: 'import', batch: 'imp-demo-joyas', batch_label: 'joyas.xlsx', slug: 'demo-collar-perlas', category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, price_usd: 380, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 50 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 40 * 3_600_000, reject_reason: '', item_id: 'pj-001' },
+      { id: 5, status: 'approved', source: 'import', batch: 'imp-demo-joyas', batch_label: 'joyas.xlsx', slug: 'demo-pulsera-oro', category: 'bracelet', title_es: 'Ejemplo: Pulsera de oro', title_en: '', reference: '', material: 'Oro 14k', weight_g: 9, stones: '', has_certificate: 0, has_box: 1, price_usd: 920, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 50 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 39 * 3_600_000, reject_reason: '', item_id: 'pj-002' },
+    ],
+    jewelItems: [
+      { id: 'pj-001', slug: 'demo-collar-perlas', kind: 'jewelry', status: 'Available', price_usd: 380, sort_order: 1, updated_at: base, created_at: base, sold_at: null, category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, photo_key: 'demo-collar.svg', photo_at: base },
+      { id: 'pj-002', slug: 'demo-pulsera-oro', kind: 'jewelry', status: 'Available', price_usd: 920, sort_order: 2, updated_at: base, created_at: base, sold_at: null, category: 'bracelet', title_es: 'Ejemplo: Pulsera de oro', title_en: '', reference: '', material: 'Oro 14k', weight_g: 9, stones: '', has_certificate: 0, has_box: 1, photo_key: null, photo_at: null },
     ],
     meta: { last_change_at: base - 1000, last_published_at: base, published_state: published },
   };
@@ -73,7 +80,7 @@ function demoDrafts(path, method, init) {
   const pendingSlugs = () => db.drafts.filter((d) => d.status === 'pending').map((d) => d.slug);
   if (path === '/admin/api/drafts' && (method === 'GET' || method === 'HEAD')) {
     const decided = db.drafts.filter((d) => d.status !== 'pending').sort((a, b) => (b.decided_at || 0) - (a.decided_at || 0)).slice(0, 50);
-    return json({ pending: db.drafts.filter((d) => d.status === 'pending').map(presentDraft), decided: decided.map(presentDraft), canDecide: canDecide(role) });
+    return json({ pending: db.drafts.filter((d) => d.status === 'pending').map((d) => withDemoPhoto(presentDraft(d))), decided: decided.map((d) => withDemoPhoto(presentDraft(d))), canDecide: canDecide(role) });
   }
   if (path === '/admin/api/drafts' && method === 'POST') {
     const body = readBody(init);
@@ -136,13 +143,17 @@ function demoDrafts(path, method, init) {
   return refuse(404, 'not_found');
 }
 
+/** An invented grey tile standing in for a photo: a draft or piece whose photo_key starts with "demo-" gets one instead of the media host's URL. */
+const demoPhoto = (key) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="#2a2b2f"/><circle cx="200" cy="230" r="${key.includes('anillo') ? 46 : 80}" fill="none" stroke="#9ca0a6" stroke-width="14"/><rect x="170" y="${key.includes('anillo') ? 120 : 90}" width="60" height="24" rx="6" fill="#9ca0a6"/></svg>`)}`;
+const withDemoPhoto = (p) => (p.photo?.key?.startsWith('demo-') ? { ...p, photo: { ...p.photo, url: demoPhoto(p.photo.key) } } : p);
+
 /** The jewelry and gem queue in memory (same table, two screens): list, approve, reject, withdraw. Saving a photo is not part of the demo. */
 function demoJewelDrafts(path, method, init) {
   const actor = DEMO_EMAIL[role];
   const kindOk = (d) => !init.kind || (init.kind === 'gem') === (d.category === 'gem');
   if (path === '/admin/api/jewelry-drafts' && (method === 'GET' || method === 'HEAD')) {
     const decided = db.jewelDrafts.filter((d) => d.status !== 'pending' && kindOk(d)).sort((a, b) => (b.decided_at || 0) - (a.decided_at || 0));
-    return json({ pending: db.jewelDrafts.filter((d) => d.status === 'pending' && kindOk(d)).map(presentJewelDraft), decided: decided.map(presentJewelDraft), canDecide: canDecide(role) });
+    return json({ pending: db.jewelDrafts.filter((d) => d.status === 'pending' && kindOk(d)).map((d) => withDemoPhoto(presentJewelDraft(d))), decided: decided.map((d) => withDemoPhoto(presentJewelDraft(d))), canDecide: canDecide(role) });
   }
   if ((path === '/admin/api/jewelry-drafts/approve' || path === '/admin/api/jewelry-drafts/reject') && method === 'POST') {
     if (!canDecide(role)) return refuse(403, 'forbidden_role');
@@ -272,6 +283,9 @@ function route(path, method, init) {
   }
   if (path === '/admin/api/drafts' || path.startsWith('/admin/api/drafts/')) return demoDrafts(path, method, init);
   if (path === '/admin/api/jewelry-drafts' || path.startsWith('/admin/api/jewelry-drafts/')) return demoJewelDrafts(path, method, init);
+  if (path === '/admin/api/jewelry' && GET) {
+    return json({ items: db.jewelItems.map((r) => withDemoPhoto(toJewel(r))), categories: [] });
+  }
   if (path === '/admin/api/inventory' && GET) {
     return json({ items: db.items.map(present), publish: publishState() });
   }

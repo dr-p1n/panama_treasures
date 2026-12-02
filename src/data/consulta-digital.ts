@@ -39,24 +39,6 @@ export const HUB = {
     { title: 'Responde lo que sepas', text: '«No sé» es una respuesta válida. La lectura cambia con cada respuesta, y puedes ver qué pesa más.' },
     { title: 'Comparte y te respondemos', text: 'Descarga tu reporte en PDF o envíalo por WhatsApp. Daniel o Dario lo revisan y te contestan.' },
   ],
-  faq: [
-    {
-      q: '¿Es una tasación?',
-      a: `No. Es una primera lectura hecha con lo que respondes, sin ver la pieza. Daniel o Dario la confirman con la pieza en la mano. ${PRICE_LINE}`,
-    },
-    {
-      q: '¿Qué pasa con mis datos?',
-      a: 'La lectura y el PDF se arman en tu dispositivo y no se guardan; si compartes por WhatsApp, el mensaje lo envías tú. Solo si decides compartir tu pieza con el formulario «Comparte tu pieza», guardamos tu nombre, tu contacto y lo que indiques, para responderte.',
-    },
-    {
-      q: '¿Cuál uso, Quilate o Buril?',
-      a: 'Quilate lee el material: qué metal o piedra es y qué tan segura es esa lectura. Buril lee el oficio, la firma y la historia de joyas y relojes. Para una gema, Buril usa el motor de Quilate en su pestaña Gema.',
-    },
-    {
-      q: '¿Dónde queda el local?',
-      a: `${STORE.address}. ${STORE.hours}.`,
-    },
-  ] satisfies Faq[],
 };
 
 // ── Quilate ──

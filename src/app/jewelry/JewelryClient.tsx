@@ -122,13 +122,15 @@ function JewelryContent() {
         </div>
 
         {empty ? (
+          // A static placeholder (no animation, nothing to dismiss) until the first jewelry or gem is published: it goes away by itself.
           <div className="max-w-7xl mx-auto px-6 pb-32">
-            <div className="border border-gold/20 px-6 py-10 max-w-2xl" role="status">
-              <p className="font-display text-2xl text-offwhite/80 mb-3">{t('Estamos preparando el catálogo', 'We are preparing the catalog')}</p>
+            <div className="border border-gold/30 bg-gold/5 px-6 py-10 max-w-3xl" role="status">
+              <p className="text-2xs text-gold tracking-ultra uppercase mb-3">{t('Próximamente', 'Coming soon')}</p>
+              <p className="font-display text-3xl md:text-4xl text-offwhite font-light mb-3">{t('Nuevo inventario muy pronto', 'New inventory coming soon')}</p>
               <p className="text-offwhite/60 text-sm leading-relaxed">
                 {t(
-                  'Las joyas y gemas aparecerán aquí en cuanto la tienda las cargue. Mientras tanto, visítenos en Ciudad de Panamá o escríbanos por WhatsApp.',
-                  'Jewelry and gems will appear here as soon as the shop loads them. Meanwhile, visit us in Panama City or write to us on WhatsApp.'
+                  'Estamos preparando nuestra colección de joyas y gemas. Mientras tanto, visítenos en Ciudad de Panamá o escríbanos por WhatsApp.',
+                  'We are preparing our jewelry and gems collection. Meanwhile, visit us in Panama City or write to us on WhatsApp.'
                 )}
               </p>
             </div>

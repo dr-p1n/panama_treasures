@@ -3,10 +3,11 @@ import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
+  listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
+import { EMAIL_CONSENT_TEXT, MAX_PER_SEND, announcementMail, inviteMail, isEmailable, maskEmail, parseAnnouncement, sendMail } from '../lib/vip-email.js';
 import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
 import { appointmentsCsv, clientsCsv } from '../lib/lists.js';
@@ -651,7 +652,7 @@ async function listVip(request, env) {
   const presented = invites.map((r) => presentInvite(r, now));
   const byClient = (id) => presented.filter((i) => i.clientId === id).map(({ id: iid, state, createdAt, expiresAt, uses, lastSeenAt }) => ({ id: iid, state, createdAt, expiresAt, uses, lastSeenAt }));
   return json({
-    invites: presented, entries: entries.map(presentEntry), now,
+    invites: presented, entries: entries.map(presentEntry), now, emailConsentText: EMAIL_CONSENT_TEXT,
     clients: clients.map((c) => presentClient(c, purchases.filter((p) => p.client_id === c.id), byClient(c.id))),
   });
 }
@@ -698,15 +699,49 @@ async function postInvite(request, env, user) {
   const p = parseInvite(parsed.body, now);
   if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
   let label = p.label;
+  let client = null;
   if (p.clientId !== null) {
-    const client = await getClientRow(env.DB, p.clientId);
+    client = await getClientRow(env.DB, p.clientId);
     if (!client) return fail(400, 'invalid', { fields: { clientId: 'not_found' } });
     label = client.name; // the invite carries the client's name as its note; deleting the client wipes it
   }
   const code = newCode();
+  const link = inviteLink(code);
   const id = await createInvite(env.DB, { codeHash: await hashCode(code), label, clientId: p.clientId, expiresAt: p.expiresAt, actor: user.email, now });
+  // E-mail is optional and never blocks the invite: the link is made first, then sent only to a client with an address, a recorded consent
+  // and no opt-out. The answer says what happened ('not_requested' | 'not_allowed' | 'skipped' | 'sent' | 'failed'); a failure leaves the link to copy.
+  let email = 'not_requested';
+  if (client && parsed.body.sendEmail === true) {
+    if (!isEmailable(client)) email = 'not_allowed';
+    else {
+      email = await sendMail(env, inviteMail(client, link));
+      if (email !== 'skipped') await logEmailSends(env.DB, [{ clientId: client.id, status: email }], { kind: 'invite', batch: '', actor: user.email, now });
+    }
+  }
   // The code exists in clear only in this response. It is never stored, logged or shown again.
-  return json({ id, code: formatCode(code), link: inviteLink(code), expiresAt: p.expiresAt }, 201);
+  return json({ id, code: formatCode(code), link, expiresAt: p.expiresAt, email }, 201);
+}
+
+/**
+ * A catalog announcement to the VIP clients who may be e-mailed. Without `confirm` it only lists who would get it (names and a masked address);
+ * with `confirm` it sends the next MAX_PER_SEND not yet sent for this `batch` and says how many are left, so a long list never e-mails anyone twice.
+ */
+async function postAnnouncement(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const a = parseAnnouncement(parsed.body);
+  if (a.err) return fail(a.err.status, a.err.code, { fields: a.err.fields });
+  const [list, blocked] = await Promise.all([listEmailableClients(env.DB, a.batch), countEmailBlocked(env.DB)]);
+  const configured = Boolean(env.RESEND_API_KEY && env.VIP_MAIL_FROM);
+  if (!a.confirm) {
+    return json({ configured, total: list.length, perSend: MAX_PER_SEND, blocked: { noEmail: blocked.no_email ?? 0, noConsent: blocked.no_consent ?? 0, optedOut: blocked.opted_out ?? 0 }, recipients: list.slice(0, 200).map((c) => ({ id: c.id, name: c.name, to: maskEmail(c.email) })) });
+  }
+  if (!configured) return fail(409, 'mail_not_configured');
+  const results = [];
+  for (const c of list.slice(0, MAX_PER_SEND)) results.push({ clientId: c.id, status: (await sendMail(env, announcementMail(c, a))) === 'sent' ? 'sent' : 'failed' });
+  await logEmailSends(env.DB, results, { kind: 'announcement', batch: a.batch, actor: user.email, now: Date.now() });
+  const sent = results.filter((r) => r.status === 'sent').length;
+  return json({ sent, failed: results.length - sent, remaining: list.length - sent });
 }
 
 async function revoke(request, env, id, user) {
@@ -971,6 +1006,7 @@ export async function handleApi(request, env, user, url) {
   if (path === '/admin/api/vip/invites' && method === 'POST') return postInvite(request, env, user);
   const vi = path.match(/^\/admin\/api\/vip\/invites\/(\d{1,12})\/revoke$/);
   if (vi) return method === 'POST' ? revoke(request, env, Number(vi[1]), user) : fail(405, 'method_not_allowed');
+  if (path === '/admin/api/vip/announcements' && method === 'POST') return postAnnouncement(request, env, user);
   if (path === '/admin/api/vip/clients' && method === 'POST') return postClient(request, env, user);
   const vc = path.match(/^\/admin\/api\/vip\/clients\/(\d{1,12})$/);
   if (vc) {
