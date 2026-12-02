@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { brandRows, brandSummary, columnHeights, dailyCounts, labelDays, monthName, salesFigures, salesSummary, segments, unsoldSummary, unsoldTotals } from '../public/admin/charts-format.js';
+import { axisTicks, salesDays, brandRows, brandSummary, columnHeights, dailyCounts, labelDays, monthName, salesFigures, salesSummary, segments, unsoldSummary, unsoldTotals } from '../public/admin/charts-format.js';
 
 const panama = (iso) => Date.parse(`${iso}-05:00`); // a wall-clock time in Panama
 
@@ -99,4 +99,24 @@ test('unsoldTotals and unsoldSummary: what is not sold, watches and jewelry toge
   assert.equal(unsoldSummary({ available: 95, reserved: 5, total: 100 }), 'Sin vender hoy: 100 piezas (95 disponibles y 5 reservadas).');
   assert.equal(unsoldSummary({ available: 1, reserved: 0, total: 1 }), 'Sin vender hoy: 1 pieza.');
   assert.equal(unsoldSummary({ available: 0, reserved: 0, total: 0 }), 'Hoy no queda ninguna pieza sin vender.');
+});
+
+test('axisTicks: whole pieces only, at most five lines, the top at or above the tallest column', () => {
+  assert.deepEqual(axisTicks(0), { top: 1, ticks: [0, 1] });
+  assert.deepEqual(axisTicks(3), { top: 3, ticks: [0, 1, 2, 3] });
+  assert.deepEqual(axisTicks(9), { top: 10, ticks: [0, 5, 10] });
+  assert.deepEqual(axisTicks(20), { top: 20, ticks: [0, 5, 10, 15, 20] });
+  for (const max of [0, 1, 2, 4, 5, 7, 13, 37, 101, 999]) {
+    const { top, ticks } = axisTicks(max);
+    assert.ok(ticks.length <= 5 && ticks[0] === 0 && ticks.at(-1) === top && top >= max, `max ${max}`);
+    assert.ok(ticks.every((v, i) => Number.isInteger(v) && (i === 0 || v > ticks[i - 1])));
+  }
+  assert.deepEqual(axisTicks(NaN), { top: 1, ticks: [0, 1] });
+});
+
+test('columnHeights can be scaled to the top of the axis; salesDays lists only days with sales up to today', () => {
+  assert.deepEqual(columnHeights([0, 2, 4], 8), [0, 25, 50]);
+  assert.deepEqual(columnHeights([0, 2, 4]), [0, 50, 100]);
+  assert.deepEqual(columnHeights([0, 0]), [0, 0]);
+  assert.deepEqual(salesDays({ today: 2, days: [0, 3, 0, 0, 1] }), [{ day: 2, n: 3 }]); // day 5 is still to come
 });
