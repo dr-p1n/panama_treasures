@@ -1,4 +1,4 @@
-// The numbers behind the Resumen charts: sales counted per day of the current month (Panama time), brands grouped for a bar chart, what has
+// The numbers behind the Escritorio charts: sales counted per day of the current month (Panama time), brands grouped for a bar chart, what has
 // not been sold, and the plain-words sentence that goes with each chart. Pure (no DOM), shared by the browser (charts.js) and the Worker
 // (src/lib/charts.js). Texts are Spanish DRAFTS.
 
@@ -49,10 +49,24 @@ export function labelDays(length, today) {
   return keep;
 }
 
-/** The height of each column as a percentage of the tallest; the tallest is 100, a day with no sale is 0 (never a fake sliver). */
-export function columnHeights(counts) {
-  const max = Math.max(0, ...counts);
-  return counts.map((n) => (max ? (n / max) * 100 : 0));
+/** The height of each column as a percentage of `top` (the tallest by default; the top of the axis when one is drawn); a day with no sale is 0 (never a fake sliver). */
+export function columnHeights(counts, top = Math.max(0, ...counts)) {
+  return counts.map((n) => (top ? (n / top) * 100 : 0));
+}
+
+/** The numbers written on the vertical axis of the sales graph: whole pieces only, at most five lines, the top one at or above the tallest column.
+ *  { top, ticks } with ticks from 0 up to top, evenly spaced (0, 1, 2 for a small month; 0, 5, 10, 15, 20 for a bigger one). */
+export function axisTicks(max) {
+  const need = Math.max(1, Math.ceil(Number.isFinite(max) ? max : 0));
+  if (need <= 4) return { top: need, ticks: Array.from({ length: need + 1 }, (_, i) => i) };
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((v) => need / v <= 4) ?? Math.ceil(need / 4);
+  const top = Math.ceil(need / step) * step;
+  return { top, ticks: Array.from({ length: top / step + 1 }, (_, i) => i * step) };
+}
+
+/** The days that had sales, for the table next to the graph: [{ day (1-based), n }]. Days still to come and days with none are left out. */
+export function salesDays(sold) {
+  return sold.days.map((n, i) => ({ day: i + 1, n })).filter((d) => d.n > 0 && d.day <= sold.today + 1);
 }
 
 /** One sentence for the card: today, the month, the best day. */
