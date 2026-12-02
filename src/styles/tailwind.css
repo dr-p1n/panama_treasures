@@ -929,8 +929,9 @@ body {
 
 /* The campaign bar: brushed rose gold. A vertical gloss over a horizontal metal gradient (light and dark bands), a lit top edge,
    and a darker bottom edge. No animation. The text stays dark (#2a1512) on the light bands, 5:1 or better on the darkest stop. */
+/* No `position` here: the bar is `fixed` (CampaignPromo.tsx). A `position: relative` in this class beat Tailwind's `fixed`, so the bar scrolled
+   away with the page while the body padding and the navigation offset (--promo-h) stayed: a gap above the navigation. */
 .bg-rose-metal {
-  position: relative;
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 48%, rgba(120, 52, 52, 0) 52%, rgba(120, 52, 52, 0.22) 100%),
