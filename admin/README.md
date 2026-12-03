@@ -293,3 +293,8 @@ Clientes > **Consultas** reads `consulta_shares` (migration 0016): the people wh
 - Pruebas: `calendar-format.test.mjs`, `summary.test.mjs` (los datos del calendario, sin datos personales, por rol).
 - **Textos en borrador** (Spanish drafts): «Calendario», «Mes anterior», «Mes siguiente», «Campaña», «Cita confirmada», «Cita por confirmar», «Todavía no hay campañas con fechas.», «Ver campañas», «Crear campaña».
 - **No verificado:** datos reales de D1, un teléfono real, el calendario con lector de pantalla real, un mes con muchas citas, la caja sin campañas.
+
+## Escritorio: atención y ventas lado a lado (v46)
+- **Desde 1280 px de pantalla, "Qué necesita atención" (con el calendario) y "Ventas del mes" van lado a lado**, a la misma altura; el inventario sigue a todo el ancho debajo. Por debajo de 1280 px (y en el teléfono) van una bajo la otra. Si el API no manda las gráficas, la caja de atención ocupa todo el ancho.
+- **Dentro de cada caja, el paso a dos columnas lo decide el ancho de la propia caja** (container query: desde 700 px), no el de la pantalla: una media caja en un portátil pequeño queda apilada (filas arriba, calendario abajo; gráfica arriba, filas abajo) y en una caja ancha queda en dos columnas.
+- Solo CSS y una clase en `summary.js` (`bd-6`); sin servidor ni migración. **No verificado:** un teléfono real ni una pantalla de 2560 px.
