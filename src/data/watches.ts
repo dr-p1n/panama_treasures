@@ -1361,7 +1361,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/omega-seamaster-aquaterra-23110396102001.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-03",
   },
   {
     id: "pt-091",
