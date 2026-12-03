@@ -159,8 +159,9 @@
         800
       ]
     ],
-    "status": "Reserved",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-008",
@@ -182,8 +183,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-01"
   },
   {
     "id": "pt-009",
@@ -328,7 +330,7 @@
     "id": "pt-015",
     "slug": "cartier-tank-solo-3765",
     "brand": "Cartier",
-    "model": "tank solo",
+    "model": "Ballon Bleu",
     "reference": "3765",
     "movement": "Automatic",
     "caseSizeMm": 42,
@@ -344,8 +346,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-016",
@@ -506,8 +509,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-023",
@@ -621,8 +625,9 @@
         800
       ]
     ],
-    "status": "Reserved",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-028",
@@ -632,9 +637,9 @@
     "reference": "L3.659.4",
     "movement": "Quartz",
     "caseSizeMm": 41,
-    "priceUsd": 650,
-    "hasBox": false,
-    "hasPapers": false,
+    "priceUsd": 950,
+    "hasBox": true,
+    "hasPapers": true,
     "images": [
       "/images/watches/catalog/longines-conquest-l3-659-4.png"
     ],
@@ -667,8 +672,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-030",
@@ -690,8 +696,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-031",
@@ -713,8 +720,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-032",
@@ -736,8 +744,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-033",
@@ -828,8 +837,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-01"
   },
   {
     "id": "pt-037",
@@ -851,8 +861,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-038",
@@ -874,8 +885,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-039",
@@ -897,8 +909,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-040",
@@ -943,8 +956,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-27"
   },
   {
     "id": "pt-042",
@@ -1035,8 +1049,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-046",
@@ -1058,8 +1073,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-047",
@@ -1173,8 +1189,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-27"
   },
   {
     "id": "pt-052",
@@ -1267,8 +1284,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-01"
   },
   {
     "id": "pt-056",
@@ -1313,8 +1331,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-058",
@@ -1359,8 +1378,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-02"
   },
   {
     "id": "pt-060",
@@ -1497,8 +1517,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-066",
@@ -1543,8 +1564,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-068",
@@ -1727,8 +1749,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-079",
@@ -1980,8 +2003,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-01"
   },
   {
     "id": "pt-090",
@@ -2256,8 +2280,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-102",
@@ -2279,8 +2304,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-11-30"
   },
   {
     "id": "pt-103",
