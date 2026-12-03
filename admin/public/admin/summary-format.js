@@ -34,7 +34,7 @@ export function attentionRows(s, me) {
 }
 
 export const SUMMARY_TEXT = {
-  title: 'Qué necesita atención',
+  title: 'Revisar ASAP',
   allClear: 'Todo al día: nada espera su respuesta.',
   campaignNone: 'Todavía no hay campañas.',
 };

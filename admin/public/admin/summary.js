@@ -47,9 +47,9 @@ export async function renderSummary(body, me, go) {
   const jewelRow = hasJewelry ? [{ brand: 'Joyas y gemas', available: jw.available, reserved: jw.reserved, sold: jw.sold, unsold: jw.available + jw.reserved, total: jw.available + jw.reserved + jw.sold }] : [];
   const inventory = brandChart(s.charts?.brands || [], { title: 'Inventario', right: goBtn('Abrir inventario', 'inventory', false), extraRows: jewelRow, note: newNote });
 
-  // The boxes are stacked full width on every screen: attention and calendar, the sales of the month, then the inventory (one table).
+  // Attention and calendar and the sales of the month sit side by side on a wide screen (stacked below 1280 px); the inventory (one table) is full width under them.
   body.replaceChildren(el('div', { class: 'bd' },
-    el('div', { class: 'bd-12' }, attention),
-    s.charts ? el('div', { class: 'bd-12' }, salesChart(s.charts.sold)) : null, // the graph: only when the API sent it
+    el('div', { class: s.charts ? 'bd-6' : 'bd-12' }, attention),
+    s.charts ? el('div', { class: 'bd-6' }, salesChart(s.charts.sold)) : null, // the graph: only when the API sent it
     el('div', { class: 'bd-12' }, inventory)));
 }
