@@ -6,7 +6,8 @@ import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
 import { DRAFT_STATUS_LABEL, MOVEMENT_LABEL, approvalFailure, formatMoney, formatWhen, itemTitle, reasonLabel } from './format.js';
 import { CATEGORY_LABEL, draftTitle, jewelApprovalFailure, jewelDetail } from './jewelry-format.js';
-import { approvedMessage, catalogCards, groupBatches, indexItems, kindLabel, mergeDecided, mergePending, missingCount, onlyMissing, photoPath, splitSelection } from './drafts-all-format.js';
+import { approvedMessage, catalogCards, groupBatches, indexItems, kindLabel, mergeDecided, mergePending, missingCount, onlyMissing, photoPath, splitSelection, vipAddedMessage, vipBarText, vipCandidates, vipCode, vipMissingItems } from './drafts-all-format.js';
+import { askConfirm } from './confirm-dialog.js';
 
 const PHOTO_MAX = 6 * 1024 * 1024;
 const BASE = { watch: '/admin/api/drafts', jewel: '/admin/api/jewelry-drafts' };
@@ -19,9 +20,11 @@ const failureText = (d, code) => (d?.type === 'jewel' ? jewelApprovalFailure(cod
 
 export async function renderDraftsAll(root, me) {
   const isOwner = me.role === 'owner';
+  const canVip = me.tabs.includes('vip'); // the private (invite-only) menu: owner and editor
   const has = { watch: me.tabs.includes('drafts'), jewel: me.tabs.includes('jewelry-drafts') };
   const bar = createPublishBar();
-  const state = { pending: [], decided: [], selected: new Set(), items: new Map(), view: readView(), missingOnly: false };
+  const state = { pending: [], decided: [], selected: new Set(), items: new Map(), view: readView(), missingOnly: false,
+    jewelItems: [], vipRefs: new Set(), vipKnown: false, vipSel: new Set(), addToVip: true };
   const queueBox = el('div', {});
   const historyBox = el('section', { class: 'card' });
   const toolbar = el('div', { class: 'banner dr-toolbar' });
@@ -31,9 +34,15 @@ export async function renderDraftsAll(root, me) {
   async function load() {
     const none = { pending: [], decided: [] };
     // The current pieces too (best effort): an approved piece shows the photo it has now, not the one its draft came with.
-    const [w, j, wi, ji] = await Promise.all([has.watch ? api(BASE.watch) : none, has.jewel ? api(BASE.jewel) : none,
-      api('/admin/api/inventory').catch(() => ({ items: [] })), api('/admin/api/jewelry').catch(() => ({ items: [] }))]);
+    const [w, j, wi, ji, vr] = await Promise.all([has.watch ? api(BASE.watch) : none, has.jewel ? api(BASE.jewel) : none,
+      api('/admin/api/inventory').catch(() => ({ items: [] })), api('/admin/api/jewelry').catch(() => ({ items: [] })),
+      canVip ? api('/admin/api/vip/from-jewelry').catch(() => null) : null]);
     state.items = indexItems(wi.items, ji.items);
+    state.jewelItems = ji.items;
+    // If the menu's list cannot be read, nothing about the menu is drawn: every piece would look as if it were missing.
+    state.vipKnown = Boolean(vr);
+    state.vipRefs = new Set(vr?.refs ?? []);
+    state.vipSel = new Set([...state.vipSel].filter((id) => !state.vipRefs.has(vipCode(id))));
     state.pending = mergePending(w.pending, j.pending);
     state.decided = mergeDecided(w.decided, j.decided);
     state.selected = new Set([...state.selected].filter((k) => state.pending.some((d) => d.key === k)));
@@ -46,11 +55,14 @@ export async function renderDraftsAll(root, me) {
   async function decide(kind, ids = splitSelection(state.selected, state.pending)) {
     const done = { watch: 0, jewel: 0 };
     const failed = [];
+    let vip = null;
     for (const type of ['watch', 'jewel']) {
       if (!ids[type].length) continue;
       try {
-        const out = await api(`${BASE[type]}/${kind}`, { method: 'POST', body: kind === 'reject' ? { ids: ids[type], reason: reason.value } : { ids: ids[type] } });
+        const wantVip = kind === 'approve' && type === 'jewel' && canVip && state.addToVip;
+        const out = await api(`${BASE[type]}/${kind}`, { method: 'POST', body: kind === 'reject' ? { ids: ids[type], reason: reason.value } : { ids: ids[type], ...(wantVip ? { addToVip: true } : {}) } });
         done[type] = (kind === 'approve' ? out.approved : out.rejected).length;
+        if (out.vip) vip = out.vip;
         failed.push(...out.failed.map((f) => ({ ...f, type })));
       } catch (err) {
         toast(`${type === 'watch' ? 'Relojes' : 'Joyas y gemas'}: ${err.message}`, { tone: 'error' });
@@ -59,7 +71,7 @@ export async function renderDraftsAll(root, me) {
     const n = done.watch + done.jewel;
     if (kind === 'approve' && n) {
       if (done.watch) bar.markChanged();
-      toast(approvedMessage(done));
+      toast(`${approvedMessage(done)}${vip ? ` ${vipAddedMessage(vip)}` : ''}`);
     } else if (kind === 'reject' && n) toast(`${n} ${n === 1 ? 'pieza rechazada' : 'piezas rechazadas'}.`);
     for (const f of failed) {
       const d = state.pending.find((x) => x.type === f.type && x.id === f.id);
@@ -82,6 +94,27 @@ export async function renderDraftsAll(root, me) {
     if (!globalThis.confirm(`¿Retirar ${title(d)} de la lista por aprobar? No entra al catálogo.`)) return;
     try { await api(`${BASE[d.type]}/${d.id}`, { method: 'DELETE' }); toast('Pieza retirada.'); } catch (err) { toast(err.message, { tone: 'error' }); }
     await load().catch(() => {});
+  }
+
+  /** Copy pieces into the private menu: `ids` = item ids ('pj-001'), or null for every piece that is not there yet. A copy: the piece stays in the inventory. */
+  async function addToMenu(ids) {
+    try {
+      const out = await api('/admin/api/vip/from-jewelry', { method: 'POST', body: ids ? { ids } : { all: true } });
+      toast(vipAddedMessage(out), { tone: out.skipped?.length && !out.added?.length ? 'warn' : undefined });
+      state.vipSel = new Set();
+    } catch (err) { toast(err.message, { tone: 'error' }); }
+    await load().catch(() => {});
+  }
+
+  async function addAllToMenu() {
+    const n = vipMissingItems(state.jewelItems, state.vipRefs).length;
+    if (!n) return;
+    const ok = await askConfirm({
+      title: 'Agregar al menú privado',
+      message: [`Se copiarán ${n} ${n === 1 ? 'pieza' : 'piezas'} al menú privado.`, 'Lo verán los clientes invitados, con el precio en «Consultar». La pieza sigue en el inventario.'],
+      confirmLabel: `Agregar ${n}`,
+    });
+    if (ok) await addToMenu(null);
   }
 
   const canTouch = (d) => isOwner || d.submittedBy === me.email;
@@ -110,10 +143,14 @@ export async function renderDraftsAll(root, me) {
     if (!isOwner || !state.pending.length) return toolbar.replaceChildren();
     const n = state.selected.size;
     const all = n === state.pending.length;
+    const hasJewel = canVip && state.pending.some((d) => d.type === 'jewel');
     toolbar.replaceChildren(
       el('button', { type: 'button', class: 'btn sm', onclick: () => { state.selected = new Set(all ? [] : state.pending.map((d) => d.key)); drawQueue(); } }, all ? 'Quitar la selección' : 'Elegir todas'),
       el('span', { class: 'muted small' }, `${n} elegidas de ${state.pending.length}`),
       reason,
+      hasJewel ? el('label', { class: 'check dr-vipcheck' },
+        el('input', { type: 'checkbox', checked: state.addToVip, onchange: (e) => { state.addToVip = e.target.checked; } }),
+        'Agregar las joyas y gemas al menú privado al aprobar') : null,
       el('button', { type: 'button', class: 'btn danger', disabled: n === 0, onclick: () => decide('reject') }, 'Rechazar'),
       el('button', { type: 'button', class: 'btn primary', disabled: n === 0, onclick: () => decide('approve') }, `Aprobar${n ? ` (${n})` : ''}`));
   }
@@ -137,17 +174,48 @@ export async function renderDraftsAll(root, me) {
       type: 'checkbox', class: 'dr-check', checked: state.selected.has(c.key), 'aria-label': `Elegir ${t}`,
       onchange: (e) => { e.target.checked ? state.selected.add(c.key) : state.selected.delete(c.key); drawToolbar(); },
     })) : null;
+    const menu = vipControls(c);
     return el('li', { class: 'cg-card', 'data-key': c.key },
-      el('div', { class: 'cg-top' }, media, pick),
+      el('div', { class: 'cg-top' }, media, pick, menu.pick),
       el('div', { class: 'cg-body' },
         el('p', { class: 'dr-title' }, t),
         el('p', { class: 'muted small' }, [kindLabel(d, CATEGORY_LABEL), formatMoney(d.priceUsd)].join(' · ')),
         el('p', { class: 'cg-state small' },
           c.state === 'pending' ? 'Espera aprobación' : `Aprobada · ${String(c.itemId).toUpperCase()}`,
-          c.missingPhoto ? el('span', { class: 'badge off' }, 'Sin foto') : null),
+          c.missingPhoto ? el('span', { class: 'badge off' }, 'Sin foto') : null,
+          menu.badge),
         el('div', { class: 'dr-actions' },
           el('button', { type: 'button', class: 'btn sm', onclick: () => preview(c) }, 'Vista previa'),
-          canPhoto(c) ? cardFile(c, c.photoUrl ? 'Cambiar foto' : 'Agregar foto') : null)));
+          canPhoto(c) ? cardFile(c, c.photoUrl ? 'Cambiar foto' : 'Agregar foto') : null,
+          menu.button)));
+  }
+
+  /** The private-menu parts of an approved jewelry or gem card: a badge if it is there, else a tick box and a button. Nothing for watches or pending pieces. */
+  function vipControls(c, afterClick) {
+    const none = { badge: null, pick: null, button: null };
+    if (!canVip || !state.vipKnown || c.state !== 'approved' || c.type !== 'jewel' || !c.itemId) return none;
+    if (state.vipRefs.has(vipCode(c.itemId))) return { ...none, badge: el('span', { class: 'badge ok cg-vip' }, 'En el menú privado') };
+    return {
+      ...none,
+      pick: el('label', { class: 'dr-pick cg-pick' }, el('input', {
+        type: 'checkbox', class: 'dr-check', checked: state.vipSel.has(c.itemId), 'aria-label': `Elegir ${title(c.draft)} para el menú privado`,
+        onchange: (e) => { e.target.checked ? state.vipSel.add(c.itemId) : state.vipSel.delete(c.itemId); drawVipBar(); },
+      })),
+      button: el('button', { type: 'button', class: 'btn sm', onclick: () => { afterClick?.(); addToMenu([c.itemId]); } }, 'Agregar al menú privado'),
+    };
+  }
+
+  const vipBox = el('div', { class: 'banner vip-bar' });
+  function drawVipBar() {
+    const cards = catalogCards(state.pending, state.decided, state.items);
+    const total = vipCandidates(cards).length;
+    if (!canVip || !state.vipKnown || !total) return vipBox.replaceChildren();
+    const missing = vipMissingItems(state.jewelItems, state.vipRefs).length;
+    const n = state.vipSel.size;
+    vipBox.replaceChildren(
+      el('span', {}, vipBarText(total, missing)),
+      el('button', { type: 'button', class: 'btn sm', disabled: n === 0, onclick: () => addToMenu([...state.vipSel]) }, `Agregar las elegidas${n ? ` (${n})` : ''}`),
+      el('button', { type: 'button', class: 'btn sm', disabled: missing === 0, onclick: addAllToMenu }, `Agregar todas${missing ? ` (${missing})` : ''}`));
   }
 
   function preview(c) {
@@ -157,6 +225,7 @@ export async function renderDraftsAll(root, me) {
       el('button', { type: 'button', class: 'btn danger', onclick: () => { dlg.close(); decide('reject', { ...splitSelection(new Set([c.key]), state.pending) }); } }, 'Rechazar'),
       el('button', { type: 'button', class: 'btn primary', onclick: () => { dlg.close(); decide('approve', { ...splitSelection(new Set([c.key]), state.pending) }); } }, 'Aprobar'),
     ] : [];
+    const menu = vipControls(c, () => dlg.close());
     const dlg = el('dialog', { class: 'dlg cg-dlg', 'aria-labelledby': 'cg-title' },
       el('h2', { id: 'cg-title' }, t),
       c.photoUrl ? el('img', { class: 'cg-pv-img', src: c.photoUrl, alt: `Foto de ${t}` }) : el('p', { class: 'cg-none cg-pv-none' }, 'Sin foto: esta pieza no saldría en el sitio hasta que tenga una.'),
@@ -164,8 +233,10 @@ export async function renderDraftsAll(root, me) {
       cardDetail(d) ? el('p', { class: 'muted small' }, cardDetail(d)) : null,
       d.warnings?.length ? el('p', { class: 'badge off' }, `No saldría en el sitio: ${d.warnings.map((w) => reasonLabel(String(w).split(':')[1])).join(', ')}`) : null,
       el('p', { class: 'muted small' }, c.state === 'pending' ? `Enviada por ${d.submittedBy} · ${formatWhen(d.submittedAt)}` : `Aprobada por ${d.decidedBy || '—'} · ${d.decidedAt ? formatWhen(d.decidedAt) : ''}`),
+      menu.badge ? el('p', {}, menu.badge) : null,
       el('div', { class: 'dlg-actions' },
         canPhoto(c) ? cardFile(c, c.photoUrl ? 'Cambiar foto' : 'Agregar foto', () => dlg.close()) : null,
+        menu.button,
         el('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'Cerrar'), ...decideBtns));
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg);
@@ -177,13 +248,14 @@ export async function renderDraftsAll(root, me) {
     const cards = onlyMissing(all, state.missingOnly);
     const pend = cards.filter((c) => c.state === 'pending');
     const appr = cards.filter((c) => c.state === 'approved');
-    const group = (heading, hint, list) => el('section', { class: 'cg-group' },
-      el('h2', { class: 'dr-h' }, `${heading} (${list.length})`), hint ? el('p', { class: 'muted small' }, hint) : null,
+    const group = (heading, hint, list, extra) => el('section', { class: 'cg-group' },
+      el('h2', { class: 'dr-h' }, `${heading} (${list.length})`), hint ? el('p', { class: 'muted small' }, hint) : null, extra,
       list.length ? el('ul', { class: 'cg' }, list.map(gridCard)) : el('p', { class: 'muted' }, state.missingOnly ? 'Ninguna sin foto.' : 'Ninguna por ahora.'));
     drawToolbar();
+    drawVipBar();
     fill(queueBox,
       group('Esperan aprobación', null, pend),
-      group('Aprobadas recientemente', 'Con la foto que tiene cada pieza ahora. Si falta una o hace falta otra, cámbiela aquí antes de Publicar.', appr),
+      group('Aprobadas recientemente', 'Con la foto que tiene cada pieza ahora. Si falta una o hace falta otra, cámbiela aquí antes de Publicar.', appr, vipBox),
       state.pending.length ? toolbar : null);
   }
 

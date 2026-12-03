@@ -19,11 +19,13 @@ const SPEC_COLUMNS = ['brand', 'model', 'reference', 'movement', 'case_size_mm',
 let seed = null;
 let db = null;
 let role = 'owner';
+let vipRefs = new Set(['PJ-001']); // piece codes already copied into the private menu (the demo keeps them in memory)
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
 export function resetDemo() {
   const now = Date.now();
+  vipRefs = new Set(['PJ-001']);
   const published = {};
   for (const r of seed.items) published[r.slug] = { s: r.status, p: r.price_usd, b: Boolean(r.has_box), a: Boolean(r.has_papers) };
   const base = now - 2 * 24 * 3600 * 1000; // "the last publish was two days ago"
@@ -165,9 +167,18 @@ function demoJewelDrafts(path, method, init) {
     for (const id of ids) {
       const d = db.jewelDrafts.find((x) => x.id === id && x.status === 'pending');
       if (!d) { out.failed.push({ id, code: 'not_pending' }); continue; }
-      Object.assign(d, { status: approving ? 'approved' : 'rejected', reject_reason: approving ? '' : String(body.reason || '').slice(0, 200), decided_by: actor, decided_at: Date.now(), item_id: approving ? `jw-${id}` : null });
-      (approving ? out.approved : out.rejected).push(approving ? { id, itemId: d.item_id } : id);
+      let itemId = null;
+      if (approving) { // the piece enters the demo inventory with the next pj- code, so it can be copied into the private menu
+        const n = Math.max(0, ...db.jewelItems.map((r) => Number(String(r.id).replace(/\D/g, '')) || 0)) + 1;
+        itemId = `${d.category === 'gem' ? 'pg' : 'pj'}-${String(n).padStart(3, '0')}`;
+        const now = Date.now();
+        db.jewelItems.push({ id: itemId, slug: d.slug, kind: d.category === 'gem' ? 'gem' : 'jewelry', status: d.item_status, price_usd: d.price_usd, sort_order: n, updated_at: now, created_at: now, sold_at: null,
+          category: d.category, title_es: d.title_es, title_en: d.title_en, reference: d.reference, material: d.material, weight_g: d.weight_g, stones: d.stones, has_certificate: d.has_certificate, has_box: d.has_box, photo_key: d.photo_key, photo_at: d.photo_key ? now : null });
+      }
+      Object.assign(d, { status: approving ? 'approved' : 'rejected', reject_reason: approving ? '' : String(body.reason || '').slice(0, 200), decided_by: actor, decided_at: Date.now(), item_id: itemId });
+      (approving ? out.approved : out.rejected).push(approving ? { id, itemId } : id);
     }
+    if (approving && body.addToVip === true && out.approved.length) out.vip = copyToVipDemo(out.approved.map((a) => a.itemId));
     return json(out);
   }
   const m = path.match(/^\/admin\/api\/jewelry-drafts\/(\d+)$/);
@@ -180,6 +191,19 @@ function demoJewelDrafts(path, method, init) {
     return json({ ok: true });
   }
   return refuse(404, 'not_found');
+}
+
+/** "Agregar al menú privado" in memory: the same answer shape as the server ({ added, existing, skipped } as piece codes). Sold pieces are skipped. */
+function copyToVipDemo(ids) {
+  const out = { added: [], existing: [], skipped: [] };
+  for (const id of ids) {
+    const code = String(id).toUpperCase();
+    const row = db.jewelItems.find((r) => r.id === id);
+    if (!row || row.status === 'Sold') out.skipped.push(code);
+    else if (vipRefs.has(code)) out.existing.push(code);
+    else { vipRefs.add(code); out.added.push(code); }
+  }
+  return out;
 }
 
 /** Approve one pending draft in the demo: the piece enters db.items (next pt- id) and the draft closes. Returns the new id or null. */
@@ -421,6 +445,12 @@ function route(path, method, init) {
         { id: 4, name: 'Ejemplo: Dani Soto', whatsapp: '50766667777', interests: ['watch'], notes: '', consentNote: 'En el local', consentOn: dayOf(-40), createdBy: 'demo', createdAt: now, updatedBy: 'demo', updatedAt: now, purchases: [{ id: 3, description: 'Ejemplo: Tudor Black Bay', boughtOn: '2026-03-14', notes: '', createdBy: 'demo', createdAt: now }], invites: [{ id: 2, state: 'expired', createdAt: now - 60 * 86_400_000, expiresAt: now - 30 * 86_400_000, uses: 1, lastSeenAt: now - 45 * 86_400_000 }] },
       ],
     });
+  }
+  if (path === '/admin/api/vip/from-jewelry' && can(role, 'GET', '/admin/api/vip')) {
+    if (method !== 'POST') return json({ refs: [...vipRefs] });
+    const body = readBody(init) || {};
+    const ids = body.all === true ? db.jewelItems.map((r) => r.id) : Array.isArray(body.ids) ? body.ids : [];
+    return json(copyToVipDemo(ids));
   }
   if (path.startsWith('/admin/api/vip/')) return json({ error: 'demo_readonly', message: 'Esta es una vista previa: aquí no se guardan cambios.' }, 403);
   if (path === '/admin/api/publish/preview' && GET) return json({ ...publishState(), preview: publishPreview(db.items, db.meta.published_state, db.meta.last_published_at) });
