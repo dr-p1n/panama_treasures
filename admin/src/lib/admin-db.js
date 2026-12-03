@@ -1,5 +1,6 @@
 // D1 queries for the admin. All SQL lives in this file; routes never build SQL.
 import { emailColumns } from './vip-email.js';
+import { jewelToEntry, vipRef } from './vip.js';
 
 /** The active admin_users row for an email, or null. */
 export const getAdminUser = (db, email) =>
@@ -606,6 +607,34 @@ export async function createEntry(db, { d, actor, now }) {
   const id = Number(res.meta?.last_row_id);
   await vipEvent(db, 'entry', id, 'entry_saved', null, { fields: Object.keys(d) }, actor, now).run();
   return id;
+}
+
+/** The piece codes (PJ-086) of the jewelry and gems already copied into the private menu. */
+export async function vipJewelRefs(db) {
+  const rows = (await db.prepare(`SELECT reference FROM vip_entries WHERE item_kind IN ('jewelry', 'gem') AND reference != ''`).all()).results;
+  return new Set(rows.map((r) => r.reference));
+}
+
+/**
+ * Copy jewelry and gem pieces (API shape) into the private menu. A piece already there (same code) is left alone, so pressing it twice
+ * never duplicates. Sold pieces are not copied. Returns { added, existing, skipped } as piece codes.
+ */
+export async function copyJewelsToVip(db, { jewels, actor, now }) {
+  const have = await vipJewelRefs(db);
+  const added = [];
+  const existing = [];
+  const skipped = [];
+  for (const j of jewels) {
+    const code = vipRef(j.id);
+    if (j.status === 'Sold') { skipped.push(code); continue; }
+    if (have.has(code)) { existing.push(code); continue; }
+    const d = jewelToEntry(j);
+    if (d.err) { skipped.push(code); continue; }
+    await createEntry(db, { d, actor, now });
+    have.add(code);
+    added.push(code);
+  }
+  return { added, existing, skipped };
 }
 
 export async function updateEntry(db, { id, d, actor, now }) {

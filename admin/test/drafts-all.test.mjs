@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { approvedMessage, catalogCards, groupBatches, indexItems, keyOf, kindLabel, mergeDecided, mergePending, missingCount, onlyMissing, photoPath, splitSelection } from '../public/admin/drafts-all-format.js';
+import { vipAddedMessage, vipCandidates, vipCode, vipMissing, vipMissingItems, vipBarText, approvedMessage, catalogCards, groupBatches, indexItems, keyOf, kindLabel, mergeDecided, mergePending, missingCount, onlyMissing, photoPath, splitSelection } from '../public/admin/drafts-all-format.js';
 
 const w = (id, at, extra = {}) => ({ id, submittedAt: at, batch: '', ...extra });
 
@@ -67,4 +67,36 @@ test('photoPath: a pending draft takes its own endpoint, an approved piece the i
   assert.equal(photoPath({ state: 'pending', type: 'jewel', id: 4 }), '/admin/api/jewelry-drafts/4/photo');
   assert.equal(photoPath({ state: 'approved', type: 'watch', id: 4, itemId: 'pt-100' }), '/admin/api/photos/pt-100');
   assert.equal(photoPath({ state: 'approved', type: 'jewel', id: 4, itemId: 'pj-001' }), '/admin/api/photos/jewelry/pj-001');
+});
+
+test('menú privado: only approved jewelry and gems are candidates; the ones already in the menu are not offered again', () => {
+  const cards = [
+    { key: 'j:1', type: 'jewel', state: 'approved', itemId: 'pj-001' },
+    { key: 'j:2', type: 'jewel', state: 'approved', itemId: 'pg-001' },
+    { key: 'j:3', type: 'jewel', state: 'pending', itemId: null },
+    { key: 'w:1', type: 'watch', state: 'approved', itemId: 'pt-001' },
+  ];
+  assert.equal(vipCode('pg-007'), 'PG-007');
+  assert.deepEqual(vipCandidates(cards).map((c) => c.key), ['j:1', 'j:2']);
+  assert.deepEqual(vipMissing(cards, new Set(['PJ-001'])).map((c) => c.key), ['j:2']);
+  assert.deepEqual(vipMissing(cards).map((c) => c.key), ['j:1', 'j:2']);
+  assert.deepEqual(vipMissing([]), []);
+});
+
+test('vipAddedMessage: says what was added, what was already there and what could not be', () => {
+  assert.equal(vipAddedMessage({ added: ['PJ-001'], existing: [], skipped: [] }), '1 pieza agregada al menú privado.');
+  assert.equal(vipAddedMessage({ added: ['A', 'B'], existing: ['C'], skipped: [] }), '2 piezas agregadas al menú privado; 1 ya estaba.');
+  assert.equal(vipAddedMessage({ added: [], existing: ['A', 'B'], skipped: ['C'] }), '2 ya estaban; 1 no se pudo agregar.');
+  assert.equal(vipAddedMessage({}), 'No había nada que agregar.');
+});
+
+test('vipMissingItems: what "Agregar todas" would copy (not Sold, not there yet) and the words of the bar', () => {
+  const items = [{ id: 'pj-001', status: 'Available' }, { id: 'pj-002', status: 'Reserved' }, { id: 'pg-003', status: 'Sold' }, { id: 'pg-004', status: 'Available' }];
+  assert.deepEqual(vipMissingItems(items, new Set(['PJ-001'])).map((i) => i.id), ['pj-002', 'pg-004']);
+  assert.deepEqual(vipMissingItems(items).map((i) => i.id), ['pj-001', 'pj-002', 'pg-004']);
+  assert.deepEqual(vipMissingItems(), []);
+  assert.equal(vipBarText(0, 0), '');
+  assert.equal(vipBarText(5, 0), 'Menú privado: todas las joyas y gemas ya están.');
+  assert.equal(vipBarText(5, 1), 'Menú privado: 1 pieza todavía no está (de 5).');
+  assert.equal(vipBarText(5, 3), 'Menú privado: 3 piezas todavía no están (de 5).');
 });

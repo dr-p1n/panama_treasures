@@ -5,6 +5,8 @@ import {
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
+import { copyJewelsToVip, listJewelRows, vipJewelRefs } from '../lib/admin-db.js';
+import { toJewel } from '../lib/jewelry.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
 import { EMAIL_CONSENT_TEXT, MAX_PER_SEND, announcementMail, inviteMail, isEmailable, maskEmail, parseAnnouncement, sendMail } from '../lib/vip-email.js';
@@ -770,6 +772,24 @@ async function removeEntry(request, env, id, user) {
   return (await deleteEntry(env.DB, { id, actor: user.email, now: Date.now() })) ? json({ ok: true }) : fail(404, 'not_found');
 }
 
+/** Jewelry and gems to the private menu: which piece codes are there already (GET), and copy pieces in (POST { ids: ['pj-001'] } or { all: true }). */
+async function vipFromJewelry(request, env, user) {
+  if (request.method !== 'POST') return json({ refs: [...(await vipJewelRefs(env.DB))] });
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const b = parsed.body;
+  const rows = await listJewelRows(env.DB);
+  let pick;
+  if (b && b.all === true) pick = rows;
+  else if (b && Array.isArray(b.ids) && b.ids.length && b.ids.length <= 500 && b.ids.every((i) => typeof i === 'string' && /^p[jg]-\d{3,}$/.test(i))) {
+    const want = new Set(b.ids);
+    pick = rows.filter((r) => want.has(r.id));
+  } else return fail(400, 'invalid', { fields: { ids: 'invalid' } });
+  const out = await copyJewelsToVip(env.DB, { jewels: pick.map(toJewel), actor: user.email, now: Date.now() });
+  console.log(JSON.stringify({ msg: 'vip.jewelry_copied', by: user.email, added: out.added.length, existing: out.existing.length, skipped: out.skipped.length }));
+  return json(out);
+}
+
 async function uploadVipImage(request, env, user) {
   if (!env.PHOTOS) return fail(503, 'photos_not_configured');
   if (Number(request.headers.get('Content-Length')) > MAX_IMAGE_BYTES) return fail(413, 'image_too_large');
@@ -1027,6 +1047,7 @@ export async function handleApi(request, env, user, url) {
     if (method === 'DELETE') return removeEntry(request, env, Number(ve[1]), user);
     return fail(405, 'method_not_allowed');
   }
+  if (path === '/admin/api/vip/from-jewelry' && (GET || method === 'POST')) return vipFromJewelry(request, env, user);
   if (path === '/admin/api/vip/upload' && method === 'PUT') return uploadVipImage(request, env, user);
   if (path === '/admin/api/consultas/export' && GET) return exportConsultas(request, env, user);
   const cs = path.match(/^\/admin\/api\/consultas(?:\/(\d{1,12}))?$/);

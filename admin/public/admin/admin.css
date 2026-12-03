@@ -685,6 +685,11 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .ch-t .ch-left { text-align: left; }
 .bd-4 .ch-t th, .bd-4 .ch-t td { padding-inline: 6px; }
 
+/* Joyas y gemas al menú privado (Por aprobar > Todas > Catálogo): the bar under "Aprobadas recientemente", the badge on a card, and the tick box in the Aprobar bar. */
+.vip-bar { margin: 8px 0 12px; }
+.vip-bar > span:first-child { flex: 1 1 14rem; }
+.cg-vip { margin: 0; }
+.dr-vipcheck { flex: 1 1 100%; margin: 0; }
 /* ── Per-piece preview: a small photo on every inventory card and a window with the big one (v43) ── */
 .item-id { display: flex; gap: 12px; min-width: 0; }
 .item-thumb { flex: none; display: block; width: 80px; height: 80px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); cursor: pointer; }

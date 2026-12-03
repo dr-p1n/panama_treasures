@@ -83,3 +83,36 @@ export function photoPath(card) {
   if (card.state === 'pending') return `${card.type === 'watch' ? '/admin/api/drafts' : '/admin/api/jewelry-drafts'}/${card.id}/photo`;
   return `${card.type === 'watch' ? '/admin/api/photos' : '/admin/api/photos/jewelry'}/${encodeURIComponent(card.itemId)}`;
 }
+
+// ── Menú privado: jewelry and gems that are approved can be copied into the invite-only VIP menu. Texts are Spanish DRAFTS. ──
+
+/** The code the menu knows a piece by ("pj-001" -> "PJ-001"); it matches vipRef() of the server. */
+export const vipCode = (itemId) => String(itemId).toUpperCase();
+
+/** Approved jewelry and gem cards (watches never go to this menu). */
+export const vipCandidates = (cards = []) => cards.filter((c) => c.state === 'approved' && c.type === 'jewel' && c.itemId);
+
+/** The candidates that are not in the menu yet. `refs` = piece codes already there. */
+export const vipMissing = (cards = [], refs = new Set()) => vipCandidates(cards).filter((c) => !refs.has(vipCode(c.itemId)));
+
+/** The inventory pieces (API shape of /admin/api/jewelry) that the "Agregar todas" button would copy: not Sold, not in the menu yet. Same rule as the server. */
+export const vipMissingItems = (jewelItems = [], refs = new Set()) => jewelItems.filter((i) => i.status !== 'Sold' && !refs.has(vipCode(i.id)));
+
+/** The words of the bar under "Aprobadas recientemente". `total` = pieces that could be in the menu, `missing` = how many are not. */
+export function vipBarText(total, missing) {
+  if (!total) return '';
+  if (!missing) return 'Menú privado: todas las joyas y gemas ya están.';
+  return `Menú privado: ${missing} ${missing === 1 ? 'pieza todavía no está' : 'piezas todavía no están'} (de ${total}).`;
+}
+
+/** The sentence after copying pieces. `out` = { added: [codes], existing: [codes], skipped: [codes] } as the server sends it. */
+export function vipAddedMessage(out = {}) {
+  const added = out.added?.length ?? 0;
+  const existing = out.existing?.length ?? 0;
+  const skipped = out.skipped?.length ?? 0;
+  const parts = [];
+  if (added) parts.push(`${added} ${added === 1 ? 'pieza agregada' : 'piezas agregadas'} al menú privado`);
+  if (existing) parts.push(`${existing} ${existing === 1 ? 'ya estaba' : 'ya estaban'}`);
+  if (skipped) parts.push(`${skipped} no se ${skipped === 1 ? 'pudo agregar' : 'pudieron agregar'}`);
+  return parts.length ? `${parts.join('; ')}.` : 'No había nada que agregar.';
+}
