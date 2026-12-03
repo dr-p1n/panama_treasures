@@ -773,6 +773,30 @@ body:has(.compare-tray) {
   .cp-card + .cp-card {
     margin-top: 6mm;
   }
+
+  /* Catalog piece pages (watches and jewelry) are black like the rest of the brochure: off-white text, gold labels and price,
+     a gold hairline between the two pieces. The photo stays on its light panel (the shop's photos are shot on light grey).
+     The comparison sheet keeps .cp-light (white). */
+  .cp-piece {
+    padding: 16mm;
+    box-shadow: 0 2mm 0 #000; /* same 1 mm foot as .cp-light, in black */
+  }
+  .cp-piece .cp-wordmark,
+  .cp-piece .cp-pill {
+    color: #f5f1e6;
+  }
+  .cp-piece .cp-info dt {
+    color: #cfa77a;
+  }
+  .cp-piece .cp-price {
+    color: #d2b787;
+  }
+  .cp-piece .cp-card + .cp-card {
+    border-top: 0.5pt solid rgba(207, 167, 122, 0.35);
+  }
+  .cp-piece .cp-photo {
+    box-shadow: none;
+  }
   .cp-pill {
     margin-bottom: 7mm !important;
     color: #000;
