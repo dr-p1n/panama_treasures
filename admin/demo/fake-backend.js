@@ -296,6 +296,7 @@ function route(path, method, init) {
     const n = (st) => db.items.filter((r) => r.status === st).length;
     return json({
       now: Date.now(),
+      jewelry: { available: db.jewelItems.filter((r) => r.status === 'Available').length, reserved: db.jewelItems.filter((r) => r.status === 'Reserved').length, sold: db.jewelItems.filter((r) => r.status === 'Sold').length, newPieces: [] },
       inventory: { available: n('Available'), reserved: n('Reserved'), sold: n('Sold'), newPieces: [], unpublished: publishState().unpublished },
       // The charts: brands are counted from the demo's own pieces; the weekly sales are INVENTED (the demo keeps no sale history).
       charts: {
@@ -303,8 +304,8 @@ function route(path, method, init) {
         sold: (() => { const m = dailyCounts([], Date.now()); const mock = [0, 2, 1, 3, 0, 4, 2, 1, 5, 3, 0, 2, 6, 3, 4, 1, 2, 7, 3, 2, 4, 0, 3, 5, 2, 1, 4, 3, 2, 1, 2]; return { ...m, days: m.days.map((_, i) => (i <= m.today ? mock[i % mock.length] : 0)) }; })(),
       },
       ...(can(role, 'GET', '/admin/api/consultas') ? { consultas: { new: 1 } } : {}),
-      ...(can(role, 'GET', '/admin/api/leads') ? { appointments: { requested: 2 }, purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
-      ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 1, latest: { id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', status: 'ready', phase: 'live', startsAt: Date.now() - 86_400_000, endsAt: Date.now() + 4 * 86_400_000 } } } : {}),
+      ...(can(role, 'GET', '/admin/api/leads') ? { appointments: { requested: 2, calendar: [[1, 'view', 'confirmed'], [1, 'sell', 'confirmed'], [2, 'view', 'requested'], [4, 'view', 'confirmed'], [4, 'sell', 'requested'], [4, 'view', 'requested'], [4, 'view', 'confirmed'], [4, 'view', 'confirmed'], [9, 'sell', 'confirmed'], [12, 'view', 'requested']].map(([d, kind, status]) => ({ slotStart: Date.now() + d * 86_400_000, kind, status })) }, purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
+      ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 1, list: [{ id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', phase: 'live', startsAt: Date.now() - 3 * 86_400_000, endsAt: Date.now() + 5 * 86_400_000 }], latest: { id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', status: 'ready', phase: 'live', startsAt: Date.now() - 86_400_000, endsAt: Date.now() + 4 * 86_400_000 } } } : {}),
       ...(can(role, 'GET', '/admin/api/drafts') ? { drafts: { pending: db.drafts.filter((d) => d.status === 'pending').length } } : {}),
       ...(can(role, 'GET', '/admin/api/jewelry-drafts') ? { jewelryDrafts: { pending: db.jewelDrafts.filter((d) => d.status === 'pending' && d.category !== 'gem').length, gems: db.jewelDrafts.filter((d) => d.status === 'pending' && d.category === 'gem').length } } : {}),
     });

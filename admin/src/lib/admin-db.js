@@ -792,6 +792,13 @@ export const listOpenPurchases = async (db, limit = 6) =>
 export const countRequestedAppointments = async (db) =>
   (await db.prepare(`SELECT COUNT(*) AS n FROM appointments WHERE status = 'requested'`).first())?.n || 0;
 
+/** The Escritorio calendar: slot, kind and status of the appointments waiting or confirmed in a window. No names, numbers or pieces. */
+export const listCalendarAppointments = async (db, from, to) =>
+  (await db.prepare(
+    `SELECT slot_start, kind, status FROM appointments WHERE status IN ('requested', 'confirmed') AND slot_start >= ? AND slot_start < ?
+      ORDER BY slot_start LIMIT 500`,
+  ).bind(from, to).all()).results;
+
 export const countOpenPurchases = (db, now) =>
   db.prepare(
     `SELECT SUM(status = 'requested') AS requested, SUM(status = 'confirmed' AND slot_start >= ?) AS upcoming,

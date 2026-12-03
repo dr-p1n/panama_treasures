@@ -195,7 +195,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
   .nav .tabs { flex-direction: column; gap: 2px; overflow: visible; margin: 0; }
   .nav .tab { width: 100%; min-height: 40px; border-color: transparent; border-radius: 6px; justify-content: space-between; }
   .nav .tab:hover { background: var(--bg); color: var(--text); }
-  .nav .tab[aria-current="page"] { background: var(--bg); border-color: var(--line); color: var(--white); box-shadow: inset 3px 0 0 var(--accent); }
+  .nav .tab[aria-current="page"] { background: var(--bg); border-color: var(--line); color: var(--white); }
   .side .who { display: grid; gap: 2px; padding: 12px; border-top: 1px solid var(--line); font-size: 0.85rem; overflow-wrap: anywhere; }
   .side .who .role { font-size: 0.8rem; }
   .main { min-width: 0; }
@@ -238,7 +238,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 
   .side { background: var(--glass-strong); border-right-color: var(--glass-line); }
   .nav .tab:hover { background: var(--glass); }
-  .nav .tab[aria-current="page"] { background: rgba(236, 235, 231, 0.08); border-color: var(--glass-line); box-shadow: inset 3px 0 0 var(--paper); }
+  .nav .tab[aria-current="page"] { background: rgba(236, 235, 231, 0.08); border-color: var(--glass-line); }
 
   .card, .item, .collection, .pair, .banner, .toast {
     background: var(--glass); border-color: var(--glass-line); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 12px 32px rgba(0, 0, 0, 0.35);
@@ -417,10 +417,10 @@ input[type="file"]:hover::file-selector-button { background: var(--raised-2); bo
 /* ── Resumen: what needs attention. A count and one button per row, a light edge on the left. ── */
 .att { display: grid; gap: 8px; margin: 12px 0 20px; }
 .att-h { margin: 12px 0 0; }
-.att-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--paper); border-radius: 10px; }
+.att-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .att-row .t { flex: 1 1 12rem; min-width: 0; margin: 0; }
 .att-row b { margin-right: 10px; font-size: 1.5rem; color: var(--white); }
-.att .banner { margin-top: 0; border-left: 3px solid var(--paper); }
+.att .banner { margin-top: 0; }
 @media (max-width: 480px) { .sum-card .stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; } .sum-card .stat span { font-size: 0.85rem; } }
 
 /* ── Menu: five entries. Wide screen: a list at the side. Phone: a fixed bar at the bottom, within thumb reach; the screens of the
@@ -453,12 +453,9 @@ input[type="file"]:hover::file-selector-button { background: var(--raised-2); bo
 .para a:not(.btn) { color: var(--accent); overflow-wrap: anywhere; }
 
 /* ── Dark gold: a quiet accent so the stepped greys do not feel flat (Julio, 30 Nov). Only on marks, never on large fills or body text:
-   the left edge of the rows that need attention, the active menu entry, the count badges and the focus ring. Buttons stay light grey. ── */
+   the selected or hovered entry's text, the count badges, the campaign bar of the calendar and the focus ring. No edge stripes anywhere (Julio, 3 Dec). Buttons stay light grey. ── */
 :root { --gold: #b8923a; }
-.att-row, .att .banner { border-left-color: var(--gold); }
-.nav .tab[aria-current="page"] { box-shadow: inset 3px 0 0 var(--gold); }
 .nav .tab[aria-current="page"] .nav-ico { stroke: var(--gold); }
-@media (max-width: 959px) { .nav .tab[aria-current="page"] { box-shadow: inset 0 3px 0 var(--gold); } }
 .nav-n, .chip-n { background: var(--gold); color: #17130a; }
 .att-row b, .stat strong { color: var(--white); }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline-color: var(--gold); }
@@ -637,7 +634,6 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 @media (min-width: 1100px) {
   .bd { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
   .bd-col { gap: 16px; }
-  .bd > .bd-kpi { grid-column: span 3; }
   .bd > .bd-8 { grid-column: span 8; }
   .bd > .bd-4 { grid-column: span 4; }
 }
@@ -649,10 +645,6 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .bd-body > p { margin: 0 0 8px; }
 .bd-body .att { margin: 0; }
 .badge.count { background: var(--gold); border-color: var(--gold); color: #1a1405; font-weight: 700; }
-.bd-kpi { padding: 14px 16px; }
-.bd-kpi p { margin: 0; }
-.bd-kpi-l { color: var(--muted); font-size: 0.85rem; }
-.bd-kpi-n { margin: 2px 0 4px; font-size: 2.2rem; line-height: 1.1; font-weight: 700; color: var(--white); font-variant-numeric: tabular-nums; }
 
 /* The sales graph: its two axes, and the days that had sales as a table beside it. */
 .ch-split { display: grid; gap: 16px; margin-top: 8px; }
@@ -698,3 +690,55 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .pv-media { margin-top: 8px; }
 .pv-head { font-weight: 600; color: var(--accent); }
 .dr-main .item-thumb { margin-top: 8px; }
+
+/* Escritorio: "Qué necesita atención" and the calendar are one box. Attention rows on the left, the month on the right (stacked on a phone).
+   The campaign window is a bar under the days (the gold mark); an appointment is a dot: filled = confirmed, a ring = waiting for an answer. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ag { display: grid; gap: 24px; }
+@media (min-width: 760px) { .ag.has-cal { grid-template-columns: minmax(0, 1fr) 22rem; align-items: start; } }
+.ag-att { display: grid; gap: 12px; min-width: 0; }
+.ag-cal { min-width: 0; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.cal-month { margin: 0; font-size: 1rem; text-transform: capitalize; }
+.cal-nav { min-width: 44px; padding: 0; font-size: 1.25rem; line-height: 1; }
+.cal { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.cal th { padding: 4px 0 8px; font-size: 0.75rem; font-weight: 500; color: var(--muted); text-align: center; }
+.cal-c { position: relative; height: 3rem; padding: 4px 2px; border-top: 1px solid var(--line); text-align: center; vertical-align: top; }
+.cal-c.off { border-top-color: transparent; }
+.cal-n { display: block; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.cal-c.today .cal-n { display: inline-block; min-width: 1.6rem; padding: 0 4px; border-radius: 12px; background: var(--white); color: var(--on-accent); font-weight: 700; }
+.cal-marks { display: flex; justify-content: center; align-items: center; gap: 3px; min-height: 10px; margin-top: 3px; }
+.cal-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; }
+.cal-dot.confirmed { background: var(--white); }
+.cal-dot.requested { border: 1.5px solid var(--white); background: transparent; }
+.cal-more { font-size: 0.7rem; color: var(--muted); }
+.cal-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--gold); }
+.cal-bar.start { left: 8px; border-radius: 3px 0 0 3px; }
+.cal-bar.end { right: 8px; border-radius: 0 3px 3px 0; }
+.cal-bar.both { left: 8px; right: 8px; border-radius: 3px; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.8rem; color: var(--muted); }
+.cal-legend li { display: flex; align-items: center; gap: 6px; }
+.cal-legend .cal-bar { position: static; width: 18px; height: 4px; border-radius: 3px; }
+.cal-list { margin-top: 12px; }
+.cal-camp { margin: 0 0 8px; }
+.cal-camp .badge { margin: 0 4px; }
+.cal-camp .muted { display: block; margin-top: 2px; }
+
+/* Selected and hovered entries (menu, its screens, chips): the text goes bold and dark gold, and the label is underlined. There are no edge stripes
+   (Julio, 3 Dec). The underline sits on the label only, never on a count badge: the badges are inline-block, which a decoration does not reach. */
+.nav .tab:hover:not([disabled]), .nav .tab[aria-current="page"], .sub:hover, .sub[aria-current="page"], .chip:hover, .chip[aria-pressed="true"] { color: var(--gold); font-weight: 700; }
+.nav .tab:hover:not([disabled]) .nav-text, .nav .tab[aria-current="page"] .nav-text, .sub:hover > span:first-child, .sub[aria-current="page"] > span:first-child, .chip:hover, .chip[aria-pressed="true"] {
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.nav .tab:hover:not([disabled]) .nav-ico { stroke: var(--gold); }
+.chip-n, .chip-c { display: inline-block; }
+.chip[aria-pressed="true"] { background: transparent; border-color: var(--line-strong); }
+
+/* The header bar of every box of the Escritorio : champagne gold, see-through (Julio, 3 Dec), laid over the box
+   colour, with white bold text for the most contrast. The tint is on top of an opaque base. This is the one place the gold is a fill, by his decision. */
+:root { --head-tint: rgba(232, 205, 148, 0.24); }
+.bd-head { background: linear-gradient(var(--head-tint), var(--head-tint)), var(--panel); }
+.bd-head h2 { color: var(--white); font-weight: 700; }
+@media (min-width: 720px) { 
+/* The sales box shares the attention box's layout (.ag.has-cal): the graph on the left, the rows of the last days on the right. The rows are a list. */
+ul.att-list { padding: 0; list-style: none; }
+.ag-att > .att-h { margin: 0; font-size: 0.9rem; color: var(--muted); font-weight: 500; }
