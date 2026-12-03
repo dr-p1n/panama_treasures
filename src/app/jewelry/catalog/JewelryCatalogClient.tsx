@@ -203,7 +203,7 @@ function Content({ pieces, date }: { pieces: JewelryPiece[]; date: string }) {
                   <h2 className="cp-brandname" style={{ fontSize: '46pt' }}>{CATEGORY_PLURAL[lang][c]}</h2>
                 </div>
                 {Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2)).map((pair) => (
-                  <div className="cp-pg cp-light" key={pair[0].id}>
+                  <div className="cp-pg cp-dark cp-piece" key={pair[0].id}>
                     <p className="cp-wordmark">{CATEGORY_PLURAL[lang][c]}</p>
                     {pair.map((p) => (
                       <div className="cp-card" key={p.id}>

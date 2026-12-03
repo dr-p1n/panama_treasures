@@ -2,6 +2,7 @@
 // Separate from Inventario (watches) on purpose: its own tab, its own routes, its own fields.
 import { api, el, toast, uploadFile } from './dom.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { openPreview, thumb } from './piece-preview.js';
 import { STATUS_LABEL, STATUSES, formatMoney } from './format.js';
 import { CATEGORY_LABEL, CATEGORY_PLURAL, FILTERS, filterJewels, jewelDetail, jewelEventLine, jewelFieldErrors, jewelNo, jewelTitle } from './jewelry-format.js';
 
@@ -159,16 +160,29 @@ export async function renderJewelry(root, me) {
   }
 
   // ── one card ──
+  /** The piece's preview window; "Editar" opens its edit panel in the list. */
+  function showPreview(item) {
+    openPreview(item, {
+      no: jewelNo(item), title: jewelTitle(item), price: formatMoney(item.priceUsd), statusLabel: STATUS_LABEL[item.status],
+      detail: [CATEGORY_LABEL[item.category] || item.category, jewelDetail(item)].filter(Boolean).join(' · '), badge: null,
+    }, () => {
+      if (!state.open.has(item.id)) { state.open.add(item.id); replaceItem(item); }
+      list.querySelector(`[data-id="${item.id}"]`)?.scrollIntoView({ block: 'start' });
+    });
+  }
+
   function card(item) {
     const open = state.open.has(item.id);
     const statusButtons = el('div', { class: 'seg', role: 'group', 'aria-label': 'Estado' },
       STATUSES.map((s) => el('button', { type: 'button', class: `seg-btn s-${s}`, 'aria-pressed': String(item.status === s), onclick: () => setStatus(item, s) }, STATUS_LABEL[s])));
     const node = el('article', { class: 'item', 'data-id': item.id },
       el('div', { class: 'item-head' },
-        el('div', {},
-          el('p', { class: 'item-no' }, `N.º ${jewelNo(item)} · ${CATEGORY_LABEL[item.category] || item.category}`),
-          el('h3', { class: 'item-title' }, jewelTitle(item)),
-          el('p', { class: 'muted small' }, jewelDetail(item))),
+        el('div', { class: 'item-id' },
+          thumb(item, jewelTitle(item), () => showPreview(item)),
+          el('div', {},
+            el('p', { class: 'item-no' }, `N.º ${jewelNo(item)} · ${CATEGORY_LABEL[item.category] || item.category}`),
+            el('h3', { class: 'item-title' }, jewelTitle(item)),
+            el('p', { class: 'muted small' }, jewelDetail(item)))),
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
       statusButtons,
       el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar'));

@@ -4,6 +4,7 @@
 // Texts are Spanish DRAFTS until approved.
 import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
+import { draftThumb } from './piece-preview.js';
 import { DRAFT_STATUS_LABEL, MOVEMENT_LABEL, approvalFailure, formatMoney, formatWhen, itemTitle, reasonLabel } from './format.js';
 import { CATEGORY_LABEL, draftTitle, jewelApprovalFailure, jewelDetail } from './jewelry-format.js';
 import { approvedMessage, catalogCards, groupBatches, indexItems, kindLabel, mergeDecided, mergePending, missingCount, onlyMissing, photoPath, splitSelection, vipAddedMessage, vipBarText, vipCandidates, vipCode, vipMissingItems } from './drafts-all-format.js';
@@ -133,7 +134,8 @@ export async function renderDraftsAll(root, me) {
         el('p', { class: 'dr-title' }, title(d), ' ', el('span', { class: 'badge' }, kindLabel(d, CATEGORY_LABEL))),
         el('p', { class: 'muted small' }, [formatMoney(d.priceUsd), detail].filter(Boolean).join(' · ')),
         d.warnings?.length ? el('p', { class: 'badge off' }, `No saldría en el sitio: ${d.warnings.map((w) => reasonLabel(String(w).split(':')[1])).join(', ')}`) : null,
-        d.photo ? el('img', { class: 'dr-thumb', src: d.photo.url, alt: `Foto de ${title(d)}`, loading: 'lazy' }) : el('p', { class: 'hint' }, 'Sin foto todavía: sin foto no sale en el sitio.'),
+        draftThumb(d, { title: title(d), price: formatMoney(d.priceUsd), detail }),
+        d.photo ? null : el('p', { class: 'hint' }, 'Sin foto todavía: sin foto no sale en el sitio.'),
         canTouch(d) ? el('div', { class: 'dr-actions' },
           el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photo ? 'Cambiar foto' : 'Agregar foto'), photoInput),
           el('button', { type: 'button', class: 'btn sm', onclick: () => withdraw(d) }, 'Retirar')) : null));
