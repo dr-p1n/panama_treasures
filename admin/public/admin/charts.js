@@ -69,24 +69,29 @@ export function salesChart(sold) {
   const graph = el('div', { class: 'ch-graph', 'aria-hidden': 'true' },
     el('p', { class: 'ch-ytitle' }, 'Piezas vendidas por día'), yAxis, plot, el('span', {}), daysRow, el('span', {}), el('p', { class: 'ch-month-name' }, month));
 
+  // The side of the box, like the attention box: one row per day that had sales (a big count and a line), the month total last. The rows are a real list.
   const sales = salesDays(sold).slice(-7); // the last days that had sales: the graph has the rest
   const month3 = shortDay(sold.monthStart).split(' ')[1];
-  const table = sales.length
-    ? el('table', { class: 'ch-t' },
-      el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Últimos días con ventas'), el('th', { scope: 'col' }, 'Piezas'))),
-      el('tbody', {}, sales.map((d) => el('tr', {}, cell(`${d.day} ${month3}${d.day === sold.today + 1 ? ' (hoy)' : ''}`, 0), cell(d.n, 1)))),
-      el('tfoot', {}, el('tr', {}, cell('Total del mes', 0), cell(f.month, 1))))
+  const row = (n, text) => el('li', { class: 'att-row' }, el('p', { class: 't' }, el('b', {}, String(n)), text));
+  const side = sales.length
+    ? el('div', { class: 'ag-att' }, el('h3', { class: 'att-h' }, 'Últimos días con ventas'),
+      el('ul', { class: 'att att-list' }, ...sales.map((d) => row(d.n, `${d.n === 1 ? 'pieza' : 'piezas'} · ${d.day} ${month3}${d.day === sold.today + 1 ? ' (hoy)' : ''}`)),
+        row(f.month, `${f.month === 1 ? 'pieza' : 'piezas'} · total del mes`)))
     : el('p', { class: 'muted' }, 'Ninguna venta marcada este mes.');
 
-  return box(`Ventas de ${month}`, el('span', { class: 'muted small' }, `${f.month} ${f.month === 1 ? 'pieza' : 'piezas'}`),
-    el('p', { class: 'muted small' }, salesSummary(sold)),
-    el('div', { class: 'ch-split' }, el('div', {}, graph, legend([{ kind: 'available', label: 'Días anteriores' }, { kind: 'hatch', label: 'Hoy' }])), el('div', {}, table)));
+  return box(`Ventas de ${month}`, el('span', { class: 'badge count' }, `${f.month} ${f.month === 1 ? 'pieza' : 'piezas'}`),
+    el('div', { class: 'ag has-cal' },
+      el('div', { class: 'ag-att' }, el('p', { class: 'muted small' }, salesSummary(sold)), graph, legend([{ kind: 'available', label: 'Días anteriores' }, { kind: 'hatch', label: 'Hoy' }])),
+      side));
 }
 
-/** Watches by brand as a table with a bar in each row: every brand, each bar split into Disponible / Reservada / Vendida, and the numbers in columns. */
-export function brandChart(data) {
-  const rows = brandRows(data);
-  if (!rows.length) return box('Inventario por marca', null, el('p', { class: 'muted' }, brandSummary(rows)));
+/** The Escritorio inventory as ONE table with a bar in each row: every watch brand, then the extra rows (jewelry and gems, when there are any), each bar split
+ *  into Disponible / Reservada / Vendida, and the numbers in columns. `opts`: title, right (the box's button), extraRows ([{ brand, available, reserved, sold,
+ *  unsold, total }]), note (a line under the sentence, e.g. the new pieces). */
+export function brandChart(data, { title = 'Inventario', right = null, extraRows = [], note = null } = {}) {
+  const watchRows = brandRows(data);
+  if (!watchRows.length && !extraRows.length) return box(title, right, el('p', { class: 'muted' }, brandSummary(watchRows)));
+  const rows = [...watchRows, ...extraRows];
   const max = Math.max(...rows.map((r) => r.total));
   const h = hatch();
   const sum = (k) => rows.reduce((t, r) => t + r[k], 0);
@@ -106,8 +111,9 @@ export function brandChart(data) {
     el('tfoot', {}, el('tr', {},
       el('th', { scope: 'row' }, 'Total'), el('td', { class: 'ch-barcol' }), num(sum('unsold'), 'ch-strong'),
       num(sum('available'), 'ch-md'), num(sum('reserved'), 'ch-md'), num(sum('sold'), 'ch-md'), num(sum('total')))));
-  return box('Inventario por marca', el('span', { class: 'muted small' }, `${rows.length} marcas`),
-    el('p', { class: 'muted small' }, brandSummary(rows)),
+  return box(title, right,
+    el('p', { class: 'muted small' }, brandSummary(watchRows)),
+    note,
     legend([{ kind: 'available', label: 'Disponibles' }, { kind: 'hatch', label: 'Reservadas' }, { kind: 'sold', label: 'Vendidas' }]),
     el('div', { class: 'ch-scroll' }, table));
 }

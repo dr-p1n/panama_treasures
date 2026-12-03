@@ -3,7 +3,7 @@ import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
+  listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
 import { copyJewelsToVip, listJewelRows, vipJewelRefs } from '../lib/admin-db.js';
 import { toJewel } from '../lib/jewelry.js';
@@ -848,6 +848,7 @@ async function publishNow(request, env, user) {
 }
 
 const WEEK_MS = 7 * 24 * 3600_000;
+const DAY_MS = 24 * 3600_000;
 
 /** "Próximamente": the team's manual entries, plus campaigns and waiting pieces read from their own tables (read-only here). */
 async function listPipeline(request, env) {
@@ -916,7 +917,9 @@ async function getSummary(env, user) {
   };
   if (roleCan('leads')) {
     const [c, rows] = await Promise.all([countOpenPurchases(env.DB, now), listOpenPurchases(env.DB)]);
-    out.appointments = { requested: await countRequestedAppointments(env.DB) }; // every kind (sell and viewing) still waiting for an answer
+    // `requested`: every kind (sell and viewing) still waiting for an answer. `calendar`: the slots of the Escritorio calendar (the month before, this one and the next, whole), only when, what kind and what status: never a name, a number or a piece.
+    const [requested, slots] = await Promise.all([countRequestedAppointments(env.DB), listCalendarAppointments(env.DB, now - 62 * DAY_MS, now + 93 * DAY_MS)]);
+    out.appointments = { requested, calendar: slots.map((r) => ({ slotStart: r.slot_start, kind: r.kind, status: r.status })) };
     out.purchases = {
       requested: c?.requested || 0, upcoming: c?.upcoming || 0, unquoted: c?.unquoted || 0,
       next: rows.map((r) => ({ id: r.id, piece: r.piece, slotStart: r.slot_start, status: r.status, quoted: r.quote_usd != null })),
@@ -939,6 +942,9 @@ async function getSummary(env, user) {
     const latest = rows[0];
     out.campaigns = {
       total: rows.length,
+      // Every campaign with a window that is not archived, for the calendar (drafts too: the screen marks them as drafts).
+      list: rows.filter((r) => r.status !== 'archived' && r.starts_at != null && r.ends_at != null)
+        .map((r) => ({ id: r.id, title: r.title_es || r.slug, startsAt: r.starts_at, endsAt: r.ends_at, phase: phaseOf({ status: r.status, startsAt: r.starts_at, endsAt: r.ends_at }, now) })),
       latest: latest ? { id: latest.id, title: latest.title_es || latest.slug, status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at, phase: phaseOf({ status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at }, now) } : null,
     };
   }
