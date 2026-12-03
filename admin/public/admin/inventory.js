@@ -1,6 +1,7 @@
 // Inventario: list, one-tap status, price / box / papers, history, and Publicar. Spanish throughout.
 import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
+import { openPreview, thumb } from './piece-preview.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import {
   fieldErrors, MOVEMENT_LABEL, STATUS_LABEL, STATUSES, eventLine, filterItems, formatMoney, itemNo, itemTitle,
@@ -182,6 +183,19 @@ export async function renderInventory(root, me) {
     f.brand.focus();
   }
 
+  const watchDetail = (item) => [item.movement && MOVEMENT_LABEL[item.movement], item.caseSizeMm ? `${item.caseSizeMm} mm` : null, item.hasBox ? 'caja' : null, item.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
+
+  /** The piece's preview window; "Editar" opens its edit panel in the list. */
+  function showPreview(item) {
+    openPreview(item, {
+      no: itemNo(item), title: itemTitle(item), price: formatMoney(item.priceUsd), statusLabel: STATUS_LABEL[item.status],
+      detail: watchDetail(item), badge: onSiteBadge(item.onSite),
+    }, () => {
+      if (!state.open.has(item.id)) { state.open.add(item.id); replaceItem(item); }
+      list.querySelector(`[data-id="${item.id}"]`)?.scrollIntoView({ block: 'start' });
+    });
+  }
+
   // ── one card ──
   function card(item) {
     const open = state.open.has(item.id);
@@ -194,10 +208,12 @@ export async function renderInventory(root, me) {
 
     const node = el('article', { class: 'item', 'data-id': item.id },
       el('div', { class: 'item-head' },
-        el('div', {},
-          el('p', { class: 'item-no' }, `N.º ${itemNo(item)}`),
-          el('h3', { class: 'item-title' }, itemTitle(item)),
-          el('p', { class: 'muted small' }, [item.movement && MOVEMENT_LABEL[item.movement], item.caseSizeMm ? `${item.caseSizeMm} mm` : null, item.hasBox ? 'caja' : null, item.hasPapers ? 'papeles' : null].filter(Boolean).join(' · '))),
+        el('div', { class: 'item-id' },
+          thumb(item, itemTitle(item), () => showPreview(item)),
+          el('div', {},
+            el('p', { class: 'item-no' }, `N.º ${itemNo(item)}`),
+            el('h3', { class: 'item-title' }, itemTitle(item)),
+            el('p', { class: 'muted small' }, watchDetail(item)))),
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
       el('p', { class: `badge ${badge.tone}` }, badge.text),
       statusButtons,
