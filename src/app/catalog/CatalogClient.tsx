@@ -243,7 +243,7 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
               </h2>
             </div>
             {Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2)).map((pair) => (
-              <div className="cp-pg cp-light" key={pair[0].id}>
+              <div className="cp-pg cp-dark cp-piece" key={pair[0].id}>
                 <p className="cp-wordmark">{b}</p>
                 {pair.map((p) => (
                   <div className="cp-card" key={p.id}>

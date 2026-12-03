@@ -3,6 +3,7 @@
 // it is submitted here (or from "Nueva joya" by an editor), and an owner approves it. Until then it is not in Joyas y gemas,
 // not on the site and not in any export. Spanish throughout.
 import { api, el, toast, uploadFile } from './dom.js';
+import { draftThumb } from './piece-preview.js';
 import { DRAFT_STATUS_LABEL, formatMoney, formatWhen } from './format.js';
 import { CATEGORY_LABEL, draftTitle, jewelApprovalFailure, jewelDetail, jewelRowProblem } from './jewelry-format.js';
 import { FIELD_LABEL, GEM_TEMPLATE_CSV, TEMPLATE_CSV, importPlan, readTable } from './jewelry-import-parse.js';
@@ -93,7 +94,8 @@ export async function renderJewelryDrafts(root, me, kind = 'jewelry') {
       el('div', { class: 'dr-main' },
         el('p', { class: 'dr-title' }, draftTitle(d)),
         el('p', { class: 'muted small' }, [CATEGORY_LABEL[d.category] || d.category, formatMoney(d.priceUsd), jewelDetail(d)].filter(Boolean).join(' · ')),
-        d.photo ? el('img', { class: 'dr-thumb', src: d.photo.url, alt: `Foto de ${draftTitle(d)}`, loading: 'lazy' }) : el('p', { class: 'hint' }, 'Sin foto todavía: sin foto no sale en el sitio.'),
+        draftThumb(d, { title: draftTitle(d), price: formatMoney(d.priceUsd), detail: [CATEGORY_LABEL[d.category] || d.category, jewelDetail(d)].filter(Boolean).join(' · ') }),
+        d.photo ? null : el('p', { class: 'hint' }, 'Sin foto todavía: sin foto no sale en el sitio.'),
         canTouch(d) ? el('div', { class: 'dr-actions' },
           el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photo ? 'Cambiar foto' : 'Agregar foto'), photoInput),
           el('button', { type: 'button', class: 'btn sm', onclick: () => withdraw(d) }, 'Retirar')) : null));

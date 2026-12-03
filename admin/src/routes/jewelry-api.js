@@ -2,7 +2,7 @@
 // roles.js maps `/admin/api/jewelry` to every role (field limits are enforced here, like watches) and `/admin/api/photos/jewelry` to owner and editor.
 import {
   applyJewelChanges, createJewel, deleteJewel, getJewelRow, listEvents, listJewelRows, itemInCampaign, madeInPanel, setWatchPhoto,
-  approveJewelDraft, closeJewelDraft, getJewelDraftRow, insertJewelDrafts, listJewelDraftRows, setJewelDraftPhoto, takenJewelSlugs,
+  approveJewelDraft, closeJewelDraft, copyJewelsToVip, getJewelRowsByIds, getJewelDraftRow, insertJewelDrafts, listJewelDraftRows, setJewelDraftPhoto, takenJewelSlugs,
 } from '../lib/admin-db.js';
 import { CATEGORIES, PREFIX, diff, kindOf, parseNewJewel, parsePatch, toJewel, warningsFor } from '../lib/jewelry.js';
 import { MAX_DRAFT_BODY, QUEUES, canDecide, canSubmit, parseIds, parseJewelryBatch, presentJewelDraft } from '../lib/jewelry-drafts.js';
@@ -189,7 +189,13 @@ async function approveDrafts(request, env, user) {
     if (out.ok) approved.push({ id, itemId: out.itemId }); else failed.push({ id, code: out.code });
   }
   console.log(JSON.stringify({ msg: 'jewelry_drafts.approved', by: user.email, n: approved.length, failed: failed.length }));
-  return json({ approved, failed });
+  // "Agregar al menú privado al aprobar": a copy of each piece just approved goes to the VIP menu. Only an owner approves, and an owner may use the VIP menu.
+  let vip = null;
+  if (parsed.body.addToVip === true && approved.length) {
+    const rows = await getJewelRowsByIds(env.DB, approved.map((a) => a.itemId));
+    vip = await copyJewelsToVip(env.DB, { jewels: rows.map(toJewel), actor: user.email, now: Date.now() });
+  }
+  return json({ approved, failed, ...(vip ? { vip } : {}) });
 }
 
 /** Owner: turn pending drafts down, with a reason the submitter can read. */

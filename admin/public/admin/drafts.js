@@ -3,6 +3,7 @@
 // Until then it is not in Inventario, not on the site and not in any export. Spanish throughout.
 import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
+import { draftThumb } from './piece-preview.js';
 import { DRAFT_STATUS_LABEL, MOVEMENT_LABEL, approvalFailure, formatMoney, formatWhen, itemTitle, reasonLabel, rowProblem } from './format.js';
 import { FIELD_LABEL, TEMPLATE_CSV, importPlan, readTable } from './import-parse.js';
 
@@ -82,7 +83,8 @@ export async function renderDrafts(root, me) {
         el('p', { class: 'dr-title' }, itemTitle(d)),
         el('p', { class: 'muted small' }, [formatMoney(d.priceUsd), spec].filter(Boolean).join(' · ')),
         d.warnings.length ? el('p', { class: 'badge off' }, `No saldría en el sitio: ${d.warnings.map(warnText).join(', ')}`) : null,
-        d.photo ? el('img', { class: 'dr-thumb', src: d.photo.url, alt: `Foto de ${itemTitle(d)}`, loading: 'lazy' }) : el('p', { class: 'hint' }, 'Sin foto todavía: sin foto no sale en el sitio.'),
+        draftThumb(d, { title: itemTitle(d), price: formatMoney(d.priceUsd), detail: spec }),
+        d.photo ? null : el('p', { class: 'hint' }, 'Sin foto todavía: sin foto no sale en el sitio.'),
         canTouch(d) ? el('div', { class: 'dr-actions' },
           el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photo ? 'Cambiar foto' : 'Agregar foto'), photoInput),
           el('button', { type: 'button', class: 'btn sm', onclick: () => withdraw(d) }, 'Retirar')) : null));

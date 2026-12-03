@@ -272,7 +272,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .dr-main p { margin: 0; }
 .dr-title { font-weight: 600; overflow-wrap: anywhere; }
 .dr-check { flex: none; width: 24px; height: 24px; margin: 10px 0 0; accent-color: var(--accent); }
-.dr-thumb { display: block; width: 72px; height: 72px; margin-top: 8px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.dr-thumb { display: block; width: 80px; height: 80px; margin-top: 8px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .dr-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
 .dr-photo { position: relative; display: inline-block; }
 .dr-photo input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -684,3 +684,17 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 
 .ch-t .ch-left { text-align: left; }
 .bd-4 .ch-t th, .bd-4 .ch-t td { padding-inline: 6px; }
+
+/* Joyas y gemas al menú privado (Por aprobar > Todas > Catálogo): the bar under "Aprobadas recientemente", the badge on a card, and the tick box in the Aprobar bar. */
+.vip-bar { margin: 8px 0 12px; }
+.vip-bar > span:first-child { flex: 1 1 14rem; }
+.cg-vip { margin: 0; }
+.dr-vipcheck { flex: 1 1 100%; margin: 0; }
+/* ── Per-piece preview: a small photo on every inventory card and a window with the big one (v43) ── */
+.item-id { display: flex; gap: 12px; min-width: 0; }
+.item-thumb { flex: none; display: block; width: 80px; height: 80px; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); cursor: pointer; }
+.item-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.item-thumb .cg-none { padding: 4px; font-size: 0.7rem; }
+.pv-media { margin-top: 8px; }
+.pv-head { font-weight: 600; color: var(--accent); }
+.dr-main .item-thumb { margin-top: 8px; }

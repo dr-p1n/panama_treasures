@@ -115,6 +115,22 @@ export function parseEntry(body, { partial = false } = {}) {
   return Object.keys(fields).length ? bad(fields) : out;
 }
 
+/** The code a copied piece carries in the menu's `reference` column ("PJ-086"): it is also how a piece already in the menu is recognised. */
+export const vipRef = (id) => String(id).toUpperCase();
+
+/**
+ * A jewelry or gem piece (the API shape of jewelry.js `toJewel`) as a private-menu entry, or { err }. It is a COPY: the piece stays in the
+ * inventory and later edits there are not mirrored. No price is copied (the menu shows "Consultar"); the owner sets one on the entry.
+ */
+export function jewelToEntry(j) {
+  const body = [j.material, j.stones, j.weightG ? `${j.weightG} g` : ''].filter(Boolean).join(' · ');
+  return parseEntry({
+    kind: 'piece', titleEs: j.titleEs || '', titleEn: j.titleEn || '', bodyEs: body, bodyEn: '', priceUsd: null, image: j.photo?.url || '', active: true, sort: 0,
+    itemKind: j.kind === 'gem' ? 'gem' : 'jewelry', brand: '', model: '', reference: vipRef(j.id), movement: '', caseSizeMm: 0,
+    hasBox: Boolean(j.hasBox), hasPapers: Boolean(j.hasCertificate), reservedUntil: null,
+  });
+}
+
 export const presentEntry = (r) => ({
   id: r.id, kind: r.kind, titleEs: r.title_es, titleEn: r.title_en, bodyEs: r.body_es, bodyEn: r.body_en,
   priceUsd: r.price_usd ?? null, image: r.image, active: r.active === 1, sort: r.sort, updatedAt: r.updated_at, updatedBy: r.updated_by,
