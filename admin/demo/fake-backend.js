@@ -40,7 +40,7 @@ export function resetDemo() {
     ],
     jewelDrafts: [
       { id: 1, status: 'pending', source: 'manual', batch: '', batch_label: '', slug: 'demo-anillo-oro', category: 'ring', title_es: 'Ejemplo: Anillo de oro 18k', title_en: '', reference: '', material: 'Oro 18k', weight_g: 4.2, stones: '', has_certificate: 0, has_box: 1, price_usd: 1450, item_status: 'Available', photo_key: 'demo-anillo.svg', submitted_by: 'editor@ejemplo.com', submitted_at: now - 4 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
-      { id: 2, status: 'pending', source: 'import', batch: 'imp-demo-gemas', batch_label: 'gemas.csv', slug: 'demo-esmeralda', category: 'gem', title_es: 'Ejemplo: Esmeralda 1.2 ct', title_en: '', reference: '', material: 'Esmeralda', weight_g: 0.24, stones: '', has_certificate: 1, has_box: 0, price_usd: 2100, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 2 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+      { id: 2, status: 'pending', source: 'import', batch: 'imp-demo-gemas', batch_label: 'gemas.csv', slug: 'demo-esmeralda', category: 'gem', title_es: 'Ejemplo: Esmeralda 1.2 ct', title_en: '', reference: '', material: 'Esmeralda', weight_g: 0.24, stones: '', has_certificate: 1, has_box: 0, price_usd: 2100, item_status: 'Available', photo_key: 'demo-esmeralda.svg', submitted_by: 'editor@ejemplo.com', submitted_at: now - 2 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
       { id: 3, status: 'rejected', source: 'manual', batch: '', batch_label: '', slug: 'demo-collar', category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, price_usd: 380, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 30 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 20 * 3_600_000, reject_reason: 'Falta el precio final', item_id: null },
       { id: 4, status: 'approved', source: 'import', batch: 'imp-demo-joyas', batch_label: 'joyas.xlsx', slug: 'demo-collar-perlas', category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, price_usd: 380, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 50 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 40 * 3_600_000, reject_reason: '', item_id: 'pj-001' },
       { id: 5, status: 'approved', source: 'import', batch: 'imp-demo-joyas', batch_label: 'joyas.xlsx', slug: 'demo-pulsera-oro', category: 'bracelet', title_es: 'Ejemplo: Pulsera de oro', title_en: '', reference: '', material: 'Oro 14k', weight_g: 9, stones: '', has_certificate: 0, has_box: 1, price_usd: 920, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 50 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 39 * 3_600_000, reject_reason: '', item_id: 'pj-002' },
@@ -48,6 +48,7 @@ export function resetDemo() {
     jewelItems: [
       { id: 'pj-001', slug: 'demo-collar-perlas', kind: 'jewelry', status: 'Available', price_usd: 380, sort_order: 1, updated_at: base, created_at: base, sold_at: null, category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, photo_key: 'demo-collar.svg', photo_at: base },
       { id: 'pj-002', slug: 'demo-pulsera-oro', kind: 'jewelry', status: 'Available', price_usd: 920, sort_order: 2, updated_at: base, created_at: base, sold_at: null, category: 'bracelet', title_es: 'Ejemplo: Pulsera de oro', title_en: '', reference: '', material: 'Oro 14k', weight_g: 9, stones: '', has_certificate: 0, has_box: 1, photo_key: null, photo_at: null },
+      { id: 'pg-001', slug: 'demo-zafiro', kind: 'gem', status: 'Available', price_usd: 1850, sort_order: 3, updated_at: base, created_at: base, sold_at: null, category: 'gem', title_es: 'Ejemplo: Zafiro 1.5 ct', title_en: '', reference: '', material: 'Zafiro', weight_g: 0.3, stones: '', has_certificate: 1, has_box: 0, photo_key: 'demo-zafiro.svg', photo_at: base },
     ],
     meta: { last_change_at: base - 1000, last_published_at: base, published_state: published },
   };
@@ -70,6 +71,9 @@ const publishState = () => ({
 
 const present = (row) => {
   const item = toItem(row);
+  // Demo only: the first two watches get an invented grey tile as their uploaded photo; the others show the public site's photo, if it loads.
+  const demoIdx = db.items.indexOf(row);
+  if (demoIdx >= 0 && demoIdx < 2 && !item.photo) item.photo = { key: 'demo-reloj.svg', url: demoPhoto('demo-reloj.svg'), uploadedAt: null };
   return { ...item, onSite: onSite(item, db.meta.published_state, db.meta.last_published_at) };
 };
 
