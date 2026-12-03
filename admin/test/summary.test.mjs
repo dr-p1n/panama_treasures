@@ -42,7 +42,7 @@ test('summary: campaigns block only for owner and editor; every role may open th
   const sales = await (await call(db, 'sales@x.com', '/admin/api/summary')).json();
   assert.equal('campaigns' in sales, false);
   const ed = await (await call(db, 'ed@x.com', '/admin/api/summary')).json();
-  assert.deepEqual(ed.campaigns, { total: 0, latest: null });
+  assert.deepEqual(ed.campaigns, { total: 0, list: [], latest: null });
   const me = await (await call(db, 'sales@x.com', '/admin/api/me')).json();
   assert.equal(me.tabs[0], 'summary');
 });
@@ -72,7 +72,9 @@ test('summary: appointments.requested counts every kind still waiting for an ans
   ins.run('view', future, 'requested');
   ins.run('view', future, 'confirmed');
   ins.run('view', future, 'cancelled');
-  assert.deepEqual((await (await call(db, 'sales@x.com', '/admin/api/summary')).json()).appointments, { requested: 2 });
+  const ap = (await (await call(db, 'sales@x.com', '/admin/api/summary')).json()).appointments;
+  assert.equal(ap.requested, 2);
+  assert.equal(ap.calendar.length, 3); // the cancelled one is not on the calendar
   assert.equal('appointments' in (await (await call(db, 'ed@x.com', '/admin/api/summary')).json()), false);
   db.raw.exec(`INSERT INTO campaigns (id, slug, status, title_es, title_en, intro_es, intro_en, terms_es, terms_en, hero_image, starts_at, ends_at, created_at, updated_at, updated_by)
     VALUES ('cmp-009', 'bf', 'ready', 'Black Friday', 'Black Friday', '[]', '[]', '[]', '[]', '', 1000, 2000, 1, 1, 'test')`);
@@ -108,4 +110,22 @@ test('summary charts: a piece marked sold lands on the day of its sold date; one
   const { days } = (await (await call(db, 'ed@x.com', '/admin/api/summary')).json()).charts.sold;
   assert.equal(days[0], 2);
   assert.equal(days.reduce((t, c) => t + c, 0), 2);
+});
+
+test('summary: the calendar data is campaign windows (owner, editor) and appointment slots (owner, sales), with no personal data', async () => {
+  const db = fixture();
+  const now = Date.now();
+  const ins = db.raw.prepare(`INSERT INTO appointments (kind, piece, slot_start, name, whatsapp, consent_at, consent_version, status, created_at) VALUES (?, 'Rolex', ?, 'Ana Pérez', '50760000000', 1, 'v', ?, 1)`);
+  ins.run('view', now + 86_400_000, 'confirmed');
+  ins.run('sell', now + 2 * 86_400_000, 'requested');
+  ins.run('view', now + 3 * 86_400_000, 'declined'); // not on the calendar
+  ins.run('view', now + 200 * 86_400_000, 'confirmed'); // outside the window
+  const sales = await (await call(db, 'sales@x.com', '/admin/api/summary')).json();
+  assert.deepEqual(sales.appointments.calendar.map((a) => [a.kind, a.status]), [['view', 'confirmed'], ['sell', 'requested']]);
+  assert.deepEqual(Object.keys(sales.appointments.calendar[0]).sort(), ['kind', 'slotStart', 'status']);
+  assert.equal(JSON.stringify(sales).includes('Ana'), false);
+  assert.equal('campaigns' in sales, false);
+  const ed = await (await call(db, 'ed@x.com', '/admin/api/summary')).json();
+  assert.equal('appointments' in ed, false); // an editor never gets the appointment slots
+  assert.deepEqual(ed.campaigns.list, []);
 });
