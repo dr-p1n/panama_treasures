@@ -6,9 +6,11 @@ export default function robots(): MetadataRoute.Robots {
   // The same disallow list for everyone. The AI crawlers are named explicitly
   // rather than left to the wildcard: naming them states that this site wants
   // to be read and cited, and — because a named group replaces the wildcard for
-  // that agent — it also guarantees they inherit the same three exclusions
-  // instead of a laxer default.
-  const disallow = ['/api/', '/_next/', '/admin/', '/portal/', '/cdn-cgi/', '/vip'];
+  // that agent — it also guarantees they inherit the same exclusions instead
+  // of a laxer default. /_next/ is deliberately NOT listed: Google renders the
+  // pages with the JS/CSS under /_next/static and the images under /_next/image,
+  // and blocking them stops it from seeing the page as a visitor does.
+  const disallow = ['/api/', '/admin/', '/portal/', '/cdn-cgi/', '/vip'];
   const aiAgents = [
     'GPTBot',
     'OAI-SearchBot',

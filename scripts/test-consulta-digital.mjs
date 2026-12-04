@@ -82,7 +82,6 @@ test('every page has an H1, a canonical, and the three URLs are in the sitemap, 
     assert.ok(read('src/components/Footer.tsx').includes(`href="${p}"`), `footer links ${p}`);
   }
   assert.ok(read('scripts/generate-ai-index.mjs').includes('/consulta-digital'), 'the llms.txt generator lists the hub');
-  assert.ok(read('public/llms.txt').includes('/consulta-digital'), 'the committed llms.txt lists the hub');
   assert.ok(read('src/components/Header.tsx').includes('href="/consulta-digital"'), 'the header links the hub');
   assert.ok(read('src/app/compro-oro-panama/CompraOroClient.tsx').includes('/consulta-digital/quilate'), '/compro-oro-panama links to Quilate');
 });

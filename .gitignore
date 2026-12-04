@@ -66,3 +66,9 @@ scripts/_xref-reports/
 # Note: pre-existing root-level "CATALOGO RELOJES.pdf.pdf" stays tracked (legacy).
 catalogo mayo/*/*.pdf
 catalogo mayo/**/CATALOGO MAYO PANAMA TREASURES *.pdf
+
+# Generated at build time by scripts/generate-ai-index.mjs (prebuild / pages:build): never commit them,
+# a committed copy only goes stale (it was 77 pieces / 22-sep while production had 66 / 3-dec).
+public/catalog.json
+public/llms.txt
+public/.well-known/security.txt

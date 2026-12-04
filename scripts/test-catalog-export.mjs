@@ -56,6 +56,14 @@ test('C: BOM, CRLF, header, one row per piece, the date on every row and in the 
   assert.equal(catalogDate(new Date('2026-11-18T23:59:00Z')), '2026-11-18');
 });
 
+test('E: only a piece for sale carries a /product/ link; a Reserved one (no page, it 404s) leaves the cell empty', () => {
+  const text = catalogCsv([piece(), piece({ id: '5', slug: 'held', status: 'Reserved' })], 'en', '2026-11-18');
+  const rows = parseCsv(text.replace('\ufeff', ''));
+  assert.equal(rows[1][11], 'https://panamatreasures.com/product/rolex-test-1');
+  assert.equal(rows[2][11], '');
+  assert.ok(!text.includes('/product/held'));
+});
+
 test('D: the real catalog exports, parses back, and lists no sold piece', () => {
   const all = JSON.parse(readFileSync(join(REPO, 'src/data/watches.json'), 'utf8'));
   const pieces = catalogPieces(all);
