@@ -63,7 +63,8 @@ export function catalogCsv(pieces: Watch[], lang: Lang, date: string): string {
         w.hasPapers ? yes : no,
         STATUS[lang][w.status] ?? w.status,
         w.priceUsd,
-        `${SITE_ORIGIN}/product/${w.slug}`,
+        // Only a piece for sale has a page: a Reserved one 404s, so its link cell stays empty.
+        w.status === 'Available' ? `${SITE_ORIGIN}/product/${w.slug}` : '',
         date,
       ]
         .map(csvCell)
