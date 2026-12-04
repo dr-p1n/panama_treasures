@@ -161,9 +161,14 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
                 </div>
                 <div className="min-w-0">
                   <p className="text-offwhite">
-                    <Link href={`/product/${p.slug}`} className="hover:text-gold transition-colors">
-                      {p.brand} {p.model}
-                    </Link>
+                    {/* A Reserved piece has no /product/[slug] page (it 404s), so it is shown without a link. */}
+                    {p.status === 'Available' ? (
+                      <Link href={`/product/${p.slug}`} className="hover:text-gold transition-colors">
+                        {p.brand} {p.model}
+                      </Link>
+                    ) : (
+                      <>{p.brand} {p.model}</>
+                    )}
                   </p>
                   <p className="text-offwhite/50 text-xs">
                     {p.reference ? `Ref. ${p.reference}` : ''}
