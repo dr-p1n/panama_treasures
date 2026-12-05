@@ -161,13 +161,11 @@ const jewelryStoreSchema = {
   },
   geo: {
     '@type': 'GeoCoordinates',
-    // Vía Porras at Calle Belén, San Francisco. Approximate to ~100m: good
-    // enough to place the shop in the right district, worth replacing with
-    // the exact pin from Google Maps when someone is standing in the door.
-    latitude: 8.985,
-    longitude: -79.508,
+    // The shop's Google Maps pin (Plus Code XFWP+CP, Panama City), ±14 m.
+    latitude: 8.996062,
+    longitude: -79.513188,
   },
-  hasMap: 'https://maps.google.com/maps?q=8.985,-79.508&z=17',
+  hasMap: 'https://maps.google.com/maps?q=8.996062,-79.513188&z=17',
   openingHoursSpecification: [
     {
       '@type': 'OpeningHoursSpecification',

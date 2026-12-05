@@ -219,7 +219,7 @@ function AboutContent() {
             <div className="lg:col-span-2">
               <div className="map-container rounded-none overflow-hidden border border-gold/10" style={{ paddingBottom: '50%' }}>
                 <iframe
-                  src="https://maps.google.com/maps?q=9.0,-79.5&z=13&output=embed"
+                  src="https://maps.google.com/maps?q=8.996062,-79.513188&z=17&output=embed"
                   title="Panama Treasures location — Panama City"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
@@ -253,10 +253,15 @@ function AboutContent() {
                   {t('Contacto', 'Contact')}
                 </p>
                 <a
+                  href="tel:+50767313004"
+                  className="text-offwhite/90 text-sm hover:text-gold transition-colors">
+                  +507 6731-3004
+                </a>
+                <span className="text-offwhite/40 text-sm"> · </span>
+                <a
                   href="https://wa.me/50767313004"
                   className="text-offwhite/90 text-sm hover:text-gold transition-colors">
-                  
-                  +507 6731-3004
+                  WhatsApp
                 </a>
                 <br />
                 <a
