@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import PageFaq from '@/components/PageFaq';
+import { SELL_TO_US_FAQ } from '@/data/page-faqs';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import { Silhouette, SILHOUETTES, type SilhouetteName } from '@/components/Silhouettes';
@@ -472,6 +474,7 @@ function SellToUsContent() {
         </div>
       </section>
 
+      <PageFaq items={SELL_TO_US_FAQ} />
       <Footer />
       <WhatsAppFloat message={t('Hola, me gustaría vender un artículo.', 'Hello, I would like to sell an item.')} />
       <CookieBanner />

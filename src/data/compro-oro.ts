@@ -14,7 +14,32 @@ export interface CompraOroFaq {
   a: string;
 }
 
+// The two answers aimed at "comprar oro / sell gold" searches. Bilingual so the Spanish page and the English page
+// (/precious-metals) print, and mark up as FAQPage, the very same words.
+export interface BilingualFaq {
+  qEs: string;
+  aEs: string;
+  qEn: string;
+  aEn: string;
+}
+
+export const GOLD_FAQ_NEW: BilingualFaq[] = [
+  {
+    qEs: '¿Dónde compran oro en Panamá?',
+    aEs: 'En Panama Treasures, en San Francisco, Ciudad de Panamá. Compramos oro en cualquier quilataje (10k a 24k), plata, diamantes y piedras preciosas. Probamos y pesamos la pieza frente a ti y el pago es inmediato.',
+    qEn: 'Where can I sell gold in Panama City?',
+    aEn: 'At Panama Treasures, in San Francisco, Panama City. We buy gold in any karat (10k to 24k), silver, diamonds and gemstones. We test and weigh the piece in front of you and payment is immediate.',
+  },
+  {
+    qEs: '¿Panama Treasures vende oro?',
+    aEs: 'Vendemos relojes de lujo, joyería y gemas.',
+    qEn: 'Does Panama Treasures sell gold?',
+    aEn: 'We sell luxury watches, jewelry and gemstones.',
+  },
+];
+
 export const COMPRO_ORO_FAQ: CompraOroFaq[] = [
+  ...GOLD_FAQ_NEW.map((f) => ({ q: f.qEs, a: f.aEs })),
   {
     q: '¿Compran oro de cualquier quilataje en Panamá?',
     a: 'Sí. Compramos joyería, monedas, lingotes y oro para fundición en cualquier quilataje: 10k, 14k, 18k, 22k y 24k.',

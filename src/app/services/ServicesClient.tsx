@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import PageFaq from '@/components/PageFaq';
+import { SERVICES_FAQ } from '@/data/page-faqs';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 
@@ -14,6 +16,12 @@ interface Service {
   titleEn: string;
   descEs: string;
   descEn: string;
+  // Schema.org Service data, in English like the rest of the JSON-LD on this page.
+  serviceType: string;
+  href: string;
+  hrefEs?: string;
+  linkEs: string;
+  linkEn: string;
 }
 
 const ServiceIcon = ({ children }: { children: React.ReactNode }) => (
@@ -24,28 +32,43 @@ const ServiceIcon = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
+// The three services the shop stands behind. Verification, consignment and sourcing are how it works, not what it
+// sells, so they live in the FAQ (src/data/page-faqs.ts) instead of as cards.
 const services: Service[] = [
-{
-  icon: <ServiceIcon><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" /></ServiceIcon>,
-  titleEs: 'Verificación',
-  titleEn: 'Verification',
-  descEs: 'Cada pieza pasa por un riguroso proceso de verificación en Ciudad de Panamá. Revisamos origen, materiales y documentación para garantizar la calidad de cada artículo.',
-  descEn: 'Every piece undergoes a rigorous verification process in Panama City. We review origin, materials, and documentation to guarantee the quality of each item.'
-},
-{
-  icon: <ServiceIcon><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 00-3-3.87" /><path d="M16 3.13a4 4 0 010 7.75" /></ServiceIcon>,
-  titleEs: 'Consignación',
-  titleEn: 'Consignment',
-  descEs: '¿Desea vender sus piezas de lujo? Le ofrecemos el servicio de consignación más transparente del mercado. Tasamos su pieza gratuitamente y la exhibimos en nuestra tienda física y digital hasta encontrar el comprador ideal.',
-  descEn: 'Looking to sell your luxury pieces? We offer the most transparent consignment service in the market. We appraise your piece for free and showcase it in our physical and digital store until we find the ideal buyer.'
-},
-{
-  icon: <ServiceIcon><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="8" y1="11" x2="14" y2="11" /><line x1="11" y1="8" x2="11" y2="14" /></ServiceIcon>,
-  titleEs: 'Búsqueda de Piezas',
-  titleEn: 'Piece Sourcing',
-  descEs: '¿Busca una pieza específica que no encuentra en el mercado? Nuestro equipo activa su red internacional de contactos para localizar exactamente lo que desea, con total garantía de autenticidad.',
-  descEn: 'Looking for a specific piece you cannot find on the market? Our team activates its international network of contacts to locate exactly what you want, with full authenticity guarantee.'
-},
+  {
+    icon: <ServiceIcon><circle cx="12" cy="12" r="9" /><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 010 3h-3a1.5 1.5 0 000 3h4" /></ServiceIcon>,
+    titleEs: 'Compra de oro, gemas, joyería y relojes',
+    titleEn: 'We buy gold, gems, jewelry and watches',
+    descEs: 'Compramos oro en cualquier quilataje (10k a 24k), plata, diamantes y piedras preciosas, joyería fina y relojes de lujo. Tasación gratuita, oferta basada en el precio real del mercado y pago al acordar.',
+    descEn: 'We buy gold in any karat (10k to 24k), silver, diamonds and gemstones, fine jewelry and luxury watches. Free appraisal, an offer based on the real market price, and payment once agreed.',
+    serviceType: 'Purchase of gold, gemstones, jewelry and watches',
+    href: '/sell-to-us',
+    hrefEs: '/compro-oro-panama',
+    linkEs: 'Vender mi pieza',
+    linkEn: 'Sell my piece',
+  },
+  {
+    icon: <ServiceIcon><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" /></ServiceIcon>,
+    titleEs: 'Venta de relojes, joyería y gemas',
+    titleEn: 'We sell watches, jewelry and gems',
+    descEs: 'Piezas verificadas en nuestra tienda de Ciudad de Panamá: origen, materiales y documentación. Garantía de autenticidad y envío sin costo a Panamá, Estados Unidos, Canadá y México.',
+    descEn: 'Pieces verified at our Panama City store: origin, materials and documentation. Authenticity guarantee and free shipping to Panama, the United States, Canada and Mexico.',
+    serviceType: 'Sale of luxury watches, jewelry and gemstones',
+    href: '/collection',
+    linkEs: 'Ver colección',
+    linkEn: 'View collection',
+  },
+  {
+    icon: <ServiceIcon><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /></ServiceIcon>,
+    titleEs: 'Compra y venta de artículos coleccionables',
+    titleEn: 'We buy and sell collectibles',
+    descEs: 'Compramos y vendemos monedas antiguas y piezas de colección.',
+    descEn: 'We buy and sell antique coins and collector\'s pieces.',
+    serviceType: 'Purchase and sale of collectibles and antique coins',
+    href: '/sell-to-us',
+    linkEs: 'Consultar',
+    linkEn: 'Inquire',
+  },
 ];
 
 
@@ -54,44 +77,21 @@ const servicesSchema = {
   '@type': 'OfferCatalog',
   '@id': 'https://panamatreasures.com/services#catalog',
   name: 'Panama Treasures — Services',
-  description: 'Comprehensive services for collectors and investors of luxury watches, precious metals, fine jewelry, and antique coins.',
+  description: 'We buy gold, gems, jewelry and watches; we sell watches, jewelry and gems; and we buy and sell collectibles.',
   url: 'https://panamatreasures.com/services',
   provider: { '@id': 'https://panamatreasures.com/#organization' },
-  itemListElement: [
-    {
-      '@type': 'Offer',
-      itemOffered: {
-        '@type': 'Service',
-        name: 'Verification',
-        description: 'Every piece undergoes a rigorous verification process in Panama City. We review origin, materials, and documentation to guarantee the quality of each item.',
-        serviceType: 'Authentication & Verification',
-        provider: { '@id': 'https://panamatreasures.com/#organization' },
-        areaServed: { '@type': 'Country', name: 'Panama' },
-      },
+  itemListElement: services.map((service, index) => ({
+    '@type': 'Offer',
+    position: index + 1,
+    itemOffered: {
+      '@type': 'Service',
+      name: service.titleEn,
+      description: service.descEn,
+      serviceType: service.serviceType,
+      provider: { '@id': 'https://panamatreasures.com/#organization' },
+      areaServed: { '@type': 'City', name: 'Panama City' },
     },
-    {
-      '@type': 'Offer',
-      itemOffered: {
-        '@type': 'Service',
-        name: 'Consignment',
-        description: 'Free appraisal and consignment service — we showcase your piece in our physical and digital store until we find the ideal buyer.',
-        serviceType: 'Consignment',
-        provider: { '@id': 'https://panamatreasures.com/#organization' },
-        areaServed: { '@type': 'Country', name: 'Panama' },
-      },
-    },
-    {
-      '@type': 'Offer',
-      itemOffered: {
-        '@type': 'Service',
-        name: 'Piece Sourcing',
-        description: 'Our team activates its international network to locate the exact luxury watch or collectible you are looking for, with full authenticity guarantee.',
-        serviceType: 'Sourcing & Procurement',
-        provider: { '@id': 'https://panamatreasures.com/#organization' },
-        areaServed: 'Worldwide',
-      },
-    },
-  ],
+  })),
 };
 
 function ServicesContent() {
@@ -141,9 +141,14 @@ function ServicesContent() {
                 <h2 className="font-display text-2xl text-offwhite mb-4 group-hover:text-gold transition-colors duration-300">
                   {t(service.titleEs, service.titleEn)}
                 </h2>
-                <p className="text-offwhite/60 text-sm leading-relaxed">
+                <p className="text-offwhite/60 text-sm leading-relaxed mb-6">
                   {t(service.descEs, service.descEn)}
                 </p>
+                <Link
+                  href={t(service.hrefEs ?? service.href, service.href)}
+                  className="text-2xs text-gold tracking-ultra uppercase hover:text-offwhite transition-colors">
+                  {t(service.linkEs, service.linkEn)} →
+                </Link>
               </div>
             )}
           </div>
@@ -180,6 +185,7 @@ function ServicesContent() {
         </div>
       </section>
 
+      <PageFaq items={SERVICES_FAQ} />
       <Footer />
       <WhatsAppFloat message={t('Hola, me gustaría consultar sobre sus servicios.', 'Hello, I would like to inquire about your services.')} />
       <CookieBanner />

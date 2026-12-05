@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { webPage } from '@/lib/schema';
 import { hasJewelry } from '@/data/jewelry';
 import JewelryClient from './JewelryClient';
+import { JEWELRY_FAQ, faqPageSchema } from '@/data/page-faqs';
 
 const TITLE = 'Jewelry and Gems in Panama City | Panama Treasures';
 const DESCRIPTION = 'Jewelry and gemstones from Panama Treasures, Panama City: rings, necklaces, bracelets and loose stones, with prices in USD.';
@@ -33,6 +34,7 @@ export default function Page() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageSchema('https://panamatreasures.com/jewelry', JEWELRY_FAQ)) }} />
       <JewelryClient />
     </>
   );

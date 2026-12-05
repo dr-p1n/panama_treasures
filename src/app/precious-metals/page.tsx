@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import PreciousMetalsClient from './PreciousMetalsClient';
 import { webPage } from '@/lib/schema';
 import { WHAT_WE_BUY, BUY_STEPS, DESIGNER_JEWELRY } from '@/data/precious-metals';
+import { GOLD_FAQ_NEW } from '@/data/compro-oro';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com';
-const TITLE = 'Sell Your Gold, Silver & Gemstones — Panama Treasures, Panama City';
+const TITLE = 'Sell Gold & Silver in Panama City | Panama Treasures';
 const DESCRIPTION =
   'We buy gold, silver, precious metals, diamonds and gemstones in Panama City. Free expert valuation, fair offers, immediate payment. Visit our store.';
 
@@ -90,6 +91,18 @@ const howToSchema = {
   })),
 };
 
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  '@id': `${SITE_URL}/precious-metals#faq`,
+  inLanguage: 'en',
+  mainEntity: GOLD_FAQ_NEW.map((item) => ({
+    '@type': 'Question',
+    name: item.qEn,
+    acceptedAnswer: { '@type': 'Answer', text: item.aEn },
+  })),
+};
+
 const pageSchema = {
   '@context': 'https://schema.org',
   ...webPage({
@@ -102,6 +115,7 @@ const pageSchema = {
   hasPart: [
     { '@id': `${SITE_URL}/precious-metals#catalog` },
     { '@id': `${SITE_URL}/precious-metals#howto` },
+    { '@id': `${SITE_URL}/precious-metals#faq` },
   ],
 };
 
@@ -113,6 +127,7 @@ export default function Page() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <PreciousMetalsClient />
     </>
   );
