@@ -33,6 +33,7 @@ export default function Footer() {
               {t('Metales preciosos · Joyería · Relojes · Monedas Antiguas', 'Precious Metals · Jewelry · Watches · Antique Coins')}
             </p>
             <address className="not-italic text-offwhite/60 text-xs leading-relaxed font-light mt-1">
+              Al lado de Repostería Aida, Casa 97<br />
               Vía Belisario Porras, Frente a, C. Belén<br />
               Panamá, Provincia de Panamá
               <br />
