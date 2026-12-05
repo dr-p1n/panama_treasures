@@ -6,9 +6,9 @@ import { COMPRO_ORO_FAQ } from '@/data/compro-oro';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com';
 const PATH = '/compro-oro-panama';
-const TITLE = 'Compro oro en Panamá: oro, plata y joyas | Panama Treasures';
+const TITLE = 'Vender oro en Panamá: valoración gratis | Panama Treasures';
 const DESCRIPTION =
-  'Compramos oro, plata, diamantes y piedras preciosas en Ciudad de Panamá. Valoración gratuita, oferta sin compromiso y pago inmediato. Visítanos.';
+  'Vende tu oro, plata y piedras preciosas en Ciudad de Panamá. Valoración gratis, oferta sin compromiso y pago inmediato. Compra de oro en San Francisco.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -41,7 +41,7 @@ const breadcrumbSchema = {
   '@id': BREADCRUMB_ID,
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_URL}/` },
-    { '@type': 'ListItem', position: 2, name: 'Compro oro en Panamá', item: `${SITE_URL}${PATH}` },
+    { '@type': 'ListItem', position: 2, name: 'Vender oro en Panamá', item: `${SITE_URL}${PATH}` },
   ],
 };
 
