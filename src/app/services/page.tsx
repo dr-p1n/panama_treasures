@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { webPage } from '@/lib/schema';
 import ServicesClient from './ServicesClient';
+import { SERVICES_FAQ, faqPageSchema } from '@/data/page-faqs';
 
-const TITLE = 'Watch Authentication, Consignment & Sourcing in Panama City — Panama Treasures';
-const DESCRIPTION = 'Luxury watch authentication, consignment and piece-sourcing services in Panama City. Rolex, Cartier, Omega and more — verified by expert horologists.';
+const TITLE = 'Buy & Sell Watches, Gold & Jewelry | Panama Treasures';
+const DESCRIPTION = 'We buy gold, gems, jewelry and watches; we sell watches, jewelry and gems; and we buy and sell collectibles. Panama City store, free appraisal.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -58,6 +59,10 @@ export default function Page() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageSchema('https://panamatreasures.com/services', SERVICES_FAQ)) }}
       />
       <ServicesClient />
     </>

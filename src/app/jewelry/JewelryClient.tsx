@@ -6,6 +6,8 @@ import { JewelryCompareProvider } from '@/context/JewelryCompareContext';
 import JewelryCompareTray from '@/components/JewelryCompareTray';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import PageFaq from '@/components/PageFaq';
+import { JEWELRY_FAQ } from '@/data/page-faqs';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import JewelryCard from '@/components/JewelryCard';
@@ -226,6 +228,7 @@ function JewelryContent() {
           </>
         )}
 
+        <PageFaq items={JEWELRY_FAQ} />
         <Footer />
         <WhatsAppFloat />
         <CookieBanner />

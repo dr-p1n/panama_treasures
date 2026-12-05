@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { watches } from '@/data/watches';
 import BrandClient from './BrandClient';
 import { brandEntity, watchImage, webPage } from '@/lib/schema';
+import { brandFaq, faqPageSchema } from '@/data/page-faqs';
 
 export const dynamicParams = false;
 
@@ -145,6 +146,10 @@ export default async function Page({ params }: { params: Promise<{ brand: string
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageSchema(`${SITE_URL}/watches/${brandSlug}`, brandFaq(brand))) }}
       />
       <BrandClient brand={brand} brandSlug={brandSlug} items={items} />
     </>
