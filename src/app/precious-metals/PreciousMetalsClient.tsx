@@ -8,6 +8,7 @@ import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import { Silhouette, SILHOUETTES, type SilhouetteName } from '@/components/Silhouettes';
 import { WHAT_WE_BUY, BUY_STEPS, DESIGNER_JEWELRY, type BuyStep } from '@/data/precious-metals';
+import { GOLD_FAQ_NEW } from '@/data/compro-oro';
 
 const WHATSAPP = 'https://wa.me/50767313004';
 
@@ -139,8 +140,25 @@ function PreciousMetalsContent() {
         </div>
       </section>
 
+      {/* FAQ — same words as the FAQPage JSON-LD in page.tsx */}
+      <section id="faq" className="py-20 px-6 bg-navy-mid scroll-mt-28">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-10">
+            {t('Preguntas frecuentes', 'Frequently asked questions')}
+          </h2>
+          <div className="divide-y divide-white/10 border-y border-white/10">
+            {GOLD_FAQ_NEW.map((item) => (
+              <div key={item.qEn} className="py-6">
+                <h3 className="font-subhead text-xl text-offwhite mb-2">{t(item.qEs, item.qEn)}</h3>
+                <p className="text-offwhite/60 text-sm leading-relaxed">{t(item.aEs, item.aEn)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CTA */}
-      <section className="py-20 px-6 bg-navy-mid">
+      <section className="py-20 px-6 bg-navy">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="font-display text-4xl md:text-5xl text-offwhite font-light mb-4">
             {t('Convierte tu oro en efectivo', 'Turn your gold into cash')}
