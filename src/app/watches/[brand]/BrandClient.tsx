@@ -6,6 +6,8 @@ import { CompareProvider } from '@/context/CompareContext';
 import CompareTray from '@/components/CompareTray';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import PageFaq from '@/components/PageFaq';
+import { brandFaq } from '@/data/page-faqs';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import WatchCard from '@/components/WatchCard';
@@ -119,6 +121,7 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
         </div>
       </section>
 
+      <PageFaq items={brandFaq(brand)} />
       <Footer />
       <WhatsAppFloat />
       <CookieBanner />

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import SellToUsClient from './SellToUsClient';
+import { SELL_TO_US_FAQ, faqPageSchema } from '@/data/page-faqs';
 import { webPage } from '@/lib/schema';
 
 const TITLE = 'Sell Your Rolex, Cartier or Omega in Panama City — Panama Treasures';
@@ -56,6 +57,10 @@ export default function Page() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageSchema('https://panamatreasures.com/sell-to-us', SELL_TO_US_FAQ)) }}
       />
       <SellToUsClient />
     </>
