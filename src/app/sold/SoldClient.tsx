@@ -19,7 +19,7 @@ function SoldContent({ watches }: { watches: Watch[] }) {
       <Header />
       <main className="max-w-7xl mx-auto px-6 pt-32 pb-24">
         <p className="text-2xs tracking-ultra uppercase text-gold-dark mb-3">{t('Archivo', 'Archive')}</p>
-        <h1 className="font-display text-4xl lg:text-5xl text-offwhite">{t('Piezas vendidas', 'Sold pieces')}</h1>
+        <h1 className="font-display text-4xl lg:text-5xl text-offwhite">{t('Relojes vendidos', 'Sold pieces')}</h1>
         <p className="text-offwhite/70 mt-4 max-w-2xl leading-relaxed">
           {t(
             'Relojes que pasaron por Panama Treasures. No mostramos precios de piezas vendidas; si buscas una parecida, escríbenos y la buscamos.',
