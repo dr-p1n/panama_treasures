@@ -241,68 +241,60 @@ function HomepageContent() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+            {/* One table (Categoría · Compramos · Vendemos) with the advisory card
+                beside it: two equal-width, equal-height panels, centred as a pair.
+                Stacked on phones. */}
+            <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-stretch">
               {/* Services table */}
-              <div className="lg:col-span-3 panel-glass overflow-hidden">
-                {/* Table header */}
-                <div className="grid grid-cols-3 border-b border-gold/10 px-6 py-4">
+              <div className="panel-glass overflow-hidden flex flex-col">
+                <div className="grid grid-cols-[minmax(0,1.25fr)_1fr_1fr] border-b border-gold/10 px-5 md:px-6 py-5">
                   <span className="text-2xs text-offwhite/50 tracking-ultra uppercase">{t('Categoría', 'Category')}</span>
-                  <span className="text-2xs text-gold-dark tracking-ultra uppercase text-center">↑ {t('Compramos', 'We Buy')}</span>
-                  <span className="text-2xs text-gold-dark tracking-ultra uppercase text-center">↓ {t('Vendemos', 'We Sell')}</span>
+                  <span className="text-2xs text-gold-dark tracking-widest md:tracking-ultra uppercase text-center">↑ {t('Compramos', 'We Buy')}</span>
+                  <span className="text-2xs text-gold-dark tracking-widest md:tracking-ultra uppercase text-center">↓ {t('Vendemos', 'We Sell')}</span>
                 </div>
-                {/* Table rows.
-                    Category names follow /precious-metals so the site calls the
+                {/* Category names follow /precious-metals so the site calls the
                     same thing by the same name, but keep the words the homepage
                     already ranked on — "antique coins" and "fine jewelry" are
                     both tracked, so they are widened rather than replaced.
-                    The four rows that were already here keep the buy/sell
-                    claim they shipped with. Julio confirmed (2026-11-12) that
-                    the shop sells fine jewelry and gemstones as well as
-                    buying them. */}
+                    Julio confirmed (2026-11-12) that the shop sells fine
+                    jewelry and gemstones as well as buying them. */}
                 {([
-                  { silhouette: 'bullion', name: t('Oro', 'Gold'), sells: true },
-                  { silhouette: 'coin', name: t('Plata', 'Silver'), sells: true },
-                  { silhouette: 'watch', name: t('Relojes de lujo', 'Luxury watches'), sells: true },
-                  { silhouette: 'gem', name: t('Diamantes y piedras preciosas', 'Diamonds & gemstones'), sells: true },
+                  { silhouette: 'bullion', name: t('Oro', 'Gold'), buys: true, sells: true },
+                  { silhouette: 'coin', name: t('Plata', 'Silver'), buys: true, sells: true },
+                  { silhouette: 'watch', name: t('Relojes de lujo', 'Luxury watches'), buys: true, sells: true },
+                  { silhouette: 'gem', name: t('Diamantes y piedras preciosas', 'Diamonds & gemstones'), buys: true, sells: true },
                   // A ring, not the necklace used on /precious-metals: the
                   // necklace's hairline chain disappears at this size and ends
                   // up looking like the watch two rows up.
-                  { silhouette: 'ring', name: t('Joyería fina', 'Fine jewelry'), sells: true },
-                  { silhouette: 'coins', name: t('Monedas antiguas y lingotes', 'Antique coins & bullion'), sells: true },
-                ] as { silhouette: SilhouetteName; name: string; sells: boolean }[]).map((item, i) => (
-                  <div key={i} className="grid grid-cols-3 items-center px-6 py-5 border-b border-gold/5 last:border-b-0 hover:bg-white/5 transition-colors">
-                    <div className="flex items-center gap-3">
+                  { silhouette: 'ring', name: t('Joyería fina', 'Fine jewelry'), buys: true, sells: true },
+                  { silhouette: 'coins', name: t('Monedas antiguas y lingotes', 'Antique coins & bullion'), buys: true, sells: true },
+                ] as { silhouette: SilhouetteName; name: string; buys: boolean; sells: boolean }[]).map((item) => (
+                  <div key={item.silhouette} className="grid grid-cols-[minmax(0,1.25fr)_1fr_1fr] items-center flex-1 px-5 md:px-6 py-4 border-b border-gold/5 last:border-b-0 hover:bg-white/5 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
                       <Silhouette size={26} className="w-[26px] h-[26px] shrink-0 text-gold">
                         {SILHOUETTES[item.silhouette]}
                       </Silhouette>
                       <span className="text-offwhite/80 text-sm">{item.name}</span>
                     </div>
-                    <div className="text-center">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gold inline-block"><polyline points="20 6 9 17 4 12" /></svg>
-                    </div>
-                    <div className="text-center">
-                      {item.sells ? (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gold inline-block"><polyline points="20 6 9 17 4 12" /></svg>
-                      ) : (
-                        <span className="text-offwhite/25 text-sm" aria-label={t('No', 'No')}>—</span>
-                      )}
-                    </div>
+                    {[item.buys, item.sells].map((yes, c) => (
+                      <div key={c} className="text-center">
+                        {yes ? (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gold inline-block" role="img" aria-label={t('Sí', 'Yes')}><polyline points="20 6 9 17 4 12" /></svg>
+                        ) : (
+                          <span className="text-offwhite/25 text-sm" aria-label={t('No', 'No')}>—</span>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>
 
-              {/* Personalized Advisory CTA */}
-              <div className="lg:col-span-2 panel-glass p-8 flex flex-col justify-center">
-                <div className="flex items-center gap-4 mb-6">
-
-                  <p className="text-2xs text-gold-dark tracking-ultra uppercase">
-                    {t('Asesoría personalizada', 'Personalized Advisory')}
-                  </p>
-                </div>
+              {/* Advisory CTA — the table's twin: same width, same height */}
+              <div className="panel-glass px-6 md:px-10 py-10 flex flex-col items-center justify-center text-center">
                 <h3 className="font-subhead text-3xl text-offwhite leading-tight mb-4">
-                  {t('Agenda una sesión gratuita', 'Schedule a free session')}
+                  {t('Agenda tu visita sin compromiso', 'Book a visit, no strings attached')}
                 </h3>
-                <p className="text-offwhite/50 text-sm leading-relaxed mb-8">
+                <p className="text-offwhite/50 text-sm leading-relaxed mb-8 max-w-sm">
                   {t(
                     'Siéntese con nuestros expertos en el local. Le asesoramos en compra, venta y valoración de relojes, oro y piedras preciosas.',
                     'Sit down with our experts at the store. We advise on buying, selling and valuing watches, gold and gemstones.'
@@ -327,55 +319,6 @@ function HomepageContent() {
           </div>
         </section>
 
-
-        {/* ═══════════════════════════════════════
-             DARK CTA BANNER (Template 2 pattern)
-             Sits where the "Our story" preview used to. That block moved off
-             the homepage entirely — the same founding paragraph and the
-             storefront photo still open /about, which is where someone
-             reading the history is going anyway.
-          ═══════════════════════════════════════ */}
-        <section className="px-6 py-12 bg-navy-mid">
-          <div className="max-w-7xl mx-auto">
-            <div className="bg-navy rounded-none md:rounded-[40px] overflow-hidden relative min-h-[400px] flex items-center">
-              {/* Content left */}
-              <div className="relative z-10 p-10 md:p-16 max-w-xl">
-                <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-6">
-                  {t('¿Buscas algo específico?', 'Looking for something specific?')}
-                </p>
-                <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-offwhite leading-tight mb-8">
-                  {t('Consulta con ', 'Speak with ')}
-                  <br />
-                  <span>{t('nuestros expertos', 'our experts')}</span>
-                </h2>
-                <p className="text-offwhite/50 text-sm leading-relaxed mb-8 max-w-sm">
-                  {t(
-                    'Visítanos en Ciudad de Panamá o contáctanos por WhatsApp. Responderemos lo antes posible.',
-                    'Visit us in Panama City or contact us via WhatsApp. We will respond as soon as possible.'
-                  )}
-                </p>
-                <div className="flex flex-wrap gap-4">
-                  <a
-                    href={homeWaHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-3 bg-gold text-navy px-8 py-4 text-2xs tracking-wide-lg uppercase font-semibold hover:bg-gold-light transition-colors">
-                    
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
-                      <path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L.057 23.985l6.304-1.65A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.032-1.385l-.36-.214-3.742.98 1-3.644-.235-.374A9.818 9.818 0 1112 21.818z" />
-                    </svg>
-                    WhatsApp
-                  </a>
-                  <Link href="/collection" className="inline-flex items-center gap-2 bg-white/10 text-offwhite border border-offwhite/20 px-8 py-4 text-2xs tracking-wide-lg uppercase font-medium hover:bg-white/20 transition-colors">
-                    {t('Ver colección', 'View collection')}
-                  </Link>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        </section>
 
         <Footer />
         <WhatsAppFloat />
