@@ -27,7 +27,7 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 export default function Header() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   // Desktop: the dropdown that is open. Mobile: the accordion section that is open.
@@ -108,6 +108,15 @@ export default function Header() {
               {t('Vende tu oro', 'Sell your gold')}
             </Link>
           </li>
+          {lang !== 'es' && (
+            <li>
+              {/* Fixed Spanish anchor, only while the menu is in English (the server HTML is English): it gives crawlers the
+                  Spanish gold page. In Spanish "Vende tu oro" already points to it, so this one would be a duplicate. */}
+              <Link href="/compro-oro-panama" hrefLang="es" lang="es" className={link} onClick={closeAll}>
+                Vender oro en Panamá
+              </Link>
+            </li>
+          )}
           <li>
             {/* Fixed Spanish anchor: the page behind it is Spanish only. */}
             <Link href="/consulta-digital" hrefLang="es" lang="es" className={link} onClick={closeAll}>
