@@ -72,7 +72,7 @@ export default function Footer() {
             </Link>
             {/* A fixed Spanish anchor: a crawler reads the English HTML, and this is the link to the Spanish gold page. */}
             <Link href="/compro-oro-panama" hrefLang="es" lang="es" className="nav-link text-xs">
-              Compro oro en Panamá
+              Vender oro en Panamá
             </Link>
             <Link href="/consulta-digital" hrefLang="es" lang="es" className="nav-link text-xs">
               Consulta digital
