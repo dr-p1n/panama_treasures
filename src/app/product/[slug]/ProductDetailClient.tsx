@@ -106,7 +106,7 @@ function ProductDetailContent({ watch, related }: Props) {
           {/* Left: Gallery */}
           <div className="lg:sticky lg:top-24">
             <div
-              className="gallery-zoom relative overflow-hidden bg-navy-light mb-4 cursor-zoom-in aspect-square lg:aspect-square max-h-[50vh] lg:max-h-none"
+              className="gallery-zoom relative overflow-hidden bg-white mb-4 cursor-zoom-in aspect-square lg:aspect-square max-h-[50vh] lg:max-h-none"
               onClick={() => setLightboxOpen(true)}
             >
               <AppImage
@@ -153,7 +153,7 @@ function ProductDetailContent({ watch, related }: Props) {
                     setLightboxOpen(true);
                   }}
                   aria-label={t(`Ampliar imagen ${i + 1}`, `Enlarge image ${i + 1}`)}
-                  className={`relative overflow-hidden flex-1 aspect-square border-2 transition-all duration-300 cursor-zoom-in ${
+                  className={`relative overflow-hidden flex-1 aspect-square bg-white border-2 transition-all duration-300 cursor-zoom-in ${
                     activeImage === i
                       ? 'border-gold'
                       : 'border-transparent opacity-60 hover:opacity-100'
@@ -408,7 +408,7 @@ function ProductDetailContent({ watch, related }: Props) {
                   href={`/product/${w.slug}`}
                   className="flex-shrink-0 w-36 snap-start"
                 >
-                  <div className="relative overflow-hidden aspect-square bg-navy-light mb-2">
+                  <div className="relative overflow-hidden aspect-square bg-white mb-2">
                     <AppImage
                       src={w.images[0]}
                       alt={`${w.brand} ${w.model}`}
