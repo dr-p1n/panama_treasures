@@ -696,9 +696,8 @@
         800
       ]
     ],
-    "status": "Sold",
-    "featured": false,
-    "soldAt": "2026-11-30"
+    "status": "Available",
+    "featured": false
   },
   {
     "id": "pt-031",

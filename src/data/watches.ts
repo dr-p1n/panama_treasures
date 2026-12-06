@@ -486,8 +486,7 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/longines-conquest-l3-659-4-2.png"],
     imageSizes: [[800, 800]],
-    status: 'Sold',
-    soldAt: "2026-11-30",
+    status: 'Available',
   },
   {
     id: "pt-031",
