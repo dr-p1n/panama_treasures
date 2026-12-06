@@ -8,7 +8,7 @@ import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import { Silhouette, SILHOUETTES, type SilhouetteName } from '@/components/Silhouettes';
 import { WHAT_WE_BUY, BUY_STEPS, DESIGNER_JEWELRY, type BuyStep } from '@/data/precious-metals';
-import { COMPRO_ORO_FAQ } from '@/data/compro-oro';
+import { COMPRO_ORO_FAQ, SELL_GOLD } from '@/data/compro-oro';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
 const MESSAGE = 'Hola, quisiera vender oro, plata o piedras preciosas.';
@@ -35,14 +35,13 @@ function CompraOroContent() {
         <div className="relative max-w-4xl mx-auto">
           <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-6">Compra de oro · Ciudad de Panamá</p>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">
-            Compro oro en Ciudad de Panamá
+            {SELL_GOLD.h1.es}
           </h1>
           <p className="text-offwhite/80 text-lg md:text-xl max-w-2xl leading-relaxed mb-4">
-            Pagamos al instante por tu oro, plata y piedras preciosas.
+            {SELL_GOLD.subtitle.es}
           </p>
           <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
-            En Panama Treasures compramos oro, plata, diamantes y joyas en Ciudad de Panamá. Valoramos tu pieza gratis, te
-            hacemos una oferta basada en el precio real del mercado y, si aceptas, te pagamos en el momento.
+            {SELL_GOLD.lead.es}
           </p>
           <p className="text-offwhite/60 text-sm mt-4 max-w-2xl leading-relaxed">
             ¿Buscas un reloj de lujo? Mira nuestra <Link href="/collection" className="underline underline-offset-4 hover:text-offwhite">colección de relojes</Link>{' '}
@@ -120,6 +119,42 @@ function CompraOroContent() {
                 <p className="text-offwhite/60 text-sm leading-relaxed">{step.descEs}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="precio" className="py-20 px-6 bg-navy-mid scroll-mt-28">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12">
+          <div>
+            <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-6">{SELL_GOLD.price.title.es}</h2>
+            <p className="text-offwhite/60 text-sm leading-relaxed">{SELL_GOLD.price.text.es}</p>
+          </div>
+          <div>
+            <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-6">{SELL_GOLD.bring.title.es}</h2>
+            <p className="text-offwhite/60 text-sm leading-relaxed">{SELL_GOLD.bring.text.es}</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="donde-y-cuando" className="py-20 px-6 bg-navy scroll-mt-28">
+        <div className="max-w-4xl mx-auto">
+          <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-6">{SELL_GOLD.where.title.es}</h2>
+          <p className="text-offwhite/60 text-sm leading-relaxed max-w-2xl mb-4">{SELL_GOLD.where.text.es}</p>
+          <p className="text-offwhite/80 text-sm leading-relaxed">
+            {SELL_GOLD.where.hoursWeek.es}<br />
+            {SELL_GOLD.where.hoursSat.es}<br />
+            {SELL_GOLD.where.hoursSun.es}
+          </p>
+          <div className="flex flex-wrap gap-4 mt-8">
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="btn-primary px-6 py-3">
+              Escríbenos por WhatsApp
+            </a>
+            <Link
+              href="/about"
+              className="px-6 py-3 text-xs tracking-widest uppercase border border-gold/30 text-offwhite/80 hover:border-gold/60 transition-colors"
+            >
+              Cómo llegar
+            </Link>
           </div>
         </div>
       </section>

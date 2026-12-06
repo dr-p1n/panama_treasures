@@ -8,7 +8,7 @@ import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import { Silhouette, SILHOUETTES, type SilhouetteName } from '@/components/Silhouettes';
 import { WHAT_WE_BUY, BUY_STEPS, DESIGNER_JEWELRY, type BuyStep } from '@/data/precious-metals';
-import { GOLD_FAQ_NEW } from '@/data/compro-oro';
+import { GOLD_FAQ_NEW, GOLD_FAQ_SELL, SELL_GOLD } from '@/data/compro-oro';
 
 const WHATSAPP = 'https://wa.me/50767313004';
 
@@ -40,14 +40,13 @@ function PreciousMetalsContent() {
             {t('Compramos', 'We Buy')}
           </p>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">
-            {t('Oro, plata y', 'Gold, silver &')}{' '}
-            {t('piedras preciosas', 'precious gemstones')}
+            {t(SELL_GOLD.h1.es, SELL_GOLD.h1.en)}
           </h1>
+          <p className="text-offwhite/80 text-lg md:text-xl max-w-2xl leading-relaxed mb-4">
+            {t(SELL_GOLD.subtitle.es, SELL_GOLD.subtitle.en)}
+          </p>
           <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
-            {t(
-              'Pagamos al instante por tu oro, plata, metales preciosos, diamantes y piedras preciosas. Valoración gratuita por nuestros expertos en Ciudad de Panamá.',
-              'We pay on the spot for your gold, silver, precious metals, diamonds and gemstones. Free expert valuation in Panama City.'
-            )}
+            {t(SELL_GOLD.lead.es, SELL_GOLD.lead.en)}
           </p>
           <p className="text-offwhite/60 text-xs mt-4 max-w-2xl leading-relaxed">
             {t(
@@ -71,7 +70,7 @@ function PreciousMetalsContent() {
               lang="es"
               className="px-6 py-3 text-xs tracking-widest uppercase border border-gold/30 text-offwhite/80 hover:border-gold/60 transition-colors"
             >
-              Compro oro en Panamá
+              Vender oro en Panamá
             </Link>
           </div>
         </div>
@@ -140,6 +139,51 @@ function PreciousMetalsContent() {
         </div>
       </section>
 
+      {/* What decides the price, what to bring, where and when */}
+      <section id="price" className="py-20 px-6 bg-navy-mid scroll-mt-28">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12">
+          <div>
+            <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-6">
+              {t(SELL_GOLD.price.title.es, SELL_GOLD.price.title.en)}
+            </h2>
+            <p className="text-offwhite/60 text-sm leading-relaxed">{t(SELL_GOLD.price.text.es, SELL_GOLD.price.text.en)}</p>
+          </div>
+          <div>
+            <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-6">
+              {t(SELL_GOLD.bring.title.es, SELL_GOLD.bring.title.en)}
+            </h2>
+            <p className="text-offwhite/60 text-sm leading-relaxed">{t(SELL_GOLD.bring.text.es, SELL_GOLD.bring.text.en)}</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="where-and-when" className="py-20 px-6 bg-navy scroll-mt-28">
+        <div className="max-w-4xl mx-auto">
+          <h2 className="font-display text-3xl md:text-4xl text-offwhite font-light mb-6">
+            {t(SELL_GOLD.where.title.es, SELL_GOLD.where.title.en)}
+          </h2>
+          <p className="text-offwhite/60 text-sm leading-relaxed max-w-2xl mb-4">
+            {t(SELL_GOLD.where.text.es, SELL_GOLD.where.text.en)}
+          </p>
+          <p className="text-offwhite/80 text-sm leading-relaxed">
+            {t(SELL_GOLD.where.hoursWeek.es, SELL_GOLD.where.hoursWeek.en)}<br />
+            {t(SELL_GOLD.where.hoursSat.es, SELL_GOLD.where.hoursSat.en)}<br />
+            {t(SELL_GOLD.where.hoursSun.es, SELL_GOLD.where.hoursSun.en)}
+          </p>
+          <div className="flex flex-wrap gap-4 mt-8">
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="btn-primary px-6 py-3">
+              {t('Escríbenos por WhatsApp', 'Message us on WhatsApp')}
+            </a>
+            <Link
+              href="/about"
+              className="px-6 py-3 text-xs tracking-widest uppercase border border-gold/30 text-offwhite/80 hover:border-gold/60 transition-colors"
+            >
+              {t('Cómo llegar', 'Get directions')}
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* FAQ — same words as the FAQPage JSON-LD in page.tsx */}
       <section id="faq" className="py-20 px-6 bg-navy-mid scroll-mt-28">
         <div className="max-w-3xl mx-auto">
@@ -147,7 +191,7 @@ function PreciousMetalsContent() {
             {t('Preguntas frecuentes', 'Frequently asked questions')}
           </h2>
           <div className="divide-y divide-white/10 border-y border-white/10">
-            {GOLD_FAQ_NEW.map((item) => (
+            {[...GOLD_FAQ_NEW, ...GOLD_FAQ_SELL].map((item) => (
               <div key={item.qEn} className="py-6">
                 <h3 className="font-subhead text-xl text-offwhite mb-2">{t(item.qEs, item.qEn)}</h3>
                 <p className="text-offwhite/60 text-sm leading-relaxed">{t(item.aEs, item.aEn)}</p>
