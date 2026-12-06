@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PreciousMetalsClient from './PreciousMetalsClient';
 import { webPage } from '@/lib/schema';
 import { WHAT_WE_BUY, BUY_STEPS, DESIGNER_JEWELRY } from '@/data/precious-metals';
-import { GOLD_FAQ_NEW } from '@/data/compro-oro';
+import { GOLD_FAQ_NEW, GOLD_FAQ_SELL } from '@/data/compro-oro';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://panamatreasures.com';
 const TITLE = 'Sell Gold & Silver in Panama City | Panama Treasures';
@@ -96,7 +96,7 @@ const faqSchema = {
   '@type': 'FAQPage',
   '@id': `${SITE_URL}/precious-metals#faq`,
   inLanguage: 'en',
-  mainEntity: GOLD_FAQ_NEW.map((item) => ({
+  mainEntity: [...GOLD_FAQ_NEW, ...GOLD_FAQ_SELL].map((item) => ({
     '@type': 'Question',
     name: item.qEn,
     acceptedAnswer: { '@type': 'Answer', text: item.aEn },
