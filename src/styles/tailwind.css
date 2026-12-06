@@ -435,6 +435,137 @@ body {
   opacity: 0.7;
 }
 
+/* Header dropdowns (desktop) and accordion (mobile). Same type as .nav-link;
+   gold is for the focus ring and the button only. */
+.nav-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  padding: 0 0.25rem;
+  cursor: pointer;
+}
+
+.nav-chevron {
+  transition: transform 0.2s ease;
+}
+
+.nav-chevron-open {
+  transform: rotate(180deg);
+}
+
+.nav-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 60;
+  min-width: 14rem;
+  padding: 0.75rem 1.25rem;
+  background: rgba(10, 10, 10, 0.96);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+
+.nav-panel[hidden],
+.nav-accordion-panel[hidden] {
+  display: none;
+}
+
+.nav-sub-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.nav-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-dark);
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
+  padding-top: 0.5rem;
+}
+
+.nav-brand-grid-desktop {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(9rem, 1fr));
+  column-gap: 1.5rem;
+}
+
+.nav-view-all {
+  border-top: 1px solid var(--border);
+  margin-top: 0.25rem;
+  color: var(--gold);
+}
+
+.nav-trigger:focus-visible,
+.nav-sub-link:focus-visible,
+.nav-cta:focus-visible,
+.nav-hamburger:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* The one button of the bar. */
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  background: var(--gold);
+  color: var(--navy);
+  border: 1px solid var(--gold);
+  font-family: var(--font-roboto), 'Roboto', sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.nav-cta:hover {
+  background: var(--gold-dark);
+  border-color: var(--gold-dark);
+}
+
+.nav-hamburger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+.nav-accordion {
+  border-bottom: 1px solid var(--border-light);
+}
+
+.nav-trigger-mobile {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+
+.nav-accordion-panel {
+  padding: 0 0.25rem 0.75rem;
+}
+
+.nav-brand-grid-mobile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1rem;
+}
+
+.nav-cta-mobile {
+  margin-top: 1.25rem;
+}
+
 /* Language toggle */
 .lang-toggle {
   font-size: 0.6rem;
