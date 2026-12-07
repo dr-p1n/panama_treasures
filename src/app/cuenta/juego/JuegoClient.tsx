@@ -161,13 +161,13 @@ function Game() {
             <ol className="space-y-2">
               {board.top.map((r) => (
                 <li key={r.rank} className={`flex justify-between gap-3 text-sm ${r.you ? 'font-semibold text-gold' : 'text-offwhite/90'}`}>
-                  <span>{r.rank}. {r.name}{r.you ? ' (usted)' : ''}</span><span className="text-gold">{r.score} {r.score === 1 ? 'punto' : 'puntos'}</span>
+                  <span>{r.rank}. {r.name}{r.you ? ' (usted)' : ''}</span><span className="text-gold">{r.score.toLocaleString('en-US')} {r.score === 1 ? 'punto' : 'puntos'}</span>
                 </li>
               ))}
             </ol>
           ) : <p className="text-sm text-offwhite/60">Todavía nadie ha jugado en esta campaña. Sea el primero.</p>}
           <p className="mt-4 text-xs text-offwhite/60">
-            {board.you.rank ? `Su lugar en esta campaña: #${board.you.rank} con ${board.you.campaignBest} ${board.you.campaignBest === 1 ? 'punto' : 'puntos'}.` : 'Todavía no está en la tabla de esta campaña.'}
+            {board.you.rank ? `Su lugar en esta campaña: #${board.you.rank.toLocaleString('en-US')} de ${board.players.toLocaleString('en-US')} ${board.players === 1 ? 'jugador' : 'jugadores'}, con ${board.you.campaignBest.toLocaleString('en-US')} ${board.you.campaignBest === 1 ? 'punto' : 'puntos'}.` : 'Todavía no está en la tabla de esta campaña.'}
             {' '}La tabla muestra solo su nombre y la inicial de su apellido.
           </p>
         </section>

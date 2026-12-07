@@ -337,6 +337,7 @@ test('P  campaign table: best run per player, top 10 only, first name + initial,
   assert.deepEqual(b.top.slice(0, 3).map((r) => [r.rank, r.name, r.score]), [[1, 'Jugador11 A.', 210], [2, 'Jugador10 A.', 200], [3, 'Jugador9 A.', 190]]);
   assert.ok(b.top.every((r) => !/Apellido/.test(r.name) && !r.you));
   assert.deepEqual(b.you, { best: 100, campaignBest: 100, rank: 12 });           // player 0 is last of 12: not in the top 10 but knows the rank
+  assert.equal(b.players, 12);                                                       // the table's "de N jugadores": everyone with an accepted run
   const me = await getBoard(db, ids[10], NOW + 1000);
   assert.deepEqual(me.top.find((r) => r.you), { rank: 2, name: 'Jugador10 A.', score: 200, you: true });
   assert.deepEqual(me.you, { best: 200, campaignBest: 200, rank: 2 });

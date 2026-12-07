@@ -341,6 +341,8 @@ async function bestScores(db: Db, customerId: number, launchId: number | null): 
 export interface BoardRow { rank: number; name: string; score: number; you: boolean }
 export interface BoardView {
   theme: { id: string; label: string; config: ThemeConfig } | null; top: BoardRow[];
+  /** How many players have an accepted run in the live launch (the table's "of N players"). */
+  players: number;
   you: { best: number; campaignBest: number; rank: number | null };
   prize: string;
   /** The live launch's campaign. null = the game is not live: no table, no skin, nothing to play. */
@@ -350,7 +352,7 @@ export interface BoardView {
 /** Best accepted run per player in the live launch; ties go to whoever got there first. Names are first name + last initial. */
 export async function getBoard(db: Db, customerId: number | null, now: number): Promise<BoardView> {
   const launch = await getLiveLaunch(db, NUGGET_ID, now);
-  if (!launch) return { theme: null, top: [], you: { best: 0, campaignBest: 0, rank: null }, prize: '', campaign: null };
+  if (!launch) return { theme: null, top: [], players: 0, you: { best: 0, campaignBest: 0, rank: null }, prize: '', campaign: null };
   const rows = await prep(db, `
     SELECT g.customer_id AS cid, c.name AS name, MAX(g.score) AS score, MIN(g.finished_at) AS first_at
       FROM game_runs g JOIN customers c ON c.id = g.customer_id
@@ -364,7 +366,7 @@ export async function getBoard(db: Db, customerId: number | null, now: number): 
   const mine = customerId === null ? { best: 0, campaignBest: 0 } : await bestScores(db, customerId, launch.id);
   const theme = await getLiveTheme(db, launch);
   return {
-    theme: theme ? { id: theme.id, label: theme.config.label, config: theme.config } : null, top,
+    theme: theme ? { id: theme.id, label: theme.config.label, config: theme.config } : null, top, players: all.length,
     you: { ...mine, rank: idx >= 0 ? idx + 1 : null }, prize: launch.prize, campaign: launch.campaign,
   };
 }
