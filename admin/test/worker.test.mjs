@@ -79,7 +79,7 @@ test('OWNER_EMAILS bootstraps an owner with no database row (and works without a
     assert.equal(res.status, 200);
     const me = await res.json();
     assert.deepEqual([me.email, me.role, me.roleLabel], ['julio@example.com', 'owner', 'Propietario']);
-    assert.deepEqual(me.tabs, ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip']);
+    assert.deepEqual(me.tabs, ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-settings', 'game-launches', 'game-boards']);
   } finally { s.restore(); }
 });
 
@@ -185,6 +185,8 @@ test('the shell, the assets and the redirect for a signed-in owner', async () =>
     assert.equal(redirect.status, 302);
     assert.equal(redirect.headers.get('Location'), `https://${HOST}/admin/`);
     assert.equal((await call(s.request('/'), env)).status, 302);
+    // a scanned QR opens /?c=DS-XXXX: the redirect must keep the query or the code is lost before the app loads
+    assert.equal((await call(s.request('/?c=DS-K7M2'), env)).headers.get('Location'), `https://${HOST}/admin/?c=DS-K7M2`);
     const css = await call(s.request('/admin/admin.css'), env);
     assert.equal(css.status, 200);
     assert.equal(css.headers.get('Cache-Control'), 'private, no-cache');

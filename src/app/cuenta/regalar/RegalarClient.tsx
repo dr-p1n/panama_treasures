@@ -1,0 +1,147 @@
+'use client';
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { GIFT_AMOUNTS_CENTS, GIFT_CUSTOM_MAX_CENTS, GIFT_CUSTOM_MIN_CENTS, isGiftAmount, usd } from '@/lib/loyalty-logic';
+import ClubShell, { postJson } from '../ClubShell';
+
+// "Regale un lingote": the 4 steps of the design (monto → personalizar → pago → confirmación). The certificate is created by the SERVER only after
+// the payment is confirmed; this page never creates it. Until Yappy and PagueloFacil are wired, step 3 answers that online payment is not open yet.
+// DRAFT TEXTS (usted): Julio approves them.
+
+type Method = 'yappy' | 'paguelofacil';
+const METHODS: Array<{ id: Method; name: string; sub: string }> = [
+  { id: 'yappy', name: 'Yappy', sub: 'Pague desde su banca móvil' },
+  { id: 'paguelofacil', name: 'Tarjeta', sub: 'Crédito o débito, con PagueloFacil' },
+];
+const FIELD_ERRORS: Record<string, string> = {
+  recipientName: 'Escriba el nombre de quien lo recibe.',
+  recipientEmail: 'Revise el correo de quien lo recibe: es donde le llegará el regalo.',
+  recipientWhatsapp: 'Revise el WhatsApp (con código de país) o déjelo en blanco.',
+  amount: `Escriba un monto entre ${usd(GIFT_CUSTOM_MIN_CENTS)} y ${usd(GIFT_CUSTOM_MAX_CENTS)}, en dólares enteros.`,
+  method: 'Elija cómo desea pagar.',
+};
+
+function Gift({ buyerEmail }: { buyerEmail: string }) {
+  const [step, setStep] = useState(1);
+  const [amount, setAmount] = useState<number>(25_000);
+  const [custom, setCustom] = useState(false); // "Otro": the buyer types the amount
+  const [customText, setCustomText] = useState('');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [wa, setWa] = useState('');
+  const [message, setMessage] = useState('');
+  const [method, setMethod] = useState<Method>('yappy');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState('');
+
+  const waText = encodeURIComponent(`Hola, quiero regalar un lingote de ${usd(amount)} a ${name || 'un amigo'}.`);
+
+  function next() {
+    setError('');
+    if (step === 1 && !isGiftAmount(amount)) return setError(FIELD_ERRORS.amount);
+    if (step === 2) {
+      if (!name.trim()) return setError(FIELD_ERRORS.recipientName);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setError(FIELD_ERRORS.recipientEmail);
+      if (wa.trim() && !/^\d{8,15}$/.test(wa.replace(/\D/g, ''))) return setError(FIELD_ERRORS.recipientWhatsapp);
+    }
+    if (step === 3) return pay();
+    if (step === 4) { setStep(1); setName(''); setEmail(''); setWa(''); setMessage(''); setCode(''); return; }
+    setStep(step + 1);
+  }
+
+  async function pay() {
+    setBusy(true); setError('');
+    try {
+      const { status, out } = await postJson<{ code?: string; fields?: string[] }>('/api/cuenta/regalo', { amountCents: amount, recipientName: name, recipientEmail: email, recipientWhatsapp: wa, message, method });
+      if (status === 200 && out.ok && out.code) { setCode(out.code); setStep(4); }
+      else if (status === 400 && out.fields?.length) setError(FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos del regalo.');
+      else if (out.error === 'payments_unavailable') setError('El pago en línea todavía no está abierto. Para comprar un lingote hoy, escríbanos por WhatsApp y lo preparamos con usted.');
+      else if (out.error === 'no_session') setError('Su sesión venció. Vuelva a entrar.');
+      else setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.');
+    } catch { setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.'); }
+    setBusy(false);
+  }
+
+  const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
+
+  return (
+    <div className="space-y-6">
+      <p className="text-2xs uppercase tracking-ultra text-gold-dark">Paso {step} de 4</p>
+      <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">{[1, 2, 3, 4].map((n) => <div key={n} className={`h-1 rounded-full ${n <= step ? 'bg-gold' : 'bg-offwhite/10'}`} />)}</div>
+
+      <div className="flex aspect-[1.6] flex-col justify-between rounded-2xl border border-gold/40 bg-navy-light p-5" role="img" aria-label={`Lingote de ${usd(amount)}${step >= 2 && name ? ` para ${name}` : ''}`}>
+        <div className="flex items-center justify-between"><span className="font-display text-lg text-gold">Panama Treasures</span><span className="text-2xs uppercase tracking-wide-lg text-offwhite/60">Lingote</span></div>
+        <div><p className="font-display text-4xl font-bold leading-none text-offwhite">{amount > 0 ? usd(amount) : '$—'}</p><p className="mt-1 text-sm text-offwhite/70">Para: {step >= 2 && name.trim() ? name.trim() : '—'}</p></div>
+      </div>
+
+      {step === 1 ? (
+        <div>
+          <h2 className="mb-3 text-sm font-semibold text-offwhite">Elija el monto</h2>
+          <div className="grid grid-cols-2 gap-2">
+            {GIFT_AMOUNTS_CENTS.map((a) => (
+              <button key={a} type="button" aria-pressed={!custom && a === amount} onClick={() => { setCustom(false); setAmount(a); setError(''); }} className={`min-h-[52px] rounded-xl border text-base font-semibold text-offwhite ${pick(!custom && a === amount)}`}>{usd(a)}</button>
+            ))}
+            <button type="button" aria-pressed={custom} onClick={() => { setCustom(true); setAmount(Number(customText) * 100 || 0); setError(''); }} className={`col-span-2 min-h-[52px] rounded-xl border text-base font-semibold text-offwhite ${pick(custom)}`}>Otro monto</button>
+          </div>
+          {custom ? (
+            <label className="mt-3 block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Monto en dólares</span>
+              <input value={customText} onChange={(e) => { const t = e.target.value.replace(/\D/g, '').slice(0, 5); setCustomText(t); setAmount(Number(t) * 100); }} type="text" inputMode="numeric" autoComplete="off" placeholder="150" className="form-input" />
+              <span className="mt-1 block text-xs text-offwhite/50">Desde {usd(GIFT_CUSTOM_MIN_CENTS)} hasta {usd(GIFT_CUSTOM_MAX_CENTS)}, en dólares enteros.</span>
+            </label>
+          ) : null}
+          <p className="mt-5 text-sm leading-relaxed text-offwhite/60">¿Prefiere una lista de deseos para que entre varios le regalen? <Link href="/cuenta/listas" className="inline-flex min-h-[44px] items-center text-gold underline">Crear mi lista</Link></p>
+        </div>
+      ) : null}
+
+      {step === 2 ? (
+        <div className="space-y-5">
+          <h2 className="text-sm font-semibold text-offwhite">Personalícelo</h2>
+          <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Para</span><input value={name} onChange={(e) => setName(e.target.value)} type="text" autoComplete="off" maxLength={60} className="form-input" /></label>
+          <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Correo de quien lo recibe</span><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} className="form-input" /><span className="mt-1 block text-xs text-offwhite/50">Ahí le llegará el regalo. Entrará a su Bóveda con ese mismo correo.</span></label>
+          <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">WhatsApp de quien lo recibe (opcional)</span><input value={wa} onChange={(e) => setWa(e.target.value)} type="tel" inputMode="tel" maxLength={24} placeholder="+507 6000-0000" className="form-input" /></label>
+          <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={200} rows={3} className="form-input resize-none" placeholder="¡Feliz Navidad! Elija algo que le encante." /></label>
+        </div>
+      ) : null}
+
+      {step === 3 ? (
+        <div className="space-y-2.5">
+          <h2 className="text-sm font-semibold text-offwhite">¿Cómo desea pagar?</h2>
+          {METHODS.map((m) => (
+            <button key={m.id} type="button" aria-pressed={m.id === method} onClick={() => setMethod(m.id)} className={`flex min-h-[56px] w-full items-center justify-between rounded-xl border px-4 text-left ${pick(m.id === method)}`}>
+              <span><span className="block text-sm font-semibold text-offwhite">{m.name}</span><span className="block text-xs text-offwhite/60">{m.sub}</span></span>
+              <span className={`h-[18px] w-[18px] rounded-full border-2 ${m.id === method ? 'border-gold bg-gold' : 'border-offwhite/40'}`} aria-hidden="true" />
+            </button>
+          ))}
+          <p className="text-xs text-offwhite/50">Pagos en USD. El regalo se envía cuando confirmamos su pago. Le avisaremos en {buyerEmail}.</p>
+        </div>
+      ) : null}
+
+      {step === 4 ? (
+        <div className="flex flex-col items-center gap-3 pt-2 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gold"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></div>
+          <h2 className="font-display text-2xl text-offwhite">¡Listo! Su regalo va en camino</h2>
+          <p className="text-sm leading-relaxed text-offwhite/70">{name} lo recibe por correo y lo guarda en su Bóveda de Panama Treasures. Usted suma puntos por la compra.</p>
+          <p className="text-sm tracking-wide-md text-gold">CÓDIGO {code}</p>
+        </div>
+      ) : null}
+
+      {error ? (
+        <div role="alert" className="space-y-2 text-sm text-gold">
+          <p>{error}</p>
+          {error.startsWith('El pago en línea') ? <a href={`https://wa.me/50767313004?text=${waText}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center underline">Escribir por WhatsApp</a> : null}
+        </div>
+      ) : null}
+
+      <div className="flex gap-2">
+        {step > 1 && step < 4 ? <button type="button" onClick={() => { setStep(step - 1); setError(''); }} className="min-h-[50px] rounded-xl border border-gold/30 px-5 text-sm text-offwhite">Atrás</button> : null}
+        <button type="button" disabled={busy} onClick={next} className="min-h-[50px] flex-1 rounded-xl bg-gold text-sm font-semibold text-navy">{busy ? 'Un momento…' : step === 3 ? `Pagar ${usd(amount)}` : step === 4 ? 'Regalar otro' : 'Continuar'}</button>
+      </div>
+      {step === 4 ? <Link href="/cuenta/billetera" className="block min-h-[44px] text-center text-sm text-offwhite/60 underline hover:text-gold">Volver a mi Bóveda</Link> : null}
+    </div>
+  );
+}
+
+export default function RegalarClient() {
+  return <ClubShell active="regalar" eyebrow="Panama Treasures" title="Regale un lingote">{(me) => <Gift buyerEmail={me.email} />}</ClubShell>;
+}

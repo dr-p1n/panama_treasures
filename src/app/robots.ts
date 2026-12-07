@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
   // of a laxer default. /_next/ is deliberately NOT listed: Google renders the
   // pages with the JS/CSS under /_next/static and the images under /_next/image,
   // and blocking them stops it from seeing the page as a visitor does.
-  const disallow = ['/api/', '/admin/', '/portal/', '/cdn-cgi/', '/vip'];
+  const disallow = ['/api/', '/admin/', '/portal/', '/cdn-cgi/', '/vip', '/cuenta', '/lista'];
   const aiAgents = [
     'GPTBot',
     'OAI-SearchBot',
