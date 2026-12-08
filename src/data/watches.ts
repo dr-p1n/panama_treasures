@@ -1075,7 +1075,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/tudor-style-12710.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-08",
   },
   {
     id: "pt-069",
@@ -1090,7 +1091,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/tudor-hydronaut-20020.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-08",
   },
   {
     id: "pt-070",
