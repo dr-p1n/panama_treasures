@@ -77,6 +77,9 @@ test('parsers: unknown keys, bad amounts and missing reasons are refused with th
   assert.deepEqual(parseSettings({ discountExpiryDays: 90, levels: [{ name: 'Oro', min: 500, benefits: ['Envoltura de regalo'] }] }),
     { sets: { discount_expiry_days: '90', levels: '[{"name":"Oro","min":500,"benefits":["Envoltura de regalo"]}]' }, clears: [] });
   assert.deepEqual(parseSettings({ discountExpiryDays: '' }), { sets: {}, clears: ['discount_expiry_days'] });
+  assert.deepEqual(parseSettings({ giftPartialUse: false }), { sets: { gift_partial_use: '0' }, clears: [] });
+  assert.deepEqual(parseSettings({ giftPartialUse: true }), { sets: { gift_partial_use: '1' }, clears: [] });
+  assert.deepEqual(parseSettings({ giftPartialUse: 'no' }).err.fields, { giftPartialUse: 'invalid' });
   assert.deepEqual(parseSettings({ discountExpiryDays: 0 }).err.fields, { discountExpiryDays: 'invalid' });
   assert.deepEqual(parseUseDiscount({ code: 'ds ab2d' }), { code: 'DS-AB2D' });
   assert.deepEqual(parseUseDiscount({ code: 'PT-ABCD-EFGH' }).err.fields, { code: 'invalid' });
@@ -221,12 +224,30 @@ test('an expired, voided or unknown certificate is never used; only an owner voi
   assert.ok(events(db).some((e) => e.field === 'voided' && e.actor === OWNER));
 });
 
+test('partial use of a gold bar is on by default; the owner can turn it off, and then only the whole balance can be used', async () => {
+  const db = fixture(); addCard(db);
+  assert.equal((await (await send(db, SALES, 'GET', '/admin/api/loyalty/cards?code=PT-ABCD-EFGH')).json()).partialUse, true);
+  const off = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { giftPartialUse: false })).json();
+  assert.equal(off.settings.giftPartialUse, false);
+  assert.equal((await (await send(db, SALES, 'GET', '/admin/api/loyalty/cards?code=PT-ABCD-EFGH')).json()).partialUse, false);
+  const part = await send(db, SALES, 'POST', '/admin/api/loyalty/cards/use', { code: 'PT-ABCD-EFGH', amountUsd: '100' });
+  assert.equal(part.status, 409); assert.equal((await part.json()).error, 'partial_use_off');
+  const exact = await send(db, SALES, 'POST', '/admin/api/loyalty/cards/use', { code: 'PT-ABCD-EFGH', amountUsd: '250' });
+  assert.equal(exact.status, 200); assert.equal((await exact.json()).card.state, 'used');
+  const db2 = fixture(); addCard(db2);
+  await send(db2, OWNER, 'PUT', '/admin/api/loyalty/settings', { giftPartialUse: false });
+  const all = await send(db2, SALES, 'POST', '/admin/api/loyalty/cards/use', { code: 'PT-ABCD-EFGH', all: true });
+  assert.equal(all.status, 200);
+  const back = await send(fixture(), SALES, 'GET', '/admin/api/loyalty/settings');
+  assert.equal(back.status, 403);
+});
+
 test('settings and rewards: owner only; each change is audited; clearing a value returns it to "not decided"; the summary reflects them', async () => {
   const db = fixture({ pointValue: false });
   assert.equal((await send(db, SALES, 'PUT', '/admin/api/loyalty/settings', { multiplier: 2 })).status, 403);
   assert.equal((await send(db, SALES, 'GET', '/admin/api/loyalty/settings')).status, 403);
   const put = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { pointValueUsd: '0.5', giftExpiryDays: 365, levels: [{ name: 'Oro', min: 500 }, { name: 'Coleccionista', min: 0 }] })).json();
-  assert.deepEqual(put.settings, { pointValueCents: 50, earnPercent: 1, multiplier: 1, giftExpiryDays: 365, discountExpiryDays: null, levels: [{ name: 'Coleccionista', min: 0, benefits: [] }, { name: 'Oro', min: 500, benefits: [] }] });
+  assert.deepEqual(put.settings, { pointValueCents: 50, earnPercent: 1, multiplier: 1, giftExpiryDays: 365, discountExpiryDays: null, giftPartialUse: true, levels: [{ name: 'Coleccionista', min: 0, benefits: [] }, { name: 'Oro', min: 500, benefits: [] }] });
   const disc = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { discountExpiryDays: 60, levels: [{ name: 'Oro', min: 500, benefits: ['Acceso anticipado'] }] })).json();
   assert.deepEqual([disc.settings.discountExpiryDays, disc.settings.levels], [60, [{ name: 'Oro', min: 500, benefits: ['Acceso anticipado'] }]]);
   const cleared = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { pointValueUsd: '', giftExpiryDays: null, levels: [] })).json();

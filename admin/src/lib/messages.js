@@ -56,6 +56,7 @@ export const MESSAGES = {
   discount_used: 'Ese descuento ya se usó.',
   discount_expired: 'Ese descuento ya venció.',
   card_insufficient: 'El saldo del lingote no alcanza para ese monto.',
+  partial_use_off: 'El uso parcial está apagado: este lingote se usa completo, por todo su saldo.',
   theme_not_found: 'Ese skin ya no existe. Recargue la pantalla.',
   theme_invalid: 'La configuración de ese skin no es válida y el juego no podría dibujarlo. Corríjala antes de usarlo.',
   game_not_found: 'Ese juego ya no existe. Recargue la pantalla.',

@@ -49,10 +49,11 @@ export interface Settings {
   multiplier: 1 | 2;              // x2 campaign switch
   giftExpiryDays: number | null;  // null = certificates (gold bars) do not expire (until decided)
   discountExpiryDays: number | null; // days an in-store discount lasts; null = it does not expire (until decided)
+  giftPartialUse: boolean;        // the counter may use part of a gold bar's balance (on unless the owner turns it off in Admin → Lealtad)
   levels: Level[];                // [] until the shop defines them: the screen then shows no level
 }
 
-export const DEFAULT_SETTINGS: Settings = { pointValueCents: null, earnPercent: 1, multiplier: 1, giftExpiryDays: null, discountExpiryDays: null, levels: [] };
+export const DEFAULT_SETTINGS: Settings = { pointValueCents: null, earnPercent: 1, multiplier: 1, giftExpiryDays: null, discountExpiryDays: null, giftPartialUse: true, levels: [] };
 
 const posInt = (v: unknown, max = 1e9): number | null => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,10}$/.test(v.trim()) ? Number(v) : NaN;
@@ -93,6 +94,7 @@ export function settingsFrom(rows: Array<{ key: string; value: string }>): Setti
     multiplier: m.get('multiplier') === '2' ? 2 : 1,
     giftExpiryDays: posInt(m.get('gift_expiry_days'), 3650),
     discountExpiryDays: posInt(m.get('discount_expiry_days'), 3650),
+    giftPartialUse: m.get('gift_partial_use') !== '0',
     levels: parseLevels(m.get('levels')),
   };
 }

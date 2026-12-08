@@ -240,8 +240,8 @@ export function renderLoyaltyCards(body, me, initialCode = '') {
       el('div', { class: 'stats' }, el('div', { class: 'stat' }, el('strong', {}, usd(k.balanceCents)), el('span', {}, 'saldo disponible')), el('div', { class: 'stat' }, el('strong', {}, usd(k.amountCents)), el('span', {}, 'valor original'))),
       el('p', { class: 'muted small' }, [CARD_SOURCE_LABEL[k.source], k.recipientName ? `para ${k.recipientName}` : '', k.buyerName ? `de ${k.buyerName}` : '', k.claimed ? `en la billetera de ${k.ownerEmail || k.ownerName}` : 'aún sin reclamar', k.expiresAt ? `vence ${day(k.expiresAt)}` : 'sin vencimiento'].filter(Boolean).join(' · ')),
       k.message ? el('p', { class: 'small' }, `«${k.message}»`) : null,
-      usable ? el('div', { class: 'panel' }, el('label', { class: 'field' }, el('span', {}, 'Monto a usar (USD)'), amount, err), el('label', { class: 'field' }, el('span', {}, 'Nota (opcional)'), note),
-        el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => use(false) }, 'Usar este monto'), el('button', { type: 'button', class: 'btn', onclick: () => use(true) }, 'Usar todo el saldo')))
+      usable ? el('div', { class: 'panel' }, ...(d.partialUse === false ? [el('p', { class: 'muted small' }, 'El uso parcial está apagado: este lingote se usa completo, por todo su saldo.'), err] : [el('label', { class: 'field' }, el('span', {}, 'Monto a usar (USD)'), amount, err)]), el('label', { class: 'field' }, el('span', {}, 'Nota (opcional)'), note),
+        el('div', { class: 'row' }, ...(d.partialUse === false ? [] : [el('button', { type: 'button', class: 'btn primary', onclick: () => use(false) }, 'Usar este monto')]), el('button', { type: 'button', class: d.partialUse === false ? 'btn primary' : 'btn', onclick: () => use(true) }, 'Usar todo el saldo')))
         : el('p', { class: 'notice error' }, k.state === 'expired' ? 'Este lingote ya venció.' : k.state === 'used' ? 'Este lingote ya se usó por completo.' : 'Este lingote está anulado.'),
       owner && k.state !== 'void' ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn danger', onclick: async () => {
         const reason = globalThis.prompt('Motivo de la anulación (obligatorio):', '');
@@ -326,20 +326,22 @@ export function renderLoyaltySettings(body) {
       const mult = el('select', {}, el('option', { value: '1', selected: s.multiplier === 1 }, 'x1 (normal)'), el('option', { value: '2', selected: s.multiplier === 2 }, 'x2 (campaña activa)'));
       const exp = el('input', { type: 'number', min: '1', max: '3650', placeholder: 'Vacío = no vencen', value: s.giftExpiryDays ? String(s.giftExpiryDays) : '' });
       const dexp = el('input', { type: 'number', min: '1', max: '3650', placeholder: 'Vacío = no vencen', value: s.discountExpiryDays ? String(s.discountExpiryDays) : '' });
+      const part = el('input', { type: 'checkbox', checked: s.giftPartialUse !== false });
       const lv = levelsEditor(s.levels);
-      const errs = Object.fromEntries(['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'levels'].map((k) => [k, errLine('')]));
+      const errs = Object.fromEntries(['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'levels'].map((k) => [k, errLine('')]));
       const save = el('button', { type: 'submit', class: 'btn primary' }, 'Guardar ajustes');
       const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
         ev.preventDefault(); save.disabled = true;
         try {
-          await api(`${BASE}/settings`, { method: 'PUT', body: { pointValueUsd: pv.value.trim(), earnPercent: Number(pct.value), multiplier: Number(mult.value), giftExpiryDays: exp.value.trim(), discountExpiryDays: dexp.value.trim(), levels: lv.value() } });
+          await api(`${BASE}/settings`, { method: 'PUT', body: { pointValueUsd: pv.value.trim(), earnPercent: Number(pct.value), multiplier: Number(mult.value), giftExpiryDays: exp.value.trim(), discountExpiryDays: dexp.value.trim(), giftPartialUse: part.checked, levels: lv.value() } });
           toast('Ajustes guardados.'); load();
-        } catch (e) { showError(e, errs, { pointValueUsd: pv, earnPercent: pct, multiplier: mult, giftExpiryDays: exp, discountExpiryDays: dexp }); } finally { save.disabled = false; }
+        } catch (e) { showError(e, errs, { pointValueUsd: pv, earnPercent: pct, multiplier: mult, giftExpiryDays: exp, discountExpiryDays: dexp, giftPartialUse: part }); } finally { save.disabled = false; }
       } },
       el('label', { class: 'field' }, el('span', {}, 'Cuánto vale un punto (USD)'), pv, el('p', { class: 'hint' }, 'Con esto se calculan los puntos de cada compra. Sin este dato no se pueden aprobar compras.'), errs.pointValueUsd),
       el('label', { class: 'field' }, el('span', {}, 'Porcentaje de cada compra que vuelve en puntos'), pct, errs.earnPercent),
       el('label', { class: 'field' }, el('span', {}, 'Multiplicador de campaña'), mult, errs.multiplier),
       el('label', { class: 'field' }, el('span', {}, 'Días que dura un lingote nuevo'), exp, el('p', { class: 'hint' }, 'Solo afecta a los lingotes que se creen después de guardar.'), errs.giftExpiryDays),
+      el('label', { class: 'check' }, part, el('span', {}, 'Permitir usar solo una parte del saldo de un lingote')), el('p', { class: 'hint' }, 'Encendido: en el mostrador se puede usar un monto o todo el saldo. Apagado: cada lingote se usa completo, por todo su saldo.'), errs.giftPartialUse,
       el('label', { class: 'field' }, el('span', {}, 'Días que dura un descuento nuevo'), dexp, el('p', { class: 'hint' }, 'Solo afecta a los descuentos que se canjeen después de guardar. Vacío = no vencen.'), errs.discountExpiryDays),
       lv.node, el('p', { class: 'hint' }, 'Los niveles se miden con los puntos ganados en total. Si no hay ninguno, los clientes no ven nivel.'), errs.levels,
       el('div', { class: 'row' }, save));

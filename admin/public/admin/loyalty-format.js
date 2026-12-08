@@ -95,6 +95,7 @@ export function settingsFrom(rows) {
     multiplier: m.get('multiplier') === '2' ? 2 : 1,
     giftExpiryDays: posInt(m.get('gift_expiry_days'), 3650),
     discountExpiryDays: posInt(m.get('discount_expiry_days'), 3650),
+    giftPartialUse: m.get('gift_partial_use') !== '0', // on unless the owner turns it off
     levels: parseLevels(m.get('levels')),
   };
 }

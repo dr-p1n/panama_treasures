@@ -10,7 +10,7 @@ import { cardState, discountState, earnPoints, normCode, normDiscountCode, setti
 import { fail, json, readJson } from './api.js';
 
 const bad = (e) => fail(e.status, e.code, { fields: e.fields });
-const settingsOut = (s) => ({ pointValueCents: s.pointValueCents, earnPercent: s.earnPercent, multiplier: s.multiplier, giftExpiryDays: s.giftExpiryDays, discountExpiryDays: s.discountExpiryDays, levels: s.levels });
+const settingsOut = (s) => ({ pointValueCents: s.pointValueCents, earnPercent: s.earnPercent, multiplier: s.multiplier, giftExpiryDays: s.giftExpiryDays, discountExpiryDays: s.discountExpiryDays, giftPartialUse: s.giftPartialUse, levels: s.levels });
 
 /** In-store discounts for the dashboard: how many were redeemed, how many were used, how many still wait to be used (and their dollars). */
 function discountTotals(rows, now) {
@@ -123,7 +123,8 @@ async function cardLookup(env, url) {
   if (!code) return fail(400, 'invalid', { fields: { code: 'invalid' } });
   const row = await getCardByCode(env.DB, code);
   if (!row) return fail(404, 'card_not_found');
-  return json({ card: presentCard(row, now), uses: (await listCardUses(env.DB, row.id)).map(presentUse) });
+  const { giftPartialUse } = settingsFrom(await listSettingRows(env.DB));
+  return json({ card: presentCard(row, now), uses: (await listCardUses(env.DB, row.id)).map(presentUse), partialUse: giftPartialUse });
 }
 
 async function cardUse(request, env, user) {
@@ -139,6 +140,8 @@ async function cardUse(request, env, user) {
   if (card.state === 'expired') return fail(409, 'card_expired');
   if (card.state === 'used') return fail(409, 'card_used');
   if (u.amountCents !== null && u.amountCents > card.balanceCents) return fail(409, 'card_insufficient', { balanceCents: card.balanceCents });
+  // With partial use off (Admin → Lealtad) only the whole remaining balance can be used: an exact-balance amount is the same thing as "todo el saldo".
+  if (u.amountCents !== null && u.amountCents !== card.balanceCents && !settingsFrom(await listSettingRows(env.DB)).giftPartialUse) return fail(409, 'partial_use_off', { balanceCents: card.balanceCents });
   // The statement re-checks all of this at the moment of writing (two counters, one balance).
   if (!(await useCard(env.DB, { ...u, note: u.note, actor: user.email, now }))) return fail(409, 'card_insufficient', { balanceCents: card.balanceCents });
   const after = await getCardByCode(env.DB, u.code);
