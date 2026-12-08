@@ -1,0 +1,99 @@
+'use client';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import type { CardState, WalletView } from '@/lib/loyalty-logic';
+import { CARD_STATE_LABEL, formatDate, usd } from '@/lib/loyalty-logic';
+import ClubShell, { getJson } from '../ClubShell';
+import QrCode from '../QrCode';
+
+// "Mi Bóveda" (the digital wallet). Lingotes with balance and expiry, loyalty gems/dijes (word pending), and the QR the team scans at the counter.
+// DRAFT TEXTS (usted): Julio approves them.
+
+function Wallet({ email }: { email: string }) {
+  const [w, setW] = useState<WalletView | null>(null);
+  const [error, setError] = useState('');
+  const [sel, setSel] = useState('');
+
+  useEffect(() => {
+    getJson<{ wallet?: WalletView }>('/api/cuenta/billetera')
+      .then(({ status, out }) => {
+        if (status === 200 && out.ok && out.wallet) { setW(out.wallet); setSel(out.wallet.cards.find((c) => c.state === 'active')?.code ?? ''); }
+        else setError(out.error === 'no_session' ? 'Su sesión venció. Vuelva a entrar.' : 'No pudimos conectar en este momento. Intente de nuevo en un minuto.');
+      })
+      .catch(() => setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.'));
+  }, []);
+
+  if (!w) return error ? <p role="alert" className="text-sm text-gold">{error}</p> : <p role="status" className="text-offwhite/60">Cargando…</p>;
+  const picked = w.cards.find((c) => c.code === sel && c.state === 'active');
+  const badge = (s: CardState) => (s === 'active' ? null : <span className="rounded-full border border-offwhite/20 px-2 py-0.5 text-2xs uppercase text-offwhite/60">{CARD_STATE_LABEL[s]}</span>);
+
+  return (
+    <div className="space-y-8">
+      {w.claimedNow > 0 ? (
+        <p role="status" className="rounded-xl border border-gold/40 bg-navy-light p-3 text-sm text-offwhite">
+          {w.claimedNow === 1 ? 'Agregamos a su Bóveda el lingote que le enviaron' : `Agregamos a su Bóveda los ${w.claimedNow} lingotes que le enviaron`} a {email}.
+        </p>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-2xl border border-gold/30 bg-navy-light p-4"><p className="mb-1 text-xs text-offwhite/60">Saldo en lingotes</p><p className="font-display text-3xl font-bold text-gold">{usd(w.certificatesCents)}</p></div>
+        <Link href="/cuenta/puntos" className="rounded-2xl border border-gold/30 bg-navy-light p-4"><p className="mb-1 text-xs text-offwhite/60">Puntos</p><p className="font-display text-3xl font-bold text-offwhite">{w.points.toLocaleString('en-US')}</p></Link>
+      </div>
+
+      <section aria-labelledby="certs">
+        <h2 id="certs" className="mb-3 text-sm font-semibold text-offwhite">Sus lingotes</h2>
+        {w.cards.length === 0 ? (
+          <p className="text-sm leading-relaxed text-offwhite/60">Todavía no tiene lingotes. Puede comprar uno, o recibirlo como regalo en {email}.</p>
+        ) : (
+          <ul className="space-y-2.5">
+            {w.cards.map((c) => (
+              <li key={c.code}>
+                <button type="button" onClick={() => c.state === 'active' && setSel(c.code)} aria-pressed={c.code === sel} disabled={c.state !== 'active'}
+                  className={`flex w-full flex-col gap-2 rounded-2xl border p-4 text-left ${c.code === sel && c.state === 'active' ? 'border-gold bg-navy-light' : 'border-gold/20 bg-navy-mid'} ${c.state !== 'active' ? 'opacity-60' : ''}`}>
+                  <span className="flex items-center justify-between gap-2 text-xs"><span className="text-gold">{c.title}</span><span className="flex items-center gap-2 text-offwhite/60">{badge(c.state)}{c.expiresAt ? `Vence ${formatDate(c.expiresAt)}` : 'Sin fecha de vencimiento'}</span></span>
+                  <span className="font-display text-3xl font-bold leading-none text-offwhite">{usd(c.balanceCents)}{c.balanceCents !== c.amountCents ? <span className="ml-2 text-sm font-normal text-offwhite/50">de {usd(c.amountCents)}</span> : null}</span>
+                  {c.from || c.message ? <span className="text-xs text-offwhite/70">{[c.from, c.message ? `«${c.message}»` : ''].filter(Boolean).join(' · ')}</span> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {picked ? (
+        <section aria-label="Usar en tienda" className="flex items-center gap-4 rounded-2xl border border-gold/20 bg-navy-mid p-4">
+          <QrCode text={picked.code} label={`Código QR del lingote ${picked.code}, para usar en tienda`} />
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-offwhite">Usar en tienda</p>
+            <p className="text-xs leading-snug text-offwhite/70">Muestre este código en caja para usar su lingote.</p>
+            <p className="text-xs tracking-wide-md text-gold">{picked.code}</p>
+          </div>
+        </section>
+      ) : null}
+
+      {w.sent.length ? (
+        <section aria-labelledby="sent">
+          <h2 id="sent" className="mb-3 text-sm font-semibold text-offwhite">Lingotes que usted envió</h2>
+          <ul>
+            {w.sent.map((s, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 border-b border-gold/10 py-2.5 text-sm last:border-b-0">
+                <span className="text-offwhite/90">{s.to}<span className="block text-xs text-offwhite/50">{formatDate(s.at)}</span></span>
+                <span className="text-right">{usd(s.amountCents)}<span className="block text-xs text-offwhite/50">{s.claimed ? 'Ya está en su Bóveda' : 'Esperando que lo abra'}</span></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-2">
+        <Link href="/cuenta/regalar" className="flex min-h-[50px] items-center justify-center rounded-xl border border-gold/30 text-sm font-semibold text-offwhite">Regalar uno</Link>
+        <Link href="/catalog" className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Ver catálogo</Link>
+      </div>
+      <Link href="/cuenta/listas" className="flex min-h-[50px] items-center justify-center rounded-xl border border-gold/30 text-sm text-offwhite">Mis listas de deseos</Link>
+    </div>
+  );
+}
+
+export default function BilleteraClient() {
+  return <ClubShell active="billetera" eyebrow="Panama Treasures" title="Mi Bóveda">{(me) => <Wallet email={me.email} />}</ClubShell>;
+}

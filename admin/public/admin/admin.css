@@ -750,3 +750,23 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 /* The sales box shares the attention box's layout (.ag.has-cal): the graph on the left, the rows of the last days on the right. The rows are a list. */
 ul.att-list { padding: 0; list-style: none; }
 .ag-att > .att-h { margin: 0; font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+} /* closes the @media (min-width: 720px) block that staging leaves open at the end of the file; Lealtad and Juego below apply at every width */
+
+/* ── Lealtad ── */
+.lo-hits { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.lo-hit { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
+.lo-hit:hover { border-color: var(--line-strong); }
+
+/* ── Juego (La carrera de Nugget) ── */
+.gm-score { font-weight: 600; white-space: nowrap; }
+.gm-sub { display: grid; gap: 8px; margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--line-strong); }
+.gm-sub[hidden] { display: none; }
+.gm-run { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
+.gm-run:first-child { border-top: 0; }
+.gm-run p { margin: 0; overflow-wrap: anywhere; }
+.gm-run .btn { justify-self: start; }
+.gm-skin { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: start; margin-top: 8px; }
+.gm-skin p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.gm-prev { width: 120px; height: 80px; display: block; }
+.panel input[type="color"] { width: 100%; min-height: 44px; padding: 2px; }
+@media (max-width: 480px) { .gm-skin { grid-template-columns: 1fr; } }

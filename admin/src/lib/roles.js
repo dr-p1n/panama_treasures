@@ -36,6 +36,21 @@ const AREAS = [
   ['leads', ['owner', 'sales']],
   ['consultas', ['owner', 'sales']], // "Comparte tu pieza": a name and a contact, so the same people who meet the client
   ['pipeline', ['owner', 'editor']], // Próximamente: the team's calendar of what is coming up (videos, catalogs); read-only for campaigns and the queue
+  // Lealtad (3.0). First match wins: the owner-only actions come before the area. The team loads purchases and uses certificates at the counter; an owner decides and sets the rules.
+  ['loyalty/purchases/approve', ['owner']],
+  ['loyalty/purchases/reject', ['owner']],
+  ['loyalty/adjust', ['owner']],
+  ['loyalty/cards/void', ['owner']],
+  ['loyalty/settings', ['owner']],
+  ['loyalty/rewards', ['owner']],
+  ['loyalty', ALL],
+  // Arcade (3.0): everyone with the boards tab reads them; an owner launches and removes games, edits skins, discards a run and marks the prize.
+  ['game/games', ['owner']],
+  ['game/launch', ['owner']],
+  ['game/themes', ['owner']],
+  ['game/award', ['owner']],
+  ['game/runs/discard', ['owner']],
+  ['game', ALL],
   ['vip', ['owner', 'editor']], // invites and the private menu; the people who curate the site, not the floor staff
 ];
 
@@ -56,8 +71,8 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
-  if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'todo', 'leads', 'consultas'];
-  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'todo', 'leads', 'consultas', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
+  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-settings', 'game-launches', 'game-boards']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

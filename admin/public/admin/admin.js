@@ -12,12 +12,15 @@ import { renderJewelry } from './jewelry.js';
 import { renderJewelryDrafts } from './jewelry-drafts.js';
 import { renderPipeline } from './pipeline.js';
 import { renderVip } from './vip.js';
+import { renderGameBoards, renderGameLaunches } from './game.js';
+import { codeFromQuery } from './loyalty-format.js';
+import { renderLoyaltyCards, renderLoyaltyPoints, renderLoyaltyPurchases, renderLoyaltySettings, renderLoyaltySummary } from './loyalty.js';
 import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
 import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead } from './nav.js';
 import { icon } from './icons.js';
 
-const BUILT = new Set(['summary', 'inventory', 'jewelry', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'todo']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'jewelry', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'todo', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-settings', 'game-launches', 'game-boards']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -31,7 +34,8 @@ function render(me) {
   const filters = el('div', { class: 'subnav filters', 'aria-label': 'Filtrar por tipo' });
   const menu = buildNav(me.tabs);
   const fromHash = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
-  let current = locate(menu, fromHash) ? fromHash : menu[0]?.views[0]?.tabs[0];
+  let scanned = codeFromQuery(location.search);   // a QR scanned with the phone camera opens the admin as /?c=DS-XXXX
+  let current = scanned && locate(menu, 'loyalty-cards') ? 'loyalty-cards' : locate(menu, fromHash) ? fromHash : menu[0]?.views[0]?.tabs[0];
   const lastTab = {};   // entry id -> the tab last open in it, so coming back lands where you were
   let counts = badgeCounts(null);
 
@@ -46,7 +50,7 @@ function render(me) {
     about.textContent = head.about;
     about.hidden = !head.about;
     drawMenu();
-    try { history.replaceState(null, '', `#/${tab}`); } catch { /* the preview iframe may forbid it */ }
+    try { const u = new URL(location.href); u.searchParams.delete('c'); u.hash = `#/${tab}`; history.replaceState(null, '', u); } catch { /* the preview iframe may forbid it */ }
     body.scrollTop = 0;
     refreshBadges();
     if (tab === 'summary') return renderSummary(body, me, show);
@@ -63,6 +67,13 @@ function render(me) {
     if (tab === 'leads') return renderAppointments(body);
     if (tab === 'consultas') return renderConsultas(body);
     if (tab === 'vip') return renderVip(body);
+    if (tab === 'loyalty-summary') return renderLoyaltySummary(body, me, show);
+    if (tab === 'loyalty-purchases') return renderLoyaltyPurchases(body, me);
+    if (tab === 'loyalty-points') return renderLoyaltyPoints(body, me);
+    if (tab === 'loyalty-cards') { const first = scanned; scanned = ''; return renderLoyaltyCards(body, me, first); }
+    if (tab === 'loyalty-settings') return renderLoyaltySettings(body);
+    if (tab === 'game-launches') return renderGameLaunches(body);
+    if (tab === 'game-boards') return renderGameBoards(body, me);
     if (PREVIEW[tab]) return PREVIEW[tab](body, me); // only the static demo registers any (see admin/demo)
     body.replaceChildren(el('section', { class: 'card' },
       el('h2', {}, 'En construcción'),

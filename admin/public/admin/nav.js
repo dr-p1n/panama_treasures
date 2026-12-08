@@ -5,6 +5,8 @@
 export const TAB_LABEL = {
   summary: 'Escritorio', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
   content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', todo: 'Por responder',
+  'loyalty-summary': 'Resumen', 'loyalty-purchases': 'Compras', 'loyalty-points': 'Clientes y puntos', 'loyalty-cards': 'Lingotes', 'loyalty-settings': 'Ajustes',
+  'game-launches': 'Juegos', 'game-boards': 'Tablas por campaña',
 };
 
 // `about` is the one line under the page title: what the screen is for. DRAFTS until Julio approves them (usted, no invented data).
@@ -29,6 +31,21 @@ const ENTRIES = [
     id: 'campaigns', label: 'Campañas', icon: 'campaigns', views: [
       { id: 'campaigns', label: 'Campañas', about: 'Crear, preparar y poner en vivo las campañas, y ver sus registros.', tabs: ['campaigns'] },
       { id: 'pipeline', label: 'Próximamente', about: 'Lo que viene, por fecha: campañas, catálogos por aprobar y avisos del equipo.', tabs: ['pipeline'] },
+    ],
+  },
+  {
+    id: 'loyalty', label: 'Lealtad', icon: 'loyalty', views: [
+      { id: 'loyalty-summary', label: 'Resumen', about: 'Puntos, lingotes, descuentos en tienda y compras por aprobar, de un vistazo.', tabs: ['loyalty-summary'] },
+      { id: 'loyalty-purchases', label: 'Compras', about: 'Registrar una compra en tienda; un propietario la aprueba y se suman los puntos.', tabs: ['loyalty-purchases'] },
+      { id: 'loyalty-points', label: 'Clientes y puntos', about: 'El saldo, los movimientos, los lingotes y los descuentos de un cliente.', tabs: ['loyalty-points'] },
+      { id: 'loyalty-cards', label: 'Lingotes', about: 'Validar un lingote o un descuento con su código y registrar su uso en tienda.', tabs: ['loyalty-cards'] },
+      { id: 'loyalty-settings', label: 'Ajustes', about: 'Cuánto vale un punto, el multiplicador de campaña, la vigencia, los niveles y los descuentos canjeables.', tabs: ['loyalty-settings'] },
+    ],
+  },
+  {
+    id: 'game', label: 'Arcade', icon: 'game', views: [
+      { id: 'game-launches', label: 'Juegos', title: 'Arcade', about: 'Los juegos de la tienda. Lance uno en una campaña y retírelo cuando la campaña termine.', tabs: ['game-launches'] },
+      { id: 'game-boards', label: 'Tablas por campaña', about: 'Los 10 mejores de cada campaña. Quedan guardadas aunque el juego ya se haya retirado.', tabs: ['game-boards'] },
     ],
   },
   { id: 'content', label: 'Contenido', icon: 'content', views: [{ id: 'content', label: 'Contenido', about: 'Los textos del sitio, en español e inglés.', tabs: ['content'] }] },
@@ -60,7 +77,7 @@ export function locate(nav, tab) {
 export function pageHead(nav, tab) {
   const at = locate(nav, tab);
   if (!at) return { title: TAB_LABEL[tab] || tab, about: '' };
-  return { title: at.view.label, about: at.view.about || '' };
+  return { title: at.view.title || at.view.label, about: at.view.about || '' };
 }
 
 /** The first tab to open for a view. */

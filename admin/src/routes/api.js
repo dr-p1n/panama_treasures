@@ -24,6 +24,8 @@ import { dailyCounts } from '../lib/charts.js';
 import { dispatchPublish, publishPreview, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
+import { handleLoyalty } from './loyalty-api.js';
+import { handleGame } from './game-api.js';
 
 const MAX_BODY = 16 * 1024;
 const ITEM_ID_RE = /^[a-z0-9-]{3,24}$/;
@@ -974,6 +976,12 @@ export async function handleApi(request, env, user, url) {
   // The second catalog (jewelry and gems): its own routes, its own file. Returns null when the path is not one of its.
   const jewelry = await handleJewelry(request, env, user, path, url);
   if (jewelry) return jewelry;
+  // Lealtad (3.0): points, in-store purchases, certificates, settings. Its own routes, its own file.
+  const loyalty = await handleLoyalty(request, env, user, path, url);
+  if (loyalty) return loyalty;
+  // La carrera de Nugget (3.0): skins, the weekly table, the weekly award, the rules of the game.
+  const game = await handleGame(request, env, user, path, url);
+  if (game) return game;
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
   if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);
   if (path === '/admin/api/drafts' && GET) return listDrafts(request, env, user);
