@@ -1288,7 +1288,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/mido-ocean-star-m026629b.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-08",
   },
   {
     id: "pt-086",
