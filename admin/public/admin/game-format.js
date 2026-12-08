@@ -47,6 +47,8 @@ export function publicName(full) {
 /** The message under a field the server refused. */
 export const GAME_FIELD_ERROR = {
   prize: 'El premio puede tener hasta 120 letras.',
+  amountUsd: 'Escriba el monto en dólares enteros, de $1 a $10,000.',
+  enabled: 'Elija si el lingote está encendido o apagado.',
   gameId: 'Falta elegir el juego.',
   campaignId: 'Elija una campaña de la lista.',
   themeId: 'Elija un skin de la lista.',

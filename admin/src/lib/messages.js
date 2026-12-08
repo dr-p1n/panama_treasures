@@ -71,7 +71,7 @@ export const MESSAGES = {
   award_launch_open: 'El juego sigue en vivo en su campaña. El premio se entrega cuando la campaña termina o el juego se retira.',
   award_exists: 'Ese lanzamiento ya tiene un ganador premiado: el premio ya no se puede cambiar.',
   no_winner: 'Este lanzamiento no tuvo partidas válidas: no hay a quién premiar.',
-  prize_unset: 'Falta escribir el premio. Escríbalo en «Cambiar premio» y vuelva a intentar.',
+  prize_unset: 'Falta escribir el premio, o encender «Lingote para el #1» en Juegos. Vuelva a intentar.',
   internal_error: 'Algo salió mal. Intente de nuevo; si sigue igual, avise a quien lo administra.',
   admin_host_not_configured: 'El panel todavía no está configurado. Avise a quien lo administra.',
 };

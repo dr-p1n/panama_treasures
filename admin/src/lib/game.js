@@ -1,5 +1,6 @@
 // The arcade of the admin (launches, boards, prizes): parsers for what the team sends, presenters for what the screens draw. Pure, no SQL, no I/O.
 import { cleanText } from './validate.js';
+import { parseUsdToCents } from '../../public/admin/loyalty-format.js';
 import { HATS, OBSTACLE_SHAPES, parseThemeConfig, publicName } from '../../public/admin/game-format.js';
 
 export { parseThemeConfig, publicName };
@@ -63,6 +64,23 @@ export function parseLaunchId(body) {
 export function parseLaunchParam(raw) {
   const n = Number(raw);
   return raw !== null && raw !== '' && Number.isInteger(n) && n >= 1 && n <= 1e12 ? { launchId: n } : err({ launchId: 'invalid' });
+}
+
+/**
+ * PUT /game/prize-gift: { enabled: boolean, amountUsd?: whole dollars }. The owner decides whether the #1 of a launch also gets a gold bar and for how much.
+ * With it on the amount is required; with it off a missing amount keeps the stored one. Whole dollars, $1 to $10,000.
+ */
+export const PRIZE_GIFT_MIN_CENTS = 100;
+export const PRIZE_GIFT_MAX_CENTS = 1_000_000;
+export function parsePrizeGift(body) {
+  const o = only(body, ['enabled', 'amountUsd']);
+  if (o.bad) return err(o.bad);
+  if (typeof body.enabled !== 'boolean') return err({ enabled: 'invalid' });
+  const given = body.amountUsd !== undefined && body.amountUsd !== null && body.amountUsd !== '';
+  if (!given) return body.enabled ? err({ amountUsd: 'invalid' }) : { enabled: false, amountCents: null };
+  const c = parseUsdToCents(body.amountUsd);
+  if (!c || c % 100 !== 0 || c < PRIZE_GIFT_MIN_CENTS || c > PRIZE_GIFT_MAX_CENTS) return err({ amountUsd: 'invalid' });
+  return { enabled: body.enabled, amountCents: c };
 }
 
 /** { launchId, prize? } from POST /game/award. The WINNER is never sent: the server reads who is #1 itself. */

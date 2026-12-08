@@ -49,6 +49,7 @@ const AREAS = [
   ['game/launch', ['owner']],
   ['game/themes', ['owner']],
   ['game/award', ['owner']],
+  ['game/prize-gift', ['owner']],
   ['game/runs/discard', ['owner']],
   ['game', ALL],
   ['vip', ['owner', 'editor']], // invites and the private menu; the people who curate the site, not the floor staff

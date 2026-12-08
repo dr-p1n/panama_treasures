@@ -237,9 +237,9 @@ export interface WalletView {
 export function buildWalletView(rows: CardRow[], sent: WalletView['sent'], points: number, now: number, claimedNow = 0): WalletView {
   const cards = rows.map((c) => ({
     code: c.code,
-    title: c.source === 'reward' ? (c.reward_title || 'Premio de puntos') : 'Lingote',
+    title: c.source === 'reward' ? (c.reward_title || 'Premio del juego') : 'Lingote',
     amountCents: c.amount_cents, balanceCents: cardBalance(c), state: cardState(c, now),
-    from: c.source === 'reward' ? 'Canjeado con puntos' : c.buyer_name ? `De: ${c.buyer_name}` : '',
+    from: c.source === 'reward' ? (c.reward_title ? 'Canjeado con puntos' : 'Premio del #1 de la tabla') : c.buyer_name ? `De: ${c.buyer_name}` : '',
     message: c.message, expiresAt: c.expires_at,
   }));
   const order: Record<CardState, number> = { active: 0, expired: 1, used: 2, void: 3 };

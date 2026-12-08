@@ -2,10 +2,13 @@
 // roles.js maps `/admin/api/game` to every role (the boards) and the owner-only parts (games, launch, themes, award, discard) have their own,
 // longer entries. Returns null when the path is not one of its, so api.js keeps matching.
 import {
-  awardWinner, createLaunch, discardRun, getAward, getEligibleCampaign, getGame, getLaunch, getRun, getTheme, launchActivity, launchCounts, listEligibleCampaigns,
+  awardWinner, createLaunch, getPrizeGift, savePrizeGift, discardRun, getAward, getEligibleCampaign, getGame, getLaunch, getRun, getTheme, launchActivity, launchCounts, listEligibleCampaigns,
   listGames, listLaunches, listLaunchPlayers, listLiveLaunches, listPlayerRuns, listThemes, removeLaunch, retireEnded, saveThemeConfig, setLaunchPrize, setLaunchTheme,
 } from '../lib/game-db.js';
-import { parseAward, parseLaunch, parseLaunchId, parseLaunchParam, parseLaunchPatch, parseRunId, parseThemeEdit, presentAward, presentLaunch, presentPlayer, presentRun, presentTheme } from '../lib/game.js';
+import { parsePrizeGift, parseAward, parseLaunch, parseLaunchId, parseLaunchParam, parseLaunchPatch, parseRunId, parseThemeEdit, presentAward, presentLaunch, presentPlayer, presentRun, presentTheme } from '../lib/game.js';
+import { listSettingRows } from '../lib/loyalty-db.js';
+import { newGiftCode } from '../lib/loyalty.js';
+import { settingsFrom, usd } from '../../public/admin/loyalty-format.js';
 import { fail, json, readJson } from './api.js';
 
 const bad = (e) => fail(e.status, e.code, { fields: e.fields });
@@ -24,7 +27,9 @@ async function gamesOut(env, now) {
     const a = await launchActivity(env.DB, l.launchId);
     out.push({ id: g.id, name: g.name, blurb: g.blurb, live: { launchId: l.launchId, campaign: { id: l.campaignId, title: l.campaignTitle, startsAt: l.startsAt, endsAt: l.endsAt }, themeId: l.themeId, themeName: l.themeName, prize: l.prize, visible: l.visible, players: a.players, accepted: a.accepted } });
   }
+  const prizeGift = await getPrizeGift(env.DB);
   return json({
+    prizeGift,
     games: out,
     campaigns: campaigns.map((c) => ({ id: c.id, title: c.title, startsAt: c.starts_at === null ? null : Number(c.starts_at), endsAt: c.ends_at === null ? null : Number(c.ends_at) })),
     themes: themes.map((t) => { const p = presentTheme(t); return { id: p.id, name: p.name, valid: p.valid, config: p.config }; }), // config draws the preview of a skin
@@ -112,7 +117,7 @@ async function board(env, url) {
   const [players, counts, award] = await Promise.all([listLaunchPlayers(env.DB, l.launchId, 10), launchCounts(env.DB, l.launchId), getAward(env.DB, l.launchId)]);
   return json({
     launch: { launchId: l.launchId, gameName: l.gameName, campaignTitle: l.campaignTitle, startsAt: l.startsAt, endsAt: l.endsAt, status: l.status, visible: l.visible, ended: l.ended, themeName: l.themeName },
-    players: players.map((r, i) => presentPlayer(r, i + 1)), counts, award: presentAward(award), prize: l.prize,
+    players: players.map((r, i) => presentPlayer(r, i + 1)), counts, award: presentAward(award), prize: l.prize, prizeGift: await getPrizeGift(env.DB),
     awardable: !award && (l.status === 'removed' || l.ended) && players.length > 0,
   });
 }
@@ -135,6 +140,15 @@ async function runDiscard(request, env, user) {
   return json({ ok: true });
 }
 
+async function prizeGiftPut(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parsePrizeGift(parsed.body);
+  if (p.err) return bad(p.err);
+  await savePrizeGift(env.DB, { ...p, actor: user.email, now: Date.now() });
+  return json({ prizeGift: await getPrizeGift(env.DB) });
+}
+
 async function award(request, env, user) {
   const parsed = await readJson(request);
   if (parsed.err) return parsed.err;
@@ -149,9 +163,16 @@ async function award(request, env, user) {
   if (await getAward(env.DB, a.launchId)) return fail(409, 'award_exists');
   const [top] = await listLaunchPlayers(env.DB, a.launchId, 1); // the winner is read here, never sent by the browser
   if (!top) return fail(409, 'no_winner');
-  const prize = a.prize || l.prize;
-  if (!prize) return fail(409, 'prize_unset'); // never invent a prize
-  if (!(await awardWinner(env.DB, { launchId: a.launchId, customerId: top.cid, prize, actor: user.email, now }))) return fail(409, 'award_exists');
+  const pg = await getPrizeGift(env.DB);
+  const text = a.prize || l.prize;
+  if (!text && !pg.enabled) return fail(409, 'prize_unset'); // never invent a prize
+  let gift = null; let prize = text;
+  if (pg.enabled) {
+    const days = settingsFrom(await listSettingRows(env.DB)).giftExpiryDays; // a prize bar lasts as long as any new bar (Admin → Lealtad)
+    gift = { code: newGiftCode(), cents: pg.amountCents, expiresAt: days ? now + days * 86_400_000 : null, message: `Premio del #1 de «${l.campaignTitle}»` };
+    prize = [text, `Lingote ${gift.code} de ${usd(gift.cents)}`].filter(Boolean).join(' · ');
+  }
+  if (!(await awardWinner(env.DB, { launchId: a.launchId, customerId: top.cid, prize, gift, actor: user.email, now }))) return fail(409, 'award_exists');
   return json({ award: presentAward(await getAward(env.DB, a.launchId)) });
 }
 
@@ -169,6 +190,7 @@ export async function handleGame(request, env, user, path, url) {
   if (sub === '/runs') return GET ? runs(env, url) : NO();
   if (sub === '/runs/discard') return POST ? runDiscard(request, env, user) : NO();
   if (sub === '/award') return POST ? award(request, env, user) : NO();
+  if (sub === '/prize-gift') return method === 'PUT' ? prizeGiftPut(request, env, user) : NO();
   if (sub === '/themes') return method === 'PATCH' ? themePatch(request, env, user) : NO();
   return fail(404, 'not_found');
 }

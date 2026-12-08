@@ -3,7 +3,7 @@
 // reason and who did it. Anything that must not happen twice or overdraw is ONE guarded statement (INSERT ... SELECT ... WHERE) inside a batch.
 
 const CARD_SELECT = `SELECT g.id, g.code, g.amount_cents, COALESCE((SELECT SUM(u.amount_cents) FROM gift_card_uses u WHERE u.gift_card_id = g.id), 0) AS used_cents,
-       g.source, g.status, g.recipient_name, g.recipient_email, g.message, g.owner_customer_id, g.created_at, g.expires_at,
+       g.source, g.reward_id, g.status, g.recipient_name, g.recipient_email, g.message, g.owner_customer_id, g.created_at, g.expires_at,
        b.name AS buyer_name, o.name AS owner_name, o.email AS owner_email
   FROM gift_cards g LEFT JOIN customers b ON b.id = g.buyer_customer_id LEFT JOIN customers o ON o.id = g.owner_customer_id`;
 

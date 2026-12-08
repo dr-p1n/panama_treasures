@@ -5,6 +5,12 @@ import { cardBalance, cardState, discountState, normCode, normDiscountCode, pars
 
 export { cardBalance, cardState, discountState, normCode, normDiscountCode, parseUsdToCents };
 export const MAX_ADJUST = 100_000;
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no 0/O/1/I (same as the customer site)
+/** `PT-XXXX-XXXX`, uniform over the alphabet (256 is a multiple of 32, so a byte maps without bias). */
+export function newGiftCode() {
+  const s = [...crypto.getRandomValues(new Uint8Array(8))].map((x) => CODE_ALPHABET[x % 32]).join('');
+  return `PT-${s.slice(0, 4)}-${s.slice(4)}`;
+}
 const err = (fields, status = 400) => ({ err: { status, code: 'invalid', fields } });
 const only = (body, allowed) => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { bad: { body: 'object' } };
@@ -148,7 +154,7 @@ export const presentPurchase = (r) => ({
 export const presentLedger = (r) => ({ id: r.id, delta: r.delta, reason: r.reason, note: r.note || '', ref: r.ref || '', multiplier: r.multiplier, createdBy: r.created_by, createdAt: r.created_at });
 export function presentCard(r, now) {
   const c = {
-    id: r.id, code: r.code, amountCents: r.amount_cents, usedCents: Number(r.used_cents ?? 0), source: r.source, status: r.status,
+    id: r.id, code: r.code, amountCents: r.amount_cents, usedCents: Number(r.used_cents ?? 0), source: r.source === 'reward' && !r.reward_id ? 'prize' : r.source, status: r.status,
     recipientName: r.recipient_name || '', recipientEmail: r.recipient_email || '', message: r.message || '', buyerName: r.buyer_name || '', ownerName: r.owner_name || '', ownerEmail: r.owner_email || '',
     claimed: r.owner_customer_id !== null && r.owner_customer_id !== undefined, createdAt: r.created_at, expiresAt: r.expires_at ?? null,
   };

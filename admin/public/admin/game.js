@@ -4,6 +4,7 @@
 import { api, el, toast } from './dom.js';
 import { formatWhen } from './format.js';
 import { RUN_STATUS_LABEL, gameFieldErrors } from './game-format.js';
+import { usd } from './loyalty-format.js';
 
 const BASE = '/admin/api/game';
 const NS = 'http://www.w3.org/2000/svg';
@@ -63,8 +64,27 @@ export function renderGameLaunches(body) {
 
   function draw(d) {
     put(box,
+      prizeGiftCard(d.prizeGift),
       ...d.games.map((g) => gameCard(g, d)),
       el('section', { class: 'card' }, el('h2', {}, '¿Un juego nuevo?'), el('p', { class: 'muted' }, 'Cuando se instale un juego nuevo, aparece aquí para lanzarlo en una campaña.')));
+  }
+
+  /** The owner decides, here and not in code, whether the #1 of a launch also gets a gold bar and for how much. Off until turned on. */
+  function prizeGiftCard(pg) {
+    const on = el('input', { type: 'checkbox', checked: !!pg?.enabled });
+    const amount = el('input', { type: 'text', inputmode: 'numeric', maxlength: '6', autocomplete: 'off', placeholder: 'Ej.: 250', value: pg?.amountCents ? String(pg.amountCents / 100) : '', 'aria-label': 'Monto del lingote (USD)' });
+    const errs = { enabled: errLine(''), amountUsd: errLine('') };
+    const save = el('button', { type: 'submit', class: 'btn primary' }, 'Guardar');
+    return el('section', { class: 'card' }, el('h2', {}, 'Lingote para el #1'),
+      el('p', { class: 'muted small' }, 'Al marcar al ganador como premiado, el sistema puede crear además un lingote en su billetera, con la vigencia que se fija en Lealtad → Ajustes.'),
+      el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
+        ev.preventDefault(); save.disabled = true;
+        try { await api(`${BASE}/prize-gift`, { method: 'PUT', body: { enabled: on.checked, amountUsd: amount.value.trim() } }); toast('Guardado.'); load(); }
+        catch (e) { showError(e, errs, { enabled: on, amountUsd: amount }); } finally { save.disabled = false; }
+      } },
+      el('label', { class: 'check' }, on, el('span', {}, 'El #1 de cada campaña gana un lingote')),
+      el('label', { class: 'field' }, el('span', {}, 'Monto del lingote (USD, dólares enteros)'), amount, el('p', { class: 'hint' }, 'Apagado, el premio sigue siendo solo el texto de cada lanzamiento. Solo cuenta para los ganadores que se marquen después de guardar.'), errs.amountUsd), errs.enabled,
+      el('div', { class: 'row' }, save)));
   }
 
   function gameCard(g, d) {
@@ -196,7 +216,8 @@ export function renderGameBoards(body, me) {
     }
     const l = d.launch;
     const over = l.ended || l.status === 'removed';
-    const text = [d.prize ? `${d.prize}.` : 'Sin premio definido: la tabla no promete nada.',
+    const pgOn = d.prizeGift?.enabled;
+    const text = [d.prize ? `${d.prize}.` : pgOn ? '' : 'Sin premio definido: la tabla no promete nada.', pgOn ? `Además, el #1 recibe un lingote de ${usd(d.prizeGift.amountCents)} en su billetera.` : '',
       !over && l.endsAt != null ? `La campaña termina el ${dayMonth(l.endsAt)}; el premio se entrega con la campaña completa.` : ''].filter(Boolean).join(' ');
     const sub = el('div', { class: 'gm-sub', hidden: true });
     const buttons = [];
@@ -209,7 +230,7 @@ export function renderGameBoards(body, me) {
       const top = d.players[0];
       if (d.awardable && top) {
         const go = el('button', { type: 'button', class: 'btn primary', onclick: async () => {
-          if (!globalThis.confirm(`¿Marcar a ${top.name || top.publicName} como ganador de esta campaña? Queda a su nombre y no se puede deshacer. Antes de confirmar, revise sus partidas más abajo.`)) return;
+          if (!globalThis.confirm(`¿Marcar a ${top.name || top.publicName} como ganador de esta campaña? Queda a su nombre${d.prizeGift?.enabled ? ` y se crea su lingote de ${usd(d.prizeGift.amountCents)} en su billetera` : ''}, y no se puede deshacer. Antes de confirmar, revise sus partidas más abajo.`)) return;
           go.disabled = true;
           try { await api(`${BASE}/award`, { method: 'POST', body: { launchId: d.launch.launchId } }); toast('Ganador marcado como premiado.'); loadBoard(); }
           catch (e) { toast(e.message, { tone: 'error' }); go.disabled = false; }

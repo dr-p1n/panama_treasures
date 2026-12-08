@@ -7,7 +7,7 @@ export const REASON_LABEL = {
 };
 export const PURCHASE_STATUS_LABEL = { pending: 'Por aprobar', approved: 'Aprobada', rejected: 'Rechazada', withdrawn: 'Retirada' };
 export const CARD_STATE_LABEL = { active: 'Vigente', used: 'Usado', expired: 'Vencido', void: 'Anulado' };
-export const CARD_SOURCE_LABEL = { purchase: 'Compra', reward: 'Canje de puntos' };
+export const CARD_SOURCE_LABEL = { purchase: 'Compra', reward: 'Canje de puntos', prize: 'Premio del juego' };
 export const DISCOUNT_STATE_LABEL = { ready: 'Por usar', used: 'Usado', expired: 'Vencido' };
 
 /** 25000 → "$250"; 1250 → "$12.50". */

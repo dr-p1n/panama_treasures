@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import worker from '../src/index.js';
 import { allowedRoles, can, tabsFor } from '../src/lib/roles.js';
 import { buildNav } from '../public/admin/nav.js';
-import { parseAward, parseLaunch, parseLaunchId, parseLaunchParam, parseLaunchPatch, parseRunId, parseThemeEdit } from '../src/lib/game.js';
+import { parsePrizeGift, parseAward, parseLaunch, parseLaunchId, parseLaunchParam, parseLaunchPatch, parseRunId, parseThemeEdit } from '../src/lib/game.js';
 import { memoryDb } from './helpers.mjs';
 
 globalThis.document ??= undefined; // game.js only touches the DOM inside its render functions
@@ -43,7 +43,7 @@ const L = (over = {}) => ({ gameId: 'nugget-racing', campaignId: 'cmp-1', themeI
 
 test('roles: everyone with the boards tab reads them; only an owner launches, removes, edits skins, discards a run and marks the prize', () => {
   for (const r of ['owner', 'editor', 'sales']) for (const p of ['/admin/api/game/boards', '/admin/api/game/board', '/admin/api/game/runs']) assert.equal(can(r, 'GET', p), true, `${r} ${p}`);
-  for (const [m, p] of [['GET', '/admin/api/game/games'], ['POST', '/admin/api/game/launch'], ['PATCH', '/admin/api/game/launch'], ['POST', '/admin/api/game/launch/remove'], ['PATCH', '/admin/api/game/themes'], ['POST', '/admin/api/game/award'], ['POST', '/admin/api/game/runs/discard']]) {
+  for (const [m, p] of [['GET', '/admin/api/game/games'], ['POST', '/admin/api/game/launch'], ['PATCH', '/admin/api/game/launch'], ['POST', '/admin/api/game/launch/remove'], ['PATCH', '/admin/api/game/themes'], ['POST', '/admin/api/game/award'], ['PUT', '/admin/api/game/prize-gift'], ['POST', '/admin/api/game/runs/discard']]) {
     assert.deepEqual(allowedRoles(m, p), ['owner'], p);
   }
   assert.deepEqual(tabsFor('sales').filter((t) => t.startsWith('game')), ['game-boards']);
@@ -226,6 +226,65 @@ test('award: only an owner, only when the launch is removed or its campaign ende
   const board = (await get(db, OWNER, `/admin/api/game/board?launchId=${id}`))[1];
   assert.equal(board.award.name, 'Beto Soto'); assert.equal(board.awardable, false);
   assert.ok(events(db).some((e) => e.entity === 'award' && e.entity_id === String(id) && e.field === 'awarded'));
+});
+
+test('prize-gift parser: on needs whole dollars from $1 to $10,000; off may leave the amount out', () => {
+  assert.deepEqual(parsePrizeGift({ enabled: true, amountUsd: '250' }), { enabled: true, amountCents: 25_000 });
+  assert.deepEqual(parsePrizeGift({ enabled: false }), { enabled: false, amountCents: null });
+  assert.deepEqual(parsePrizeGift({ enabled: false, amountUsd: '100' }), { enabled: false, amountCents: 10_000 });
+  for (const bad of [{ enabled: true }, { enabled: true, amountUsd: '12.50' }, { enabled: true, amountUsd: '0' }, { enabled: true, amountUsd: '10001' }, { enabled: 'si', amountUsd: '5' }, { enabled: true, amountUsd: '5', x: 1 }]) {
+    assert.ok(parsePrizeGift(bad).err, JSON.stringify(bad));
+  }
+});
+
+test('prize gold bar: off by default; the owner turns it on; awarding creates ONE bar in the #1\'s wallet, with the vigencia of Lealtad, never twice', async () => {
+  const db = fixture();
+  campaign(db, 'cmp-1', { title: 'Solsticio rojo' });
+  const id = launchRow(db);
+  run(db, id, 1, 40); run(db, id, 2, 90);
+  await post(db, OWNER, 'POST', '/admin/api/game/launch/remove', { launchId: id });
+  const g0 = (await get(db, OWNER, '/admin/api/game/games'))[1].prizeGift;
+  assert.deepEqual(g0, { enabled: false, amountCents: null });
+  assert.equal((await post(db, SALES, 'PUT', '/admin/api/game/prize-gift', { enabled: true, amountUsd: '250' }))[0], 403);
+  assert.equal((await post(db, OWNER, 'PUT', '/admin/api/game/prize-gift', { enabled: true }))[1].error, 'invalid');
+  const [ps, pb] = await post(db, OWNER, 'PUT', '/admin/api/game/prize-gift', { enabled: true, amountUsd: '250' });
+  assert.equal(ps, 200); assert.deepEqual(pb.prizeGift, { enabled: true, amountCents: 25_000 });
+  assert.deepEqual((await get(db, OWNER, `/admin/api/game/board?launchId=${id}`))[1].prizeGift, { enabled: true, amountCents: 25_000 });
+  db.raw.prepare(`INSERT INTO loyalty_settings (key, value, updated_by, updated_at) VALUES ('gift_expiry_days','30','x',1)`).run();
+  // no text prize is needed when the bar is on
+  const [s, b] = await post(db, OWNER, 'POST', '/admin/api/game/award', { launchId: id });
+  assert.equal(s, 200); assert.equal(b.award.customerId, 2); assert.match(b.award.prize, /^Lingote PT-[A-Z2-9]{4}-[A-Z2-9]{4} de \$250$/);
+  const cards = db.raw.prepare(`SELECT code, amount_cents, source, reward_id, owner_customer_id, buyer_customer_id, status, message, expires_at, created_at FROM gift_cards`).all().map((r) => ({ ...r }));
+  assert.equal(cards.length, 1);
+  assert.deepEqual([cards[0].amount_cents, cards[0].source, cards[0].reward_id, cards[0].owner_customer_id, cards[0].status, cards[0].message], [25_000, 'reward', null, 2, 'active', 'Premio del #1 de «Solsticio rojo»']);
+  assert.equal(cards[0].expires_at - cards[0].created_at, 30 * DAY);
+  assert.ok(b.award.prize.includes(cards[0].code));
+  // the second attempt changes nothing: no second bar
+  assert.equal((await post(db, OWNER, 'POST', '/admin/api/game/award', { launchId: id }))[1].error, 'award_exists');
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM gift_cards`).get().n, 1);
+  assert.ok(events(db).some((e) => e.entity === 'gift_card' && e.field === 'prize_awarded'));
+  // the counter finds it and it shows as a game prize
+  const look = (await get(db, SALES, `/admin/api/loyalty/cards?code=${cards[0].code}`))[1];
+  assert.deepEqual([look.card.source, look.card.balanceCents, look.card.state], ['prize', 25_000, 'active']);
+});
+
+test('prize gold bar: with the setting off a launch with a text prize creates no bar; the text and the bar can go together', async () => {
+  const db = fixture();
+  campaign(db, 'cmp-1'); const id = launchRow(db, { prize: 'Una correa' });
+  run(db, id, 1, 90);
+  await post(db, OWNER, 'POST', '/admin/api/game/launch/remove', { launchId: id });
+  await post(db, OWNER, 'PUT', '/admin/api/game/prize-gift', { enabled: false, amountUsd: '100' });
+  const [s, b] = await post(db, OWNER, 'POST', '/admin/api/game/award', { launchId: id });
+  assert.equal(s, 200); assert.equal(b.award.prize, 'Una correa');
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM gift_cards`).get().n, 0);
+  const db2 = fixture();
+  campaign(db2, 'cmp-1'); const id2 = launchRow(db2, { prize: 'Una correa' });
+  run(db2, id2, 1, 90);
+  await post(db2, OWNER, 'POST', '/admin/api/game/launch/remove', { launchId: id2 });
+  await post(db2, OWNER, 'PUT', '/admin/api/game/prize-gift', { enabled: true, amountUsd: '100' });
+  const [s2, b2] = await post(db2, OWNER, 'POST', '/admin/api/game/award', { launchId: id2 });
+  assert.equal(s2, 200); assert.match(b2.award.prize, /^Una correa · Lingote PT-/);
+  assert.equal(db2.raw.prepare(`SELECT expires_at FROM gift_cards`).get().expires_at, null); // no vigencia set in Lealtad: it does not expire
 });
 
 test('award: the prize of the launch is used when none is sent; a launch whose campaign ended counts; no players, no winner', async () => {

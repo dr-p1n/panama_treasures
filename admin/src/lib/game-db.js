@@ -133,12 +133,38 @@ export async function discardRun(db, { id, actor, now }) {
 export const getAward = (db, launchId) => db.prepare(`SELECT a.launch_id, a.customer_id, a.prize, a.awarded_by, a.awarded_at, c.name, c.email, c.whatsapp
                                                        FROM arcade_awards a LEFT JOIN customers c ON c.id = a.customer_id WHERE a.launch_id = ?`).bind(launchId).first();
 
-/** Write the award once per launch (the launch is the primary key): a second attempt changes nothing. */
-export async function awardWinner(db, { launchId, customerId, prize, actor, now }) {
-  const res = await db.batch([
-    db.prepare(`INSERT OR IGNORE INTO arcade_awards (launch_id, customer_id, prize, awarded_by, awarded_at) VALUES (?, ?, ?, ?, ?)`).bind(launchId, customerId, prize, actor, now),
-    eventIfChanged(db, 'award', launchId, 'awarded', actor, now),
-  ]);
+/** The owner's choice (Admin → Juegos): does the #1 of a launch also get a gold bar, and for how much. Off until the owner turns it on. */
+export async function getPrizeGift(db) {
+  const rows = (await db.prepare(`SELECT key, value FROM loyalty_settings WHERE key IN ('arcade_prize_gift', 'arcade_prize_gift_cents')`).all()).results;
+  const m = new Map(rows.map((r) => [r.key, r.value]));
+  const cents = Number(m.get('arcade_prize_gift_cents'));
+  return { enabled: m.get('arcade_prize_gift') === '1' && Number.isInteger(cents) && cents > 0, amountCents: Number.isInteger(cents) && cents > 0 ? cents : null };
+}
+
+export async function savePrizeGift(db, { enabled, amountCents, actor, now }) {
+  const up = (k, v) => db.prepare(`INSERT INTO loyalty_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, ?)
+                                   ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`).bind(k, v, actor, now);
+  const stmts = [up('arcade_prize_gift', enabled ? '1' : '0'), event(db, 'setting', 'arcade_prize_gift', 'changed', actor, now)];
+  if (amountCents) stmts.push(up('arcade_prize_gift_cents', String(amountCents)), event(db, 'setting', 'arcade_prize_gift_cents', 'changed', actor, now));
+  await db.batch(stmts);
+}
+
+/**
+ * Write the award once per launch (the launch is the primary key): a second attempt changes nothing. With `gift` ({ code, cents, expiresAt, message }) the
+ * winner's gold bar is created in the SAME batch, only if the award row was written, so a prize is never paid twice and never paid without the award.
+ */
+export async function awardWinner(db, { launchId, customerId, prize, gift = null, actor, now }) {
+  const stmts = [db.prepare(`INSERT OR IGNORE INTO arcade_awards (launch_id, customer_id, prize, awarded_by, awarded_at) VALUES (?, ?, ?, ?, ?)`).bind(launchId, customerId, prize, actor, now)];
+  if (gift) {
+    stmts.push(
+      db.prepare(`INSERT INTO gift_cards (code, amount_cents, source, payment_id, reward_id, buyer_customer_id, recipient_name, recipient_whatsapp, recipient_email, message, claim_token_hash, owner_customer_id, claimed_at, status, created_at, expires_at)
+                  SELECT ?, ?, 'reward', NULL, NULL, ?, '', '', '', ?, NULL, ?, ?, 'active', ?, ? WHERE changes() = 1`)
+        .bind(gift.code, gift.cents, customerId, gift.message, customerId, now, now, gift.expiresAt),
+      db.prepare(`INSERT INTO loyalty_events (entity, entity_id, field, actor, at) SELECT 'gift_card', (SELECT id FROM gift_cards WHERE code = ?), 'prize_awarded', ?, ? WHERE changes() = 1`).bind(gift.code, actor, now),
+    );
+  }
+  stmts.push(eventIfChanged(db, 'award', launchId, 'awarded', actor, now));
+  const res = await db.batch(stmts);
   return res[0].meta.changes === 1;
 }
 
