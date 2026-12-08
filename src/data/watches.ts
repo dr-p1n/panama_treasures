@@ -481,7 +481,7 @@ export const watches: Watch[] = [
     reference: "L3.659.4",
     movement: 'Quartz',
     caseSizeMm: 41,
-    priceUsd: 900,
+    priceUsd: 800,
     hasBox: false,
     hasPapers: false,
     images: ["/images/watches/catalog/longines-conquest-l3-659-4-2.png"],
@@ -1591,7 +1591,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-monaco-cw2111-0.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-08",
   },
 ];
 

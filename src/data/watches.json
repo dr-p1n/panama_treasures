@@ -684,7 +684,7 @@
     "reference": "L3.659.4",
     "movement": "Quartz",
     "caseSizeMm": 41,
-    "priceUsd": 900,
+    "priceUsd": 800,
     "hasBox": false,
     "hasPapers": false,
     "images": [
@@ -2377,7 +2377,8 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-08"
   }
 ]
