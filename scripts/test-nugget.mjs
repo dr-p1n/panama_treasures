@@ -11,6 +11,7 @@ import { REPO } from './content-modules.mjs';
 import * as adminFmt from '../admin/public/admin/game-format.js';
 import {
   newWorld, flap, step, worldMs, NS, NX, FIRST_COIN_MS, MAX_RUN_MS, OBSTACLE_EVERY_MS, NUGGET_ID, closeRun, courseTotals, getBoard, getLiveLaunch, getLiveTheme, judgeRun, listLiveGames,
+  CHEST_CHANCE, EFFECTS, FREEZE_MS, GRACE_FRAMES, X3_MS, claimScore, frozen, runScore, x3Active, x3Totals, GAP,
   mulberry32, obstacleAt, openRun, panamaDate, panamaDayStart, parseClose, parseThemeConfig, publicName, reachableObstacles, scoreOf, seedForRun, weekRange, weekStart, DAY_MS,
 } from '../src/lib/nugget-logic.ts';
 
@@ -397,10 +398,10 @@ test('S  sim: the physics a browser runs agrees with the server — honest runs 
     for (let seed = 1; seed <= 24; seed++) {
       const w = autopilot(seed * 7919, 60 * 90, dts);
       const ms = worldMs(w);
-      const claim = { plata: w.collected.plata, oro: w.collected.oro, diamante: w.collected.diamante };
+      const claim = { plata: w.collected.plata, oro: w.collected.oro, diamante: w.collected.diamante, x3: { ...w.boosted } };
       const v = judgeRun(seed * 7919, ms + 100, claim);          // +100 ms: even a client faster than the server's clock is within the slack
       assert.equal(v.ok, true, `seed ${seed} dts ${dts} ${ms | 0} ms ${JSON.stringify(claim)} → ${JSON.stringify(v)}`);
-      assert.equal(v.score, scoreOf(claim));
+      assert.equal(v.score, runScore(w));
       if (ms > 15_000) longRuns++;
       coinsSeen += claim.plata + claim.oro + claim.diamante;
     }
@@ -421,4 +422,102 @@ test('T  sim: tap flies, gravity falls, the ground and the ceiling kill, an obst
   assert.equal(a.pipes[0].base, obstacleAt(99, 0, 3, 3).gapY);
   const c = newWorld(99, 3, 3); c.dead = false; flap(c); const y0 = c.y; step(c, 1); assert.ok(c.y < y0);   // a tap sends him up
   step(newWorld(1, 1, 1), 0);                               // dt 0 changes nothing and does not crash
+});
+
+// ───────────────────────────── the surprise pickup (Solsticio rojo) ─────────────────────────────
+
+function findChest(effect, from = 0) {
+  for (let seed = 1; seed < 4000; seed++) for (let i = from; i < 40; i++) {
+    const c = obstacleAt(seed, i).chest;
+    if (c && c.effect === effect) return { seed, i, c };
+  }
+  throw new Error('no chest found');
+}
+
+test('U  chest: it comes from the seed (same seed, same chest), is about 1 obstacle in 10, always inside the gap, picks one of the three effects, and adding it did not move any coin', () => {
+  let chests = 0, total = 0; const seen = new Set();
+  for (let seed = 1; seed <= 200; seed++) for (let i = 0; i < 40; i++) {
+    const a = obstacleAt(seed, i), b = obstacleAt(seed, i);
+    assert.deepEqual(a, b);
+    total++;
+    if (a.chest) { chests++; seen.add(a.chest.effect); assert.ok(Math.abs(a.chest.dy) <= 50); assert.ok(EFFECTS.includes(a.chest.effect)); }
+  }
+  assert.ok(Math.abs(chests / total - CHEST_CHANCE) < 0.02, `rate ${chests / total}`);
+  assert.deepEqual([...seen].sort(), [...EFFECTS].sort());           // the three effects do come up
+  // the draws that existed before are untouched: obstacle 0 of seed 7 keeps its gap and its coin counts
+  const o = obstacleAt(7, 0);
+  assert.equal(o.coins.length, 7);
+  assert.equal(o.count.plata + o.count.oro + o.count.diamante, 7);
+});
+
+test('V  x3: the points taken in the next 10 s count triple, and only those', () => {
+  const { seed, i } = findChest('x3');
+  const w = newWorld(seed, 1, 1);
+  w.y = 250; w.pipes = []; w.spawned = i;
+  step(w, 1);                                               // spawns obstacle i
+  const p = w.pipes[0]; assert.equal(p.chest.effect, 'x3');
+  w.collected.plata = 5;                                     // 5 silver before the pickup: they count once
+  p.x = NX + 22 - p.chest.dx; p.gapY = 100; p.base = 100; w.y = p.gapY + GAP / 2 + p.chest.dy - 24; w.vy = 0;
+  step(w, 0.01);
+  assert.equal(x3Active(w), true);
+  assert.equal(w.lastEffect.effect, 'x3');
+  assert.equal(runScore(w), 5);
+  w.collected.oro += 1; w.boosted.oro += 1;                  // 1 gold under x3 = 3 x 3
+  assert.equal(runScore(w), 5 + 9);
+  w.frames += X3_MS / (1000 / 60) + 1;                       // 10 s later it is over
+  assert.equal(x3Active(w), false);
+});
+
+test('W  freeze: gaps stop swinging for 8 s, and swing again after', () => {
+  const w = newWorld(3, 1, 1);
+  step(w, 1);
+  const moving = { ...w.pipes[0], moving: true, t: 0, base: 200, gapY: 200 };
+  w.pipes = [moving];
+  step(w, 5); const swung = moving.gapY; assert.notEqual(swung, 200);
+  w.freezeUntil = w.frames + FREEZE_MS / (1000 / 60);
+  w.y = 250; w.vy = -3; assert.equal(frozen(w), true);
+  const before = moving.gapY; step(w, 3); assert.equal(moving.gapY, before);
+  w.freezeUntil = 0; step(w, 3); assert.notEqual(moving.gapY, before);
+});
+
+test('X  extra life: the first crash is forgiven (1.5 s of grace), the next one kills; it does not stack', () => {
+  const w = newWorld(11, 1, 1);
+  w.lives = 1;
+  w.y = 549; w.vy = 5; step(w, 1);                           // falls to the floor
+  assert.equal(w.dead, false); assert.equal(w.lives, 0);
+  assert.ok(w.graceUntil > w.frames);
+  w.y = 549; w.vy = 5; step(w, 1);                           // still in grace: the floor bounces him, he does not die
+  assert.equal(w.dead, false);
+  w.graceUntil = 0; w.y = 549; w.vy = 5; step(w, 1);         // grace is over and no more lives
+  assert.equal(w.dead, true);
+});
+
+test('Y  judge x3: x3 coins need an x3 chest the seed really holds, stay within its window and within the total coins; the score counts them triple', () => {
+  const { seed, i } = findChest('x3');
+  const ms = (i + 12) * OBSTACLE_EVERY_MS + FIRST_COIN_MS;
+  const n = reachableObstacles(ms);
+  const b = x3Totals(seed, n);
+  assert.ok(b.plata > 0);
+  const t = courseTotals(seed, n);
+  const honest = { plata: b.plata, oro: 0, diamante: 0, x3: { plata: b.plata, oro: 0, diamante: 0 } };
+  assert.ok(t.plata >= honest.plata);
+  const v = judgeRun(seed, ms, honest);
+  assert.equal(v.ok, true); assert.equal(v.score, b.plata * 3);
+  assert.equal(claimScore(honest), b.plata * 3);
+  // one more x3 coin than the chests allow, or more x3 than coins: refused
+  assert.equal(judgeRun(seed, ms, { plata: t.plata, oro: 0, diamante: 0, x3: { plata: b.plata + 1, oro: 0, diamante: 0 } }).ok, false);
+  assert.equal(judgeRun(seed, ms, { plata: 1, oro: 0, diamante: 0, x3: { plata: 2, oro: 0, diamante: 0 } }).ok, false);
+  // a seed with no x3 chest in range allows no x3 at all
+  let noX3 = null;
+  for (let s = 1; s < 500 && noX3 === null; s++) if (x3Totals(s, 5).plata === 0) noX3 = s;
+  assert.equal(judgeRun(noX3, 10_000, { plata: 1, oro: 0, diamante: 0, x3: { plata: 1, oro: 0, diamante: 0 } }).ok, false);
+  assert.equal(judgeRun(noX3, 10_000, { plata: 1, oro: 0, diamante: 0 }).ok, true);
+});
+
+test('Z  parseClose: the optional x3 part has the same whole-number rules; a malformed one refuses the whole close', () => {
+  const ok = parseClose({ runId: 4, plata: 3, oro: 1, diamante: 0, x3: { plata: 1, oro: 0, diamante: 0 } });
+  assert.equal(ok.ok, true); assert.deepEqual(ok.claim.x3, { plata: 1, oro: 0, diamante: 0 });
+  assert.equal(parseClose({ runId: 4, plata: 3, oro: 1, diamante: 0 }).ok, true);
+  for (const x3 of [{ plata: -1, oro: 0, diamante: 0 }, { plata: 1.5, oro: 0, diamante: 0 }, { plata: 1 }, 'x', null])
+    assert.equal(parseClose({ runId: 4, plata: 3, oro: 1, diamante: 0, x3 }).ok, false, JSON.stringify(x3));
 });

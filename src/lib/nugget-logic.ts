@@ -88,17 +88,28 @@ export async function seedForRun(secret: string | undefined, runId: number, cust
   return parseInt(mac.slice(0, 8), 16) >>> 0;
 }
 
+// The surprise pickup (sobre rojo / media de Navidad / cofre, by skin): the same one for every skin, so the course and the judge never depend on the skin.
+// It comes from the seed (so the server knows where it can be) and gives ONE of three effects, at random.
+export const EFFECTS = ['x3', 'freeze', 'life'] as const;
+export type Effect = (typeof EFFECTS)[number];
+export const CHEST_CHANCE = 0.1;      // about 1 obstacle in 10 carries one (a surprise every ~14 s of flight)
+export const X3_MS = 10_000;          // every point earned in this window counts triple
+export const FREEZE_MS = 8_000;       // the gaps stop swinging
+export const GRACE_FRAMES = 90;       // after an extra life saves Nugget he cannot be hurt for 1.5 s
+export interface ChestPlan { dx: number; dy: number; effect: Effect }
 export interface CoinPlan { dx: number; y: number; type: CoinType; gap: boolean }
 export interface ObstaclePlan {
   gapY: number; moving: boolean; phase: number; kindTop: number; kindBottom: number;
   coins: CoinPlan[];
+  chest: ChestPlan | null;
   count: { plata: number; oro: number; diamante: number };
 }
 
 /**
  * Obstacle number `index` of a course. Pure function of (seed, index): every obstacle draws from its own generator, so the browser can build
  * obstacle 40 without building 0-39, and the server can sum the coins of obstacles 0..n-1.
- * Draw order is part of the contract (do not reorder): gapY, trailY, arc, goldRun, diamond, moving, phase, top kind, bottom kind.
+ * Draw order is part of the contract (do not reorder; new draws go at the END): gapY, trailY, arc, goldRun, diamond, moving, phase, top kind, bottom kind,
+ * chest?, chest effect, chest side.
  */
 export function obstacleAt(seed: number, index: number, topKinds = 1, bottomKinds = 1): ObstaclePlan {
   const rnd = mulberry32((seed ^ Math.imul(index + 1, 0x9e3779b1)) >>> 0);
@@ -120,7 +131,12 @@ export function obstacleAt(seed: number, index: number, topKinds = 1, bottomKind
   }
   const count = { plata: 0, oro: 0, diamante: 0 };
   for (const c of coins) count[c.type] += 1;
-  return { gapY, moving, phase, kindTop, kindBottom, coins, count };
+  const hasChest = rnd() < CHEST_CHANCE;
+  const effect = EFFECTS[Math.floor(rnd() * EFFECTS.length)];
+  const side = rnd() < 0.5 ? -1 : 1;
+  // inside the gap, 50 px above or below its middle (the gold coin sits in the middle): always reachable, but it asks Nugget to move
+  const chest: ChestPlan | null = hasChest ? { dx: 32, dy: side * 50, effect } : null;
+  return { gapY, moving, phase, kindTop, kindBottom, coins, chest, count };
 }
 
 /** How many obstacles can have had their coins reached after `durationMs` of flight (generous: it only has to never refuse a real run). */
@@ -143,29 +159,69 @@ export function courseTotals(seed: number, n: number): { plata: number; oro: num
 export const scoreOf = (c: { plata: number; oro: number; diamante: number }): number =>
   c.plata * COIN_VALUE.plata + c.oro * COIN_VALUE.oro + c.diamante * COIN_VALUE.diamante;
 
-export interface Claim { plata: number; oro: number; diamante: number }
+export interface Coins { plata: number; oro: number; diamante: number }
+/** `x3` = the part of the coins that were picked up while the x3 effect was running (each of those counts triple: two extra times its value). */
+export interface Claim extends Coins { x3?: Coins }
+
+export const NO_COINS: Coins = { plata: 0, oro: 0, diamante: 0 };
+/** The points of a run: every coin once, plus two more times the coins taken under x3 (so they count triple). */
+export const claimScore = (c: Claim): number => scoreOf(c) + 2 * scoreOf(c.x3 ?? NO_COINS);
 
 const count = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100_000 ? v : null);
 
-/** The body of "close run": `{ runId, plata, oro, diamante }`. Anything else is refused. */
+function parseCoins(o: unknown): Coins | null {
+  const b = (o ?? {}) as Record<string, unknown>;
+  const plata = count(b.plata), oro = count(b.oro), diamante = count(b.diamante);
+  return plata === null || oro === null || diamante === null ? null : { plata, oro, diamante };
+}
+
+/** The body of "close run": `{ runId, plata, oro, diamante, x3?: { plata, oro, diamante } }`. Anything else is refused. */
 export function parseClose(body: unknown): { ok: true; runId: number; claim: Claim } | { ok: false } {
   const b = (body ?? {}) as Record<string, unknown>;
   const runId = count(b.runId);
-  const plata = count(b.plata), oro = count(b.oro), diamante = count(b.diamante);
-  if (!runId || plata === null || oro === null || diamante === null) return { ok: false };
-  return { ok: true, runId, claim: { plata, oro, diamante } };
+  const coins = parseCoins(b);
+  if (!runId || !coins) return { ok: false };
+  if (b.x3 === undefined) return { ok: true, runId, claim: coins };
+  const x3 = parseCoins(b.x3);
+  if (!x3) return { ok: false };
+  return { ok: true, runId, claim: { ...coins, x3 } };
 }
 
 export type Verdict = { ok: true; score: number } | { ok: false; reason: 'too_long' | 'too_fast' | 'beyond_course' };
 
+/** How many obstacles after a chest can fall inside its x3 window (+1 of slack). */
+export const X3_OBSTACLES = Math.ceil(X3_MS / OBSTACLE_EVERY_MS) + 1;
+
+/** The most coins that could have been taken under x3: those of the obstacles inside the window that follows each x3 chest within the first `n` obstacles. */
+export function x3Totals(seed: number, n: number): Coins {
+  const t = { plata: 0, oro: 0, diamante: 0 };
+  const counted = new Set<number>();
+  for (let i = 0; i < n; i++) {
+    if (obstacleAt(seed, i).chest?.effect !== 'x3') continue;
+    for (let j = i; j <= i + X3_OBSTACLES && j < n; j++) {
+      if (counted.has(j)) continue;
+      counted.add(j);
+      const c = obstacleAt(seed, j).count;
+      t.plata += c.plata; t.oro += c.oro; t.diamante += c.diamante;
+    }
+  }
+  return t;
+}
+
 /** Is this claim possible for this seed after this (server-measured) duration? */
 export function judgeRun(seed: number, durationMs: number, claim: Claim): Verdict {
   if (durationMs > MAX_RUN_MS) return { ok: false, reason: 'too_long' };
-  const score = scoreOf(claim);
+  const score = claimScore(claim);
   const n = reachableObstacles(durationMs);
   if (score > 0 && n === 0) return { ok: false, reason: 'too_fast' };
   const t = courseTotals(seed, n);
   if (claim.plata > t.plata || claim.oro > t.oro || claim.diamante > t.diamante) return { ok: false, reason: 'beyond_course' };
+  if (claim.x3) {
+    const x = claim.x3, b = x3Totals(seed, n);
+    // the x3 coins are a part of the coins, and only exist after an x3 chest the seed really holds
+    if (x.plata > claim.plata || x.oro > claim.oro || x.diamante > claim.diamante) return { ok: false, reason: 'beyond_course' };
+    if (x.plata > b.plata || x.oro > b.oro || x.diamante > b.diamante) return { ok: false, reason: 'beyond_course' };
+  }
   return { ok: true, score };
 }
 
@@ -385,16 +441,34 @@ export const MOVE_SPEED = 0.035;
 export const START_Y = 250;
 
 export interface WorldCoin { dx: number; y: number; type: CoinType; gap: boolean; taken: boolean }
-export interface Pipe { index: number; x: number; base: number; gapY: number; t: number; moving: boolean; kindTop: number; kindBottom: number; coins: WorldCoin[] }
+export interface WorldChest { dx: number; dy: number; effect: Effect; taken: boolean }
+export interface Pipe { index: number; x: number; base: number; gapY: number; t: number; moving: boolean; kindTop: number; kindBottom: number; coins: WorldCoin[]; chest: WorldChest | null }
 export interface World {
   seed: number; topKinds: number; bottomKinds: number;
   y: number; vy: number; pipes: Pipe[]; spawned: number; dead: boolean;
-  collected: { plata: number; oro: number; diamante: number }; frames: number;
+  collected: Coins; frames: number;
+  /** the part of `collected` taken while x3 was running (it counts triple) */
+  boosted: Coins;
+  /** the frame at which each timed effect ends */
+  x3Until: number; freezeUntil: number;
+  /** extra lives in hand (0 or 1: a second one does not stack) and the frame until which Nugget cannot be hurt after one saved him */
+  lives: number; graceUntil: number;
+  /** the last effect picked up and the frame it happened (the browser shows a short banner) */
+  lastEffect: { effect: Effect; at: number } | null;
 }
 
 export function newWorld(seed: number, topKinds: number, bottomKinds: number): World {
-  return { seed, topKinds, bottomKinds, y: START_Y, vy: FLAP, pipes: [], spawned: 0, dead: false, collected: { plata: 0, oro: 0, diamante: 0 }, frames: 0 };
+  return {
+    seed, topKinds, bottomKinds, y: START_Y, vy: FLAP, pipes: [], spawned: 0, dead: false, collected: { ...NO_COINS }, frames: 0,
+    boosted: { ...NO_COINS }, x3Until: 0, freezeUntil: 0, lives: 0, graceUntil: 0, lastEffect: null,
+  };
 }
+
+const msToFrames = (ms: number): number => ms / FRAME_MS;
+export const x3Active = (w: World): boolean => w.frames < w.x3Until;
+export const frozen = (w: World): boolean => w.frames < w.freezeUntil;
+/** The points of the run so far: what the browser shows, and what it will claim. */
+export const runScore = (w: World): number => claimScore({ ...w.collected, x3: w.boosted });
 
 export const flap = (w: World): void => { if (!w.dead) w.vy = FLAP; };
 
@@ -405,6 +479,7 @@ function spawn(w: World): void {
   w.pipes.push({
     index: w.spawned, x: SPAWN_X, base: p.gapY, gapY: p.gapY, t: p.phase, moving: p.moving, kindTop: p.kindTop, kindBottom: p.kindBottom,
     coins: p.coins.map((c) => ({ dx: c.dx, y: c.y, type: c.type, gap: c.gap, taken: false })),
+    chest: p.chest ? { dx: p.chest.dx, dy: p.chest.dy, effect: p.chest.effect, taken: false } : null,
   });
   w.spawned += 1;
 }
@@ -415,9 +490,10 @@ export function step(w: World, dt: number): void {
   w.frames += dt;
   w.vy += GRAVITY * dt;
   w.y += w.vy * dt;
+  const freezeNow = frozen(w);
   for (const p of w.pipes) {
     p.x -= SPEED * dt;
-    if (p.moving) { p.t += MOVE_SPEED * dt; p.gapY = clampGap(p.base + Math.sin(p.t) * MOVE_AMP); }
+    if (p.moving && !freezeNow) { p.t += MOVE_SPEED * dt; p.gapY = clampGap(p.base + Math.sin(p.t) * MOVE_AMP); }
   }
   w.pipes = w.pipes.filter((p) => p.x > -200);
   const lastX = w.pipes.length ? w.pipes[w.pipes.length - 1].x : -999;
@@ -428,14 +504,36 @@ export function step(w: World, dt: number): void {
     for (const c of p.coins) {
       if (c.taken) continue;
       const cy = c.gap ? p.gapY + GAP / 2 : c.y;
-      if (Math.abs(p.x + c.dx - ncx) < 24 && Math.abs(cy - ncy) < 26) { c.taken = true; w.collected[c.type] += 1; }
+      if (Math.abs(p.x + c.dx - ncx) < 24 && Math.abs(cy - ncy) < 26) {
+        c.taken = true; w.collected[c.type] += 1;
+        if (x3Active(w)) w.boosted[c.type] += 1;
+      }
+    }
+    const k = p.chest;
+    if (k && !k.taken && Math.abs(p.x + k.dx - ncx) < 24 && Math.abs(p.gapY + GAP / 2 + k.dy - ncy) < 26) {
+      k.taken = true; applyEffect(w, k.effect);
     }
   }
-  let dead = w.y < -6 || w.y + NS > H;
+  const out = w.y < -6 || w.y + NS > H;
+  let hit = false;
   for (const p of w.pipes) {
-    if (NX + NS - 6 > p.x && NX + 8 < p.x + PIPE_W && (w.y + 8 < p.gapY || w.y + NS - 2 > p.gapY + GAP)) dead = true;
+    if (NX + NS - 6 > p.x && NX + 8 < p.x + PIPE_W && (w.y + 8 < p.gapY || w.y + NS - 2 > p.gapY + GAP)) hit = true;
   }
-  if (dead) w.dead = true;
+  if (out || hit) {
+    if (w.frames < w.graceUntil) {
+      if (out) { w.y = Math.max(0, Math.min(H - NS - 1, w.y)); w.vy = FLAP; }   // the grace period lets him through obstacles; the floor and the ceiling still bounce him
+    } else if (w.lives > 0) {
+      w.lives = 0; w.graceUntil = w.frames + GRACE_FRAMES;
+      if (out) { w.y = START_Y; w.vy = FLAP; }
+    } else w.dead = true;
+  }
+}
+
+function applyEffect(w: World, effect: Effect): void {
+  w.lastEffect = { effect, at: w.frames };
+  if (effect === 'x3') w.x3Until = w.frames + msToFrames(X3_MS);
+  else if (effect === 'freeze') w.freezeUntil = w.frames + msToFrames(FREEZE_MS);
+  else w.lives = 1;
 }
 
 /** Elapsed play time in ms at 60 fps units. */
