@@ -1,7 +1,7 @@
 'use client';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatDate } from '@/lib/loyalty-logic';
-import { H, W, flap, newWorld, scoreOf, step, type BoardView, type ThemeConfig, type World } from '@/lib/nugget-logic';
+import { H, W, flap, newWorld, runScore, step, type BoardView, type ThemeConfig, type World } from '@/lib/nugget-logic';
 import ClubShell, { getJson, postJson } from '../ClubShell';
 import { drawWorld, makeParticles } from './draw';
 
@@ -67,7 +67,7 @@ function Game() {
       const w = world.current;
       if (w && phaseRef.current === 'play') {
         step(w, dt);
-        const sc = scoreOf(w.collected); if (sc !== shown) { shown = sc; setLive(sc); }
+        const sc = runScore(w); if (sc !== shown) { shown = sc; setLive(sc); }
         if (w.dead) finish(w);
       }
       if (w) drawWorld(ctx, w, theme, parts.current, ts);
@@ -84,14 +84,14 @@ function Game() {
     const r = run.current; run.current = null;
     if (!r) { setPhaseBoth('over'); return; }
     try {
-      const { status, out } = await postJson<Partial<Result>>('/api/cuenta/juego/cerrar', { runId: r.id, plata: w.collected.plata, oro: w.collected.oro, diamante: w.collected.diamante });
+      const { status, out } = await postJson<Partial<Result>>('/api/cuenta/juego/cerrar', { runId: r.id, plata: w.collected.plata, oro: w.collected.oro, diamante: w.collected.diamante, x3: w.boosted });
       if (status === 200 && out.ok) {
         const res = out as unknown as Result;
         sessionBest.current = Math.max(sessionBest.current, res.score);
         setResult(res); setNotice('');
       } else { setResult(null); setNotice(ERRORS[String(out.error)] ?? ERRORS.unavailable); }
     } catch { setResult(null); setNotice(ERRORS.unavailable); }
-    setLive(scoreOf(w.collected));
+    setLive(runScore(w));
     setPhaseBoth('over');
     loadBoard();
   }
