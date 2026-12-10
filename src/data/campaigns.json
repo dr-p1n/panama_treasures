@@ -29,11 +29,6 @@
     },
     "pieces": [
       {
-        "id": "pt-002",
-        "priceUsd": 3500,
-        "wasPriceUsd": null
-      },
-      {
         "id": "pt-003",
         "priceUsd": 4000,
         "wasPriceUsd": null
