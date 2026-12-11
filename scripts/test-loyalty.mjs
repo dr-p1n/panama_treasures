@@ -317,6 +317,17 @@ test('K2 gift limits: defaults when unset, and anything inconsistent falls back 
   }
 });
 
+test('K3 wishlist limits: the admin\'s plain-JS copy reads the same as the customer site, defaults included', () => {
+  const row = (k, v) => ({ key: k, value: v });
+  const sets = [
+    [], [row('wish_goal_min_cents', '20000')], [row('wish_goal_min_cents', '300000'), row('wish_goal_max_cents', '20000')], [row('wish_goal_min_cents', '20050'), row('wish_goal_max_cents', '300000')],
+    [row('wish_max_open', '0')], [row('wish_max_open', '51')], [row('wish_max_open', '7')], [row('wish_quick_cap_cents', '12345')], [row('wish_quick_cap_cents', '10000')],
+    [row('wish_goal_min_cents', '20000'), row('wish_goal_max_cents', '300000'), row('wish_max_open', '2'), row('wish_quick_cap_cents', '25000')],
+  ];
+  for (const rows of sets) assert.deepEqual(adminFmt.settingsFrom(rows).wish, settingsFrom(rows).wish, JSON.stringify(rows));
+  assert.deepEqual(settingsFrom([]).wish, { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 });
+});
+
 function confirmedPayment(db, buyer, order, status = 'confirmed') {
   return Number(db.raw.prepare(`INSERT INTO payments (customer_id, provider, purpose, amount_cents, status, order_payload, created_at) VALUES (?, 'yappy', 'gift_card', ?, ?, ?, ?)`)
     .run(buyer, order.amountCents, status, JSON.stringify(order), NOW).lastInsertRowid);

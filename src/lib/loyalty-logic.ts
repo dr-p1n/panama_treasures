@@ -46,6 +46,30 @@ export function isGiftAmount(cents: number, limits: GiftLimits | null): boolean 
   if (limits.quickCents.includes(cents)) return true;
   return cents >= limits.minCents && cents <= limits.maxCents;
 }
+// The limits of a WISHLIST (lista de deseos) are SETTINGS too (loyalty_settings: wish_goal_min_cents, wish_goal_max_cents, wish_max_open, wish_quick_cap_cents),
+// edited in Admin → Lealtad → Ajustes. These are only the values used until the owner changes them.
+export interface WishLimits {
+  goalMinCents: number;   // smallest goal of a "Bóveda" list ($100 by default)
+  goalMaxCents: number;   // largest goal ($10,000 by default)
+  maxOpen: number;        // lists one customer may keep open at once (5 by default)
+  quickCapCents: number;  // quick contribution buttons are the shop's lingote buttons up to this amount ($500 by default)
+}
+export const DEFAULT_WISH_LIMITS: WishLimits = { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 };
+export const WISH_LIMIT_BOUNDS = { minCents: 100, maxCents: 5_000_000, maxOpen: 50 } as const; // what the admin may set: $1 up to $50,000; 1 to 50 open lists
+
+/** The four stored values → the limits. The goal range falls back to the defaults as a PAIR; the other two fall back one by one. */
+export function wishLimitsFrom(goalMinRaw: unknown, goalMaxRaw: unknown, maxOpenRaw: unknown, quickCapRaw: unknown): WishLimits {
+  const num = (v: unknown): number => (typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,10}$/.test(v.trim()) ? Number(v) : NaN);
+  const B = WISH_LIMIT_BOUNDS; const D = DEFAULT_WISH_LIMITS;
+  let goalMinCents = num(goalMinRaw); let goalMaxCents = num(goalMaxRaw);
+  if (!(isWholeDollars(goalMinCents) && isWholeDollars(goalMaxCents) && goalMinCents >= B.minCents && goalMaxCents <= B.maxCents && goalMinCents <= goalMaxCents)) { goalMinCents = D.goalMinCents; goalMaxCents = D.goalMaxCents; }
+  let maxOpen = num(maxOpenRaw);
+  if (!(Number.isInteger(maxOpen) && maxOpen >= 1 && maxOpen <= B.maxOpen)) maxOpen = D.maxOpen;
+  let quickCapCents = num(quickCapRaw);
+  if (!(isWholeDollars(quickCapCents) && quickCapCents >= B.minCents && quickCapCents <= B.maxCents)) quickCapCents = D.quickCapCents;
+  return { goalMinCents, goalMaxCents, maxOpen, quickCapCents };
+}
+
 export const GIFT_METHODS = ['yappy', 'paguelofacil'] as const;
 export const DAY_MS = 86_400_000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no 0/O/1/I
@@ -73,11 +97,12 @@ export interface Settings {
   giftExpiryDays: number | null;  // null = certificates (gold bars) do not expire (until decided)
   discountExpiryDays: number | null; // days an in-store discount lasts; null = it does not expire (until decided)
   giftPartialUse: boolean;        // the counter may use part of a gold bar's balance (on unless the owner turns it off in Admin → Lealtad)
+  wish: WishLimits;               // goal range, open lists and the quick-button cap of a wishlist (Admin → Lealtad → Ajustes; the draft numbers until changed)
   gift: GiftLimits;               // quick buttons and the "Otro" range of a lingote purchase (Admin → Lealtad → Ajustes; the brief's numbers until changed)
   levels: Level[];                // [] until the shop defines them: the screen then shows no level
 }
 
-export const DEFAULT_SETTINGS: Settings = { pointValueCents: null, earnPercent: 1, multiplier: 1, giftExpiryDays: null, discountExpiryDays: null, giftPartialUse: true, gift: DEFAULT_GIFT_LIMITS, levels: [] };
+export const DEFAULT_SETTINGS: Settings = { pointValueCents: null, earnPercent: 1, multiplier: 1, giftExpiryDays: null, discountExpiryDays: null, giftPartialUse: true, gift: DEFAULT_GIFT_LIMITS, wish: DEFAULT_WISH_LIMITS, levels: [] };
 
 const posInt = (v: unknown, max = 1e9): number | null => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,10}$/.test(v.trim()) ? Number(v) : NaN;
@@ -120,6 +145,7 @@ export function settingsFrom(rows: Array<{ key: string; value: string }>): Setti
     discountExpiryDays: posInt(m.get('discount_expiry_days'), 3650),
     giftPartialUse: m.get('gift_partial_use') !== '0',
     gift: giftLimitsFrom(m.get('gift_custom_min_cents'), m.get('gift_custom_max_cents'), m.get('gift_quick_amounts')),
+    wish: wishLimitsFrom(m.get('wish_goal_min_cents'), m.get('wish_goal_max_cents'), m.get('wish_max_open'), m.get('wish_quick_cap_cents')),
     levels: parseLevels(m.get('levels')),
   };
 }

@@ -91,6 +91,16 @@ test('parsers: unknown keys, bad amounts and missing reasons are refused with th
   assert.deepEqual(G({ giftCustomMaxUsd: 50_001 }).err.fields, { giftCustomMaxUsd: 'invalid' });                                   // above $50,000
   assert.deepEqual(G({ giftCustomMaxUsd: '' }).err.fields, { giftCustomMaxUsd: 'invalid' });                                       // one end empty, the rest not
   for (const q of [[], [100, 100], [1, 2, 3, 4, 5, 6, 7], [100, 5000], [100.5], ['x'], 'nope', [100, '']]) assert.deepEqual(G({ giftQuickAmountsUsd: q }).err.fields, { giftQuickAmountsUsd: 'invalid' }, JSON.stringify(q));
+  // wishlist limits: the four travel together; the range needs min <= max; the open lists are a whole number 1..50
+  const WL = (o) => parseSettings({ wishGoalMinUsd: 100, wishGoalMaxUsd: 10000, wishMaxOpen: 5, wishQuickCapUsd: 500, ...o });
+  assert.deepEqual(WL({}), { sets: { wish_goal_min_cents: '10000', wish_goal_max_cents: '1000000', wish_max_open: '5', wish_quick_cap_cents: '50000' }, clears: [] });
+  assert.deepEqual(parseSettings({ wishGoalMinUsd: '', wishGoalMaxUsd: null, wishMaxOpen: '', wishQuickCapUsd: '' }), { sets: {}, clears: ['wish_goal_min_cents', 'wish_goal_max_cents', 'wish_max_open', 'wish_quick_cap_cents'] });
+  assert.deepEqual(WL({ wishGoalMinUsd: 20000 }).err.fields, { wishGoalMinUsd: 'invalid' });                    // min above max
+  assert.deepEqual(WL({ wishGoalMinUsd: 99.5 }).err.fields, { wishGoalMinUsd: 'invalid' });                     // not whole dollars
+  assert.deepEqual(WL({ wishGoalMaxUsd: 50001 }).err.fields, { wishGoalMaxUsd: 'invalid' });                    // above the bound
+  for (const n of [0, 51, 2.5, 'x', '']) assert.deepEqual(WL({ wishMaxOpen: n }).err.fields, { wishMaxOpen: 'invalid' }, String(n));
+  for (const n of [0, 50001, 1.5, 'x', '']) assert.deepEqual(WL({ wishQuickCapUsd: n }).err.fields, { wishQuickCapUsd: 'invalid' }, String(n));
+  assert.deepEqual(parseSettings({ wishMaxOpen: 3 }).err.fields, { wishGoalMinUsd: 'invalid', wishGoalMaxUsd: 'invalid', wishQuickCapUsd: 'invalid' }); // sent alone: the four must travel together
   assert.deepEqual(parseSettings({ giftCustomMinUsd: 25 }).err.fields, { giftCustomMaxUsd: 'invalid', giftQuickAmountsUsd: 'invalid' }); // sent alone: the three must travel together
   assert.deepEqual(parseUseDiscount({ code: 'ds ab2d' }), { code: 'DS-AB2D' });
   assert.deepEqual(parseUseDiscount({ code: 'PT-ABCD-EFGH' }).err.fields, { code: 'invalid' });
@@ -258,12 +268,17 @@ test('settings and rewards: owner only; each change is audited; clearing a value
   assert.equal((await send(db, SALES, 'PUT', '/admin/api/loyalty/settings', { multiplier: 2 })).status, 403);
   assert.equal((await send(db, SALES, 'GET', '/admin/api/loyalty/settings')).status, 403);
   const put = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { pointValueUsd: '0.5', giftExpiryDays: 365, levels: [{ name: 'Oro', min: 500 }, { name: 'Coleccionista', min: 0 }] })).json();
-  assert.deepEqual(put.settings, { pointValueCents: 50, earnPercent: 1, multiplier: 1, giftExpiryDays: 365, discountExpiryDays: null, giftPartialUse: true, gift: { quickCents: [10_000, 25_000, 50_000, 100_000], minCents: 2_500, maxCents: 200_000 }, levels: [{ name: 'Coleccionista', min: 0, benefits: [] }, { name: 'Oro', min: 500, benefits: [] }] });
+  assert.deepEqual(put.settings, { pointValueCents: 50, earnPercent: 1, multiplier: 1, giftExpiryDays: 365, discountExpiryDays: null, giftPartialUse: true, gift: { quickCents: [10_000, 25_000, 50_000, 100_000], minCents: 2_500, maxCents: 200_000 }, wish: { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 }, levels: [{ name: 'Coleccionista', min: 0, benefits: [] }, { name: 'Oro', min: 500, benefits: [] }] });
   // the lingote amounts: whole dollars, the three travel together, saved in cents, and the customer site reads them back
   const giftPut = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { giftCustomMinUsd: '50', giftCustomMaxUsd: 300, giftQuickAmountsUsd: ['300', '50', 100] })).json();
   assert.deepEqual(giftPut.settings.gift, { quickCents: [5_000, 10_000, 30_000], minCents: 5_000, maxCents: 30_000 });
   const backToDefaults = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { giftCustomMinUsd: '', giftCustomMaxUsd: '', giftQuickAmountsUsd: [] })).json();
   assert.deepEqual(backToDefaults.settings.gift, { quickCents: [10_000, 25_000, 50_000, 100_000], minCents: 2_500, maxCents: 200_000 });
+  // the wishlist limits: whole dollars / a whole number, the four travel together, saved in cents (or as is), and the customer site reads them back
+  const wishPut = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { wishGoalMinUsd: '200', wishGoalMaxUsd: 3000, wishMaxOpen: '2', wishQuickCapUsd: 250 })).json();
+  assert.deepEqual(wishPut.settings.wish, { goalMinCents: 20_000, goalMaxCents: 300_000, maxOpen: 2, quickCapCents: 25_000 });
+  const wishBack = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { wishGoalMinUsd: '', wishGoalMaxUsd: null, wishMaxOpen: '', wishQuickCapUsd: '' })).json();
+  assert.deepEqual(wishBack.settings.wish, { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 });
   const disc = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { discountExpiryDays: 60, levels: [{ name: 'Oro', min: 500, benefits: ['Acceso anticipado'] }] })).json();
   assert.deepEqual([disc.settings.discountExpiryDays, disc.settings.levels], [60, [{ name: 'Oro', min: 500, benefits: ['Acceso anticipado'] }]]);
   const cleared = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { pointValueUsd: '', giftExpiryDays: null, levels: [] })).json();

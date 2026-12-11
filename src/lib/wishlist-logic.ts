@@ -14,7 +14,7 @@
 import type { Db } from './account-logic';
 import {
   DAY_MS, GIFT_METHODS, earnForPurchase, loadSettings, newGiftCode, usd,
-  type DbBatch, type GiftLimits, type Stmt,
+  type DbBatch, type GiftLimits, type Stmt, type WishLimits,
 } from './loyalty-logic.ts';
 import { publicName } from './nugget-logic.ts';
 
@@ -29,13 +29,9 @@ export const OCCASIONS = [
   { id: 'navidad', label: 'Navidad' }, { id: 'evento', label: 'Evento especial' }, { id: 'otra', label: 'Otra ocasión' },
 ] as const;
 export type Occasion = (typeof OCCASIONS)[number]['id'];
-export const WISH_GOAL_MIN_CENTS = 10_000;      // $100: smallest goal of a "Bóveda" list
-export const WISH_GOAL_MAX_CENTS = 1_000_000;   // $10,000
-export const WISH_MAX_OPEN_PER_CUSTOMER = 5;
-// The quick buttons of a contribution are the shop's lingote buttons (Admin → Lealtad → Ajustes) up to $500, then "Otro" in the shop's own range.
-// TODO(next PR, wishlist limits): make the $500 cap its own setting.
-export const WISH_QUICK_CAP_CENTS = 50_000;
-export const wishQuickAmounts = (limits: GiftLimits): number[] => limits.quickCents.filter((a) => a <= WISH_QUICK_CAP_CENTS);
+// The goal range, the open lists per customer and the quick-button cap are SETTINGS (WishLimits, Admin → Lealtad → Ajustes), not constants here.
+// The quick buttons of a contribution are the shop's lingote buttons up to the wishlist cap, then "Otro" in the shop's own range.
+export const wishQuickAmounts = (limits: GiftLimits, wish: WishLimits): number[] => limits.quickCents.filter((a) => a <= wish.quickCapCents);
 const SLUG_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // 31 symbols, no look-alikes
 
 export function newWishSlug(): string {
@@ -44,11 +40,11 @@ export function newWishSlug(): string {
 }
 export const validSlug = (s: unknown): s is string => typeof s === 'string' && /^[a-z2-9]{10}$/.test(s);
 
-/** `limits` null = only check it is a positive whole-dollar amount (a contribution that was ALREADY PAID is never refused for a limit changed later). */
-export function isContributionAmount(cents: number, limits: GiftLimits | null): boolean {
+/** `limits` and `wish` null = only check it is a positive whole-dollar amount (a contribution that was ALREADY PAID is never refused for a limit changed later). */
+export function isContributionAmount(cents: number, limits: GiftLimits | null, wish: WishLimits | null): boolean {
   if (!Number.isInteger(cents) || cents <= 0 || cents % 100 !== 0) return false;
-  if (!limits) return true;
-  if (wishQuickAmounts(limits).includes(cents)) return true;
+  if (!limits || !wish) return true;
+  if (wishQuickAmounts(limits, wish).includes(cents)) return true;
   return cents >= limits.minCents && cents <= limits.maxCents;
 }
 
@@ -57,7 +53,7 @@ export type ListKind = 'piece' | 'wallet' | 'open'; // a piece of the catalog / 
 export interface ListInput { kind: ListKind; occasion: Occasion; title: string; message: string; pieceId: string; goalCents: number }
 
 /** Validate the "create a list" form. `findPiece` is the catalog (the route passes the real one): the browser never sends a price or a title. */
-export function parseListInput(body: unknown, findPiece: (id: string) => Piece | null): { ok: true; input: ListInput; piece: Piece | null } | { ok: false; fields: string[] } {
+export function parseListInput(body: unknown, findPiece: (id: string) => Piece | null, wish: WishLimits): { ok: true; input: ListInput; piece: Piece | null } | { ok: false; fields: string[] } {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const fields: string[] = [];
   const kind = b.kind === 'piece' || b.kind === 'wallet' || b.kind === 'open' ? b.kind : null;
@@ -74,7 +70,7 @@ export function parseListInput(body: unknown, findPiece: (id: string) => Piece |
     else { goalCents = piece.priceCents; if (!title) title = piece.title; }
   } else if (kind === 'wallet') {
     goalCents = Number(b.goalCents);
-    if (!Number.isInteger(goalCents) || goalCents % 100 !== 0 || goalCents < WISH_GOAL_MIN_CENTS || goalCents > WISH_GOAL_MAX_CENTS) fields.push('goalCents');
+    if (!Number.isInteger(goalCents) || goalCents % 100 !== 0 || goalCents < wish.goalMinCents || goalCents > wish.goalMaxCents) fields.push('goalCents');
     if (!title) fields.push('title');
   } else if (kind === 'open') {
     if (!title) fields.push('title'); // no goal: any contribution counts and the list stays open until its owner closes it
@@ -83,11 +79,11 @@ export function parseListInput(body: unknown, findPiece: (id: string) => Piece |
   return { ok: true, piece, input: { kind: kind as ListKind, occasion: occasion as Occasion, title, message, pieceId: piece?.id ?? '', goalCents } };
 }
 
-export async function createWishlist(args: { db: DbBatch; ownerId: number; input: ListInput; piece: Piece | null; now: number; slug?: string }):
+export async function createWishlist(args: { db: DbBatch; ownerId: number; input: ListInput; piece: Piece | null; now: number; maxOpen: number; slug?: string }):
   Promise<{ ok: true; slug: string } | { ok: false; error: 'too_many_open' | 'unavailable' }> {
-  const { db, ownerId, input, piece, now } = args;
+  const { db, ownerId, input, piece, now, maxOpen } = args;
   const open = await prep(db, `SELECT COUNT(*) AS n FROM wishlists WHERE owner_customer_id = ? AND status = 'open'`).bind(ownerId).first<{ n: number }>();
-  if (Number(open?.n ?? 0) >= WISH_MAX_OPEN_PER_CUSTOMER) return { ok: false, error: 'too_many_open' };
+  if (Number(open?.n ?? 0) >= maxOpen) return { ok: false, error: 'too_many_open' };
   for (let i = 0; i < 3; i++) { // a slug clash is astronomically unlikely, but a retry costs nothing
     const slug = i === 0 && args.slug ? args.slug : newWishSlug();
     const r = await prep(db, `INSERT OR IGNORE INTO wishlists (owner_customer_id, slug, title, occasion, kind, piece_id, piece_title, piece_image, goal_cents, message, status, created_at)
@@ -151,12 +147,12 @@ export async function closeWishlist(db: Db, ownerId: number, slug: unknown, now:
 export interface Contribution { slug: string; amountCents: number; message: string; method: (typeof GIFT_METHODS)[number] }
 
 /** Validate a contribution request (before any payment). A list that is closed, or that belongs to the contributor, is refused by the route using the view. */
-export function parseContribution(body: unknown, limits: GiftLimits): { ok: true; contribution: Contribution } | { ok: false; fields: string[] } {
+export function parseContribution(body: unknown, limits: GiftLimits, wish: WishLimits): { ok: true; contribution: Contribution } | { ok: false; fields: string[] } {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const fields: string[] = [];
   if (!validSlug(b.slug)) fields.push('slug');
   const amountCents = Number(b.amountCents);
-  if (!isContributionAmount(amountCents, limits)) fields.push('amount');
+  if (!isContributionAmount(amountCents, limits, wish)) fields.push('amount');
   const method = (GIFT_METHODS as readonly unknown[]).includes(b.method) ? (b.method as Contribution['method']) : null;
   if (!method) fields.push('method');
   if (fields.length) return { ok: false, fields };
@@ -180,7 +176,7 @@ export async function confirmContribution(args: { db: DbBatch; contributionId: n
       owner_customer_id: number; title: string; goal_cents: number; owner_name: string; owner_email: string }>();
   if (!k) return { ok: false, error: 'not_found' };
   if (k.status !== 'confirmed') return { ok: false, error: 'not_confirmed' };
-  if (!isContributionAmount(Number(k.amount_cents), null)) return { ok: false, error: 'bad_order' }; // already paid: only sanity-checked, not against today's limits
+  if (!isContributionAmount(Number(k.amount_cents), null, null)) return { ok: false, error: 'bad_order' }; // already paid: only sanity-checked, not against today's limits
   const done = (cardId: number, code: string, created: boolean, goalReachedNow: boolean): ConfirmResult =>
     ({ ok: true, created, code, cardId, goalReachedNow, ownerEmail: k.owner_email, ownerName: k.owner_name, title: k.title, goalCents: Number(k.goal_cents) });
   if (k.gift_card_id) {

@@ -1,7 +1,7 @@
 // Lealtad (3.0) for the admin: parsers for what the team sends, presenters for what the screens draw. Pure, no SQL, no I/O.
 // The rules that move money are shared with the customer site (public/admin/loyalty-format.js; parity test in scripts/test-loyalty.mjs).
 import { cleanText } from './validate.js';
-import { GIFT_LIMIT_BOUNDS, cardBalance, cardState, discountState, normCode, normDiscountCode, parseLevels, parseUsdToCents } from '../../public/admin/loyalty-format.js';
+import { GIFT_LIMIT_BOUNDS, WISH_LIMIT_BOUNDS, cardBalance, cardState, discountState, normCode, normDiscountCode, parseLevels, parseUsdToCents } from '../../public/admin/loyalty-format.js';
 
 export { cardBalance, cardState, discountState, normCode, normDiscountCode, parseUsdToCents };
 export const MAX_ADJUST = 100_000;
@@ -111,10 +111,12 @@ export function parseReward(body, partial = false) {
  *   giftPartialUse: true | false, whether the counter may use part of a gold bar's balance (default on)
  *   giftCustomMinUsd, giftCustomMaxUsd, giftQuickAmountsUsd: what a lingote can be bought for ("Otro" range and the quick buttons), whole dollars. All three
  *     travel together (the range and the buttons must agree); all three empty = back to the defaults.
+ *   wishGoalMinUsd, wishGoalMaxUsd, wishMaxOpen, wishQuickCapUsd: the wishlist limits (goal range in whole dollars, lists open at once, and the cap of the quick
+ *     contribution buttons in whole dollars). The four travel together; all four empty = back to the defaults.
  *   levels: [{ name, min, benefits?: string[] }]
  */
 export function parseSettings(body) {
-  const o = only(body, ['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'levels']);
+  const o = only(body, ['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'wishGoalMinUsd', 'wishGoalMaxUsd', 'wishMaxOpen', 'wishQuickCapUsd', 'levels']);
   if (o.bad) return err(o.bad);
   const sets = {}; const clears = []; const fields = {};
   const empty = (v) => v === null || v === '';
@@ -151,6 +153,26 @@ export function parseSettings(body) {
       if (!fields.giftCustomMinUsd && !fields.giftCustomMaxUsd && !fields.giftQuickAmountsUsd) {
         sets.gift_custom_min_cents = String(min * 100); sets.gift_custom_max_cents = String(max * 100);
         sets.gift_quick_amounts = JSON.stringify(q.map((n) => n * 100).sort((a, b) => a - b));
+      }
+    }
+  }
+  const wk = ['wishGoalMinUsd', 'wishGoalMaxUsd', 'wishMaxOpen', 'wishQuickCapUsd'];
+  if (wk.some((k) => k in body)) {
+    if (wk.every((k) => k in body && empty(body[k]))) clears.push('wish_goal_min_cents', 'wish_goal_max_cents', 'wish_max_open', 'wish_quick_cap_cents');
+    else {
+      const lo = WISH_LIMIT_BOUNDS.minCents / 100; const hi = WISH_LIMIT_BOUNDS.maxCents / 100;
+      const gmin = empty(body.wishGoalMinUsd) ? null : intIn(Number(body.wishGoalMinUsd), lo, hi);
+      const gmax = empty(body.wishGoalMaxUsd) ? null : intIn(Number(body.wishGoalMaxUsd), lo, hi);
+      const open = empty(body.wishMaxOpen) ? null : intIn(Number(body.wishMaxOpen), 1, WISH_LIMIT_BOUNDS.maxOpen);
+      const cap = empty(body.wishQuickCapUsd) ? null : intIn(Number(body.wishQuickCapUsd), lo, hi);
+      if (!gmin) fields.wishGoalMinUsd = 'invalid';
+      if (!gmax) fields.wishGoalMaxUsd = 'invalid';
+      if (gmin && gmax && gmin > gmax) fields.wishGoalMinUsd = 'invalid';
+      if (!open) fields.wishMaxOpen = 'invalid';
+      if (!cap) fields.wishQuickCapUsd = 'invalid';
+      if (!fields.wishGoalMinUsd && !fields.wishGoalMaxUsd && !fields.wishMaxOpen && !fields.wishQuickCapUsd) {
+        sets.wish_goal_min_cents = String(gmin * 100); sets.wish_goal_max_cents = String(gmax * 100);
+        sets.wish_max_open = String(open); sets.wish_quick_cap_cents = String(cap * 100);
       }
     }
   }

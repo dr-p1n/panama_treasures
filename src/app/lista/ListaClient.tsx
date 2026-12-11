@@ -6,7 +6,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CookieBanner from '@/components/CookieBanner';
 import { usd } from '@/lib/loyalty-logic';
-import { useGiftLimits } from '@/lib/use-gift-limits';
+import { useShopLimits } from '@/lib/use-gift-limits';
 import { isContributionAmount, wishQuickAmounts, type PublicWishlist } from '@/lib/wishlist-logic';
 import { getJson, postJson } from '../cuenta/ClubShell';
 
@@ -23,8 +23,8 @@ const UNAVAILABLE = 'No pudimos conectar en este momento. Intente de nuevo en un
 const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
 
 function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn: boolean; onDone: () => void }) {
-  const limits = useGiftLimits(); // the shop's quick amounts and "Otro" range (Admin → Lealtad → Ajustes)
-  const quick = wishQuickAmounts(limits);
+  const { gift: limits, wish } = useShopLimits(); // the shop's quick amounts, "Otro" range and quick-button cap (Admin → Lealtad → Ajustes)
+  const quick = wishQuickAmounts(limits, wish);
   const [amount, setAmount] = useState<number>(quick[1] ?? quick[0] ?? limits.minCents);
   const [custom, setCustom] = useState(false);
   const [customText, setCustomText] = useState('');
@@ -46,7 +46,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
 
   async function pay() {
     setError(''); setFallback(false);
-    if (!isContributionAmount(amount, limits)) return setError(`Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`);
+    if (!isContributionAmount(amount, limits, wish)) return setError(`Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`);
     setBusy(true);
     try {
       const { status, out } = await postJson('/api/lista/aportar', { slug: list.slug, amountCents: amount, message, method });
