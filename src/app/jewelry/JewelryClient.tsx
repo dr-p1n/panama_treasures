@@ -96,7 +96,7 @@ function JewelryContent() {
           <div className="max-w-7xl mx-auto">
             <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-4">{t('Segundo catálogo', 'Second catalog')}</p>
             <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-[0.95]">
-              {t('Joyas y Gemas', 'Jewelry and Gems')}
+              {t('Joyas de oro y piedras preciosas', 'Jewelry and Gems')}{' '}
               <span className="block text-2xl md:text-4xl text-offwhite/70 mt-2 font-light">{t('en Ciudad de Panamá', 'in Panama City')}</span>
             </h1>
             <p className="text-offwhite/50 text-sm mt-4 max-w-xl leading-relaxed">

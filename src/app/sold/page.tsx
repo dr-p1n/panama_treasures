@@ -11,8 +11,8 @@ import SoldClient from './SoldClient';
 export const dynamic = 'force-dynamic';
 export const runtime = 'edge';
 
-const TITLE = 'Sold Watches — Pieces We Have Sold in Panama City | Panama Treasures';
-const DESCRIPTION = 'Watches that have passed through Panama Treasures, Panama City: brand, model and reference of each sold piece. Ask us for a similar one.';
+const TITLE = 'Relojes vendidos en Panamá | Panama Treasures';
+const DESCRIPTION = 'Historial de relojes de lujo vendidos por Panama Treasures en Ciudad de Panamá: marca, modelo y referencia. ¿Busca uno igual? Se lo buscamos.';
 
 // With nothing sold there is nothing to archive: the page does not exist (and the sitemap and footer do not mention it).
 export function generateMetadata(): Metadata {
