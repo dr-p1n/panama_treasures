@@ -510,3 +510,66 @@ export function renderLoyaltyWishlists(body) {
   }
   load();
 }
+
+// ── Reportes: the weekly table (Monday to Sunday, Panama time) and the customers who received points ──
+const MONTH_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+/** '2026-12-07' → "7–13 dic" (or "30 nov–6 dic" across a month). */
+function weekLabel(monday) {
+  const a = new Date(`${monday}T00:00:00Z`); const b = new Date(a.getTime() + 6 * 86_400_000);
+  const da = `${a.getUTCDate()} ${MONTH_ES[a.getUTCMonth()]}`; const db = `${b.getUTCDate()} ${MONTH_ES[b.getUTCMonth()]}`;
+  return a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()}–${db}` : `${da}–${db}`;
+}
+const REPORT_PERIODS = [[4, '4 semanas'], [12, '12 semanas'], [26, '6 meses']];
+const n0 = (n) => Number(n).toLocaleString('en-US');
+const sinceText = (now, ms) => { const d = Math.floor((now - ms) / 86_400_000); return d <= 0 ? 'hoy' : d === 1 ? '1 día' : `${d} días`; };
+
+export function renderLoyaltyReports(body) {
+  const box = el('div', {}, el('p', { class: 'muted' }, 'Cargando…'));
+  body.replaceChildren(box);
+  let weeks = 12; let order = 'cold';
+
+  const cell = (v, cls) => el('td', { class: cls || 'num' }, v);
+  const weekRow = (t, label, strong) => {
+    const row = el('tr', strong ? { class: 'rep-total' } : {},
+      el('th', { scope: 'row' }, label),
+      cell(n0(t.issued.total)), cell(n0(t.issued.purchase)), cell(n0(t.issued.game)), cell(n0(t.issued.gift)), cell(n0(t.issued.other)), cell(n0(t.redeemed)),
+      cell(t.soldCount ? `${usd(t.soldCents)} (${t.soldCount})` : '—'), cell(t.usedCents ? usd(t.usedCents) : '—'),
+      cell(t.contribCents == null ? 'n/d' : t.contribCents ? usd(t.contribCents) : '—'), cell(t.players == null ? 'n/d' : n0(t.players)));
+    return row;
+  };
+
+  function draw(d) {
+    const head = ['Semana', 'Puntos emitidos', 'por compra', 'por juego', 'por regalo', 'otros', 'Puntos canjeados', 'Lingotes vendidos', 'Lingotes usados', 'Aportes a listas', 'Jugadores activos'];
+    const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Periodo' }, ...REPORT_PERIODS.map(([n, label]) =>
+      el('button', { type: 'button', class: 'chip', 'aria-pressed': String(n === d.period), onclick: () => { weeks = n; load(); } }, label)));
+    const table = el('table', { class: 'rep-table' },
+      el('caption', { class: 'muted small' }, 'Una fila por semana, de lunes a domingo (hora de Panamá). La más reciente arriba.'),
+      el('thead', {}, el('tr', {}, ...head.map((h, i) => el('th', { scope: 'col', class: i ? 'num' : '' }, h)))),
+      el('tbody', {}, weekRow(d.totals, `Total de ${d.period} semanas`, true), ...d.weeks.map((t, i) => weekRow(t, i === 0 ? `${weekLabel(t.weekStart)} (esta)` : weekLabel(t.weekStart)))));
+    const orderChips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Orden de los clientes' }, ...[['cold', 'Más tiempo sin recibir'], ['recent', 'Recibieron hace poco']].map(([k, label]) =>
+      el('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === d.order), onclick: () => { order = k; load(); } }, label)));
+    const custTable = d.customers.length
+      ? el('table', { class: 'rep-table' },
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Cliente'), el('th', { scope: 'col', class: 'num' }, 'Primera vez'), el('th', { scope: 'col', class: 'num' }, 'Última vez'), el('th', { scope: 'col', class: 'num' }, 'Sin recibir hace'), el('th', { scope: 'col', class: 'num' }, 'Puntos recibidos'))),
+        el('tbody', {}, ...d.customers.map((c) => el('tr', {},
+          el('th', { scope: 'row' }, el('span', {}, c.name || c.email), c.name ? el('span', { class: 'muted small rep-sub' }, c.email) : null),
+          cell(day(c.firstAt)), cell(day(c.lastAt)), cell(sinceText(d.now, c.lastAt)), cell(n0(c.receivedPoints))))))
+      : el('p', { class: 'muted' }, 'Todavía ningún cliente ha recibido puntos.');
+    put(box,
+      el('section', { class: 'card' }, el('h2', {}, 'Semana por semana'), chips,
+        el('div', { class: 'rep-scroll', tabindex: '0', role: 'region', 'aria-label': 'Tabla semanal (se desliza de lado)' }, table),
+        el('p', { class: 'muted small' }, 'Los puntos emitidos son los que se dieron; no incluye los que el equipo quitó con ajustes. «Otros» son onzas y ajustes a favor. Jugadores activos = clientes distintos con al menos una partida válida (el total es de todo el periodo, no la suma de las semanas).'),
+        el('p', { class: 'muted small' }, 'Lingotes vendidos y aportes a listas salen en «—» hasta que entren los pagos. «n/d»: esa parte todavía no está activada en esta base de datos.')),
+      el('section', { class: 'card' }, el('h2', {}, 'Clientes: cuándo recibieron puntos'), orderChips,
+        el('div', { class: 'rep-scroll', tabindex: '0', role: 'region', 'aria-label': 'Tabla de clientes (se desliza de lado)' }, custTable),
+        d.customersTotal > d.customers.length ? el('p', { class: 'muted small' }, `Se muestran ${d.customers.length} de ${d.customersTotal} clientes.`) : null));
+  }
+
+  async function load() {
+    try {
+      const d = await api(`${BASE}/reports?weeks=${weeks}&order=${order}`);
+      draw(d);
+    } catch (e) { box.replaceChildren(el('p', { class: 'notice error' }, e.message)); }
+  }
+  load();
+}

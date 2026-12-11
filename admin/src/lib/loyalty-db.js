@@ -208,3 +208,41 @@ export const getWishlistRow = (db, id) => db.prepare(`SELECT id FROM wishlists W
 export const listWishlistContributions = async (db, id, limit = 100) =>
   (await db.prepare(`SELECT k.id, k.amount_cents, k.provider, k.status, k.message, k.created_at, k.confirmed_at, c.name AS contributor_name, c.email AS contributor_email
                        FROM wishlist_contributions k JOIN customers c ON c.id = k.contributor_customer_id WHERE k.wishlist_id = ? ORDER BY k.created_at DESC, k.id DESC LIMIT ?`).bind(id, limit).all()).results;
+
+// ── reports (read-only): the weekly table and the customers who received points, see loyalty-reports.js ──
+const WEEK_OF = (col) => `date(${col} / 1000 - 18000, 'unixepoch', 'weekday 0', '-6 days')`; // the Monday (Panama time, UTC−5) of the week of a unix-ms column
+
+/** Rows for buildReport. `since` = unix ms when the oldest week starts, `firstWeek` = that Monday. A table missing from this D1 gives null for its column. */
+export async function loyaltyReportRows(db, since, firstWeek) {
+  const optional = async (f) => { try { return await f(); } catch (e) { if (noTable(e)) return null; throw e; } };
+  const [ledger, sold, used, contrib, players] = await Promise.all([
+    db.prepare(`SELECT ${WEEK_OF('created_at')} AS w, reason, SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END) AS issued, SUM(CASE WHEN reason = 'redeem' THEN -delta ELSE 0 END) AS redeemed
+                  FROM points_ledger WHERE created_at >= ? GROUP BY w, reason`).bind(since).all(),
+    db.prepare(`SELECT ${WEEK_OF('created_at')} AS w, SUM(amount_cents) AS cents, COUNT(*) AS n FROM gift_cards WHERE source = 'purchase' AND status != 'void' AND created_at >= ? GROUP BY w`).bind(since).all(),
+    db.prepare(`SELECT ${WEEK_OF('at')} AS w, SUM(amount_cents) AS cents FROM gift_card_uses WHERE at >= ? GROUP BY w`).bind(since).all(),
+    optional(() => db.prepare(`SELECT ${WEEK_OF('COALESCE(confirmed_at, created_at)')} AS w, SUM(amount_cents) AS cents FROM wishlist_contributions WHERE status = 'confirmed' AND COALESCE(confirmed_at, created_at) >= ? GROUP BY w`).bind(since).all()),
+    optional(async () => {
+      const [weekly, period] = await Promise.all([
+        db.prepare(`SELECT week_start AS w, COUNT(DISTINCT customer_id) AS n FROM game_runs WHERE status = 'accepted' AND week_start >= ? GROUP BY w`).bind(firstWeek).all(),
+        db.prepare(`SELECT COUNT(DISTINCT customer_id) AS n FROM game_runs WHERE status = 'accepted' AND week_start >= ?`).bind(firstWeek).first(),
+      ]);
+      return { weekly: weekly.results, period: Number(period?.n || 0) };
+    }),
+  ]);
+  return {
+    ledger: ledger.results, sold: sold.results, used: used.results,
+    contrib: contrib ? contrib.results : null, players: players ? players.weekly : null, playersPeriod: players ? players.period : null,
+  };
+}
+
+/** Customers who received points: first and last time, and the total received, in the order asked. `total` = how many there are (the list is cut at `limit`). */
+export async function reportCustomers(db, order, limit = 100) {
+  const dir = order === 'recent' ? 'DESC' : 'ASC';
+  const [rows, count] = await Promise.all([
+    db.prepare(`SELECT c.id, c.name, c.email, MIN(l.created_at) AS first_at, MAX(l.created_at) AS last_at, SUM(l.delta) AS received, COUNT(*) AS n
+                  FROM points_ledger l JOIN customers c ON c.id = l.customer_id WHERE l.delta > 0 AND c.anonymized_at IS NULL
+                 GROUP BY c.id ORDER BY last_at ${dir}, c.id ${dir} LIMIT ?`).bind(limit).all(),
+    db.prepare(`SELECT COUNT(DISTINCT l.customer_id) AS n FROM points_ledger l JOIN customers c ON c.id = l.customer_id WHERE l.delta > 0 AND c.anonymized_at IS NULL`).first(),
+  ]);
+  return { rows: rows.results, total: Number(count?.n || 0) };
+}

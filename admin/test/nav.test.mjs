@@ -12,7 +12,7 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
     ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar']],
     ['Clientes', ['Por responder', 'Citas', 'Consultas', 'VIP']],
     ['Campañas', ['Campañas', 'Próximamente']],
-    ['Lealtad', ['Resumen', 'Compras', 'Clientes y puntos', 'Lingotes', 'Listas', 'Ajustes', 'Textos']],
+    ['Lealtad', ['Resumen', 'Compras', 'Clientes y puntos', 'Lingotes', 'Listas', 'Reportes', 'Ajustes', 'Textos']],
     ['Arcade', ['Juegos', 'Tablas por campaña']],
     ['Contenido', ['Contenido']],
   ]);
