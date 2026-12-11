@@ -59,7 +59,7 @@ test('prefix matching is by path segment: "/admin/api/users-x" is not "/admin/ap
 test('tabs follow the same rules', () => {
   assert.deepEqual(tabsFor('sales'), ['summary', 'inventory', 'jewelry', 'todo', 'leads', 'consultas', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards']);
   assert.deepEqual(tabsFor('editor'), ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards']);
-  assert.deepEqual(tabsFor('owner'), ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']);
+  assert.deepEqual(tabsFor('owner'), ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']);
   assert.deepEqual(tabsFor('nobody'), []);
 });
 

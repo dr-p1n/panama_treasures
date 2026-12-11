@@ -223,4 +223,13 @@ export function presentDiscount(r, now) {
     customerId: r.customer_id, customerName: r.customer_name || '', customerEmail: r.customer_email || '',
   };
 }
+export const presentWishlist = (r) => ({
+  id: r.id, title: r.title, occasion: r.occasion, kind: r.kind, pieceTitle: r.piece_title || '', goalCents: Number(r.goal_cents), status: r.status,
+  ownerName: r.owner_name || '', ownerEmail: r.owner_email || '', raisedCents: Number(r.raised_cents ?? 0), confirmedCount: Number(r.confirmed_n ?? 0), pendingCount: Number(r.pending_n ?? 0),
+  reached: Number(r.goal_cents) > 0 && Number(r.raised_cents ?? 0) >= Number(r.goal_cents), createdAt: r.created_at, closedAt: r.closed_at ?? null,
+});
+export const presentWishContribution = (r) => ({
+  id: r.id, amountCents: r.amount_cents, provider: r.provider, status: r.status, message: r.message || '', createdAt: r.created_at, confirmedAt: r.confirmed_at ?? null,
+  contributorName: r.contributor_name || '', contributorEmail: r.contributor_email || '',
+});
 export const presentUse = (r) => ({ id: r.id, amountCents: r.amount_cents, appliedBy: r.applied_by, note: r.note || '', at: r.at });

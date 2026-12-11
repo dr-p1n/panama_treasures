@@ -174,3 +174,37 @@ export async function loyaltySummary(db, now) {
   ]);
   return { pts, cards: cards.results, pending: pending?.n || 0, customers: customers?.n || 0, recentUses: recent.results, discounts: discounts.results };
 }
+
+// ── wishlists (read-only for the admin: the customer site creates and closes them, the payment webhook confirms the contributions) ──
+const noTable = (e) => /no such table/i.test(String(e?.message || e));
+
+/**
+ * Every list with its owner and what was raised (confirmed contributions only), open ones first. `ready: false` when migration 0025 is not in this D1 yet,
+ * so the tab says so instead of failing.
+ */
+export async function listWishlists(db, limit = 100) {
+  try {
+    const [lists, totals] = await Promise.all([
+      db.prepare(`SELECT w.id, w.title, w.occasion, w.kind, w.piece_title, w.goal_cents, w.status, w.created_at, w.closed_at, w.goal_notified_at,
+                         o.name AS owner_name, o.email AS owner_email,
+                         COALESCE(SUM(CASE WHEN k.status = 'confirmed' THEN k.amount_cents END), 0) AS raised_cents,
+                         COUNT(CASE WHEN k.status = 'confirmed' THEN 1 END) AS confirmed_n,
+                         COUNT(CASE WHEN k.status = 'pending' THEN 1 END) AS pending_n
+                    FROM wishlists w JOIN customers o ON o.id = w.owner_customer_id LEFT JOIN wishlist_contributions k ON k.wishlist_id = w.id
+                   GROUP BY w.id ORDER BY (w.status = 'open') DESC, w.created_at DESC, w.id DESC LIMIT ?`).bind(limit).all(),
+      db.prepare(`SELECT (SELECT COUNT(*) FROM wishlists WHERE status = 'open') AS open_n, (SELECT COUNT(*) FROM wishlists WHERE status = 'closed') AS closed_n,
+                         (SELECT COUNT(*) FROM wishlists WHERE goal_cents > 0 AND goal_notified_at IS NOT NULL) AS reached_n,
+                         COALESCE((SELECT SUM(amount_cents) FROM wishlist_contributions WHERE status = 'confirmed'), 0) AS raised_cents,
+                         (SELECT COUNT(*) FROM wishlist_contributions WHERE status = 'confirmed') AS contributions_n`).first(),
+    ]);
+    return { ready: true, lists: lists.results, totals };
+  } catch (e) {
+    if (noTable(e)) return { ready: false, lists: [], totals: null };
+    throw e;
+  }
+}
+
+export const getWishlistRow = (db, id) => db.prepare(`SELECT id FROM wishlists WHERE id = ?`).bind(id).first();
+export const listWishlistContributions = async (db, id, limit = 100) =>
+  (await db.prepare(`SELECT k.id, k.amount_cents, k.provider, k.status, k.message, k.created_at, k.confirmed_at, c.name AS contributor_name, c.email AS contributor_email
+                       FROM wishlist_contributions k JOIN customers c ON c.id = k.contributor_customer_id WHERE k.wishlist_id = ? ORDER BY k.created_at DESC, k.id DESC LIMIT ?`).bind(id, limit).all()).results;

@@ -5,7 +5,7 @@
 export const TAB_LABEL = {
   summary: 'Escritorio', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
   content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', todo: 'Por responder',
-  'loyalty-summary': 'Resumen', 'loyalty-purchases': 'Compras', 'loyalty-points': 'Clientes y puntos', 'loyalty-cards': 'Lingotes', 'loyalty-settings': 'Ajustes', 'loyalty-texts': 'Textos',
+  'loyalty-summary': 'Resumen', 'loyalty-purchases': 'Compras', 'loyalty-points': 'Clientes y puntos', 'loyalty-cards': 'Lingotes', 'loyalty-wishlists': 'Listas de deseos', 'loyalty-settings': 'Ajustes', 'loyalty-texts': 'Textos',
   'game-launches': 'Juegos', 'game-boards': 'Tablas por campaña',
 };
 
@@ -39,6 +39,7 @@ const ENTRIES = [
       { id: 'loyalty-purchases', label: 'Compras', about: 'Registrar una compra en tienda; un propietario la aprueba y se suman los puntos.', tabs: ['loyalty-purchases'] },
       { id: 'loyalty-points', label: 'Clientes y puntos', about: 'El saldo, los movimientos, los lingotes y los descuentos de un cliente.', tabs: ['loyalty-points'] },
       { id: 'loyalty-cards', label: 'Lingotes', about: 'Validar un lingote o un descuento con su código y registrar su uso en tienda.', tabs: ['loyalty-cards'] },
+      { id: 'loyalty-wishlists', label: 'Listas', about: 'Las listas de deseos que crearon los clientes: cuánto llevan y quién aportó.', tabs: ['loyalty-wishlists'] },
       { id: 'loyalty-settings', label: 'Ajustes', about: 'Cuánto vale un punto, el multiplicador de campaña, la vigencia, los niveles y los descuentos canjeables.', tabs: ['loyalty-settings'] },
       { id: 'loyalty-texts', label: 'Textos', about: 'Los textos que ven los clientes al regalar un lingote y en las listas de deseos, y el WhatsApp de la tienda.', tabs: ['loyalty-texts'] },
     ],
