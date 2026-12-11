@@ -47,7 +47,7 @@ test('roles: the team loads purchases and uses certificates; only an owner decid
   }
   assert.deepEqual(allowedRoles('GET', '/admin/api/loyalty/anything-new'), ['owner', 'editor', 'sales']); // the area itself; owner-only parts are listed above it
   assert.deepEqual(tabsFor('sales').filter((t) => t.startsWith('loyalty')), ['loyalty-purchases', 'loyalty-points', 'loyalty-cards']);
-  assert.deepEqual(tabsFor('owner').filter((t) => t.startsWith('loyalty')), ['loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-settings', 'loyalty-texts']);
+  assert.deepEqual(tabsFor('owner').filter((t) => t.startsWith('loyalty')), ['loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-settings', 'loyalty-texts']);
   assert.equal(buildNav(tabsFor('sales')).find((e) => e.id === 'loyalty').views.some((v) => v.id === 'loyalty-settings'), false);
 });
 
@@ -387,4 +387,34 @@ test('customer-screen texts: owner only; saved one by one, read back as only the
   assert.deepEqual(cleared.settings.copy, { whatsapp_number: '50760001234' });
   assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM loyalty_settings WHERE key = 'copy_wish_reached'`).get().n, 0);
   assert.deepEqual(events(db).filter((e) => e.field !== 'changed' || e.entity === 'setting').map((e) => e.field), ['changed', 'changed', 'cleared']);
+});
+
+test('wishlists (read-only): only an owner sees them; raised counts confirmed contributions only; the detail lists who gave what', async () => {
+  const db = fixture();
+  const w = db.raw.prepare(`INSERT INTO wishlists (owner_customer_id, slug, title, occasion, kind, goal_cents, status, goal_notified_at, created_at) VALUES (?,?,?,?,?,?,?,?,?)`);
+  w.run(1, 'abcdefghjk', 'Cumple de Ana', 'cumpleanos', 'wallet', 50_000, 'open', 5, 10);
+  w.run(2, 'bcdefghjkm', 'Regalos de Beto', 'navidad', 'open', 0, 'closed', null, 20);
+  const k = db.raw.prepare(`INSERT INTO wishlist_contributions (wishlist_id, contributor_customer_id, amount_cents, provider, status, message, created_at) VALUES (?,?,?,?,?,?,?)`);
+  k.run(1, 2, 30_000, 'yappy', 'confirmed', 'Feliz cumple', 11); k.run(1, 2, 20_000, 'paguelofacil', 'confirmed', '', 12); k.run(1, 2, 9_900, 'yappy', 'pending', '', 13); k.run(1, 2, 7_700, 'yappy', 'failed', '', 14);
+  for (const who of [SALES, EDITOR]) {
+    assert.equal((await call(db, who, '/admin/api/loyalty/wishlists')).status, 403);
+    assert.equal((await call(db, who, '/admin/api/loyalty/wishlists/1')).status, 403);
+  }
+  const res = await call(db, OWNER, '/admin/api/loyalty/wishlists');
+  assert.equal(res.status, 200);
+  const d = await res.json();
+  assert.equal(d.ready, true);
+  assert.deepEqual(d.lists.map((l) => l.id), [1, 2]); // open first
+  assert.equal(d.lists[0].raisedCents, 50_000); // pending and failed do not count
+  assert.equal(d.lists[0].confirmedCount, 2);
+  assert.equal(d.lists[0].pendingCount, 1);
+  assert.equal(d.lists[0].reached, true);
+  assert.equal(d.lists[1].reached, false); // no goal: never "reached"
+  assert.deepEqual(d.totals, { open: 1, closed: 1, reached: 1, raisedCents: 50_000, contributions: 2 });
+  const det = await (await call(db, OWNER, '/admin/api/loyalty/wishlists/1')).json();
+  assert.equal(det.contributions.length, 4);
+  assert.equal(det.contributions[0].status, 'failed'); // newest first
+  assert.equal((await call(db, OWNER, '/admin/api/loyalty/wishlists/99')).status, 404);
+  assert.equal((await send(db, OWNER, 'POST', '/admin/api/loyalty/wishlists', {})).status, 404); // nothing writes here
+  assert.ok(!JSON.stringify(d).includes('abcdefghjk')); // the public link is not exposed in the admin
 });

@@ -4,7 +4,7 @@
 import { api, el, toast } from './dom.js';
 import { formatWhen } from './format.js';
 import { CLIENT_COPY, COPY_GROUPS, COPY_MAX, cleanCopy } from './client-copy-format.js';
-import { CARD_SOURCE_LABEL, CARD_STATE_LABEL, DISCOUNT_STATE_LABEL, PURCHASE_STATUS_LABEL, REASON_LABEL, loyaltyFieldErrors, normDiscountCode, parseUsdToCents, usd } from './loyalty-format.js';
+import { CARD_SOURCE_LABEL, CARD_STATE_LABEL, DISCOUNT_STATE_LABEL, PURCHASE_STATUS_LABEL, REASON_LABEL, WISH_CONTRIB_LABEL, WISH_KIND_LABEL, WISH_OCCASION_LABEL, loyaltyFieldErrors, normDiscountCode, parseUsdToCents, usd } from './loyalty-format.js';
 
 const BASE = '/admin/api/loyalty';
 const when = (ms) => formatWhen(ms);
@@ -454,6 +454,58 @@ export function renderLoyaltyTexts(body) {
       el('div', { class: 'row' }, save));
       box.replaceChildren(el('section', { class: 'card' }, el('h2', {}, 'Textos de los clientes'),
         el('p', { class: 'hint' }, 'Aquí se cambian los textos que ven los clientes al regalar un lingote y en las listas de deseos. Deje un campo vacío para usar el texto de siempre. Los cambios se ven en la tienda al recargar la página. Las palabras entre llaves, como {nombre}, se reemplazan solas.'), form));
+    } catch (e) { box.replaceChildren(el('p', { class: 'notice error' }, e.message)); }
+  }
+  load();
+}
+
+// ───────────────────────────── Listas de deseos (solo lectura) ─────────────────────────────
+// What customers made in /cuenta/listas. Nothing is edited here: the customer creates and closes a list and the payment confirms each contribution.
+export function renderLoyaltyWishlists(body) {
+  const box = el('div', {}, el('p', { class: 'muted' }, 'Cargando…'));
+  body.replaceChildren(box);
+  const stat = (label, value, sub) => el('div', { class: 'stat' }, el('strong', {}, value), el('span', {}, label), sub ? el('span', { class: 'muted small' }, sub) : null);
+
+  function listCard(l) {
+    const goal = l.goalCents > 0 ? `meta ${usd(l.goalCents)}` : 'sin meta';
+    const badges = [el('span', { class: `badge ${l.status === 'open' ? '' : 'off'}` }, l.status === 'open' ? 'Abierta' : 'Cerrada')];
+    if (l.reached) badges.push(el('span', { class: 'badge' }, 'Llegó a la meta'));
+    if (l.pendingCount) badges.push(el('span', { class: 'badge warn' }, `${l.pendingCount} pendiente(s)`));
+    const detail = el('div', { hidden: true });
+    let loaded = false;
+    const toggle = el('button', { type: 'button', class: 'btn sm', 'aria-expanded': 'false', onclick: async () => {
+      detail.hidden = !detail.hidden;
+      toggle.setAttribute('aria-expanded', String(!detail.hidden));
+      toggle.textContent = detail.hidden ? 'Ver aportes' : 'Ocultar aportes';
+      if (detail.hidden || loaded) return;
+      detail.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
+      try {
+        const d = await api(`${BASE}/wishlists/${l.id}`);
+        loaded = true;
+        detail.replaceChildren(...(d.contributions.length
+          ? d.contributions.map((k) => el('div', { class: 'para' },
+            el('div', { class: 'reg-head' }, el('strong', {}, `${usd(k.amountCents)} · ${k.contributorName || k.contributorEmail}`), el('span', { class: `badge ${k.status === 'confirmed' ? '' : k.status === 'pending' ? 'warn' : 'off'}` }, WISH_CONTRIB_LABEL[k.status] || k.status)),
+            el('p', { class: 'muted small' }, [k.contributorEmail, k.provider === 'yappy' ? 'Yappy' : 'PagueloFacil', when(k.confirmedAt || k.createdAt), k.message ? `«${k.message}»` : ''].filter(Boolean).join(' · '))))
+          : [el('p', { class: 'muted' }, 'Todavía no hay aportes.')]));
+      } catch (e) { detail.replaceChildren(el('p', { class: 'notice error' }, e.message)); }
+    } }, 'Ver aportes');
+    return el('section', { class: 'card' },
+      el('div', { class: 'reg-head' }, el('h2', {}, l.title), ...badges),
+      el('p', {}, `${usd(l.raisedCents)} reunidos · ${goal} · ${l.confirmedCount} aporte(s)`),
+      el('p', { class: 'muted small' }, [`de ${l.ownerName || l.ownerEmail}`, l.ownerName ? l.ownerEmail : '', WISH_OCCASION_LABEL[l.occasion] || l.occasion, WISH_KIND_LABEL[l.kind] || l.kind, l.pieceTitle, `creada ${when(l.createdAt)}`, l.closedAt ? `cerrada ${when(l.closedAt)}` : ''].filter(Boolean).join(' · ')),
+      el('div', { class: 'row' }, toggle), detail);
+  }
+
+  async function load() {
+    try {
+      const d = await api(`${BASE}/wishlists`);
+      if (!d.ready) { box.replaceChildren(el('p', { class: 'notice' }, 'Las listas de deseos todavía no están activadas en esta base de datos.')); return; }
+      const t = d.totals;
+      put(box,
+        el('section', { class: 'card' }, el('h2', {}, 'Resumen'),
+          el('div', { class: 'stats' }, stat('abiertas', String(t.open), `${t.closed} cerradas`), stat('reunido en aportes', usd(t.raisedCents), `${t.contributions} aporte(s) confirmados`), stat('llegaron a la meta', String(t.reached)))),
+        d.lists.length ? d.lists.map(listCard) : el('p', { class: 'muted' }, 'Todavía nadie ha creado una lista.'),
+        d.lists.length >= 100 ? el('p', { class: 'muted small' }, 'Se muestran las 100 más recientes.') : null);
     } catch (e) { box.replaceChildren(el('p', { class: 'notice error' }, e.message)); }
   }
   load();

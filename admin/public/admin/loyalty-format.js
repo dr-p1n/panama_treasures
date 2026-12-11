@@ -8,6 +8,9 @@ export const REASON_LABEL = {
 export const PURCHASE_STATUS_LABEL = { pending: 'Por aprobar', approved: 'Aprobada', rejected: 'Rechazada', withdrawn: 'Retirada' };
 export const CARD_STATE_LABEL = { active: 'Vigente', used: 'Usado', expired: 'Vencido', void: 'Anulado' };
 export const CARD_SOURCE_LABEL = { purchase: 'Compra', reward: 'Canje de puntos', prize: 'Premio del juego' };
+export const WISH_OCCASION_LABEL = { cumpleanos: 'Cumpleaños', aniversario: 'Aniversario', boda: 'Boda', navidad: 'Navidad', evento: 'Evento especial', otra: 'Otra ocasión' };
+export const WISH_KIND_LABEL = { piece: 'Una pieza', wallet: 'Aporte a su Bóveda', open: 'Regalos sin meta' };
+export const WISH_CONTRIB_LABEL = { pending: 'Pendiente', confirmed: 'Confirmado', failed: 'Fallido', expired: 'Vencido' };
 export const DISCOUNT_STATE_LABEL = { ready: 'Por usar', used: 'Usado', expired: 'Vencido' };
 
 /** 25000 → "$250"; 1250 → "$12.50". */

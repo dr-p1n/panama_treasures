@@ -3,9 +3,9 @@
 // Returns null when the path is not one of its, so api.js keeps matching.
 import {
   adjustPoints, approvePurchase, createReward, getCardByCode, getCustomer, getDiscountByCode, listCustomerDiscounts, listDiscounts, useDiscount, getPurchase, getRewardRow, insertPurchase, listCardUses, listCards, listCustomerCards, listLedger,
-  listPurchases, listRecentUses, listRewardRows, listSettingRows, loyaltySummary, rejectPurchase, saveSettings, searchCustomers, updateReward, useCard, voidCard,
+  listPurchases, listRecentUses, getWishlistRow, listWishlistContributions, listWishlists, listRewardRows, listSettingRows, loyaltySummary, rejectPurchase, saveSettings, searchCustomers, updateReward, useCard, voidCard,
 } from '../lib/loyalty-db.js';
-import { parseAdjust, parseDecision, parsePurchase, parseReward, parseSettings, parseUse, parseUseDiscount, parseVoid, presentCard, presentCustomer, presentDiscount, presentLedger, presentPurchase, presentUse } from '../lib/loyalty.js';
+import { parseAdjust, parseDecision, parsePurchase, parseReward, parseSettings, parseUse, parseUseDiscount, parseVoid, presentCard, presentCustomer, presentDiscount, presentLedger, presentPurchase, presentUse, presentWishContribution, presentWishlist } from '../lib/loyalty.js';
 import { cardState, discountState, earnPoints, normCode, normDiscountCode, settingsFrom } from '../../public/admin/loyalty-format.js';
 import { copyFrom } from '../../public/admin/client-copy-format.js';
 import { fail, json, readJson } from './api.js';
@@ -220,6 +220,20 @@ async function rewardPatch(request, env, id) {
   return json({ reward: presentReward(await getRewardRow(env.DB, id)) });
 }
 
+async function wishlistsList(env) {
+  const d = await listWishlists(env.DB);
+  const t = d.totals;
+  return json({
+    ready: d.ready, lists: d.lists.map(presentWishlist),
+    totals: t ? { open: Number(t.open_n), closed: Number(t.closed_n), reached: Number(t.reached_n), raisedCents: Number(t.raised_cents), contributions: Number(t.contributions_n) } : null,
+  });
+}
+
+async function wishlistGet(env, id) {
+  if (!(await getWishlistRow(env.DB, id))) return fail(404, 'not_found');
+  return json({ contributions: (await listWishlistContributions(env.DB, id)).map(presentWishContribution) });
+}
+
 export async function handleLoyalty(request, env, user, path, url) {
   if (path !== '/admin/api/loyalty' && !path.startsWith('/admin/api/loyalty/')) return null;
   const method = request.method;
@@ -239,6 +253,9 @@ export async function handleLoyalty(request, env, user, path, url) {
   if (sub === '/discounts' && GET) return discountLookup(env, url);
   if (sub === '/discounts/use') return POST ? discountUse(request, env, user) : fail(405, 'method_not_allowed');
   if (sub === '/cards/void') return POST ? cardVoid(request, env, user) : fail(405, 'method_not_allowed');
+  if (sub === '/wishlists' && GET) return wishlistsList(env);
+  const wl = sub.match(/^\/wishlists\/(\d{1,12})$/);
+  if (wl && GET) return wishlistGet(env, Number(wl[1]));
   if (sub === '/settings') return GET ? settingsGet(env) : method === 'PUT' ? settingsPut(request, env, user) : fail(405, 'method_not_allowed');
   if (sub === '/rewards') return POST ? rewardPost(request, env) : fail(405, 'method_not_allowed');
   const rw = sub.match(/^\/rewards\/(\d{1,12})$/);
