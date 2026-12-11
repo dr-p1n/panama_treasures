@@ -3,6 +3,7 @@
 import { api, el, toast } from './dom.js';
 import { countBy, filterItems } from './filter-format.js';
 import { filterBar } from './list-filter.js';
+import { UPCOMING_TEXT as UP, WINDOW_DAYS, upcomingByDay } from './upcoming-format.js';
 
 const BASE = '/admin/api/leads/appointments';
 const STATUS_LABEL = { requested: 'Por confirmar', confirmed: 'Confirmada', declined: 'Rechazada', cancelled: 'Cancelada', done: 'Realizada' };
@@ -26,6 +27,7 @@ export const waLink = (a, text) => `https://wa.me/${String(a.whatsapp).replace(/
 export function renderAppointments(body) {
   const summary = el('p', { class: 'muted small' }, 'Cargando…');
   const sections = el('div', { class: 'collections' });
+  let view = 'next'; // 'next' = the next 4 weeks (the way in), 'all' = every appointment, as before
   let last = null; // the last answer of the API: the chips and the search redraw from it without asking again
   const asOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
   const bar = filterBar({
@@ -34,9 +36,16 @@ export function renderAppointments(body) {
     onChange: () => { if (last) sections.replaceChildren(...draw(last)); },
   });
   bar.node.hidden = true;
+  const viewBtn = (id, label) => el('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => { view = id; paintView(); if (last) sections.replaceChildren(...draw(last)); } }, label);
+  const nextBtn = viewBtn('next', UP.viewNext);
+  const allBtn = viewBtn('all', UP.viewAll);
+  const views = el('div', { class: 'chips', role: 'group', 'aria-label': 'Vista' }, nextBtn, allBtn);
+  views.hidden = true;
+  function paintView() { nextBtn.setAttribute('aria-pressed', String(view === 'next')); allBtn.setAttribute('aria-pressed', String(view === 'all')); }
+  paintView();
   body.replaceChildren(el('section', { class: 'card' },
     el('p', { class: 'muted small' }, 'Los clientes solicitan una cita desde el sitio; usted la confirma por WhatsApp y tiene la última palabra. Cada horario admite 2 citas confirmadas como máximo.'),
-    summary, bar.node),
+    summary, views, bar.node),
   sections);
 
   async function load() {
@@ -128,6 +137,7 @@ export function renderAppointments(body) {
     });
     const filtered = query.trim() !== '' || Object.values(picks).some(Boolean);
     bar.node.hidden = !everyone.length;
+    views.hidden = !everyone.length;
     bar.update({ countsByGroup: { status: countBy(everyone, (a) => a.status), kind: countBy(everyone, (a) => a.kind) }, shown: all.length, total: everyone.length });
     // Invited clients first, then by date: the page tells them their request arrives marked.
     const byWhen = (x, y) => Number(!!y.invite) - Number(!!x.invite) || x.slotStart - y.slotStart;
@@ -137,6 +147,15 @@ export function renderAppointments(body) {
     // While a search or a chip is on, a block with nothing in it is left out: "No hay solicitudes pendientes" would read as if there were none at all.
     const block = (title, list, empty) => (filtered && !list.length ? null : el('section', { class: 'card' }, el('h3', {}, `${title} (${list.length})`),
       ...(list.length ? list.map((a) => card(a, taken.get(a.slotStart) ?? 0)) : [el('p', { class: 'muted small' }, empty)])));
+    if (view === 'next') {
+      // The next 4 weeks, day by day: waiting and confirmed together. The filters and the search still apply.
+      const days = upcomingByDay(all, { now, days: WINDOW_DAYS.citas });
+      const count = days.reduce((n, d) => n + d.items.length, 0);
+      return [el('section', { class: 'card' }, el('h3', {}, `${UP.viewNext} (${count})`),
+        ...(days.length
+          ? days.flatMap((d) => [el('h4', { class: 'up-day-h' }, d.heading), ...d.items.map((a) => card(a, taken.get(a.slotStart) ?? 0))])
+          : [el('p', { class: 'muted small' }, filtered ? 'Ninguna cita de las próximas 4 semanas coincide con lo que buscó.' : UP.citasEmpty)]))];
+    }
     return [
       block('Por confirmar', pending, 'No hay solicitudes pendientes.'),
       block('Confirmadas, próximas', upcoming, 'No hay citas confirmadas próximas.'),
