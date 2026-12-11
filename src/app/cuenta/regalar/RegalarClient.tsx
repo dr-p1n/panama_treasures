@@ -1,7 +1,8 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { GIFT_AMOUNTS_CENTS, GIFT_CUSTOM_MAX_CENTS, GIFT_CUSTOM_MIN_CENTS, isGiftAmount, usd } from '@/lib/loyalty-logic';
+import { isGiftAmount, usd } from '@/lib/loyalty-logic';
+import { useGiftLimits } from '@/lib/use-gift-limits';
 import ClubShell, { postJson } from '../ClubShell';
 
 // "Regale un lingote": the 4 steps of the design (monto → personalizar → pago → confirmación). The certificate is created by the SERVER only after
@@ -17,11 +18,12 @@ const FIELD_ERRORS: Record<string, string> = {
   recipientName: 'Escriba el nombre de quien lo recibe.',
   recipientEmail: 'Revise el correo de quien lo recibe: es donde le llegará el regalo.',
   recipientWhatsapp: 'Revise el WhatsApp (con código de país) o déjelo en blanco.',
-  amount: `Escriba un monto entre ${usd(GIFT_CUSTOM_MIN_CENTS)} y ${usd(GIFT_CUSTOM_MAX_CENTS)}, en dólares enteros.`,
   method: 'Elija cómo desea pagar.',
 };
 
 function Gift({ buyerEmail }: { buyerEmail: string }) {
+  const limits = useGiftLimits(); // the shop's quick amounts and "Otro" range (Admin → Lealtad → Ajustes)
+  const amountError = `Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`;
   const [step, setStep] = useState(1);
   const [amount, setAmount] = useState<number>(25_000);
   const [custom, setCustom] = useState(false); // "Otro": the buyer types the amount
@@ -39,7 +41,7 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
 
   function next() {
     setError('');
-    if (step === 1 && !isGiftAmount(amount)) return setError(FIELD_ERRORS.amount);
+    if (step === 1 && !isGiftAmount(amount, limits)) return setError(amountError);
     if (step === 2) {
       if (!name.trim()) return setError(FIELD_ERRORS.recipientName);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setError(FIELD_ERRORS.recipientEmail);
@@ -55,7 +57,7 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
     try {
       const { status, out } = await postJson<{ code?: string; fields?: string[] }>('/api/cuenta/regalo', { amountCents: amount, recipientName: name, recipientEmail: email, recipientWhatsapp: wa, message, method });
       if (status === 200 && out.ok && out.code) { setCode(out.code); setStep(4); }
-      else if (status === 400 && out.fields?.length) setError(FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos del regalo.');
+      else if (status === 400 && out.fields?.length) setError(out.fields[0] === 'amount' ? amountError : FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos del regalo.');
       else if (out.error === 'payments_unavailable') setError('El pago en línea todavía no está abierto. Para comprar un lingote hoy, escríbanos por WhatsApp y lo preparamos con usted.');
       else if (out.error === 'no_session') setError('Su sesión venció. Vuelva a entrar.');
       else setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.');
@@ -79,7 +81,7 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
         <div>
           <h2 className="mb-3 text-sm font-semibold text-offwhite">Elija el monto</h2>
           <div className="grid grid-cols-2 gap-2">
-            {GIFT_AMOUNTS_CENTS.map((a) => (
+            {limits.quickCents.map((a) => (
               <button key={a} type="button" aria-pressed={!custom && a === amount} onClick={() => { setCustom(false); setAmount(a); setError(''); }} className={`min-h-[52px] rounded-xl border text-base font-semibold text-offwhite ${pick(!custom && a === amount)}`}>{usd(a)}</button>
             ))}
             <button type="button" aria-pressed={custom} onClick={() => { setCustom(true); setAmount(Number(customText) * 100 || 0); setError(''); }} className={`col-span-2 min-h-[52px] rounded-xl border text-base font-semibold text-offwhite ${pick(custom)}`}>Otro monto</button>
@@ -87,7 +89,7 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
           {custom ? (
             <label className="mt-3 block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Monto en dólares</span>
               <input value={customText} onChange={(e) => { const t = e.target.value.replace(/\D/g, '').slice(0, 5); setCustomText(t); setAmount(Number(t) * 100); }} type="text" inputMode="numeric" autoComplete="off" placeholder="150" className="form-input" />
-              <span className="mt-1 block text-xs text-offwhite/50">Desde {usd(GIFT_CUSTOM_MIN_CENTS)} hasta {usd(GIFT_CUSTOM_MAX_CENTS)}, en dólares enteros.</span>
+              <span className="mt-1 block text-xs text-offwhite/50">Desde {usd(limits.minCents)} hasta {usd(limits.maxCents)}, en dólares enteros.</span>
             </label>
           ) : null}
           <p className="mt-5 text-sm leading-relaxed text-offwhite/60">¿Prefiere una lista de deseos para que entre varios le regalen? <Link href="/cuenta/listas" className="inline-flex min-h-[44px] items-center text-gold underline">Crear mi lista</Link></p>

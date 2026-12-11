@@ -1,7 +1,7 @@
 // Lealtad (3.0) for the admin: parsers for what the team sends, presenters for what the screens draw. Pure, no SQL, no I/O.
 // The rules that move money are shared with the customer site (public/admin/loyalty-format.js; parity test in scripts/test-loyalty.mjs).
 import { cleanText } from './validate.js';
-import { cardBalance, cardState, discountState, normCode, normDiscountCode, parseLevels, parseUsdToCents } from '../../public/admin/loyalty-format.js';
+import { GIFT_LIMIT_BOUNDS, cardBalance, cardState, discountState, normCode, normDiscountCode, parseLevels, parseUsdToCents } from '../../public/admin/loyalty-format.js';
 
 export { cardBalance, cardState, discountState, normCode, normDiscountCode, parseUsdToCents };
 export const MAX_ADJUST = 100_000;
@@ -109,10 +109,12 @@ export function parseReward(body, partial = false) {
  *   pointValueUsd: dollars one point is worth (stored in cents)   earnPercent: 1..100   multiplier: 1 | 2
  *   giftExpiryDays: days a gold bar lasts (empty = never)         discountExpiryDays: days an in-store discount lasts (empty = never)
  *   giftPartialUse: true | false, whether the counter may use part of a gold bar's balance (default on)
+ *   giftCustomMinUsd, giftCustomMaxUsd, giftQuickAmountsUsd: what a lingote can be bought for ("Otro" range and the quick buttons), whole dollars. All three
+ *     travel together (the range and the buttons must agree); all three empty = back to the defaults.
  *   levels: [{ name, min, benefits?: string[] }]
  */
 export function parseSettings(body) {
-  const o = only(body, ['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'levels']);
+  const o = only(body, ['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'levels']);
   if (o.bad) return err(o.bad);
   const sets = {}; const clears = []; const fields = {};
   const empty = (v) => v === null || v === '';
@@ -132,6 +134,25 @@ export function parseSettings(body) {
   }
   if ('giftPartialUse' in body) {
     if (typeof body.giftPartialUse === 'boolean') sets.gift_partial_use = body.giftPartialUse ? '1' : '0'; else fields.giftPartialUse = 'invalid';
+  }
+  const gk = ['giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd'];
+  if (gk.some((k) => k in body)) {
+    const allEmpty = gk.every((k) => k in body && (empty(body[k]) || (Array.isArray(body[k]) && !body[k].length)));
+    if (allEmpty) clears.push('gift_custom_min_cents', 'gift_custom_max_cents', 'gift_quick_amounts');
+    else {
+      const min = intIn(Number(body.giftCustomMinUsd), GIFT_LIMIT_BOUNDS.minCents / 100, GIFT_LIMIT_BOUNDS.maxCents / 100);
+      const max = intIn(Number(body.giftCustomMaxUsd), GIFT_LIMIT_BOUNDS.minCents / 100, GIFT_LIMIT_BOUNDS.maxCents / 100);
+      if (!min || empty(body.giftCustomMinUsd)) fields.giftCustomMinUsd = 'invalid';
+      if (!max || empty(body.giftCustomMaxUsd)) fields.giftCustomMaxUsd = 'invalid';
+      if (min && max && min > max) fields.giftCustomMinUsd = 'invalid';
+      const q = Array.isArray(body.giftQuickAmountsUsd) ? body.giftQuickAmountsUsd.map((x) => (empty(x) ? NaN : Number(x))) : null;
+      const okQ = q && q.length >= 1 && q.length <= GIFT_LIMIT_BOUNDS.quickMax && q.every((n) => intIn(n, 1, GIFT_LIMIT_BOUNDS.maxCents / 100)) && new Set(q).size === q.length;
+      if (!okQ || (min && max && !q.every((n) => n >= min && n <= max))) fields.giftQuickAmountsUsd = 'invalid';
+      if (!fields.giftCustomMinUsd && !fields.giftCustomMaxUsd && !fields.giftQuickAmountsUsd) {
+        sets.gift_custom_min_cents = String(min * 100); sets.gift_custom_max_cents = String(max * 100);
+        sets.gift_quick_amounts = JSON.stringify(q.map((n) => n * 100).sort((a, b) => a - b));
+      }
+    }
   }
   if ('levels' in body) {
     if (!Array.isArray(body.levels)) fields.levels = 'invalid';

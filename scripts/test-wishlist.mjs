@@ -9,9 +9,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
   buildGoalMail, closeWishlist, confirmContribution, createWishlist, getPublicWishlist, isContributionAmount, listMyWishlists, newWishSlug, parseContribution,
-  parseListInput, validSlug,
+  parseListInput, validSlug, wishQuickAmounts,
 } from '../src/lib/wishlist-logic.ts';
-import { DAY_MS } from '../src/lib/loyalty-logic.ts';
+import { DAY_MS, DEFAULT_GIFT_LIMITS } from '../src/lib/loyalty-logic.ts';
 
 const NOW = 1_800_000_000_000;
 
@@ -55,9 +55,16 @@ test('A  the slug is 10 random characters from a safe alphabet', () => {
   assert.equal(validSlug(undefined), false);
 });
 
-test('B  amounts: $100 / $250 / $500 or "Otro" in whole dollars between $25 and $2,000', () => {
-  assert.deepEqual([10_000, 25_000, 50_000, 2_500, 7_500, 200_000].map(isContributionAmount), [true, true, true, true, true, true]);
-  assert.deepEqual([2_400, 200_100, 7_550, 0, -100, NaN].map(isContributionAmount), [false, false, false, false, false, false]);
+test('B  amounts: the configured quick buttons up to $500 or "Otro" in whole dollars inside its range (defaults $25 to $2,000)', () => {
+  const L = DEFAULT_GIFT_LIMITS;
+  assert.deepEqual(wishQuickAmounts(L), [10_000, 25_000, 50_000]);
+  assert.deepEqual([10_000, 25_000, 50_000, 2_500, 7_500, 200_000].map((c) => isContributionAmount(c, L)), [true, true, true, true, true, true]);
+  assert.deepEqual([2_400, 200_100, 7_550, 0, -100, NaN].map((c) => isContributionAmount(c, L)), [false, false, false, false, false, false]);
+  const mine = { quickCents: [5_000, 30_000, 90_000], minCents: 5_000, maxCents: 90_000 };  // the shop's own limits
+  assert.deepEqual(wishQuickAmounts(mine), [5_000, 30_000]);
+  assert.deepEqual([5_000, 12_300, 90_000, 2_500, 90_100].map((c) => isContributionAmount(c, mine)), [true, true, true, false, false]);
+  assert.equal(isContributionAmount(200_000, null), true);  // already paid: only sanity-checked
+  assert.equal(isContributionAmount(2_550, null), false);
 });
 
 test('C  creating: the catalog sets the piece and the goal, the browser cannot', () => {
@@ -194,11 +201,11 @@ test('I  the "goal reached" notice fires once, on the contribution that complete
 });
 
 test('J  contributions validate: slug, amount and method; the message is trimmed', () => {
-  const ok = parseContribution({ slug: 'abcdefghjk', amountCents: 25_000, method: 'yappy', message: '  hola \n mundo ' });
+  const ok = parseContribution({ slug: 'abcdefghjk', amountCents: 25_000, method: 'yappy', message: '  hola \n mundo ' }, DEFAULT_GIFT_LIMITS);
   assert.ok(ok.ok);
   assert.equal(ok.contribution.message, 'hola mundo');
-  assert.deepEqual(parseContribution({ slug: 'bad', amountCents: 25, method: 'cash' }).fields, ['slug', 'amount', 'method']);
-  assert.equal(parseContribution({ slug: 'abcdefghjk', amountCents: 25_000, method: 'paguelofacil', message: 'x'.repeat(500) }).contribution.message.length, 140);
+  assert.deepEqual(parseContribution({ slug: 'bad', amountCents: 25, method: 'cash' }, DEFAULT_GIFT_LIMITS).fields, ['slug', 'amount', 'method']);
+  assert.equal(parseContribution({ slug: 'abcdefghjk', amountCents: 25_000, method: 'paguelofacil', message: 'x'.repeat(500) }, DEFAULT_GIFT_LIMITS).contribution.message.length, 140);
 });
 
 test('K  "mis listas": mine only, open first, with the totals', async () => {

@@ -14,14 +14,37 @@
 //    with the e-mail it was sent to.
 import type { Db } from './account-logic';
 
-export const GIFT_AMOUNTS_CENTS = [10_000, 25_000, 50_000, 100_000] as const; // $100 / $250 / $500 / $1,000, per the brief
-// "Otro": the buyer may type their own amount (whole dollars). DRAFT limits, Julio approves them.
-export const GIFT_CUSTOM_MIN_CENTS = 2_500; // $25
-export const GIFT_CUSTOM_MAX_CENTS = 200_000; // $2,000
-export function isGiftAmount(cents: number): boolean {
-  if (!Number.isInteger(cents)) return false;
-  if ((GIFT_AMOUNTS_CENTS as readonly number[]).includes(cents)) return true;
-  return cents % 100 === 0 && cents >= GIFT_CUSTOM_MIN_CENTS && cents <= GIFT_CUSTOM_MAX_CENTS;
+// The amounts a lingote can be bought for are SETTINGS the owner edits in Admin → Lealtad → Ajustes (loyalty_settings: gift_quick_amounts,
+// gift_custom_min_cents, gift_custom_max_cents). These are only the values used until the owner changes them (the ones the brief gave).
+export interface GiftLimits {
+  quickCents: number[];  // the quick buttons ($100 / $250 / $500 / $1,000 by default)
+  minCents: number;      // "Otro": the buyer types a whole-dollar amount from here ($25 by default)...
+  maxCents: number;      // ...up to here ($2,000 by default)
+}
+export const DEFAULT_GIFT_LIMITS: GiftLimits = { quickCents: [10_000, 25_000, 50_000, 100_000], minCents: 2_500, maxCents: 200_000 };
+export const GIFT_LIMIT_BOUNDS = { minCents: 100, maxCents: 5_000_000, quickMax: 6 } as const; // what the admin may set: $1 up to $50,000, 1 to 6 quick buttons
+const isWholeDollars = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0 && n % 100 === 0;
+
+/** The three stored values → the limits. Anything missing or inconsistent falls back to the defaults, all together (never a half-applied set). */
+export function giftLimitsFrom(minRaw: unknown, maxRaw: unknown, quickRaw: unknown): GiftLimits {
+  const num = (v: unknown): number => (typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,10}$/.test(v.trim()) ? Number(v) : NaN);
+  let min = num(minRaw); let max = num(maxRaw);
+  if (!(isWholeDollars(min) && isWholeDollars(max) && min >= GIFT_LIMIT_BOUNDS.minCents && max <= GIFT_LIMIT_BOUNDS.maxCents && min <= max)) { min = DEFAULT_GIFT_LIMITS.minCents; max = DEFAULT_GIFT_LIMITS.maxCents; }
+  let v: unknown = quickRaw;
+  if (typeof quickRaw === 'string') { try { v = JSON.parse(quickRaw); } catch { v = null; } }
+  const quick = Array.isArray(v) && v.length >= 1 && v.length <= GIFT_LIMIT_BOUNDS.quickMax && v.every((n) => isWholeDollars(n) && n >= min && n <= max) ? [...new Set(v as number[])].sort((a, b) => a - b) : null;
+  if (quick) return { quickCents: quick, minCents: min, maxCents: max };
+  // quick buttons unset (or not valid for this range): the default ones that fit the range, or the two ends of it
+  const fitting = DEFAULT_GIFT_LIMITS.quickCents.filter((n) => n >= min && n <= max);
+  return { quickCents: fitting.length ? fitting : [...new Set([min, max])], minCents: min, maxCents: max };
+}
+
+/** Is this a lingote amount the shop sells? `limits` null = only check it is a positive whole-dollar amount (an order that was ALREADY PAID is never refused for a limit changed later). */
+export function isGiftAmount(cents: number, limits: GiftLimits | null): boolean {
+  if (!isWholeDollars(cents)) return false;
+  if (!limits) return true;
+  if (limits.quickCents.includes(cents)) return true;
+  return cents >= limits.minCents && cents <= limits.maxCents;
 }
 export const GIFT_METHODS = ['yappy', 'paguelofacil'] as const;
 export const DAY_MS = 86_400_000;
@@ -50,10 +73,11 @@ export interface Settings {
   giftExpiryDays: number | null;  // null = certificates (gold bars) do not expire (until decided)
   discountExpiryDays: number | null; // days an in-store discount lasts; null = it does not expire (until decided)
   giftPartialUse: boolean;        // the counter may use part of a gold bar's balance (on unless the owner turns it off in Admin → Lealtad)
+  gift: GiftLimits;               // quick buttons and the "Otro" range of a lingote purchase (Admin → Lealtad → Ajustes; the brief's numbers until changed)
   levels: Level[];                // [] until the shop defines them: the screen then shows no level
 }
 
-export const DEFAULT_SETTINGS: Settings = { pointValueCents: null, earnPercent: 1, multiplier: 1, giftExpiryDays: null, discountExpiryDays: null, giftPartialUse: true, levels: [] };
+export const DEFAULT_SETTINGS: Settings = { pointValueCents: null, earnPercent: 1, multiplier: 1, giftExpiryDays: null, discountExpiryDays: null, giftPartialUse: true, gift: DEFAULT_GIFT_LIMITS, levels: [] };
 
 const posInt = (v: unknown, max = 1e9): number | null => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,10}$/.test(v.trim()) ? Number(v) : NaN;
@@ -95,6 +119,7 @@ export function settingsFrom(rows: Array<{ key: string; value: string }>): Setti
     giftExpiryDays: posInt(m.get('gift_expiry_days'), 3650),
     discountExpiryDays: posInt(m.get('discount_expiry_days'), 3650),
     giftPartialUse: m.get('gift_partial_use') !== '0',
+    gift: giftLimitsFrom(m.get('gift_custom_min_cents'), m.get('gift_custom_max_cents'), m.get('gift_quick_amounts')),
     levels: parseLevels(m.get('levels')),
   };
 }
@@ -365,12 +390,12 @@ export interface GiftOrder { amountCents: number; recipientName: string; recipie
 const EMAIL_RE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,255}\.[^\s@<>"',;]{2,}$/;
 const clean = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(CONTROL, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
-/** Validate the order of step 1 to 3. Returns the order or the names of the fields to fix. */
-export function parseGiftOrder(body: unknown): { ok: true; order: GiftOrder } | { ok: false; fields: string[] } {
+/** Validate the order of step 1 to 3. Returns the order or the names of the fields to fix. `limits` are the shop's current ones (settings.gift); null only when re-reading an order that was already paid. */
+export function parseGiftOrder(body: unknown, limits: GiftLimits | null): { ok: true; order: GiftOrder } | { ok: false; fields: string[] } {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const fields: string[] = [];
   const amountCents = Number(b.amountCents);
-  if (!isGiftAmount(amountCents)) fields.push('amount');
+  if (!isGiftAmount(amountCents, limits)) fields.push('amount');
   const recipientName = clean(b.recipientName, 60);
   if (!recipientName) fields.push('recipientName');
   const recipientEmail = typeof b.recipientEmail === 'string' ? b.recipientEmail.trim().toLowerCase() : '';
@@ -402,7 +427,7 @@ export async function createGiftCardFromPayment(args: { db: DbBatch; paymentId: 
   if (existing) return { cardId: existing.id, code: existing.code, recipientEmail: existing.recipient_email, recipientName: existing.recipient_name, message: existing.message, amountCents: existing.amount_cents, buyerName: buyer?.name ?? '', created: false };
   let order: GiftOrder;
   try {
-    const p = parseGiftOrder({ ...JSON.parse(pay.order_payload), method: 'yappy' }); // the method was already used to pay; only the rest is re-checked
+    const p = parseGiftOrder({ ...JSON.parse(pay.order_payload), method: 'yappy' }, null); // the method was already used to pay, and so was the amount: only the rest is re-checked
     if (!p.ok || p.order.amountCents !== Number(pay.amount_cents)) return { error: 'bad_order' };
     order = p.order;
   } catch {

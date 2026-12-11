@@ -327,21 +327,29 @@ export function renderLoyaltySettings(body) {
       const exp = el('input', { type: 'number', min: '1', max: '3650', placeholder: 'Vacío = no vencen', value: s.giftExpiryDays ? String(s.giftExpiryDays) : '' });
       const dexp = el('input', { type: 'number', min: '1', max: '3650', placeholder: 'Vacío = no vencen', value: s.discountExpiryDays ? String(s.discountExpiryDays) : '' });
       const part = el('input', { type: 'checkbox', checked: s.giftPartialUse !== false });
+      const g = s.gift || { minCents: 2_500, maxCents: 200_000, quickCents: [10_000, 25_000, 50_000, 100_000] };
+      const gmin = el('input', { type: 'number', min: '1', max: '50000', inputmode: 'numeric', placeholder: 'Ej.: 25', value: String(g.minCents / 100), 'aria-label': 'Monto mínimo de un lingote a medida (USD)' });
+      const gmax = el('input', { type: 'number', min: '1', max: '50000', inputmode: 'numeric', placeholder: 'Ej.: 2000', value: String(g.maxCents / 100), 'aria-label': 'Monto máximo de un lingote a medida (USD)' });
+      const gquick = el('input', { type: 'text', inputmode: 'numeric', maxlength: '60', autocomplete: 'off', placeholder: 'Ej.: 100, 250, 500, 1000', value: g.quickCents.map((c) => c / 100).join(', '), 'aria-label': 'Montos rápidos (USD), separados por comas' });
       const lv = levelsEditor(s.levels);
-      const errs = Object.fromEntries(['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'levels'].map((k) => [k, errLine('')]));
+      const errs = Object.fromEntries(['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'levels'].map((k) => [k, errLine('')]));
       const save = el('button', { type: 'submit', class: 'btn primary' }, 'Guardar ajustes');
       const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
         ev.preventDefault(); save.disabled = true;
         try {
-          await api(`${BASE}/settings`, { method: 'PUT', body: { pointValueUsd: pv.value.trim(), earnPercent: Number(pct.value), multiplier: Number(mult.value), giftExpiryDays: exp.value.trim(), discountExpiryDays: dexp.value.trim(), giftPartialUse: part.checked, levels: lv.value() } });
+          await api(`${BASE}/settings`, { method: 'PUT', body: { pointValueUsd: pv.value.trim(), earnPercent: Number(pct.value), multiplier: Number(mult.value), giftExpiryDays: exp.value.trim(), discountExpiryDays: dexp.value.trim(), giftPartialUse: part.checked, giftCustomMinUsd: gmin.value.trim(), giftCustomMaxUsd: gmax.value.trim(), giftQuickAmountsUsd: gquick.value.split(',').map((x) => x.trim()).filter((x) => x !== ''), levels: lv.value() } });
           toast('Ajustes guardados.'); load();
-        } catch (e) { showError(e, errs, { pointValueUsd: pv, earnPercent: pct, multiplier: mult, giftExpiryDays: exp, discountExpiryDays: dexp, giftPartialUse: part }); } finally { save.disabled = false; }
+        } catch (e) { showError(e, errs, { pointValueUsd: pv, earnPercent: pct, multiplier: mult, giftExpiryDays: exp, discountExpiryDays: dexp, giftPartialUse: part, giftCustomMinUsd: gmin, giftCustomMaxUsd: gmax, giftQuickAmountsUsd: gquick }); } finally { save.disabled = false; }
       } },
       el('label', { class: 'field' }, el('span', {}, 'Cuánto vale un punto (USD)'), pv, el('p', { class: 'hint' }, 'Con esto se calculan los puntos de cada compra. Sin este dato no se pueden aprobar compras.'), errs.pointValueUsd),
       el('label', { class: 'field' }, el('span', {}, 'Porcentaje de cada compra que vuelve en puntos'), pct, errs.earnPercent),
       el('label', { class: 'field' }, el('span', {}, 'Multiplicador de campaña'), mult, errs.multiplier),
       el('label', { class: 'field' }, el('span', {}, 'Días que dura un lingote nuevo'), exp, el('p', { class: 'hint' }, 'Solo afecta a los lingotes que se creen después de guardar.'), errs.giftExpiryDays),
       el('label', { class: 'check' }, part, el('span', {}, 'Permitir usar solo una parte del saldo de un lingote')), el('p', { class: 'hint' }, 'Encendido: en el mostrador se puede usar un monto o todo el saldo. Apagado: cada lingote se usa completo, por todo su saldo.'), errs.giftPartialUse,
+      el('div', { class: 'row' },
+        el('label', { class: 'field' }, el('span', {}, 'Lingote a medida: mínimo (USD)'), gmin, errs.giftCustomMinUsd),
+        el('label', { class: 'field' }, el('span', {}, 'Lingote a medida: máximo (USD)'), gmax, errs.giftCustomMaxUsd)),
+      el('label', { class: 'field' }, el('span', {}, 'Montos rápidos de un lingote (USD)'), gquick, el('p', { class: 'hint' }, 'De 1 a 6 montos en dólares enteros, separados por comas, dentro del mínimo y el máximo. Son los botones que ve el cliente al regalar un lingote y al aportar a una lista (en las listas solo salen los de $500 o menos). Si vacía los tres campos, vuelven los montos de antes: $25 a $2,000 y $100, $250, $500, $1,000. Cambiarlos no afecta a los lingotes ya creados.'), errs.giftQuickAmountsUsd),
       el('label', { class: 'field' }, el('span', {}, 'Días que dura un descuento nuevo'), dexp, el('p', { class: 'hint' }, 'Solo afecta a los descuentos que se canjeen después de guardar. Vacío = no vencen.'), errs.discountExpiryDays),
       lv.node, el('p', { class: 'hint' }, 'Los niveles se miden con los puntos ganados en total. Si no hay ninguno, los clientes no ven nivel.'), errs.levels,
       el('div', { class: 'row' }, save));
