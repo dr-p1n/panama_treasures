@@ -770,3 +770,15 @@ ul.att-list { padding: 0; list-style: none; }
 .gm-prev { width: 120px; height: 80px; display: block; }
 .panel input[type="color"] { width: 100%; min-height: 44px; padding: 2px; }
 @media (max-width: 480px) { .gm-skin { grid-template-columns: 1fr; } }
+
+/* ── Reportes: tablas de números; se deslizan de lado en pantallas angostas ── */
+.rep-scroll { overflow-x: auto; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+.rep-table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.rep-table caption { text-align: left; padding: 8px 12px; }
+.rep-table th, .rep-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; font-weight: 400; }
+.rep-table thead th { color: var(--muted); font-size: 0.8rem; font-weight: 500; vertical-align: bottom; }
+.rep-table th.num, .rep-table td.num { text-align: right; }
+.rep-table tbody th { position: sticky; left: 0; background: var(--panel); }
+.rep-table .rep-sub { display: block; }
+.rep-table tr.rep-total th, .rep-table tr.rep-total td { font-weight: 600; color: var(--white); border-bottom: 2px solid var(--line); }
+.rep-table tbody tr:last-child th, .rep-table tbody tr:last-child td { border-bottom: 0; }

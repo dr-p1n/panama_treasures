@@ -3,11 +3,12 @@
 // Returns null when the path is not one of its, so api.js keeps matching.
 import {
   adjustPoints, approvePurchase, createReward, getCardByCode, getCustomer, getDiscountByCode, listCustomerDiscounts, listDiscounts, useDiscount, getPurchase, getRewardRow, insertPurchase, listCardUses, listCards, listCustomerCards, listLedger,
-  listPurchases, listRecentUses, getWishlistRow, listWishlistContributions, listWishlists, listRewardRows, listSettingRows, loyaltySummary, rejectPurchase, saveSettings, searchCustomers, updateReward, useCard, voidCard,
+  listPurchases, listRecentUses, getWishlistRow, listWishlistContributions, listWishlists, loyaltyReportRows, reportCustomers, listRewardRows, listSettingRows, loyaltySummary, rejectPurchase, saveSettings, searchCustomers, updateReward, useCard, voidCard,
 } from '../lib/loyalty-db.js';
 import { parseAdjust, parseDecision, parsePurchase, parseReward, parseSettings, parseUse, parseUseDiscount, parseVoid, presentCard, presentCustomer, presentDiscount, presentLedger, presentPurchase, presentUse, presentWishContribution, presentWishlist } from '../lib/loyalty.js';
 import { cardState, discountState, earnPoints, normCode, normDiscountCode, settingsFrom } from '../../public/admin/loyalty-format.js';
 import { copyFrom } from '../../public/admin/client-copy-format.js';
+import { buildReport, parseOrder, parseWeeks, presentReportCustomer, weekList, weekStartMs } from '../lib/loyalty-reports.js';
 import { fail, json, readJson } from './api.js';
 
 const bad = (e) => fail(e.status, e.code, { fields: e.fields });
@@ -220,6 +221,16 @@ async function rewardPatch(request, env, id) {
   return json({ reward: presentReward(await getRewardRow(env.DB, id)) });
 }
 
+async function reportsGet(env, url) {
+  const now = Date.now();
+  const weeks = parseWeeks(url.searchParams.get('weeks'));
+  const order = parseOrder(url.searchParams.get('order'));
+  const list = weekList(now, weeks);
+  const first = list[list.length - 1];
+  const [rows, customers] = await Promise.all([loyaltyReportRows(env.DB, weekStartMs(first), first), reportCustomers(env.DB, order)]);
+  return json({ now, period: weeks, order, ...buildReport(now, weeks, rows), customers: customers.rows.map(presentReportCustomer), customersTotal: customers.total });
+}
+
 async function wishlistsList(env) {
   const d = await listWishlists(env.DB);
   const t = d.totals;
@@ -253,6 +264,7 @@ export async function handleLoyalty(request, env, user, path, url) {
   if (sub === '/discounts' && GET) return discountLookup(env, url);
   if (sub === '/discounts/use') return POST ? discountUse(request, env, user) : fail(405, 'method_not_allowed');
   if (sub === '/cards/void') return POST ? cardVoid(request, env, user) : fail(405, 'method_not_allowed');
+  if (sub === '/reports' && GET) return reportsGet(env, url);
   if (sub === '/wishlists' && GET) return wishlistsList(env);
   const wl = sub.match(/^\/wishlists\/(\d{1,12})$/);
   if (wl && GET) return wishlistGet(env, Number(wl[1]));

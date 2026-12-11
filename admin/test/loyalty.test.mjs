@@ -9,6 +9,7 @@ import { cardState, earnPoints, normCode, parseUsdToCents, settingsFrom, usd } f
 import { parseAdjust, parsePurchase, parseSettings, parseUse, parseUseDiscount } from '../src/lib/loyalty.js';
 import { levelsFromRows } from '../public/admin/loyalty.js';
 import { memoryDb } from './helpers.mjs';
+import { buildReport, parseOrder, parseWeeks, weekList, weekStartMs, weekStartPanama } from '../src/lib/loyalty-reports.js';
 
 globalThis.document ??= undefined; // loyalty.js only touches the DOM inside its render functions
 
@@ -47,7 +48,7 @@ test('roles: the team loads purchases and uses certificates; only an owner decid
   }
   assert.deepEqual(allowedRoles('GET', '/admin/api/loyalty/anything-new'), ['owner', 'editor', 'sales']); // the area itself; owner-only parts are listed above it
   assert.deepEqual(tabsFor('sales').filter((t) => t.startsWith('loyalty')), ['loyalty-purchases', 'loyalty-points', 'loyalty-cards']);
-  assert.deepEqual(tabsFor('owner').filter((t) => t.startsWith('loyalty')), ['loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-settings', 'loyalty-texts']);
+  assert.deepEqual(tabsFor('owner').filter((t) => t.startsWith('loyalty')), ['loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts']);
   assert.equal(buildNav(tabsFor('sales')).find((e) => e.id === 'loyalty').views.some((v) => v.id === 'loyalty-settings'), false);
 });
 
@@ -417,4 +418,80 @@ test('wishlists (read-only): only an owner sees them; raised counts confirmed co
   assert.equal((await call(db, OWNER, '/admin/api/loyalty/wishlists/99')).status, 404);
   assert.equal((await send(db, OWNER, 'POST', '/admin/api/loyalty/wishlists', {})).status, 404); // nothing writes here
   assert.ok(!JSON.stringify(d).includes('abcdefghjk')); // the public link is not exposed in the admin
+});
+
+test('reports, pure: a week is Monday to Sunday in Panama time; the table has one row per week, newest first', () => {
+  // Sunday 13 Dec 2026 23:59 in Panama = 14 Dec 04:59 UTC: still the week of Monday 7 Dec. Monday 14 Dec 00:00 Panama = 05:00 UTC: a new week.
+  assert.equal(weekStartPanama(Date.parse('2026-12-14T04:59:59Z')), '2026-12-07');
+  assert.equal(weekStartPanama(Date.parse('2026-12-14T05:00:00Z')), '2026-12-14');
+  assert.equal(weekStartPanama(Date.parse('2026-12-07T05:00:00Z')), '2026-12-07');
+  assert.equal(weekStartPanama(Date.parse('2026-12-07T04:59:59Z')), '2026-11-30');
+  assert.equal(weekStartMs('2026-12-14'), Date.parse('2026-12-14T05:00:00Z'));
+  assert.deepEqual(weekList(Date.parse('2026-12-11T15:00:00Z'), 3), ['2026-12-07', '2026-11-30', '2026-11-23']);
+  assert.deepEqual([parseWeeks(undefined), parseWeeks('4'), parseWeeks('26'), parseWeeks('7'), parseWeeks('abc')], [12, 4, 26, 12, 12]);
+  assert.deepEqual([parseOrder('recent'), parseOrder('x'), parseOrder(undefined)], ['recent', 'cold', 'cold']);
+  const now = Date.parse('2026-12-11T15:00:00Z');
+  const r = buildReport(now, 2, {
+    ledger: [{ w: '2026-12-07', reason: 'purchase', issued: 100, redeemed: 0 }, { w: '2026-12-07', reason: 'game', issued: 20, redeemed: 0 }, { w: '2026-12-07', reason: 'redeem', issued: 0, redeemed: 50 },
+      { w: '2026-11-30', reason: 'gift_purchase', issued: 7, redeemed: 0 }, { w: '2026-11-30', reason: 'adjustment', issued: 3, redeemed: 0 }, { w: '2026-11-23', reason: 'purchase', issued: 999, redeemed: 0 }],
+    sold: [{ w: '2026-11-30', cents: 25_000, n: 1 }], used: [{ w: '2026-12-07', cents: 10_000 }], contrib: null, players: [{ w: '2026-12-07', n: 4 }], playersPeriod: 5,
+  });
+  assert.deepEqual(r.weeks.map((t) => t.weekStart), ['2026-12-07', '2026-11-30']); // a row outside the period is ignored
+  assert.deepEqual(r.weeks[0].issued, { purchase: 100, game: 20, gift: 0, other: 0, total: 120 });
+  assert.equal(r.weeks[0].redeemed, 50);
+  assert.deepEqual(r.weeks[1].issued, { purchase: 0, game: 0, gift: 7, other: 3, total: 10 }); // adjustments in favour count as "other"
+  assert.equal(r.weeks[1].soldCents, 25_000);
+  assert.equal(r.weeks[0].contribCents, null); // the table is not in the database: "—", not a made-up 0
+  assert.equal(r.totals.issued.total, 130);
+  assert.equal(r.totals.contribCents, null);
+  assert.equal(r.totals.players, 5); // distinct over the period, not 4 + 0
+});
+
+test('reports (read-only): only an owner; weekly numbers by reason, sales and uses, confirmed contributions, accepted players; customers first/last time', async () => {
+  const db = fixture();
+  for (const who of [SALES, EDITOR]) assert.equal((await call(db, who, '/admin/api/loyalty/reports')).status, 403);
+  const empty = await (await call(db, OWNER, '/admin/api/loyalty/reports')).json();
+  assert.equal(empty.period, 12);
+  assert.equal(empty.weeks.length, 12);
+  assert.equal(empty.totals.issued.total, 0);
+  assert.deepEqual(empty.customers, []);
+  const now = Date.now();
+  const thisWeek = weekStartMs(weekStartPanama(now)) + 3_600_000; // this week's Monday + 1 h
+  const lastWeek = thisWeek - 7 * DAY;
+  const old = thisWeek - 40 * 7 * DAY; // outside even the 26-week period
+  const led = db.raw.prepare(`INSERT INTO points_ledger (customer_id, delta, reason, ref, note, multiplier, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)`);
+  led.run(1, 100, 'purchase', 'purchase:1', '', 1, 'system', lastWeek); led.run(1, 40, 'game', 'run:1', '', 1, 'system', thisWeek); led.run(1, -60, 'redeem', 'redeem:1', '', 1, 'system', thisWeek + 1000);
+  led.run(2, 30, 'gift_purchase', 'payment:1', '', 1, 'system', thisWeek + 2000); led.run(2, 5, 'adjustment', '', 'cortesía', 1, 'boss@x.com', thisWeek + 3000); led.run(2, -2, 'adjustment', '', 'error', 1, 'boss@x.com', thisWeek + 4000);
+  led.run(2, 500, 'purchase', 'purchase:2', '', 1, 'system', old);
+  const gc = db.raw.prepare(`INSERT INTO gift_cards (code, amount_cents, source, buyer_customer_id, owner_customer_id, recipient_name, recipient_email, message, status, created_at) VALUES (?,?,?,?,?,'A','a@x.com','',?,?)`);
+  gc.run('PT-AAAA-AAAA', 25_000, 'purchase', 2, 1, 'active', thisWeek); gc.run('PT-BBBB-BBBB', 9_000, 'purchase', 2, 1, 'void', thisWeek); gc.run('PT-CCCC-CCCC', 5_000, 'reward', 2, 1, 'active', thisWeek);
+  db.raw.prepare(`INSERT INTO gift_card_uses (gift_card_id, amount_cents, applied_by, at) VALUES (1, 10000, 'sales@x.com', ?)`).run(lastWeek);
+  db.raw.prepare(`INSERT INTO wishlists (owner_customer_id, slug, title, occasion, kind, goal_cents, status, created_at) VALUES (1, 'abcdefghjk', 'L', 'boda', 'wallet', 50000, 'open', 1)`).run();
+  const k = db.raw.prepare(`INSERT INTO wishlist_contributions (wishlist_id, contributor_customer_id, amount_cents, provider, status, created_at, confirmed_at) VALUES (1, 2, ?, 'yappy', ?, ?, ?)`);
+  k.run(30_000, 'confirmed', lastWeek, lastWeek); k.run(9_900, 'pending', thisWeek, null);
+  const run = db.raw.prepare(`INSERT INTO game_runs (customer_id, theme_id, started_at, week_start, status) VALUES (?,?,?,?,?)`);
+  run.run(1, 't', thisWeek, weekStartPanama(thisWeek), 'accepted'); run.run(1, 't', thisWeek, weekStartPanama(thisWeek), 'accepted'); run.run(2, 't', thisWeek, weekStartPanama(thisWeek), 'rejected'); run.run(2, 't', lastWeek, weekStartPanama(lastWeek), 'accepted');
+
+  const d = await (await call(db, OWNER, '/admin/api/loyalty/reports')).json();
+  const [cur, prev] = d.weeks;
+  assert.deepEqual(cur.issued, { purchase: 0, game: 40, gift: 30, other: 5, total: 75 }); // the -2 adjustment is not "issued"
+  assert.equal(cur.redeemed, 60);
+  assert.equal(cur.soldCents, 25_000); assert.equal(cur.soldCount, 1); // a void card and a reward card are not sales
+  assert.equal(cur.usedCents, 0);
+  assert.equal(cur.contribCents, 0); // the pending one does not count
+  assert.equal(cur.players, 1); // two runs by one customer = one player; a rejected run does not count
+  assert.equal(prev.issued.purchase, 100); assert.equal(prev.usedCents, 10_000); assert.equal(prev.contribCents, 30_000); assert.equal(prev.players, 1);
+  assert.equal(d.totals.issued.total, 175); // the 500 from 40 weeks ago is outside the period
+  assert.equal(d.totals.players, 2);
+  assert.equal(d.totals.contribCents, 30_000);
+  assert.equal((await (await call(db, OWNER, '/admin/api/loyalty/reports?weeks=4')).json()).weeks.length, 4);
+  assert.equal((await (await call(db, OWNER, '/admin/api/loyalty/reports?weeks=9')).json()).period, 12);
+  // customers: first / last time they RECEIVED points (not the redeem or the negative adjustment), the longest without receiving first
+  assert.deepEqual(d.customers.map((c) => [c.id, c.firstAt, c.lastAt, c.receivedPoints]), [[1, lastWeek, thisWeek, 140], [2, old, thisWeek + 3000, 535]]);
+  const recent = await (await call(db, OWNER, '/admin/api/loyalty/reports?order=recent')).json();
+  assert.deepEqual(recent.customers.map((c) => c.id), [2, 1]);
+  assert.equal(d.customersTotal, 2);
+  db.raw.prepare(`UPDATE customers SET anonymized_at = 5, name = '', email = '' WHERE id = 2`).run();
+  assert.deepEqual((await (await call(db, OWNER, '/admin/api/loyalty/reports')).json()).customers.map((c) => c.id), [1]); // an erased customer is not listed
+  assert.equal((await send(db, OWNER, 'POST', '/admin/api/loyalty/reports', {})).status, 404); // nothing writes here
 });

@@ -41,6 +41,7 @@ const AREAS = [
   ['loyalty/purchases/reject', ['owner']],
   ['loyalty/adjust', ['owner']],
   ['loyalty/cards/void', ['owner']],
+  ['loyalty/reports', ['owner']], // numbers per week and the customers who received points (names and e-mails): read-only, owner
   ['loyalty/wishlists', ['owner']], // the lists customers made (their names and contributions): read-only, owner
   ['loyalty/settings', ['owner']],
   ['loyalty/rewards', ['owner']],
@@ -75,6 +76,6 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 export function tabsFor(role) {
   if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'todo', 'leads', 'consultas', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
   if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }
