@@ -7,6 +7,7 @@ import {
 } from '../lib/loyalty-db.js';
 import { parseAdjust, parseDecision, parsePurchase, parseReward, parseSettings, parseUse, parseUseDiscount, parseVoid, presentCard, presentCustomer, presentDiscount, presentLedger, presentPurchase, presentUse } from '../lib/loyalty.js';
 import { cardState, discountState, earnPoints, normCode, normDiscountCode, settingsFrom } from '../../public/admin/loyalty-format.js';
+import { copyFrom } from '../../public/admin/client-copy-format.js';
 import { fail, json, readJson } from './api.js';
 
 const bad = (e) => fail(e.status, e.code, { fields: e.fields });
@@ -186,7 +187,8 @@ async function cardVoid(request, env, user) {
 }
 
 async function settingsGet(env) {
-  return json({ settings: settingsOut(settingsFrom(await listSettingRows(env.DB))), rewards: (await listRewardRows(env.DB)).map(presentReward) });
+  const rows = await listSettingRows(env.DB);
+  return json({ settings: { ...settingsOut(settingsFrom(rows)), copy: copyFrom(rows) }, rewards: (await listRewardRows(env.DB)).map(presentReward) }); // copy = only the texts the shop edited
 }
 const presentReward = (r) => ({ id: r.id, title: r.title, pointsCost: r.points_cost, amountCents: r.amount_cents, active: Boolean(r.active), sort: r.sort });
 

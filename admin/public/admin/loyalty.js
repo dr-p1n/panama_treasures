@@ -3,6 +3,7 @@
 // server answered. Texts are Spanish DRAFTS until Julio approves them. Customer data (name, e-mail) is drawn with textContent only.
 import { api, el, toast } from './dom.js';
 import { formatWhen } from './format.js';
+import { CLIENT_COPY, COPY_GROUPS, COPY_MAX, cleanCopy } from './client-copy-format.js';
 import { CARD_SOURCE_LABEL, CARD_STATE_LABEL, DISCOUNT_STATE_LABEL, PURCHASE_STATUS_LABEL, REASON_LABEL, loyaltyFieldErrors, normDiscountCode, parseUsdToCents, usd } from './loyalty-format.js';
 
 const BASE = '/admin/api/loyalty';
@@ -400,4 +401,60 @@ function discountsCard(rewards, reload) {
         try { await api(`${BASE}/rewards`, { method: 'POST', body: { title: nTitle.value, pointsCost: Number(nCost.value), amountUsd: nAmt.value } }); toast('Descuento agregado.'); reload(); }
         catch (e) { nErr.textContent = e.data?.fields ? Object.values(loyaltyFieldErrors(e.data.fields)).join(' ') : e.message; }
       } }, 'Agregar'))));
+}
+
+// ── Textos: what the customers read on the lingote-gift and wishlist screens (and the shop's WhatsApp). An empty field = the draft customers see today. ──
+/** Why a text cannot be saved, in plain words; '' when it can. */
+function copyProblem(def, raw) {
+  const v = raw.trim();
+  if (!v) return '';
+  if (cleanCopy(def.id, v) !== null) return '';
+  if (def.kind === 'phone') return 'Escriba solo números, con el código de país (de 8 a 15 dígitos).';
+  if (v.length > COPY_MAX) return `Máximo ${COPY_MAX} letras.`;
+  const missing = def.required.find((r) => !v.includes(`{${r}}`));
+  if (missing) return `Debe incluir {${missing}}.`;
+  return def.vars.length ? `Solo puede llevar entre llaves: ${def.vars.map((x) => `{${x}}`).join(', ')}.` : 'Este texto no lleva llaves {}.';
+}
+
+export function renderLoyaltyTexts(body) {
+  const box = el('div', {}, el('p', { class: 'muted' }, 'Cargando…'));
+  body.replaceChildren(box);
+  async function load() {
+    try {
+      const d = await api(`${BASE}/settings`);
+      const saved = d.settings.copy || {};
+      const rows = CLIENT_COPY.map((def) => {
+        const input = def.kind === 'phone'
+          ? el('input', { type: 'text', inputmode: 'numeric', maxlength: '20', autocomplete: 'off', placeholder: def.def, value: saved[def.id] ?? '', 'aria-label': def.label })
+          : el('textarea', { rows: '2', maxlength: String(COPY_MAX * 2), placeholder: def.def, 'aria-label': def.label }, saved[def.id] ?? '');
+        const slot = errLine('');
+        const vars = def.vars.length ? el('p', { class: 'hint' }, `Puede llevar: ${def.vars.map((x) => `{${x}}`).join(', ')}.`) : null;
+        const node = el('label', { class: 'field' }, el('span', {}, def.label), input, el('p', { class: 'hint' }, def.hint), vars, el('p', { class: 'hint' }, `Si lo deja vacío se usa: ${def.def}`), slot);
+        return { def, input, slot, node, initial: saved[def.id] ?? '' };
+      });
+      const save = el('button', { type: 'submit', class: 'btn primary' }, 'Guardar textos');
+      const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
+        ev.preventDefault();
+        for (const r of rows) { r.slot.textContent = ''; r.input.removeAttribute('aria-invalid'); }
+        const changed = rows.filter((r) => r.input.value.trim() !== r.initial);
+        const bad = changed.map((r) => ({ r, why: copyProblem(r.def, r.input.value) })).filter((x) => x.why);
+        for (const { r, why } of bad) { r.slot.textContent = why; r.input.setAttribute('aria-invalid', 'true'); }
+        if (bad.length) { bad[0].r.input.focus(); return; }
+        if (!changed.length) { toast('No hay cambios que guardar.'); return; }
+        save.disabled = true;
+        try {
+          await api(`${BASE}/settings`, { method: 'PUT', body: { copy: Object.fromEntries(changed.map((r) => [r.def.id, r.input.value.trim()])) } });
+          toast('Textos guardados.'); load();
+        } catch (e) {
+          for (const r of rows) { if (e.data?.fields?.[`copy_${r.def.id}`]) { r.slot.textContent = 'Revise este texto.'; r.input.setAttribute('aria-invalid', 'true'); } }
+          toast(e.message, { tone: 'error' });
+        } finally { save.disabled = false; }
+      } },
+      ...COPY_GROUPS.flatMap((g) => [el('h3', {}, g.label), el('p', { class: 'hint' }, g.about), ...rows.filter((r) => r.def.group === g.id).map((r) => r.node)]),
+      el('div', { class: 'row' }, save));
+      box.replaceChildren(el('section', { class: 'card' }, el('h2', {}, 'Textos de los clientes'),
+        el('p', { class: 'hint' }, 'Aquí se cambian los textos que ven los clientes al regalar un lingote y en las listas de deseos. Deje un campo vacío para usar el texto de siempre. Los cambios se ven en la tienda al recargar la página. Las palabras entre llaves, como {nombre}, se reemplazan solas.'), form));
+    } catch (e) { box.replaceChildren(el('p', { class: 'notice error' }, e.message)); }
+  }
+  load();
 }

@@ -13,6 +13,7 @@
 //  * A certificate code is `PT-XXXX-XXXX` from an alphabet without look-alike characters, drawn uniformly; the recipient claims it by signing in
 //    with the e-mail it was sent to.
 import type { Db } from './account-logic';
+import { copyFrom, type ClientCopy } from './client-copy-logic.ts';
 
 // The amounts a lingote can be bought for are SETTINGS the owner edits in Admin → Lealtad → Ajustes (loyalty_settings: gift_quick_amounts,
 // gift_custom_min_cents, gift_custom_max_cents). These are only the values used until the owner changes them (the ones the brief gave).
@@ -153,6 +154,12 @@ export function settingsFrom(rows: Array<{ key: string; value: string }>): Setti
 export async function loadSettings(db: Db): Promise<Settings> {
   const r = await prep(db, `SELECT key, value FROM loyalty_settings`).bind().all<{ key: string; value: string }>();
   return settingsFrom(r.results ?? []);
+}
+
+/** The customer-screen texts the shop edited in Admin → Lealtad → Textos (only those; the screens use the draft for the rest). */
+export async function loadClientCopy(db: Db): Promise<Partial<ClientCopy>> {
+  const r = await prep(db, `SELECT key, value FROM loyalty_settings WHERE substr(key, 1, 5) = 'copy_'`).bind().all<{ key: string; value: string }>();
+  return copyFrom(r.results ?? []);
 }
 
 // ───────────────────────────── earning and levels ─────────────────────────────

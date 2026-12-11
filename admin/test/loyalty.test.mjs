@@ -47,7 +47,7 @@ test('roles: the team loads purchases and uses certificates; only an owner decid
   }
   assert.deepEqual(allowedRoles('GET', '/admin/api/loyalty/anything-new'), ['owner', 'editor', 'sales']); // the area itself; owner-only parts are listed above it
   assert.deepEqual(tabsFor('sales').filter((t) => t.startsWith('loyalty')), ['loyalty-purchases', 'loyalty-points', 'loyalty-cards']);
-  assert.deepEqual(tabsFor('owner').filter((t) => t.startsWith('loyalty')), ['loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-settings']);
+  assert.deepEqual(tabsFor('owner').filter((t) => t.startsWith('loyalty')), ['loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-settings', 'loyalty-texts']);
   assert.equal(buildNav(tabsFor('sales')).find((e) => e.id === 'loyalty').views.some((v) => v.id === 'loyalty-settings'), false);
 });
 
@@ -91,6 +91,14 @@ test('parsers: unknown keys, bad amounts and missing reasons are refused with th
   assert.deepEqual(G({ giftCustomMaxUsd: 50_001 }).err.fields, { giftCustomMaxUsd: 'invalid' });                                   // above $50,000
   assert.deepEqual(G({ giftCustomMaxUsd: '' }).err.fields, { giftCustomMaxUsd: 'invalid' });                                       // one end empty, the rest not
   for (const q of [[], [100, 100], [1, 2, 3, 4, 5, 6, 7], [100, 5000], [100.5], ['x'], 'nope', [100, '']]) assert.deepEqual(G({ giftQuickAmountsUsd: q }).err.fields, { giftQuickAmountsUsd: 'invalid' }, JSON.stringify(q));
+  // customer-screen texts: each text on its own; empty = cleared (back to the draft); invalid = refused as copy_<id>; unknown id = refused as copy
+  assert.deepEqual(parseSettings({ copy: { wish_reached: '  ¡Llegamos!  ', whatsapp_number: '+507 6731-3004', wish_thanks: '' } }), { sets: { copy_wish_reached: '¡Llegamos!', copy_whatsapp_number: '50767313004' }, clears: ['copy_wish_thanks'] });
+  assert.deepEqual(parseSettings({ copy: { wish_reached: null } }), { sets: {}, clears: ['copy_wish_reached'] });
+  assert.deepEqual(parseSettings({ copy: { wish_share_text: 'sin enlace' } }).err.fields, { copy_wish_share_text: 'invalid' });
+  assert.deepEqual(parseSettings({ copy: { wish_reached: 'Hola {nombre}', whatsapp_number: 'abc' } }).err.fields, { copy_wish_reached: 'invalid', copy_whatsapp_number: 'invalid' });
+  assert.deepEqual(parseSettings({ copy: { nope: 'x' } }).err.fields, { copy: 'invalid' });
+  assert.deepEqual(parseSettings({ copy: ['x'] }).err.fields, { copy: 'invalid' });
+  assert.deepEqual(parseSettings({ copy: 'x' }).err.fields, { copy: 'invalid' });
   // wishlist limits: the four travel together; the range needs min <= max; the open lists are a whole number 1..50
   const WL = (o) => parseSettings({ wishGoalMinUsd: 100, wishGoalMaxUsd: 10000, wishMaxOpen: 5, wishQuickCapUsd: 500, ...o });
   assert.deepEqual(WL({}), { sets: { wish_goal_min_cents: '10000', wish_goal_max_cents: '1000000', wish_max_open: '5', wish_quick_cap_cents: '50000' }, clears: [] });
@@ -268,7 +276,7 @@ test('settings and rewards: owner only; each change is audited; clearing a value
   assert.equal((await send(db, SALES, 'PUT', '/admin/api/loyalty/settings', { multiplier: 2 })).status, 403);
   assert.equal((await send(db, SALES, 'GET', '/admin/api/loyalty/settings')).status, 403);
   const put = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { pointValueUsd: '0.5', giftExpiryDays: 365, levels: [{ name: 'Oro', min: 500 }, { name: 'Coleccionista', min: 0 }] })).json();
-  assert.deepEqual(put.settings, { pointValueCents: 50, earnPercent: 1, multiplier: 1, giftExpiryDays: 365, discountExpiryDays: null, giftPartialUse: true, gift: { quickCents: [10_000, 25_000, 50_000, 100_000], minCents: 2_500, maxCents: 200_000 }, wish: { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 }, levels: [{ name: 'Coleccionista', min: 0, benefits: [] }, { name: 'Oro', min: 500, benefits: [] }] });
+  assert.deepEqual(put.settings, { pointValueCents: 50, earnPercent: 1, multiplier: 1, giftExpiryDays: 365, discountExpiryDays: null, giftPartialUse: true, gift: { quickCents: [10_000, 25_000, 50_000, 100_000], minCents: 2_500, maxCents: 200_000 }, wish: { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 }, levels: [{ name: 'Coleccionista', min: 0, benefits: [] }, { name: 'Oro', min: 500, benefits: [] }], copy: {} });
   // the lingote amounts: whole dollars, the three travel together, saved in cents, and the customer site reads them back
   const giftPut = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { giftCustomMinUsd: '50', giftCustomMaxUsd: 300, giftQuickAmountsUsd: ['300', '50', 100] })).json();
   assert.deepEqual(giftPut.settings.gift, { quickCents: [5_000, 10_000, 30_000], minCents: 5_000, maxCents: 30_000 });
@@ -362,4 +370,21 @@ test('summary and customer detail show the discounts: redeemed, used, ready (wit
   assert.deepEqual(c.discounts.map((x) => x.code).sort(), ['DS-EXPA', 'DS-RDYA', 'DS-RDYB', 'DS-USDA']);
   const list = await (await send(db, SALES, 'GET', '/admin/api/loyalty/discounts')).json();
   assert.equal(list.discounts.length, 5);
+});
+
+test('customer-screen texts: owner only; saved one by one, read back as only the edited ones; clearing returns a text to its draft; each change is audited', async () => {
+  const db = fixture({ pointValue: false });
+  assert.equal((await send(db, SALES, 'PUT', '/admin/api/loyalty/settings', { copy: { wish_reached: 'x' } })).status, 403);
+  const first = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { copy: { wish_reached: '¡Lo logramos!', whatsapp_number: '+507 6000-1234' } })).json();
+  assert.deepEqual(first.settings.copy, { wish_reached: '¡Lo logramos!', whatsapp_number: '50760001234' });
+  // an invalid text refuses the whole save and names the text; nothing is written
+  const bad = await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { copy: { wish_thanks: 'Gracias', wish_share_text: 'sin enlace' } });
+  assert.equal(bad.status, 400);
+  assert.deepEqual((await bad.json()).fields, { copy_wish_share_text: 'invalid' });
+  assert.deepEqual((await (await send(db, OWNER, 'GET', '/admin/api/loyalty/settings')).json()).settings.copy, { wish_reached: '¡Lo logramos!', whatsapp_number: '50760001234' });
+  // clearing one leaves the other; the setting rows hold nothing for the cleared one
+  const cleared = await (await send(db, OWNER, 'PUT', '/admin/api/loyalty/settings', { copy: { wish_reached: '' } })).json();
+  assert.deepEqual(cleared.settings.copy, { whatsapp_number: '50760001234' });
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM loyalty_settings WHERE key = 'copy_wish_reached'`).get().n, 0);
+  assert.deepEqual(events(db).filter((e) => e.field !== 'changed' || e.entity === 'setting').map((e) => e.field), ['changed', 'changed', 'cleared']);
 });
