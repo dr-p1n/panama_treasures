@@ -10,7 +10,7 @@ import { cardState, discountState, earnPoints, normCode, normDiscountCode, setti
 import { fail, json, readJson } from './api.js';
 
 const bad = (e) => fail(e.status, e.code, { fields: e.fields });
-const settingsOut = (s) => ({ pointValueCents: s.pointValueCents, earnPercent: s.earnPercent, multiplier: s.multiplier, giftExpiryDays: s.giftExpiryDays, discountExpiryDays: s.discountExpiryDays, giftPartialUse: s.giftPartialUse, levels: s.levels });
+const settingsOut = (s) => ({ pointValueCents: s.pointValueCents, earnPercent: s.earnPercent, multiplier: s.multiplier, giftExpiryDays: s.giftExpiryDays, discountExpiryDays: s.discountExpiryDays, giftPartialUse: s.giftPartialUse, gift: s.gift, levels: s.levels });
 
 /** In-store discounts for the dashboard: how many were redeemed, how many were used, how many still wait to be used (and their dollars). */
 function discountTotals(rows, now) {

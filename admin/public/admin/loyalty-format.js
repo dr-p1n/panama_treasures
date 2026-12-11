@@ -86,6 +86,23 @@ export function parseLevels(raw) {
   return out.sort((a, b) => a.min - b.min);
 }
 
+// What a lingote can be bought for (quick buttons and the "Otro" range). Plain-JS copy of giftLimitsFrom in src/lib/loyalty-logic.ts (parity test in
+// scripts/test-loyalty.mjs): the values the brief gave are used until the owner changes them in Admin → Lealtad → Ajustes.
+export const DEFAULT_GIFT_LIMITS = { quickCents: [10_000, 25_000, 50_000, 100_000], minCents: 2_500, maxCents: 200_000 };
+export const GIFT_LIMIT_BOUNDS = { minCents: 100, maxCents: 5_000_000, quickMax: 6 };
+const isWholeDollars = (n) => typeof n === 'number' && Number.isInteger(n) && n > 0 && n % 100 === 0;
+export function giftLimitsFrom(minRaw, maxRaw, quickRaw) {
+  const num = (v) => (typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,10}$/.test(v.trim()) ? Number(v) : NaN);
+  let min = num(minRaw); let max = num(maxRaw);
+  if (!(isWholeDollars(min) && isWholeDollars(max) && min >= GIFT_LIMIT_BOUNDS.minCents && max <= GIFT_LIMIT_BOUNDS.maxCents && min <= max)) { min = DEFAULT_GIFT_LIMITS.minCents; max = DEFAULT_GIFT_LIMITS.maxCents; }
+  let v = quickRaw;
+  if (typeof quickRaw === 'string') { try { v = JSON.parse(quickRaw); } catch { v = null; } }
+  const quick = Array.isArray(v) && v.length >= 1 && v.length <= GIFT_LIMIT_BOUNDS.quickMax && v.every((n) => isWholeDollars(n) && n >= min && n <= max) ? [...new Set(v)].sort((a, b) => a - b) : null;
+  if (quick) return { quickCents: quick, minCents: min, maxCents: max };
+  const fitting = DEFAULT_GIFT_LIMITS.quickCents.filter((n) => n >= min && n <= max);
+  return { quickCents: fitting.length ? fitting : [...new Set([min, max])], minCents: min, maxCents: max };
+}
+
 /** loyalty_settings rows → the settings. Nothing is invented: an unset value stays null (or the brief's own number: 1 %). */
 export function settingsFrom(rows) {
   const m = new Map(rows.map((r) => [r.key, r.value]));
@@ -96,6 +113,7 @@ export function settingsFrom(rows) {
     giftExpiryDays: posInt(m.get('gift_expiry_days'), 3650),
     discountExpiryDays: posInt(m.get('discount_expiry_days'), 3650),
     giftPartialUse: m.get('gift_partial_use') !== '0', // on unless the owner turns it off
+    gift: giftLimitsFrom(m.get('gift_custom_min_cents'), m.get('gift_custom_max_cents'), m.get('gift_quick_amounts')),
     levels: parseLevels(m.get('levels')),
   };
 }
@@ -130,6 +148,9 @@ export const LOYALTY_FIELD_ERROR = {
   earnPercent: 'El porcentaje es un número entero entre 1 y 100.',
   multiplier: 'El multiplicador es 1 o 2.',
   giftExpiryDays: 'Los días de vigencia son un número entero, o déjelo vacío para que no venzan.',
+  giftCustomMinUsd: 'Escriba el monto mínimo en dólares enteros (desde 1), menor o igual al máximo.',
+  giftCustomMaxUsd: 'Escriba el monto máximo en dólares enteros (hasta 50,000), mayor o igual al mínimo.',
+  giftQuickAmountsUsd: 'Escriba de 1 a 6 montos distintos, en dólares enteros, separados por comas y dentro del mínimo y el máximo.',
   discountExpiryDays: 'Los días de vigencia son un número entero, o déjelo vacío para que no venzan.',
   levels: 'Cada nivel necesita un nombre y los puntos desde los que empieza.',
 };

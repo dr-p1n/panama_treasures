@@ -1,3 +1,4 @@
+import { loadSettings } from '@/lib/loyalty-logic';
 import { getPublicWishlist, parseContribution } from '@/lib/wishlist-logic';
 import { readJson } from '@/lib/account-server';
 import { reply, sameOrigin, withCustomer } from '@/lib/loyalty-server';
@@ -12,7 +13,7 @@ export async function POST(request: Request) {
   const body = await readJson(request, 4096);
   if (!body.ok) return reply(body.status, { ok: false, error: 'invalid' });
   return withCustomer(request, async (c, db) => {
-    const p = parseContribution(body.body);
+    const p = parseContribution(body.body, (await loadSettings(db)).gift);
     if (!p.ok) return reply(400, { ok: false, error: 'invalid', fields: p.fields });
     const list = await getPublicWishlist(db, p.contribution.slug);
     if (!list) return reply(404, { ok: false, error: 'not_found' });

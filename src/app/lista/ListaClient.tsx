@@ -5,8 +5,9 @@ import { LanguageProvider } from '@/context/LanguageContext';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CookieBanner from '@/components/CookieBanner';
-import { GIFT_CUSTOM_MAX_CENTS, GIFT_CUSTOM_MIN_CENTS, usd } from '@/lib/loyalty-logic';
-import { WISH_AMOUNTS_CENTS, isContributionAmount, type PublicWishlist } from '@/lib/wishlist-logic';
+import { usd } from '@/lib/loyalty-logic';
+import { useGiftLimits } from '@/lib/use-gift-limits';
+import { isContributionAmount, wishQuickAmounts, type PublicWishlist } from '@/lib/wishlist-logic';
 import { getJson, postJson } from '../cuenta/ClubShell';
 
 // The PUBLIC page of a wishlist (/lista?c=<slug>): anybody with the link sees the list and how much it has raised (names as "Nombre I.", nothing else);
@@ -22,7 +23,9 @@ const UNAVAILABLE = 'No pudimos conectar en este momento. Intente de nuevo en un
 const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
 
 function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn: boolean; onDone: () => void }) {
-  const [amount, setAmount] = useState<number>(WISH_AMOUNTS_CENTS[1]);
+  const limits = useGiftLimits(); // the shop's quick amounts and "Otro" range (Admin → Lealtad → Ajustes)
+  const quick = wishQuickAmounts(limits);
+  const [amount, setAmount] = useState<number>(quick[1] ?? quick[0] ?? limits.minCents);
   const [custom, setCustom] = useState(false);
   const [customText, setCustomText] = useState('');
   const [message, setMessage] = useState('');
@@ -43,7 +46,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
 
   async function pay() {
     setError(''); setFallback(false);
-    if (!isContributionAmount(amount)) return setError(`Escriba un monto entre ${usd(GIFT_CUSTOM_MIN_CENTS)} y ${usd(GIFT_CUSTOM_MAX_CENTS)}, en dólares enteros.`);
+    if (!isContributionAmount(amount, limits)) return setError(`Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`);
     setBusy(true);
     try {
       const { status, out } = await postJson('/api/lista/aportar', { slug: list.slug, amountCents: amount, message, method });
@@ -63,7 +66,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
     <div className="space-y-5 rounded-2xl border border-gold/20 bg-navy-mid p-4">
       <h2 className="text-sm font-semibold text-offwhite">Haga su aporte</h2>
       <div className="grid grid-cols-3 gap-2">
-        {WISH_AMOUNTS_CENTS.map((a) => (
+        {quick.map((a) => (
           <button key={a} type="button" aria-pressed={!custom && a === amount} onClick={() => { setCustom(false); setAmount(a); setError(''); }} className={`min-h-[52px] rounded-xl border text-base font-semibold text-offwhite ${pick(!custom && a === amount)}`}>{usd(a)}</button>
         ))}
         <button type="button" aria-pressed={custom} onClick={() => { setCustom(true); setAmount(Number(customText) * 100 || 0); setError(''); }} className={`col-span-3 min-h-[52px] rounded-xl border text-base font-semibold text-offwhite ${pick(custom)}`}>Otro monto</button>
@@ -71,7 +74,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
       {custom ? (
         <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Monto en dólares</span>
           <input value={customText} onChange={(e) => { const t = e.target.value.replace(/\D/g, '').slice(0, 5); setCustomText(t); setAmount(Number(t) * 100); }} type="text" inputMode="numeric" autoComplete="off" placeholder="150" className="form-input" />
-          <span className="mt-1 block text-xs text-offwhite/50">Desde {usd(GIFT_CUSTOM_MIN_CENTS)} hasta {usd(GIFT_CUSTOM_MAX_CENTS)}, en dólares enteros.</span></label>
+          <span className="mt-1 block text-xs text-offwhite/50">Desde {usd(limits.minCents)} hasta {usd(limits.maxCents)}, en dólares enteros.</span></label>
       ) : null}
       <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span>
         <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={140} rows={2} className="form-input resize-none" placeholder="¡Feliz cumpleaños!" /></label>

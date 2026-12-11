@@ -10,7 +10,7 @@ import { REPO } from './content-modules.mjs';
 import { qrModules } from '../src/lib/qr.ts';
 import {
   buildGiftMail, buildPointsView, buildWalletView, cardBalance, cardState, createGiftCardFromPayment, earnForPurchase, formatDate, getPointsView, getWalletView,
-  discountScanUrl, discountState, levelFor, loadSettings, newDiscountCode, newGiftCode, normCode, normDiscountCode, parseGiftOrder, parseLevels, redeemDiscount, settingsFrom, usd, DAY_MS,
+  discountScanUrl, discountState, levelFor, loadSettings, newDiscountCode, newGiftCode, normCode, normDiscountCode, parseGiftOrder, parseLevels, redeemDiscount, settingsFrom, usd, DAY_MS, DEFAULT_GIFT_LIMITS,
 } from '../src/lib/loyalty-logic.ts';
 
 import * as adminFmt from '../admin/public/admin/loyalty-format.js';
@@ -273,18 +273,48 @@ test('J  wallet from the database: the recipient claims by signing in with the e
   assert.equal(used.cards[0].balanceCents, 15_000); assert.equal(used.certificatesCents, 15_000);
 });
 
-test('K  gift order: only the four amounts, e-mail required, WhatsApp optional, text cleaned and capped', () => {
-  const ok = parseGiftOrder({ amountCents: 25_000, recipientName: '  María \n Pérez ', recipientEmail: ' MARIA@Example.com ', recipientWhatsapp: '+507 6000-0000', message: '¡Feliz Navidad!', method: 'yappy' });
+test('K  gift order: the configured amounts, e-mail required, WhatsApp optional, text cleaned and capped', () => {
+  const L = DEFAULT_GIFT_LIMITS;
+  const ok = parseGiftOrder({ amountCents: 25_000, recipientName: '  María \n Pérez ', recipientEmail: ' MARIA@Example.com ', recipientWhatsapp: '+507 6000-0000', message: '¡Feliz Navidad!', method: 'yappy' }, L);
   assert.equal(ok.ok, true);
   assert.deepEqual(ok.order, { amountCents: 25_000, recipientName: 'María Pérez', recipientEmail: 'maria@example.com', recipientWhatsapp: '50760000000', message: '¡Feliz Navidad!', method: 'yappy' });
-  assert.equal(parseGiftOrder({ amountCents: 25_000, recipientName: 'M', recipientEmail: 'm@example.com', method: 'paguelofacil' }).ok, true); // no WhatsApp, no message
-  const bad = parseGiftOrder({ amountCents: 12_345, recipientName: '', recipientEmail: 'nope', recipientWhatsapp: '12', method: 'cash' });
+  assert.equal(parseGiftOrder({ amountCents: 25_000, recipientName: 'M', recipientEmail: 'm@example.com', method: 'paguelofacil' }, L).ok, true); // no WhatsApp, no message
+  const bad = parseGiftOrder({ amountCents: 12_345, recipientName: '', recipientEmail: 'nope', recipientWhatsapp: '12', method: 'cash' }, L);
   assert.equal(bad.ok, false); assert.deepEqual(bad.fields.sort(), ['amount', 'method', 'recipientEmail', 'recipientName', 'recipientWhatsapp']);
-  assert.equal(parseGiftOrder(null).ok, false);
-  // "Otro": any whole-dollar amount between the draft limits ($25 to $2,000); fractions, below and above are refused
-  const g = (amountCents) => parseGiftOrder({ amountCents, recipientName: 'M', recipientEmail: 'm@example.com', method: 'yappy' }).ok;
+  assert.equal(parseGiftOrder(null, L).ok, false);
+  // "Otro": any whole-dollar amount between the limits (the defaults are $25 to $2,000); fractions, below and above are refused
+  const g = (amountCents, limits = L) => parseGiftOrder({ amountCents, recipientName: 'M', recipientEmail: 'm@example.com', method: 'yappy' }, limits).ok;
   assert.deepEqual([g(2_500), g(7_500), g(200_000), g(2_400), g(200_100), g(7_550), g(0), g(-5_000), g('abc')], [true, true, true, false, false, false, false, false, false]);
-  assert.equal(parseGiftOrder({ amountCents: 25_000, recipientName: 'M', recipientEmail: 'm@example.com', method: 'yappy', message: 'x'.repeat(500) }).order.message.length, 200);
+  assert.equal(parseGiftOrder({ amountCents: 25_000, recipientName: 'M', recipientEmail: 'm@example.com', method: 'yappy', message: 'x'.repeat(500) }, L).order.message.length, 200);
+  // the shop's own limits win: $50 to $300 with quick buttons $50 and $300
+  const mine = settingsFrom([{ key: 'gift_custom_min_cents', value: '5000' }, { key: 'gift_custom_max_cents', value: '30000' }, { key: 'gift_quick_amounts', value: '[30000,5000]' }]).gift;
+  assert.deepEqual(mine, { quickCents: [5_000, 30_000], minCents: 5_000, maxCents: 30_000 });
+  assert.deepEqual([g(5_000, mine), g(12_300, mine), g(30_000, mine), g(2_500, mine), g(30_100, mine), g(200_000, mine)], [true, true, true, false, false, false]);
+  // an order that was ALREADY PAID is never refused for a limit changed later (null = only "positive whole dollars")
+  assert.equal(g(200_000, null), true); assert.equal(g(2_550, null), false); assert.equal(g(0, null), false);
+});
+
+test('K2 gift limits: defaults when unset, and anything inconsistent falls back to ALL the defaults (never half applied)', () => {
+  const D = DEFAULT_GIFT_LIMITS;
+  assert.deepEqual(settingsFrom([]).gift, D);
+  const bad = [
+    [{ key: 'gift_custom_min_cents', value: '5000' }],                                                                                    // only one end
+    [{ key: 'gift_custom_min_cents', value: '30000' }, { key: 'gift_custom_max_cents', value: '5000' }],                                    // min above max
+    [{ key: 'gift_custom_min_cents', value: '5050' }, { key: 'gift_custom_max_cents', value: '20000' }],                                    // not whole dollars
+    [{ key: 'gift_custom_min_cents', value: '5000' }, { key: 'gift_custom_max_cents', value: '99999999' }],                                // above the bound
+  ];
+  for (const rows of bad) assert.deepEqual(settingsFrom(rows).gift, D, JSON.stringify(rows));
+  // quick buttons: invalid / out of range / too many / duplicates fall back to the defaults that fit the range (or the two ends)
+  const r = (quick) => settingsFrom([{ key: 'gift_custom_min_cents', value: '5000' }, { key: 'gift_custom_max_cents', value: '60000' }, { key: 'gift_quick_amounts', value: quick }]).gift;
+  assert.deepEqual(r('[10000,5000,10000]').quickCents, [5_000, 10_000]);
+  assert.deepEqual(r('nope').quickCents, [10_000, 25_000, 50_000]);       // the default buttons that fit $50 to $600
+  assert.deepEqual(r('[1000]').quickCents, [10_000, 25_000, 50_000]);     // below the minimum
+  assert.deepEqual(r('[100,200,300,400,500,600,700]').quickCents, [10_000, 25_000, 50_000]);
+  for (const x of ['[]', '[10050]']) assert.deepEqual(r(x).quickCents, [10_000, 25_000, 50_000], x);
+  // the admin's plain-JS copy reads the same
+  for (const rows of [[], ...bad, [{ key: 'gift_custom_min_cents', value: '5000' }, { key: 'gift_custom_max_cents', value: '60000' }, { key: 'gift_quick_amounts', value: '[60000,5000]' }]]) {
+    assert.deepEqual(adminFmt.settingsFrom(rows).gift, settingsFrom(rows).gift, JSON.stringify(rows));
+  }
 });
 
 function confirmedPayment(db, buyer, order, status = 'confirmed') {
@@ -292,6 +322,15 @@ function confirmedPayment(db, buyer, order, status = 'confirmed') {
     .run(buyer, order.amountCents, status, JSON.stringify(order), NOW).lastInsertRowid);
 }
 const ORDER = { amountCents: 50_000, recipientName: 'María', recipientEmail: 'maria@example.com', recipientWhatsapp: '', message: 'Feliz Navidad' };
+
+test('L2 a PAID order is never lost because the shop changed its limits afterwards', async () => {
+  const db = newDb(); const buyer = addCustomer(db, 'daniela@example.com', 'Daniela');
+  setSetting(db, 'gift_custom_min_cents', '5000'); setSetting(db, 'gift_custom_max_cents', '30000'); setSetting(db, 'gift_quick_amounts', '[5000,30000]');
+  const big = { ...ORDER, amountCents: 150_000 }; // paid when the limit was higher: $1,500 is now above the shop's $300
+  const pid = confirmedPayment(db, buyer, big);
+  const r = await createGiftCardFromPayment({ db, paymentId: pid, now: NOW, code: 'PT-ABCD-EFGH' });
+  assert.equal(r.created, true); assert.equal(r.amountCents, 150_000);
+});
 
 test('L  a certificate is born only from a CONFIRMED payment, once, and pays the buyer’s points once', async () => {
   const db = newDb(); const buyer = addCustomer(db, 'daniela@example.com', 'Daniela');

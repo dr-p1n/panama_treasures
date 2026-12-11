@@ -1,4 +1,4 @@
-import { parseGiftOrder } from '@/lib/loyalty-logic';
+import { loadSettings, parseGiftOrder } from '@/lib/loyalty-logic';
 import { readJson } from '@/lib/account-server';
 import { reply, sameOrigin, withCustomer } from '@/lib/loyalty-server';
 
@@ -12,8 +12,8 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return reply(403, { ok: false, error: 'forbidden' });
   const body = await readJson(request, 4096);
   if (!body.ok) return reply(body.status, { ok: false, error: 'invalid' });
-  return withCustomer(request, async () => {
-    const p = parseGiftOrder(body.body);
+  return withCustomer(request, async (_c, db) => {
+    const p = parseGiftOrder(body.body, (await loadSettings(db)).gift);
     if (!p.ok) return reply(400, { ok: false, error: 'invalid', fields: p.fields });
     return reply(503, { ok: false, error: 'payments_unavailable' });
   });

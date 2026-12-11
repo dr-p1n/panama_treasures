@@ -13,8 +13,8 @@
 // webhook will call once the payment is verified on the server.
 import type { Db } from './account-logic';
 import {
-  DAY_MS, GIFT_AMOUNTS_CENTS, GIFT_CUSTOM_MAX_CENTS, GIFT_CUSTOM_MIN_CENTS, GIFT_METHODS, earnForPurchase, loadSettings, newGiftCode, usd,
-  type DbBatch, type Stmt,
+  DAY_MS, GIFT_METHODS, earnForPurchase, loadSettings, newGiftCode, usd,
+  type DbBatch, type GiftLimits, type Stmt,
 } from './loyalty-logic.ts';
 import { publicName } from './nugget-logic.ts';
 
@@ -32,7 +32,10 @@ export type Occasion = (typeof OCCASIONS)[number]['id'];
 export const WISH_GOAL_MIN_CENTS = 10_000;      // $100: smallest goal of a "Bóveda" list
 export const WISH_GOAL_MAX_CENTS = 1_000_000;   // $10,000
 export const WISH_MAX_OPEN_PER_CUSTOMER = 5;
-export const WISH_AMOUNTS_CENTS = GIFT_AMOUNTS_CENTS.filter((a) => a <= 50_000); // $100 / $250 / $500, then "Otro" ($25 to $2,000)
+// The quick buttons of a contribution are the shop's lingote buttons (Admin → Lealtad → Ajustes) up to $500, then "Otro" in the shop's own range.
+// TODO(next PR, wishlist limits): make the $500 cap its own setting.
+export const WISH_QUICK_CAP_CENTS = 50_000;
+export const wishQuickAmounts = (limits: GiftLimits): number[] => limits.quickCents.filter((a) => a <= WISH_QUICK_CAP_CENTS);
 const SLUG_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'; // 31 symbols, no look-alikes
 
 export function newWishSlug(): string {
@@ -41,10 +44,12 @@ export function newWishSlug(): string {
 }
 export const validSlug = (s: unknown): s is string => typeof s === 'string' && /^[a-z2-9]{10}$/.test(s);
 
-export function isContributionAmount(cents: number): boolean {
-  if (!Number.isInteger(cents)) return false;
-  if ((WISH_AMOUNTS_CENTS as readonly number[]).includes(cents)) return true;
-  return cents % 100 === 0 && cents >= GIFT_CUSTOM_MIN_CENTS && cents <= GIFT_CUSTOM_MAX_CENTS;
+/** `limits` null = only check it is a positive whole-dollar amount (a contribution that was ALREADY PAID is never refused for a limit changed later). */
+export function isContributionAmount(cents: number, limits: GiftLimits | null): boolean {
+  if (!Number.isInteger(cents) || cents <= 0 || cents % 100 !== 0) return false;
+  if (!limits) return true;
+  if (wishQuickAmounts(limits).includes(cents)) return true;
+  return cents >= limits.minCents && cents <= limits.maxCents;
 }
 
 export interface Piece { id: string; title: string; image: string; priceCents: number }
@@ -146,12 +151,12 @@ export async function closeWishlist(db: Db, ownerId: number, slug: unknown, now:
 export interface Contribution { slug: string; amountCents: number; message: string; method: (typeof GIFT_METHODS)[number] }
 
 /** Validate a contribution request (before any payment). A list that is closed, or that belongs to the contributor, is refused by the route using the view. */
-export function parseContribution(body: unknown): { ok: true; contribution: Contribution } | { ok: false; fields: string[] } {
+export function parseContribution(body: unknown, limits: GiftLimits): { ok: true; contribution: Contribution } | { ok: false; fields: string[] } {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const fields: string[] = [];
   if (!validSlug(b.slug)) fields.push('slug');
   const amountCents = Number(b.amountCents);
-  if (!isContributionAmount(amountCents)) fields.push('amount');
+  if (!isContributionAmount(amountCents, limits)) fields.push('amount');
   const method = (GIFT_METHODS as readonly unknown[]).includes(b.method) ? (b.method as Contribution['method']) : null;
   if (!method) fields.push('method');
   if (fields.length) return { ok: false, fields };
@@ -175,7 +180,7 @@ export async function confirmContribution(args: { db: DbBatch; contributionId: n
       owner_customer_id: number; title: string; goal_cents: number; owner_name: string; owner_email: string }>();
   if (!k) return { ok: false, error: 'not_found' };
   if (k.status !== 'confirmed') return { ok: false, error: 'not_confirmed' };
-  if (!isContributionAmount(Number(k.amount_cents))) return { ok: false, error: 'bad_order' };
+  if (!isContributionAmount(Number(k.amount_cents), null)) return { ok: false, error: 'bad_order' }; // already paid: only sanity-checked, not against today's limits
   const done = (cardId: number, code: string, created: boolean, goalReachedNow: boolean): ConfirmResult =>
     ({ ok: true, created, code, cardId, goalReachedNow, ownerEmail: k.owner_email, ownerName: k.owner_name, title: k.title, goalCents: Number(k.goal_cents) });
   if (k.gift_card_id) {
