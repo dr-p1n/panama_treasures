@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellText, monthGrid, monthLabel, panamaDay, panamaMonth, shiftMonth } from '../public/admin/calendar-format.js';
+import { cellText, dayDetail, monthGrid, monthLabel, panamaDay, panamaMonth, shiftMonth } from '../public/admin/calendar-format.js';
 
 const H = 3_600_000;
 // Panama is UTC-5: 2026-12-05 23:59 in Panama is 2026-12-06 04:59 UTC.
@@ -69,4 +69,28 @@ test('cellText: says it in words (screen readers); empty days only say the date;
 
 test('panamaDay: 23:59 in Panama and 00:00 the next day are different days; both read on the same clock as the grid', () => {
   assert.equal(panamaDay(panama(2026, 12, 6)) - panamaDay(panama(2026, 12, 5, 23, 59)), 1);
+});
+
+test('dayDetail: the campaigns whose window covers the day (the end is exclusive) and the waiting or confirmed appointments of that day in time order', () => {
+  const H = 3_600_000;
+  const at = (day, hour) => Date.UTC(2026, 11, day, hour + 5); // Panama wall clock
+  const campaigns = [
+    { id: 'a', title: 'Solsticio', phase: 'upcoming', startsAt: at(10, 0), endsAt: at(15, 0) }, // 10 to 14 Dec (ends at 00:00 of the 15th)
+    { id: 'b', title: 'Sin fechas', phase: 'draft', startsAt: null, endsAt: null },
+  ];
+  const appointments = [
+    { slotStart: at(14, 16), status: 'confirmed', name: 'B' },
+    { slotStart: at(14, 9), status: 'requested', name: 'A' },
+    { slotStart: at(14, 11), status: 'cancelled', name: 'X' },
+    { slotStart: at(15, 9), status: 'confirmed', name: 'Mañana' },
+  ];
+  const key = (d) => Math.floor((at(d, 12) - 5 * H) / (24 * H));
+  const d14 = dayDetail(key(14), { campaigns, appointments });
+  assert.deepEqual(d14.campaigns.map((c) => [c.id, c.edge]), [['a', 'end']]);
+  assert.deepEqual(d14.appts.map((a) => a.name), ['A', 'B']);
+  assert.deepEqual(dayDetail(key(10), { campaigns, appointments }).campaigns.map((c) => c.edge), ['start']);
+  assert.deepEqual(dayDetail(key(12), { campaigns }).campaigns.map((c) => c.edge), ['mid']);
+  const d15 = dayDetail(key(15), { campaigns, appointments });
+  assert.deepEqual([d15.campaigns.length, d15.appts.map((a) => a.name)], [0, ['Mañana']]);
+  assert.deepEqual(dayDetail(key(20), {}), { campaigns: [], appts: [] });
 });

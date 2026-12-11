@@ -3,7 +3,7 @@ import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
+  listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, listUpcomingAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
 import { copyJewelsToVip, listJewelRows, vipJewelRefs } from '../lib/admin-db.js';
 import { toJewel } from '../lib/jewelry.js';
@@ -920,8 +920,9 @@ async function getSummary(env, user) {
   if (roleCan('leads')) {
     const [c, rows] = await Promise.all([countOpenPurchases(env.DB, now), listOpenPurchases(env.DB)]);
     // `requested`: every kind (sell and viewing) still waiting for an answer. `calendar`: the slots of the Escritorio calendar (the month before, this one and the next, whole), only when, what kind and what status: never a name, a number or a piece.
-    const [requested, slots] = await Promise.all([countRequestedAppointments(env.DB), listCalendarAppointments(env.DB, now - 62 * DAY_MS, now + 93 * DAY_MS)]);
-    out.appointments = { requested, calendar: slots.map((r) => ({ slotStart: r.slot_start, kind: r.kind, status: r.status })) };
+    const [requested, slots, next] = await Promise.all([countRequestedAppointments(env.DB), listCalendarAppointments(env.DB, now - 62 * DAY_MS, now + 93 * DAY_MS), listUpcomingAppointments(env.DB, now, now + 15 * DAY_MS)]);
+    // `next`: the list "Próximas citas" of the Escritorio (the screen keeps the 14 Panama days that count). It carries names: the same roles open Citas, which shows more.
+    out.appointments = { requested, calendar: slots.map((r) => ({ slotStart: r.slot_start, kind: r.kind, status: r.status })), next: next.map((r) => ({ id: r.id, kind: r.kind, piece: r.piece, slotStart: r.slot_start, name: r.name, status: r.status })) };
     out.purchases = {
       requested: c?.requested || 0, upcoming: c?.upcoming || 0, unquoted: c?.unquoted || 0,
       next: rows.map((r) => ({ id: r.id, piece: r.piece, slotStart: r.slot_start, status: r.status, quoted: r.quote_usd != null })),

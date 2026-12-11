@@ -799,6 +799,13 @@ export const listCalendarAppointments = async (db, from, to) =>
       ORDER BY slot_start LIMIT 500`,
   ).bind(from, to).all()).results;
 
+/** The Escritorio list of next appointments: who, when and what, for the roles that may open Citas anyway (owner and sales). */
+export const listUpcomingAppointments = async (db, from, to) =>
+  (await db.prepare(
+    `SELECT id, kind, piece, slot_start, name, status FROM appointments WHERE status IN ('requested', 'confirmed') AND slot_start >= ? AND slot_start < ?
+      ORDER BY slot_start LIMIT 100`,
+  ).bind(from, to).all()).results;
+
 export const countOpenPurchases = (db, now) =>
   db.prepare(
     `SELECT SUM(status = 'requested') AS requested, SUM(status = 'confirmed' AND slot_start >= ?) AS upcoming,
