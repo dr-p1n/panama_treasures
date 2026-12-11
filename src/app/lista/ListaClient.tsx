@@ -5,6 +5,7 @@ import { LanguageProvider } from '@/context/LanguageContext';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CookieBanner from '@/components/CookieBanner';
+import { fillCopy } from '@/lib/client-copy-logic';
 import { usd } from '@/lib/loyalty-logic';
 import { useShopLimits } from '@/lib/use-gift-limits';
 import { isContributionAmount, wishQuickAmounts, type PublicWishlist } from '@/lib/wishlist-logic';
@@ -23,7 +24,7 @@ const UNAVAILABLE = 'No pudimos conectar en este momento. Intente de nuevo en un
 const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
 
 function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn: boolean; onDone: () => void }) {
-  const { gift: limits, wish } = useShopLimits(); // the shop's quick amounts, "Otro" range and quick-button cap (Admin → Lealtad → Ajustes)
+  const { gift: limits, wish, copy } = useShopLimits(); // the shop's quick amounts, "Otro" range and quick-button cap (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
   const quick = wishQuickAmounts(limits, wish);
   const [amount, setAmount] = useState<number>(quick[1] ?? quick[0] ?? limits.minCents);
   const [custom, setCustom] = useState(false);
@@ -51,7 +52,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
     try {
       const { status, out } = await postJson('/api/lista/aportar', { slug: list.slug, amountCents: amount, message, method });
       if (status === 200 && out.ok) onDone();
-      else if (out.error === 'payments_unavailable') { setFallback(true); setError('El pago en línea todavía no está abierto. Para aportar hoy, escríbanos por WhatsApp y lo coordinamos con usted.'); }
+      else if (out.error === 'payments_unavailable') { setFallback(true); setError(copy.pay_unavailable_wish); }
       else if (out.error === 'closed') setError('Esta lista ya está cerrada.');
       else if (out.error === 'own_list') setError('Esta es su propia lista. Comparta el enlace para que otras personas aporten.');
       else if (out.error === 'no_session') setError('Su sesión venció. Entre de nuevo a Mi Bóveda.');
@@ -61,7 +62,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
     setBusy(false);
   }
 
-  const waText = encodeURIComponent(`Hola, quiero aportar ${usd(amount)} a la lista «${list.title}» de ${list.ownerName}.`);
+  const waText = encodeURIComponent(fillCopy(copy.wa_contribute_text, { monto: usd(amount), lista: list.title, dueno: list.ownerName }));
   return (
     <div className="space-y-5 rounded-2xl border border-gold/20 bg-navy-mid p-4">
       <h2 className="text-sm font-semibold text-offwhite">Haga su aporte</h2>
@@ -77,7 +78,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
           <span className="mt-1 block text-xs text-offwhite/50">Desde {usd(limits.minCents)} hasta {usd(limits.maxCents)}, en dólares enteros.</span></label>
       ) : null}
       <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span>
-        <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={140} rows={2} className="form-input resize-none" placeholder="¡Feliz cumpleaños!" /></label>
+        <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={140} rows={2} className="form-input resize-none" placeholder={copy.contribution_message_ph} /></label>
       <div><span className="text-xs uppercase tracking-widest text-offwhite/60">Cómo paga</span>
         <div className="mt-2 grid gap-2">
           {METHODS.map((m) => (
@@ -89,7 +90,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
       {error ? (
         <div role="alert" className="space-y-2 text-sm text-gold">
           <p>{error}</p>
-          {fallback ? <a href={`https://wa.me/50767313004?text=${waText}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center underline">Escribir por WhatsApp</a> : null}
+          {fallback ? <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center underline">Escribir por WhatsApp</a> : null}
         </div>
       ) : null}
       <button type="button" disabled={busy} onClick={pay} className="min-h-[50px] w-full rounded-xl bg-gold text-sm font-semibold text-navy">{busy ? 'Un momento…' : `Aportar ${usd(amount)}`}</button>
@@ -98,6 +99,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
 }
 
 function Lista() {
+  const { copy } = useShopLimits(); // the shop's texts (Admin → Lealtad → Textos)
   const [phase, setPhase] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [list, setList] = useState<PublicWishlist | null>(null);
   const [signedIn, setSignedIn] = useState(false);
@@ -144,7 +146,7 @@ function Lista() {
         <div>
           <div className="h-1.5 overflow-hidden rounded-full bg-offwhite/10" role="img" aria-label={`${list.pct} % de la meta`}><div className="h-full rounded-full bg-gold" style={{ width: `${list.pct}%` }} /></div>
           <p className="mt-2 text-sm text-offwhite/80"><span className="font-semibold text-gold">{usd(list.raisedCents)}</span> de {usd(list.goalCents)} · {list.count === 1 ? '1 aporte' : `${list.count} aportes`}</p>
-          {list.reached ? <p className="mt-1 text-sm font-semibold text-gold">¡Meta alcanzada!</p> : null}
+          {list.reached ? <p className="mt-1 text-sm font-semibold text-gold">{copy.wish_reached}</p> : null}
         </div>
       ) : (
         <p className="text-sm text-offwhite/80"><span className="font-semibold text-gold">{usd(list.raisedCents)}</span> recibidos · {list.count === 1 ? '1 aporte' : `${list.count} aportes`}</p>
@@ -156,10 +158,10 @@ function Lista() {
             <li key={i} className="border-b border-gold/10 pb-2"><span className="text-offwhite">{c.name}</span> · {usd(c.amountCents)}{c.message ? <span className="text-offwhite/60"> · «{c.message}»</span> : null}</li>
           ))}
         </ul>
-      ) : <p className="text-sm text-offwhite/60">Todavía no hay aportes. Sea la primera persona.</p>}
+      ) : <p className="text-sm text-offwhite/60">{copy.wish_no_contributions}</p>}
 
       {thanks ? (
-        <p role="status" className="rounded-2xl border border-gold/30 bg-navy-light p-4 text-sm text-offwhite">¡Gracias por su aporte!</p>
+        <p role="status" className="rounded-2xl border border-gold/30 bg-navy-light p-4 text-sm text-offwhite">{copy.wish_thanks}</p>
       ) : (
         <Contribute list={list} signedIn={signedIn} onDone={() => { setThanks(true); load(list.slug); }} />
       )}

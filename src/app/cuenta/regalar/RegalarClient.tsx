@@ -2,7 +2,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { isGiftAmount, usd } from '@/lib/loyalty-logic';
-import { useGiftLimits } from '@/lib/use-gift-limits';
+import { fillCopy } from '@/lib/client-copy-logic';
+import { useShopLimits } from '@/lib/use-gift-limits';
 import ClubShell, { postJson } from '../ClubShell';
 
 // "Regale un lingote": the 4 steps of the design (monto → personalizar → pago → confirmación). The certificate is created by the SERVER only after
@@ -22,7 +23,7 @@ const FIELD_ERRORS: Record<string, string> = {
 };
 
 function Gift({ buyerEmail }: { buyerEmail: string }) {
-  const limits = useGiftLimits(); // the shop's quick amounts and "Otro" range (Admin → Lealtad → Ajustes)
+  const { gift: limits, copy } = useShopLimits(); // the shop's quick amounts and "Otro" range (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
   const amountError = `Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`;
   const [step, setStep] = useState(1);
   const [amount, setAmount] = useState<number>(25_000);
@@ -34,10 +35,11 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
   const [message, setMessage] = useState('');
   const [method, setMethod] = useState<Method>('yappy');
   const [error, setError] = useState('');
+  const [payClosed, setPayClosed] = useState(false); // online payment not open yet: the error offers the WhatsApp button
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
 
-  const waText = encodeURIComponent(`Hola, quiero regalar un lingote de ${usd(amount)} a ${name || 'un amigo'}.`);
+  const waText = encodeURIComponent(fillCopy(copy.wa_gift_text, { monto: usd(amount), nombre: name || 'un amigo' }));
 
   function next() {
     setError('');
@@ -58,7 +60,7 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
       const { status, out } = await postJson<{ code?: string; fields?: string[] }>('/api/cuenta/regalo', { amountCents: amount, recipientName: name, recipientEmail: email, recipientWhatsapp: wa, message, method });
       if (status === 200 && out.ok && out.code) { setCode(out.code); setStep(4); }
       else if (status === 400 && out.fields?.length) setError(out.fields[0] === 'amount' ? amountError : FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos del regalo.');
-      else if (out.error === 'payments_unavailable') setError('El pago en línea todavía no está abierto. Para comprar un lingote hoy, escríbanos por WhatsApp y lo preparamos con usted.');
+      else if (out.error === 'payments_unavailable') { setPayClosed(true); setError(copy.pay_unavailable_gift); }
       else if (out.error === 'no_session') setError('Su sesión venció. Vuelva a entrar.');
       else setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.');
     } catch { setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.'); }
@@ -102,7 +104,7 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
           <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Para</span><input value={name} onChange={(e) => setName(e.target.value)} type="text" autoComplete="off" maxLength={60} className="form-input" /></label>
           <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Correo de quien lo recibe</span><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} className="form-input" /><span className="mt-1 block text-xs text-offwhite/50">Ahí le llegará el regalo. Entrará a su Bóveda con ese mismo correo.</span></label>
           <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">WhatsApp de quien lo recibe (opcional)</span><input value={wa} onChange={(e) => setWa(e.target.value)} type="tel" inputMode="tel" maxLength={24} placeholder="+507 6000-0000" className="form-input" /></label>
-          <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={200} rows={3} className="form-input resize-none" placeholder="¡Feliz Navidad! Elija algo que le encante." /></label>
+          <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={200} rows={3} className="form-input resize-none" placeholder={copy.gift_message_ph} /></label>
         </div>
       ) : null}
 
@@ -115,15 +117,15 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
               <span className={`h-[18px] w-[18px] rounded-full border-2 ${m.id === method ? 'border-gold bg-gold' : 'border-offwhite/40'}`} aria-hidden="true" />
             </button>
           ))}
-          <p className="text-xs text-offwhite/50">Pagos en USD. El regalo se envía cuando confirmamos su pago. Le avisaremos en {buyerEmail}.</p>
+          <p className="text-xs text-offwhite/50">{fillCopy(copy.pay_note, { correo: buyerEmail })}</p>
         </div>
       ) : null}
 
       {step === 4 ? (
         <div className="flex flex-col items-center gap-3 pt-2 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gold"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></div>
-          <h2 className="font-display text-2xl text-offwhite">¡Listo! Su regalo va en camino</h2>
-          <p className="text-sm leading-relaxed text-offwhite/70">{name} lo recibe por correo y lo guarda en su Bóveda de Panama Treasures. Usted suma puntos por la compra.</p>
+          <h2 className="font-display text-2xl text-offwhite">{copy.gift_done_title}</h2>
+          <p className="text-sm leading-relaxed text-offwhite/70">{fillCopy(copy.gift_done_body, { nombre: name })}</p>
           <p className="text-sm tracking-wide-md text-gold">CÓDIGO {code}</p>
         </div>
       ) : null}
@@ -131,7 +133,7 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
       {error ? (
         <div role="alert" className="space-y-2 text-sm text-gold">
           <p>{error}</p>
-          {error.startsWith('El pago en línea') ? <a href={`https://wa.me/50767313004?text=${waText}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center underline">Escribir por WhatsApp</a> : null}
+          {payClosed && error === copy.pay_unavailable_gift ? <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center underline">Escribir por WhatsApp</a> : null}
         </div>
       ) : null}
 

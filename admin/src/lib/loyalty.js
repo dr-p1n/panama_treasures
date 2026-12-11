@@ -1,6 +1,7 @@
 // Lealtad (3.0) for the admin: parsers for what the team sends, presenters for what the screens draw. Pure, no SQL, no I/O.
 // The rules that move money are shared with the customer site (public/admin/loyalty-format.js; parity test in scripts/test-loyalty.mjs).
 import { cleanText } from './validate.js';
+import { COPY_PREFIX, cleanCopy, copyDef } from '../../public/admin/client-copy-format.js';
 import { GIFT_LIMIT_BOUNDS, WISH_LIMIT_BOUNDS, cardBalance, cardState, discountState, normCode, normDiscountCode, parseLevels, parseUsdToCents } from '../../public/admin/loyalty-format.js';
 
 export { cardBalance, cardState, discountState, normCode, normDiscountCode, parseUsdToCents };
@@ -113,10 +114,12 @@ export function parseReward(body, partial = false) {
  *     travel together (the range and the buttons must agree); all three empty = back to the defaults.
  *   wishGoalMinUsd, wishGoalMaxUsd, wishMaxOpen, wishQuickCapUsd: the wishlist limits (goal range in whole dollars, lists open at once, and the cap of the quick
  *     contribution buttons in whole dollars). The four travel together; all four empty = back to the defaults.
+ *   copy: { <textId>: string | '' | null } the texts of the customer screens (Admin → Lealtad → Textos; ids in client-copy-format.js). Each one is independent: a text sent
+ *     empty/null is CLEARED (that text goes back to the draft); one that fails cleanCopy is refused as `copy_<id>`; an unknown id is refused as `copy`.
  *   levels: [{ name, min, benefits?: string[] }]
  */
 export function parseSettings(body) {
-  const o = only(body, ['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'wishGoalMinUsd', 'wishGoalMaxUsd', 'wishMaxOpen', 'wishQuickCapUsd', 'levels']);
+  const o = only(body, ['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'wishGoalMinUsd', 'wishGoalMaxUsd', 'wishMaxOpen', 'wishQuickCapUsd', 'copy', 'levels']);
   if (o.bad) return err(o.bad);
   const sets = {}; const clears = []; const fields = {};
   const empty = (v) => v === null || v === '';
@@ -173,6 +176,16 @@ export function parseSettings(body) {
       if (!fields.wishGoalMinUsd && !fields.wishGoalMaxUsd && !fields.wishMaxOpen && !fields.wishQuickCapUsd) {
         sets.wish_goal_min_cents = String(gmin * 100); sets.wish_goal_max_cents = String(gmax * 100);
         sets.wish_max_open = String(open); sets.wish_quick_cap_cents = String(cap * 100);
+      }
+    }
+  }
+  if ('copy' in body) {
+    if (!body.copy || typeof body.copy !== 'object' || Array.isArray(body.copy)) fields.copy = 'invalid';
+    else {
+      for (const [id, v] of Object.entries(body.copy)) {
+        if (!copyDef(id)) { fields.copy = 'invalid'; continue; }
+        if (empty(v) || (typeof v === 'string' && !v.trim())) clears.push(COPY_PREFIX + id);
+        else { const c = cleanCopy(id, v); if (c !== null) sets[COPY_PREFIX + id] = c; else fields[`copy_${id}`] = 'invalid'; }
       }
     }
   }

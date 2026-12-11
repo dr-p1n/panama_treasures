@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { fillCopy } from '@/lib/client-copy-logic';
 import { usd } from '@/lib/loyalty-logic';
 import { OCCASIONS, type ListKind, type MyWishlist } from '@/lib/wishlist-logic';
 import { useShopLimits } from '@/lib/use-gift-limits';
@@ -21,7 +22,7 @@ const KIND_LABEL: Record<ListKind, string> = { piece: 'Una pieza', wallet: 'Apor
 const UNAVAILABLE = 'No pudimos conectar en este momento. Intente de nuevo en un minuto.';
 
 function Lists() {
-  const { wish } = useShopLimits(); // goal range and open-lists limit the shop set (Admin → Lealtad → Ajustes)
+  const { wish, copy: texts } = useShopLimits(); // goal range and open-lists limit the shop set (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
   const [lists, setLists] = useState<MyWishlist[] | null>(null);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
@@ -69,7 +70,7 @@ function Lists() {
 
   return (
     <div className="space-y-8">
-      <p className="text-sm leading-relaxed text-offwhite/70">Pida su regalo entre varios: comparta el enlace y cada aporte llega a su Bóveda como un lingote.</p>
+      <p className="text-sm leading-relaxed text-offwhite/70">{texts.wish_intro}</p>
 
       {lists.length === 0 && !creating ? <p className="text-sm text-offwhite/60">Todavía no tiene listas.</p> : null}
 
@@ -94,7 +95,7 @@ function Lists() {
             {l.open ? (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => copy(l.slug)} className="min-h-[44px] rounded-xl border border-gold/30 text-sm text-offwhite">{copied === l.slug ? 'Enlace copiado' : 'Copiar enlace'}</button>
-                <a href={`https://wa.me/?text=${encodeURIComponent(`Mire mi lista de deseos en Panama Treasures: ${link(l.slug)}`)}`} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Enviar por WhatsApp</a>
+                <a href={`https://wa.me/?text=${encodeURIComponent(fillCopy(texts.wish_share_text, { enlace: link(l.slug) }))}`} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Enviar por WhatsApp</a>
                 <button type="button" onClick={() => close(l.slug)} className="col-span-2 min-h-[40px] text-sm text-offwhite/60 underline hover:text-gold">Cerrar lista</button>
               </div>
             ) : null}
@@ -116,14 +117,14 @@ function Lists() {
               <span className="mt-1 block text-xs text-offwhite/50">La meta es el precio de la pieza.</span></label>
           ) : (
             <>
-              <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Nombre de la lista</span><input value={title} onChange={(e) => setTitle(e.target.value)} type="text" maxLength={60} placeholder="Mi cumpleaños" className="form-input" /></label>
+              <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Nombre de la lista</span><input value={title} onChange={(e) => setTitle(e.target.value)} type="text" maxLength={60} placeholder={texts.wish_title_ph} className="form-input" /></label>
               {kind === 'open' ? <p className="text-xs text-offwhite/50">Cada aporte llega a su Bóveda como un lingote. La lista sigue abierta hasta que usted la cierre.</p> : (
               <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Meta en dólares</span><input value={goal} onChange={(e) => setGoal(e.target.value.replace(/\D/g, '').slice(0, 5))} type="text" inputMode="numeric" placeholder="500" className="form-input" /><span className="mt-1 block text-xs text-offwhite/50">Desde {usd(wish.goalMinCents)} hasta {usd(wish.goalMaxCents)}, en dólares enteros.</span></label>)}
             </>
           )}
           <div><span className="text-xs uppercase tracking-widest text-offwhite/60">Ocasión</span>
             <div className="mt-2 flex flex-wrap gap-2">{OCCASIONS.map((o) => <button key={o.id} type="button" aria-pressed={occasion === o.id} onClick={() => setOccasion(o.id)} className={`min-h-[44px] rounded-full border px-4 text-sm text-offwhite ${pick(occasion === o.id)}`}>{o.label}</button>)}</div></div>
-          <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={200} rows={3} className="form-input resize-none" placeholder="Gracias por acompañarme en este día." /></label>
+          <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={200} rows={3} className="form-input resize-none" placeholder={texts.wish_message_ph} /></label>
           {error ? <p role="alert" className="text-sm text-gold">{error}</p> : null}
           <div className="flex gap-2">
             <button type="button" onClick={() => { setCreating(false); setError(''); }} className="min-h-[50px] rounded-xl border border-gold/30 px-5 text-sm text-offwhite">Cancelar</button>

@@ -14,6 +14,8 @@ import {
 } from '../src/lib/loyalty-logic.ts';
 
 import * as adminFmt from '../admin/public/admin/loyalty-format.js';
+import * as adminCopy from '../admin/public/admin/client-copy-format.js';
+import * as siteCopy from '../src/lib/client-copy-logic.ts';
 
 const NOW = 1_800_000_000_000;
 
@@ -326,6 +328,37 @@ test('K3 wishlist limits: the admin\'s plain-JS copy reads the same as the custo
   ];
   for (const rows of sets) assert.deepEqual(adminFmt.settingsFrom(rows).wish, settingsFrom(rows).wish, JSON.stringify(rows));
   assert.deepEqual(settingsFrom([]).wish, { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 });
+});
+
+test('K4 customer-screen texts: the admin\'s plain-JS copy and the site agree; every draft is itself valid; the drafts are what customers read today', () => {
+  assert.deepEqual(adminCopy.CLIENT_COPY, siteCopy.CLIENT_COPY);
+  assert.equal(adminCopy.COPY_MAX, siteCopy.COPY_MAX);
+  assert.equal(new Set(adminCopy.CLIENT_COPY.map((c) => c.id)).size, adminCopy.CLIENT_COPY.length);
+  for (const c of adminCopy.CLIENT_COPY) {
+    assert.equal(adminCopy.cleanCopy(c.id, c.def), c.def, c.id);
+    assert.equal(siteCopy.cleanCopy(c.id, c.def), c.def, c.id);
+    assert.ok(c.required.every((r) => c.vars.includes(r)), c.id);
+  }
+  const bad = ['', '   ', '<b>x</b>', 'Hola {nombre}', 'Hola {', 'x'.repeat(301), 123, null, '{enlace', '}{', 'Hola {monto} {monto}'];
+  const probes = [['wish_reached', ...bad], ['wish_share_text', 'sin enlace', 'Mire {enlace}', 'Mire {enlace} y {enlace}', 'Mire {correo}'], ['wa_gift_text', 'Hola {monto} {nombre}', 'Hola {monto}'], ['whatsapp_number', '+507 6731-3004', '(507) 67313004', '0507', '1234567', '1234567890123456', 'abc', '50767313004']];
+  for (const [id, ...vals] of probes) for (const v of vals) assert.equal(adminCopy.cleanCopy(id, v), siteCopy.cleanCopy(id, v), `${id} ${JSON.stringify(v)}`);
+  assert.equal(adminCopy.cleanCopy('wish_reached', '<b>¡Meta!</b>  lista'), '¡Meta! lista');
+  assert.equal(adminCopy.cleanCopy('whatsapp_number', '+507 6731-3004'), '50767313004');
+  assert.equal(adminCopy.cleanCopy('wish_share_text', 'sin enlace'), null);
+  assert.equal(adminCopy.cleanCopy('wish_reached', 'Hola {nombre}'), null);
+  assert.equal(adminCopy.cleanCopy('nope', 'x'), null);
+  const rows = [{ key: 'copy_wish_reached', value: 'Llegamos' }, { key: 'copy_wish_thanks', value: '' }, { key: 'copy_wish_share_text', value: 'sin enlace' }, { key: 'copy_nope', value: 'x' }, { key: 'point_value_cents', value: '100' }];
+  assert.deepEqual(adminCopy.copyFrom(rows), { wish_reached: 'Llegamos' });
+  assert.deepEqual(siteCopy.copyFrom(rows), { wish_reached: 'Llegamos' });
+  const all = siteCopy.resolveCopy({ wish_reached: 'Llegamos', wish_thanks: 5, wish_share_text: 'sin enlace' });
+  assert.equal(all.wish_reached, 'Llegamos');
+  assert.equal(all.wish_thanks, '¡Gracias por su aporte!');           // not a string: the draft
+  assert.equal(all.wish_share_text, 'Mire mi lista de deseos en Panama Treasures: {enlace}'); // invalid: the draft
+  assert.deepEqual(adminCopy.resolveCopy({ wish_reached: 'Llegamos' }), siteCopy.resolveCopy({ wish_reached: 'Llegamos' }));
+  assert.deepEqual(siteCopy.DEFAULT_COPY, siteCopy.resolveCopy({}));
+  assert.equal(siteCopy.DEFAULT_COPY.whatsapp_number, '50767313004');
+  assert.equal(siteCopy.fillCopy('Hola, quiero regalar un lingote de {monto} a {nombre}.', { monto: '$250', nombre: 'Ana' }), 'Hola, quiero regalar un lingote de $250 a Ana.');
+  assert.equal(siteCopy.fillCopy('A {nombre} B', {}), 'A  B');
 });
 
 function confirmedPayment(db, buyer, order, status = 'confirmed') {
