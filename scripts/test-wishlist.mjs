@@ -11,7 +11,8 @@ import {
   buildGoalMail, closeWishlist, confirmContribution, createWishlist, getPublicWishlist, isContributionAmount, listMyWishlists, newWishSlug, parseContribution,
   parseListInput, validSlug, wishQuickAmounts,
 } from '../src/lib/wishlist-logic.ts';
-import { DAY_MS, DEFAULT_GIFT_LIMITS } from '../src/lib/loyalty-logic.ts';
+import { DAY_MS, DEFAULT_GIFT_LIMITS, DEFAULT_WISH_LIMITS, settingsFrom } from '../src/lib/loyalty-logic.ts';
+const W = DEFAULT_WISH_LIMITS; // the defaults of the wishlist limits ($100 to $10,000, 5 open lists, quick buttons up to $500)
 
 const NOW = 1_800_000_000_000;
 
@@ -57,29 +58,29 @@ test('A  the slug is 10 random characters from a safe alphabet', () => {
 
 test('B  amounts: the configured quick buttons up to $500 or "Otro" in whole dollars inside its range (defaults $25 to $2,000)', () => {
   const L = DEFAULT_GIFT_LIMITS;
-  assert.deepEqual(wishQuickAmounts(L), [10_000, 25_000, 50_000]);
-  assert.deepEqual([10_000, 25_000, 50_000, 2_500, 7_500, 200_000].map((c) => isContributionAmount(c, L)), [true, true, true, true, true, true]);
-  assert.deepEqual([2_400, 200_100, 7_550, 0, -100, NaN].map((c) => isContributionAmount(c, L)), [false, false, false, false, false, false]);
+  assert.deepEqual(wishQuickAmounts(L, W), [10_000, 25_000, 50_000]);
+  assert.deepEqual([10_000, 25_000, 50_000, 2_500, 7_500, 200_000].map((c) => isContributionAmount(c, L, W)), [true, true, true, true, true, true]);
+  assert.deepEqual([2_400, 200_100, 7_550, 0, -100, NaN].map((c) => isContributionAmount(c, L, W)), [false, false, false, false, false, false]);
   const mine = { quickCents: [5_000, 30_000, 90_000], minCents: 5_000, maxCents: 90_000 };  // the shop's own limits
-  assert.deepEqual(wishQuickAmounts(mine), [5_000, 30_000]);
-  assert.deepEqual([5_000, 12_300, 90_000, 2_500, 90_100].map((c) => isContributionAmount(c, mine)), [true, true, true, false, false]);
-  assert.equal(isContributionAmount(200_000, null), true);  // already paid: only sanity-checked
-  assert.equal(isContributionAmount(2_550, null), false);
+  assert.deepEqual(wishQuickAmounts(mine, W), [5_000, 30_000]);
+  assert.deepEqual([5_000, 12_300, 90_000, 2_500, 90_100].map((c) => isContributionAmount(c, mine, W)), [true, true, true, false, false]);
+  assert.equal(isContributionAmount(200_000, null, null), true);  // already paid: only sanity-checked
+  assert.equal(isContributionAmount(2_550, null, null), false);
 });
 
 test('C  creating: the catalog sets the piece and the goal, the browser cannot', () => {
-  const ok = parseListInput({ kind: 'piece', occasion: 'cumpleanos', pieceId: 'pt-100', goalCents: 1, title: '', message: ' Mi sueño \n ' }, find);
+  const ok = parseListInput({ kind: 'piece', occasion: 'cumpleanos', pieceId: 'pt-100', goalCents: 1, title: '', message: ' Mi sueño \n ' }, find, W);
   assert.ok(ok.ok);
   assert.equal(ok.input.goalCents, 450_000);        // the price came from the catalog, not from the request
   assert.equal(ok.input.title, 'Cartier Santos');   // no title typed: the piece's own
   assert.equal(ok.input.message, 'Mi sueño');
-  assert.deepEqual(parseListInput({ kind: 'piece', occasion: 'boda', pieceId: 'nope' }, find).fields, ['pieceId']);
-  assert.deepEqual(parseListInput({ kind: 'wallet', occasion: 'boda', title: '', goalCents: 5_000 }, find).fields, ['goalCents', 'title']);
-  assert.deepEqual(parseListInput({ kind: 'wallet', occasion: 'otra', title: 'Mi boda', goalCents: 150_050 }, find).fields, ['goalCents']); // not whole dollars
-  assert.ok(parseListInput({ kind: 'wallet', occasion: 'otra', title: 'Mi boda', goalCents: 150_000 }, find).ok);
-  assert.ok(parseListInput({ kind: 'wallet', occasion: 'evento', title: 'Mi fiesta', goalCents: 150_000 }, find).ok, 'evento especial is an occasion');
-  assert.deepEqual(parseListInput(null, find).fields, ['kind', 'occasion']);
-  assert.deepEqual(parseListInput({ kind: 'wallet', occasion: 'viaje', title: 'x', goalCents: 20_000 }, find).fields, ['occasion']);
+  assert.deepEqual(parseListInput({ kind: 'piece', occasion: 'boda', pieceId: 'nope' }, find, W).fields, ['pieceId']);
+  assert.deepEqual(parseListInput({ kind: 'wallet', occasion: 'boda', title: '', goalCents: 5_000 }, find, W).fields, ['goalCents', 'title']);
+  assert.deepEqual(parseListInput({ kind: 'wallet', occasion: 'otra', title: 'Mi boda', goalCents: 150_050 }, find, W).fields, ['goalCents']); // not whole dollars
+  assert.ok(parseListInput({ kind: 'wallet', occasion: 'otra', title: 'Mi boda', goalCents: 150_000 }, find, W).ok);
+  assert.ok(parseListInput({ kind: 'wallet', occasion: 'evento', title: 'Mi fiesta', goalCents: 150_000 }, find, W).ok, 'evento especial is an occasion');
+  assert.deepEqual(parseListInput(null, find, W).fields, ['kind', 'occasion']);
+  assert.deepEqual(parseListInput({ kind: 'wallet', occasion: 'viaje', title: 'x', goalCents: 20_000 }, find, W).fields, ['occasion']);
 });
 
 test('D  at most 5 open lists per person; closing frees a place; only the owner closes', async () => {
@@ -88,12 +89,12 @@ test('D  at most 5 open lists per person; closing frees a place; only the owner 
   const bea = addCustomer(db, 'bea@example.com', 'Beatriz Gómez');
   const input = { kind: 'wallet', occasion: 'navidad', title: 'Navidad', message: '', pieceId: '', goalCents: 20_000 };
   const slugs = [];
-  for (let i = 0; i < 5; i++) { const r = await createWishlist({ db, ownerId: ana, input, piece: null, now: NOW }); assert.ok(r.ok); slugs.push(r.slug); }
-  assert.deepEqual(await createWishlist({ db, ownerId: ana, input, piece: null, now: NOW }), { ok: false, error: 'too_many_open' });
+  for (let i = 0; i < 5; i++) { const r = await createWishlist({ db, ownerId: ana, input, piece: null, now: NOW, maxOpen: W.maxOpen }); assert.ok(r.ok); slugs.push(r.slug); }
+  assert.deepEqual(await createWishlist({ db, ownerId: ana, input, piece: null, now: NOW, maxOpen: W.maxOpen }), { ok: false, error: 'too_many_open' });
   assert.deepEqual(await closeWishlist(db, bea, slugs[0], NOW), { ok: false });       // somebody else cannot close it
   assert.deepEqual(await closeWishlist(db, ana, slugs[0], NOW), { ok: true });
   assert.deepEqual(await closeWishlist(db, ana, slugs[0], NOW), { ok: false });       // already closed: nothing changes
-  assert.ok((await createWishlist({ db, ownerId: ana, input, piece: null, now: NOW })).ok);
+  assert.ok((await createWishlist({ db, ownerId: ana, input, piece: null, now: NOW, maxOpen: W.maxOpen })).ok);
   assert.deepEqual(await closeWishlist(db, ana, 'not-a-slug', NOW), { ok: false });
 });
 
@@ -101,7 +102,7 @@ test('E  the public view shows first name + initial and sums only CONFIRMED cont
   const db = newDb();
   const ana = addCustomer(db, 'ana@example.com', 'Ana María Pérez');
   const luis = addCustomer(db, 'luis@example.com', 'Luis Carlos Rodríguez');
-  const r = await createWishlist({ db, ownerId: ana, input: parseListInput({ kind: 'piece', occasion: 'aniversario', pieceId: 'pt-100', message: 'Gracias' }, find).input, piece: PIECES['pt-100'], now: NOW });
+  const r = await createWishlist({ db, ownerId: ana, input: parseListInput({ kind: 'piece', occasion: 'aniversario', pieceId: 'pt-100', message: 'Gracias' }, find, W).input, piece: PIECES['pt-100'], now: NOW, maxOpen: W.maxOpen });
   const id = wid(db, r.slug);
   contrib(db, id, luis, 25_000, 'confirmed', '¡Felicidades!');
   contrib(db, id, luis, 50_000, 'pending');
@@ -126,7 +127,7 @@ test('F  a confirmed contribution becomes ONE lingote in the owner Bóveda and p
   setSetting(db, 'point_value_cents', '100');
   const ana = addCustomer(db, 'ana@example.com', 'Ana María Pérez');
   const luis = addCustomer(db, 'luis@example.com', 'Luis Carlos Rodríguez');
-  const r = await createWishlist({ db, ownerId: ana, input: { kind: 'wallet', occasion: 'cumpleanos', title: 'Mi cumple', message: '', pieceId: '', goalCents: 50_000 }, piece: null, now: NOW });
+  const r = await createWishlist({ db, ownerId: ana, input: { kind: 'wallet', occasion: 'cumpleanos', title: 'Mi cumple', message: '', pieceId: '', goalCents: 50_000 }, piece: null, now: NOW, maxOpen: W.maxOpen });
   const id = wid(db, r.slug);
   const k = contrib(db, id, luis, 25_000, 'confirmed', 'Con cariño');
   const a = await confirmContribution({ db, contributionId: k, now: NOW, code: 'PT-AAAA-BBBB' });
@@ -154,7 +155,7 @@ test('G  not confirmed, unknown or tampered: nothing is created', async () => {
   const db = newDb();
   const ana = addCustomer(db, 'ana@example.com', 'Ana');
   const luis = addCustomer(db, 'luis@example.com', 'Luis');
-  const r = await createWishlist({ db, ownerId: ana, input: { kind: 'wallet', occasion: 'otra', title: 'x', message: '', pieceId: '', goalCents: 20_000 }, piece: null, now: NOW });
+  const r = await createWishlist({ db, ownerId: ana, input: { kind: 'wallet', occasion: 'otra', title: 'x', message: '', pieceId: '', goalCents: 20_000 }, piece: null, now: NOW, maxOpen: W.maxOpen });
   const id = wid(db, r.slug);
   assert.deepEqual(await confirmContribution({ db, contributionId: 999, now: NOW }), { ok: false, error: 'not_found' });
   assert.deepEqual(await confirmContribution({ db, contributionId: contrib(db, id, luis, 10_000, 'pending'), now: NOW }), { ok: false, error: 'not_confirmed' });
@@ -166,7 +167,7 @@ test('H  with no point value set the lingote is still issued and the contributor
   const db = newDb();
   const ana = addCustomer(db, 'ana@example.com', 'Ana');
   const luis = addCustomer(db, 'luis@example.com', 'Luis');
-  const r = await createWishlist({ db, ownerId: ana, input: { kind: 'wallet', occasion: 'otra', title: 'x', message: '', pieceId: '', goalCents: 20_000 }, piece: null, now: NOW });
+  const r = await createWishlist({ db, ownerId: ana, input: { kind: 'wallet', occasion: 'otra', title: 'x', message: '', pieceId: '', goalCents: 20_000 }, piece: null, now: NOW, maxOpen: W.maxOpen });
   const k = contrib(db, wid(db, r.slug), luis, 10_000);
   assert.ok((await confirmContribution({ db, contributionId: k, now: NOW })).ok);
   assert.equal(Number(db.raw.prepare(`SELECT COUNT(*) AS n FROM gift_cards`).get().n), 1);
@@ -177,7 +178,7 @@ test('I  the "goal reached" notice fires once, on the contribution that complete
   const db = newDb();
   const ana = addCustomer(db, 'ana@example.com', 'Ana María Pérez');
   const luis = addCustomer(db, 'luis@example.com', 'Luis');
-  const r = await createWishlist({ db, ownerId: ana, input: { kind: 'wallet', occasion: 'boda', title: 'Boda', message: '', pieceId: '', goalCents: 30_000 }, piece: null, now: NOW });
+  const r = await createWishlist({ db, ownerId: ana, input: { kind: 'wallet', occasion: 'boda', title: 'Boda', message: '', pieceId: '', goalCents: 30_000 }, piece: null, now: NOW, maxOpen: W.maxOpen });
   const id = wid(db, r.slug);
   // like the real flow: the provider confirms one payment at a time, and only then is the contribution confirmed here
   const confirmPayment = (k) => db.raw.prepare(`UPDATE wishlist_contributions SET status = 'confirmed', confirmed_at = ? WHERE id = ?`).run(NOW, k);
@@ -201,18 +202,18 @@ test('I  the "goal reached" notice fires once, on the contribution that complete
 });
 
 test('J  contributions validate: slug, amount and method; the message is trimmed', () => {
-  const ok = parseContribution({ slug: 'abcdefghjk', amountCents: 25_000, method: 'yappy', message: '  hola \n mundo ' }, DEFAULT_GIFT_LIMITS);
+  const ok = parseContribution({ slug: 'abcdefghjk', amountCents: 25_000, method: 'yappy', message: '  hola \n mundo ' }, DEFAULT_GIFT_LIMITS, W);
   assert.ok(ok.ok);
   assert.equal(ok.contribution.message, 'hola mundo');
-  assert.deepEqual(parseContribution({ slug: 'bad', amountCents: 25, method: 'cash' }, DEFAULT_GIFT_LIMITS).fields, ['slug', 'amount', 'method']);
-  assert.equal(parseContribution({ slug: 'abcdefghjk', amountCents: 25_000, method: 'paguelofacil', message: 'x'.repeat(500) }, DEFAULT_GIFT_LIMITS).contribution.message.length, 140);
+  assert.deepEqual(parseContribution({ slug: 'bad', amountCents: 25, method: 'cash' }, DEFAULT_GIFT_LIMITS, W).fields, ['slug', 'amount', 'method']);
+  assert.equal(parseContribution({ slug: 'abcdefghjk', amountCents: 25_000, method: 'paguelofacil', message: 'x'.repeat(500) }, DEFAULT_GIFT_LIMITS, W).contribution.message.length, 140);
 });
 
 test('K  "mis listas": mine only, open first, with the totals', async () => {
   const db = newDb();
   const ana = addCustomer(db, 'ana@example.com', 'Ana');
   const bea = addCustomer(db, 'bea@example.com', 'Bea');
-  const mk = (owner, title) => createWishlist({ db, ownerId: owner, input: { kind: 'wallet', occasion: 'otra', title, message: '', pieceId: '', goalCents: 20_000 }, piece: null, now: NOW });
+  const mk = (owner, title) => createWishlist({ db, ownerId: owner, input: { kind: 'wallet', occasion: 'otra', title, message: '', pieceId: '', goalCents: 20_000 }, piece: null, now: NOW, maxOpen: W.maxOpen });
   const a1 = await mk(ana, 'Vieja'); const a2 = await mk(ana, 'Nueva'); await mk(bea, 'De Bea');
   contrib(db, wid(db, a1.slug), bea, 10_000);
   await closeWishlist(db, ana, a1.slug, NOW + 1);
@@ -226,10 +227,10 @@ test('L  a list with no figure ("regalos de Panama Treasures"): no goal, no bar,
   const db = newDb();
   const ana = addCustomer(db, 'ana@example.com', 'Ana María Pérez');
   const luis = addCustomer(db, 'luis@example.com', 'Luis Castro');
-  const p = parseListInput({ kind: 'open', occasion: 'evento', title: 'Mi fiesta', goalCents: 999_900, pieceId: 'x' }, () => null);
+  const p = parseListInput({ kind: 'open', occasion: 'evento', title: 'Mi fiesta', goalCents: 999_900, pieceId: 'x' }, () => null, W);
   assert.ok(p.ok); assert.equal(p.input.goalCents, 0, 'a typed goal is ignored: an open list has none');
-  assert.deepEqual(parseListInput({ kind: 'open', occasion: 'evento', title: '' }, () => null).fields, ['title']);
-  const r = await createWishlist({ db, ownerId: ana, input: p.input, piece: null, now: NOW });
+  assert.deepEqual(parseListInput({ kind: 'open', occasion: 'evento', title: '' }, () => null, W).fields, ['title']);
+  const r = await createWishlist({ db, ownerId: ana, input: p.input, piece: null, now: NOW, maxOpen: W.maxOpen });
   const id = wid(db, r.slug);
   const k = contrib(db, id, luis, 50_000);
   const c = await confirmContribution({ db, contributionId: k, now: NOW });
@@ -239,4 +240,51 @@ test('L  a list with no figure ("regalos de Panama Treasures"): no goal, no bar,
   const mine = (await listMyWishlists(db, ana))[0];
   assert.equal(mine.kind, 'open'); assert.equal(mine.reached, false);
   assert.equal(Number(db.raw.prepare(`SELECT COUNT(*) AS n FROM gift_cards`).get().n), 1);
+});
+
+test('M  the wishlist limits are the shop\'s settings: goal range, open lists and the quick-button cap (defaults = the draft numbers)', async () => {
+  assert.deepEqual(settingsFrom([]).wish, { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 });
+  const mine = settingsFrom([
+    { key: 'wish_goal_min_cents', value: '20000' }, { key: 'wish_goal_max_cents', value: '300000' }, { key: 'wish_max_open', value: '2' }, { key: 'wish_quick_cap_cents', value: '25000' },
+  ]).wish;
+  assert.deepEqual(mine, { goalMinCents: 20_000, goalMaxCents: 300_000, maxOpen: 2, quickCapCents: 25_000 });
+  // goal range: the form uses the shop's numbers
+  const g = (goalCents) => parseListInput({ kind: 'wallet', occasion: 'otra', title: 'Mi boda', goalCents }, find, mine).ok;
+  assert.deepEqual([g(20_000), g(300_000), g(150_000), g(19_900), g(300_100), g(10_000)], [true, true, true, false, false, false]);
+  assert.equal(parseListInput({ kind: 'wallet', occasion: 'otra', title: 'x', goalCents: 10_000 }, find, W).ok, true); // $100 is fine with the defaults
+  // quick buttons: the shop's lingote buttons up to the cap
+  const L = DEFAULT_GIFT_LIMITS;
+  assert.deepEqual(wishQuickAmounts(L, mine), [10_000, 25_000]);
+  assert.deepEqual(wishQuickAmounts(L, { ...W, quickCapCents: 100_000 }), [10_000, 25_000, 50_000, 100_000]);
+  assert.deepEqual([25_000, 7_500, 50_000, 100_000, 2_400].map((c) => isContributionAmount(c, L, mine)), [true, true, true, true, false]); // "Otro" still covers the whole range
+  // open lists: the second one is allowed, the third is refused; the number is the shop's
+  const db = newDb(); const ana = addCustomer(db, 'ana@example.com', 'Ana María Pérez');
+  const input = { kind: 'wallet', occasion: 'navidad', title: 'Navidad', message: '', pieceId: '', goalCents: 20_000 };
+  assert.ok((await createWishlist({ db, ownerId: ana, input, piece: null, now: NOW, maxOpen: mine.maxOpen })).ok);
+  assert.ok((await createWishlist({ db, ownerId: ana, input, piece: null, now: NOW, maxOpen: mine.maxOpen })).ok);
+  assert.deepEqual(await createWishlist({ db, ownerId: ana, input, piece: null, now: NOW, maxOpen: mine.maxOpen }), { ok: false, error: 'too_many_open' });
+  assert.ok((await createWishlist({ db, ownerId: ana, input, piece: null, now: NOW, maxOpen: 3 })).ok); // raised later: the third fits
+  // a contribution that was ALREADY PAID is never refused for a limit changed later (null = only "positive whole dollars")
+  assert.equal(isContributionAmount(900_000, null, null), true);
+  assert.equal(isContributionAmount(2_550, null, null), false);
+  assert.ok(parseContribution({ slug: 'abcdefghjk', amountCents: 25_000, method: 'yappy' }, L, mine).ok);
+});
+
+test('M2 wishlist limits: anything missing or inconsistent falls back to the defaults (goal range as a pair, the other two one by one)', () => {
+  const D = DEFAULT_WISH_LIMITS;
+  const row = (k, v) => ({ key: k, value: v });
+  const w = (...rows) => settingsFrom(rows).wish;
+  assert.deepEqual(w(row('wish_goal_min_cents', '20000')), D);                                                          // only one end
+  assert.deepEqual(w(row('wish_goal_min_cents', '300000'), row('wish_goal_max_cents', '20000')), D);                    // min above max
+  assert.deepEqual(w(row('wish_goal_min_cents', '20050'), row('wish_goal_max_cents', '300000')), D);                    // not whole dollars
+  assert.deepEqual(w(row('wish_goal_min_cents', '20000'), row('wish_goal_max_cents', '99999999')), D);                  // above the bound
+  assert.equal(w(row('wish_max_open', '0')).maxOpen, 5);
+  assert.equal(w(row('wish_max_open', '51')).maxOpen, 5);
+  assert.equal(w(row('wish_max_open', 'x')).maxOpen, 5);
+  assert.equal(w(row('wish_max_open', '50')).maxOpen, 50);
+  assert.equal(w(row('wish_quick_cap_cents', '12345')).quickCapCents, 50_000);
+  assert.equal(w(row('wish_quick_cap_cents', '10000')).quickCapCents, 10_000);
+  // one bad value does not spoil the others
+  assert.deepEqual(w(row('wish_goal_min_cents', '20000'), row('wish_goal_max_cents', '300000'), row('wish_max_open', 'x'), row('wish_quick_cap_cents', '10000')),
+    { goalMinCents: 20_000, goalMaxCents: 300_000, maxOpen: 5, quickCapCents: 10_000 });
 });

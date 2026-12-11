@@ -2,7 +2,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usd } from '@/lib/loyalty-logic';
-import { OCCASIONS, WISH_GOAL_MAX_CENTS, WISH_GOAL_MIN_CENTS, WISH_MAX_OPEN_PER_CUSTOMER, type ListKind, type MyWishlist } from '@/lib/wishlist-logic';
+import { OCCASIONS, type ListKind, type MyWishlist } from '@/lib/wishlist-logic';
+import { useShopLimits } from '@/lib/use-gift-limits';
 import { availablePieces } from '@/lib/wishlist-catalog';
 import ClubShell, { getJson, postJson } from '../ClubShell';
 
@@ -14,12 +15,13 @@ const FIELD_ERRORS: Record<string, string> = {
   occasion: 'Elija la ocasión.',
   pieceId: 'Elija una pieza del catálogo.',
   title: 'Póngale un nombre a la lista.',
-  goalCents: `Escriba una meta entre ${usd(WISH_GOAL_MIN_CENTS)} y ${usd(WISH_GOAL_MAX_CENTS)}, en dólares enteros.`,
 };
+const tooMany = (n: number) => `Ya tiene ${n} ${n === 1 ? 'lista abierta' : 'listas abiertas'}. Cierre una para crear otra.`;
 const KIND_LABEL: Record<ListKind, string> = { piece: 'Una pieza', wallet: 'Aporte a mi Bóveda', open: 'Regalos de Panama Treasures' };
 const UNAVAILABLE = 'No pudimos conectar en este momento. Intente de nuevo en un minuto.';
 
 function Lists() {
+  const { wish } = useShopLimits(); // goal range and open-lists limit the shop set (Admin → Lealtad → Ajustes)
   const [lists, setLists] = useState<MyWishlist[] | null>(null);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
@@ -48,8 +50,8 @@ function Lists() {
     try {
       const { status, out } = await postJson<{ fields?: string[]; slug?: string }>('/api/cuenta/listas', { kind, occasion, pieceId: kind === 'piece' ? pieceId : '', title, goalCents: kind === 'wallet' ? Number(goal.replace(/\D/g, '')) * 100 : 0, message });
       if (status === 200 && out.ok) { setCreating(false); setTitle(''); setGoal(''); setMessage(''); setPieceId(''); await load(); }
-      else if (status === 400 && out.fields?.length) setError(FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos de la lista.');
-      else if (status === 409) setError('Ya tiene 5 listas abiertas. Cierre una para crear otra.');
+      else if (status === 400 && out.fields?.length) setError(out.fields[0] === 'goalCents' ? `Escriba una meta entre ${usd(wish.goalMinCents)} y ${usd(wish.goalMaxCents)}, en dólares enteros.` : FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos de la lista.');
+      else if (status === 409) setError(tooMany(wish.maxOpen));
       else if (out.error === 'no_session') setError('Su sesión venció. Vuelva a entrar.');
       else setError(UNAVAILABLE);
     } catch { setError(UNAVAILABLE); }
@@ -116,7 +118,7 @@ function Lists() {
             <>
               <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Nombre de la lista</span><input value={title} onChange={(e) => setTitle(e.target.value)} type="text" maxLength={60} placeholder="Mi cumpleaños" className="form-input" /></label>
               {kind === 'open' ? <p className="text-xs text-offwhite/50">Cada aporte llega a su Bóveda como un lingote. La lista sigue abierta hasta que usted la cierre.</p> : (
-              <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Meta en dólares</span><input value={goal} onChange={(e) => setGoal(e.target.value.replace(/\D/g, '').slice(0, 5))} type="text" inputMode="numeric" placeholder="500" className="form-input" /><span className="mt-1 block text-xs text-offwhite/50">Desde {usd(WISH_GOAL_MIN_CENTS)} hasta {usd(WISH_GOAL_MAX_CENTS)}, en dólares enteros.</span></label>)}
+              <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Meta en dólares</span><input value={goal} onChange={(e) => setGoal(e.target.value.replace(/\D/g, '').slice(0, 5))} type="text" inputMode="numeric" placeholder="500" className="form-input" /><span className="mt-1 block text-xs text-offwhite/50">Desde {usd(wish.goalMinCents)} hasta {usd(wish.goalMaxCents)}, en dólares enteros.</span></label>)}
             </>
           )}
           <div><span className="text-xs uppercase tracking-widest text-offwhite/60">Ocasión</span>
@@ -131,8 +133,8 @@ function Lists() {
       ) : (
         <>
           {error ? <p role="alert" className="text-sm text-gold">{error}</p> : null}
-          {lists.filter((l) => l.open).length >= WISH_MAX_OPEN_PER_CUSTOMER
-            ? <p className="text-center text-sm text-offwhite/60">Ya tiene {WISH_MAX_OPEN_PER_CUSTOMER} listas abiertas. Cierre una para crear otra.</p>
+          {lists.filter((l) => l.open).length >= wish.maxOpen
+            ? <p className="text-center text-sm text-offwhite/60">{tooMany(wish.maxOpen)}</p>
             : <button type="button" onClick={() => { setCreating(true); setError(''); }} className="min-h-[50px] w-full rounded-xl bg-gold text-sm font-semibold text-navy">Crear una lista de deseos</button>}
         </>
       )}

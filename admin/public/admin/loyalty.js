@@ -331,15 +331,20 @@ export function renderLoyaltySettings(body) {
       const gmin = el('input', { type: 'number', min: '1', max: '50000', inputmode: 'numeric', placeholder: 'Ej.: 25', value: String(g.minCents / 100), 'aria-label': 'Monto mínimo de un lingote a medida (USD)' });
       const gmax = el('input', { type: 'number', min: '1', max: '50000', inputmode: 'numeric', placeholder: 'Ej.: 2000', value: String(g.maxCents / 100), 'aria-label': 'Monto máximo de un lingote a medida (USD)' });
       const gquick = el('input', { type: 'text', inputmode: 'numeric', maxlength: '60', autocomplete: 'off', placeholder: 'Ej.: 100, 250, 500, 1000', value: g.quickCents.map((c) => c / 100).join(', '), 'aria-label': 'Montos rápidos (USD), separados por comas' });
+      const w = s.wish || { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 };
+      const wmin = el('input', { type: 'number', min: '1', max: '50000', inputmode: 'numeric', placeholder: 'Ej.: 100', value: String(w.goalMinCents / 100), 'aria-label': 'Meta mínima de una lista de deseos (USD)' });
+      const wmax = el('input', { type: 'number', min: '1', max: '50000', inputmode: 'numeric', placeholder: 'Ej.: 10000', value: String(w.goalMaxCents / 100), 'aria-label': 'Meta máxima de una lista de deseos (USD)' });
+      const wopen = el('input', { type: 'number', min: '1', max: '50', inputmode: 'numeric', placeholder: 'Ej.: 5', value: String(w.maxOpen), 'aria-label': 'Listas abiertas a la vez por cliente' });
+      const wcap = el('input', { type: 'number', min: '1', max: '50000', inputmode: 'numeric', placeholder: 'Ej.: 500', value: String(w.quickCapCents / 100), 'aria-label': 'Tope de los botones rápidos de un aporte (USD)' });
       const lv = levelsEditor(s.levels);
-      const errs = Object.fromEntries(['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'levels'].map((k) => [k, errLine('')]));
+      const errs = Object.fromEntries(['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'wishGoalMinUsd', 'wishGoalMaxUsd', 'wishMaxOpen', 'wishQuickCapUsd', 'levels'].map((k) => [k, errLine('')]));
       const save = el('button', { type: 'submit', class: 'btn primary' }, 'Guardar ajustes');
       const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
         ev.preventDefault(); save.disabled = true;
         try {
-          await api(`${BASE}/settings`, { method: 'PUT', body: { pointValueUsd: pv.value.trim(), earnPercent: Number(pct.value), multiplier: Number(mult.value), giftExpiryDays: exp.value.trim(), discountExpiryDays: dexp.value.trim(), giftPartialUse: part.checked, giftCustomMinUsd: gmin.value.trim(), giftCustomMaxUsd: gmax.value.trim(), giftQuickAmountsUsd: gquick.value.split(',').map((x) => x.trim()).filter((x) => x !== ''), levels: lv.value() } });
+          await api(`${BASE}/settings`, { method: 'PUT', body: { wishGoalMinUsd: wmin.value.trim(), wishGoalMaxUsd: wmax.value.trim(), wishMaxOpen: wopen.value.trim(), wishQuickCapUsd: wcap.value.trim(), pointValueUsd: pv.value.trim(), earnPercent: Number(pct.value), multiplier: Number(mult.value), giftExpiryDays: exp.value.trim(), discountExpiryDays: dexp.value.trim(), giftPartialUse: part.checked, giftCustomMinUsd: gmin.value.trim(), giftCustomMaxUsd: gmax.value.trim(), giftQuickAmountsUsd: gquick.value.split(',').map((x) => x.trim()).filter((x) => x !== ''), levels: lv.value() } });
           toast('Ajustes guardados.'); load();
-        } catch (e) { showError(e, errs, { pointValueUsd: pv, earnPercent: pct, multiplier: mult, giftExpiryDays: exp, discountExpiryDays: dexp, giftPartialUse: part, giftCustomMinUsd: gmin, giftCustomMaxUsd: gmax, giftQuickAmountsUsd: gquick }); } finally { save.disabled = false; }
+        } catch (e) { showError(e, errs, { pointValueUsd: pv, earnPercent: pct, multiplier: mult, giftExpiryDays: exp, discountExpiryDays: dexp, giftPartialUse: part, giftCustomMinUsd: gmin, giftCustomMaxUsd: gmax, giftQuickAmountsUsd: gquick, wishGoalMinUsd: wmin, wishGoalMaxUsd: wmax, wishMaxOpen: wopen, wishQuickCapUsd: wcap }); } finally { save.disabled = false; }
       } },
       el('label', { class: 'field' }, el('span', {}, 'Cuánto vale un punto (USD)'), pv, el('p', { class: 'hint' }, 'Con esto se calculan los puntos de cada compra. Sin este dato no se pueden aprobar compras.'), errs.pointValueUsd),
       el('label', { class: 'field' }, el('span', {}, 'Porcentaje de cada compra que vuelve en puntos'), pct, errs.earnPercent),
@@ -349,7 +354,14 @@ export function renderLoyaltySettings(body) {
       el('div', { class: 'row' },
         el('label', { class: 'field' }, el('span', {}, 'Lingote a medida: mínimo (USD)'), gmin, errs.giftCustomMinUsd),
         el('label', { class: 'field' }, el('span', {}, 'Lingote a medida: máximo (USD)'), gmax, errs.giftCustomMaxUsd)),
-      el('label', { class: 'field' }, el('span', {}, 'Montos rápidos de un lingote (USD)'), gquick, el('p', { class: 'hint' }, 'De 1 a 6 montos en dólares enteros, separados por comas, dentro del mínimo y el máximo. Son los botones que ve el cliente al regalar un lingote y al aportar a una lista (en las listas solo salen los de $500 o menos). Si vacía los tres campos, vuelven los montos de antes: $25 a $2,000 y $100, $250, $500, $1,000. Cambiarlos no afecta a los lingotes ya creados.'), errs.giftQuickAmountsUsd),
+      el('label', { class: 'field' }, el('span', {}, 'Montos rápidos de un lingote (USD)'), gquick, el('p', { class: 'hint' }, 'De 1 a 6 montos en dólares enteros, separados por comas, dentro del mínimo y el máximo. Son los botones que ve el cliente al regalar un lingote y al aportar a una lista (en las listas solo salen los que no pasan del tope de abajo). Si vacía los tres campos, vuelven los montos de antes: $25 a $2,000 y $100, $250, $500, $1,000. Cambiarlos no afecta a los lingotes ya creados.'), errs.giftQuickAmountsUsd),
+      el('div', { class: 'row' },
+        el('label', { class: 'field' }, el('span', {}, 'Lista de deseos: meta mínima (USD)'), wmin, errs.wishGoalMinUsd),
+        el('label', { class: 'field' }, el('span', {}, 'Lista de deseos: meta máxima (USD)'), wmax, errs.wishGoalMaxUsd)),
+      el('div', { class: 'row' },
+        el('label', { class: 'field' }, el('span', {}, 'Listas abiertas a la vez por cliente'), wopen, errs.wishMaxOpen),
+        el('label', { class: 'field' }, el('span', {}, 'Tope de los botones rápidos de un aporte (USD)'), wcap, errs.wishQuickCapUsd)),
+      el('p', { class: 'hint' }, 'Límites de las listas de deseos: el rango de la meta que el cliente puede escribir, cuántas listas puede tener abiertas a la vez y hasta qué monto salen los botones rápidos al aportar (son los montos rápidos de arriba que no pasan de este tope). Los cuatro campos van juntos; si los vacía todos, vuelven los de antes: meta de $100 a $10,000, 5 listas y tope de $500. Cambiarlos no afecta a las listas ya creadas ni a los aportes ya pagados.'),
       el('label', { class: 'field' }, el('span', {}, 'Días que dura un descuento nuevo'), dexp, el('p', { class: 'hint' }, 'Solo afecta a los descuentos que se canjeen después de guardar. Vacío = no vencen.'), errs.discountExpiryDays),
       lv.node, el('p', { class: 'hint' }, 'Los niveles se miden con los puntos ganados en total. Si no hay ninguno, los clientes no ven nivel.'), errs.levels,
       el('div', { class: 'row' }, save));

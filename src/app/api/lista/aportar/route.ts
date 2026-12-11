@@ -13,7 +13,8 @@ export async function POST(request: Request) {
   const body = await readJson(request, 4096);
   if (!body.ok) return reply(body.status, { ok: false, error: 'invalid' });
   return withCustomer(request, async (c, db) => {
-    const p = parseContribution(body.body, (await loadSettings(db)).gift);
+    const { gift, wish } = await loadSettings(db);
+    const p = parseContribution(body.body, gift, wish);
     if (!p.ok) return reply(400, { ok: false, error: 'invalid', fields: p.fields });
     const list = await getPublicWishlist(db, p.contribution.slug);
     if (!list) return reply(404, { ok: false, error: 'not_found' });

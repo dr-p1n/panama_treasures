@@ -103,6 +103,21 @@ export function giftLimitsFrom(minRaw, maxRaw, quickRaw) {
   return { quickCents: fitting.length ? fitting : [...new Set([min, max])], minCents: min, maxCents: max };
 }
 
+// Wishlist limits. Plain-JS copy of wishLimitsFrom in src/lib/loyalty-logic.ts (parity test in scripts/test-loyalty.mjs).
+export const DEFAULT_WISH_LIMITS = { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 };
+export const WISH_LIMIT_BOUNDS = { minCents: 100, maxCents: 5_000_000, maxOpen: 50 };
+export function wishLimitsFrom(goalMinRaw, goalMaxRaw, maxOpenRaw, quickCapRaw) {
+  const num = (v) => (typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,10}$/.test(v.trim()) ? Number(v) : NaN);
+  const B = WISH_LIMIT_BOUNDS; const D = DEFAULT_WISH_LIMITS;
+  let goalMinCents = num(goalMinRaw); let goalMaxCents = num(goalMaxRaw);
+  if (!(isWholeDollars(goalMinCents) && isWholeDollars(goalMaxCents) && goalMinCents >= B.minCents && goalMaxCents <= B.maxCents && goalMinCents <= goalMaxCents)) { goalMinCents = D.goalMinCents; goalMaxCents = D.goalMaxCents; }
+  let maxOpen = num(maxOpenRaw);
+  if (!(Number.isInteger(maxOpen) && maxOpen >= 1 && maxOpen <= B.maxOpen)) maxOpen = D.maxOpen;
+  let quickCapCents = num(quickCapRaw);
+  if (!(isWholeDollars(quickCapCents) && quickCapCents >= B.minCents && quickCapCents <= B.maxCents)) quickCapCents = D.quickCapCents;
+  return { goalMinCents, goalMaxCents, maxOpen, quickCapCents };
+}
+
 /** loyalty_settings rows → the settings. Nothing is invented: an unset value stays null (or the brief's own number: 1 %). */
 export function settingsFrom(rows) {
   const m = new Map(rows.map((r) => [r.key, r.value]));
@@ -114,6 +129,7 @@ export function settingsFrom(rows) {
     discountExpiryDays: posInt(m.get('discount_expiry_days'), 3650),
     giftPartialUse: m.get('gift_partial_use') !== '0', // on unless the owner turns it off
     gift: giftLimitsFrom(m.get('gift_custom_min_cents'), m.get('gift_custom_max_cents'), m.get('gift_quick_amounts')),
+    wish: wishLimitsFrom(m.get('wish_goal_min_cents'), m.get('wish_goal_max_cents'), m.get('wish_max_open'), m.get('wish_quick_cap_cents')),
     levels: parseLevels(m.get('levels')),
   };
 }
@@ -151,6 +167,10 @@ export const LOYALTY_FIELD_ERROR = {
   giftCustomMinUsd: 'Escriba el monto mínimo en dólares enteros (desde 1), menor o igual al máximo.',
   giftCustomMaxUsd: 'Escriba el monto máximo en dólares enteros (hasta 50,000), mayor o igual al mínimo.',
   giftQuickAmountsUsd: 'Escriba de 1 a 6 montos distintos, en dólares enteros, separados por comas y dentro del mínimo y el máximo.',
+  wishGoalMinUsd: 'Escriba la meta mínima en dólares enteros (desde 1), menor o igual a la máxima.',
+  wishGoalMaxUsd: 'Escriba la meta máxima en dólares enteros (hasta 50,000), mayor o igual a la mínima.',
+  wishMaxOpen: 'Escriba cuántas listas puede tener abiertas a la vez un cliente: un número entero de 1 a 50.',
+  wishQuickCapUsd: 'Escriba el tope de los botones rápidos en dólares enteros (de 1 a 50,000).',
   discountExpiryDays: 'Los días de vigencia son un número entero, o déjelo vacío para que no venzan.',
   levels: 'Cada nivel necesita un nombre y los puntos desde los que empieza.',
 };
