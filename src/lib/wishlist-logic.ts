@@ -11,7 +11,8 @@
 //  * A closed list takes no more contributions; only its owner can close it.
 // Payments (Yappy / PagueloFacil) are NOT wired: the route validates and answers `payments_unavailable`; the confirm step below is what the provider's
 // webhook will call once the payment is verified on the server.
-import type { Db } from './account-logic';
+import type { Db, MailStatus } from './account-logic';
+import { fillCopy, resolveCopy } from './client-copy-logic.ts';
 import {
   DAY_MS, GIFT_METHODS, earnForPurchase, loadSettings, newGiftCode, usd,
   type DbBatch, type GiftLimits, type Stmt, type WishLimits,
@@ -208,11 +209,33 @@ export async function confirmContribution(args: { db: DbBatch; contributionId: n
   return done(card.id, card.code, card.code === code, goalReachedNow);
 }
 
-/** "Your list reached its goal" notice for the owner. DRAFT wording: Julio approves it before it is sent to anyone. */
-export function buildGoalMail(c: { ownerName: string; title: string; goalCents: number }, siteUrl: string): { subject: string; text: string } {
-  const first = c.ownerName.trim().split(/\s+/)[0] || 'Hola';
-  return {
-    subject: `¡Su lista «${c.title}» llegó a la meta!`,
-    text: `${first}: su lista «${c.title}» llegó a su meta de ${usd(c.goalCents)}. Los aportes ya están en su Bóveda como lingotes.\n\nPara verlos, entre con su correo: ${siteUrl}/cuenta/billetera\n\nPanama Treasures · Ciudad de Panamá`,
-  };
+/**
+ * "Your list reached its goal" notice for the owner. The subject and body are the texts the shop edits in Admin → Lealtad → Textos
+ * (`goal_mail_subject`, `goal_mail_body`); pass `copy` = what loadClientCopy returned, or nothing for the draft wording. The signature is fixed.
+ */
+export function buildGoalMail(c: { ownerName: string; title: string; goalCents: number }, siteUrl: string, copy?: Partial<Record<string, unknown>> | null): { subject: string; text: string } {
+  const t = resolveCopy(copy);
+  const vars = { nombre: c.ownerName.trim().split(/\s+/)[0] || 'Hola', lista: c.title, monto: usd(c.goalCents), enlace: `${siteUrl}/cuenta/billetera` };
+  return { subject: fillCopy(t.goal_mail_subject, vars), text: `${fillCopy(t.goal_mail_body, vars)}\n\nPanama Treasures · Ciudad de Panamá` };
+}
+
+/**
+ * Sends the "goal reached" notice after a contribution was confirmed. Call it with the result of confirmContribution; it does nothing unless the list
+ * reached its goal in THAT confirmation (goalReachedNow is true once per list), and it never throws: a mail problem must not undo the contribution
+ * (the lingote and the gems are already saved). `deps.send` is the mail sender (sendGoalMail in account-server.ts), `deps.copy` loads the texts the
+ * shop edited (loadClientCopy). Returns 'not_needed' when there is nothing to send. NOT connected yet: there is no payment webhook (see the file header).
+ */
+export async function notifyGoalReached(
+  r: ConfirmResult,
+  siteUrl: string,
+  deps: { copy: () => Promise<Partial<Record<string, unknown>>>; send: (to: string, mail: { subject: string; text: string }) => Promise<MailStatus> },
+): Promise<MailStatus | 'not_needed'> {
+  if (!r.ok || !r.goalReachedNow || !r.ownerEmail) return 'not_needed';
+  try {
+    let copy: Partial<Record<string, unknown>> = {};
+    try { copy = await deps.copy(); } catch { /* the draft wording is used */ }
+    return await deps.send(r.ownerEmail, buildGoalMail({ ownerName: r.ownerName, title: r.title, goalCents: r.goalCents }, siteUrl, copy));
+  } catch {
+    return 'failed';
+  }
 }

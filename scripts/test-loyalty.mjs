@@ -340,7 +340,7 @@ test('K4 customer-screen texts: the admin\'s plain-JS copy and the site agree; e
     assert.ok(c.required.every((r) => c.vars.includes(r)), c.id);
   }
   const bad = ['', '   ', '<b>x</b>', 'Hola {nombre}', 'Hola {', 'x'.repeat(301), 123, null, '{enlace', '}{', 'Hola {monto} {monto}'];
-  const probes = [['wish_reached', ...bad], ['wish_share_text', 'sin enlace', 'Mire {enlace}', 'Mire {enlace} y {enlace}', 'Mire {correo}'], ['wa_gift_text', 'Hola {monto} {nombre}', 'Hola {monto}'], ['whatsapp_number', '+507 6731-3004', '(507) 67313004', '0507', '1234567', '1234567890123456', 'abc', '50767313004']];
+  const probes = [['wish_reached', ...bad], ['wish_share_text', 'sin enlace', 'Mire {enlace}', 'Mire {enlace} y {enlace}', 'Mire {correo}'], ['goal_mail_subject', 'Meta {lista}', 'Meta', 'Hola {enlace} {lista}'], ['goal_mail_body', 'Entre en {enlace}', 'Sin enlace {lista}', 'Hola {nombre} {lista} {monto} {enlace}', 'Hola {correo} {enlace}'], ['wa_gift_text', 'Hola {monto} {nombre}', 'Hola {monto}'], ['whatsapp_number', '+507 6731-3004', '(507) 67313004', '0507', '1234567', '1234567890123456', 'abc', '50767313004']];
   for (const [id, ...vals] of probes) for (const v of vals) assert.equal(adminCopy.cleanCopy(id, v), siteCopy.cleanCopy(id, v), `${id} ${JSON.stringify(v)}`);
   assert.equal(adminCopy.cleanCopy('wish_reached', '<b>¡Meta!</b>  lista'), '¡Meta! lista');
   assert.equal(adminCopy.cleanCopy('whatsapp_number', '+507 6731-3004'), '50767313004');

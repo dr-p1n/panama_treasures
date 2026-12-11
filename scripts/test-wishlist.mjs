@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  buildGoalMail, closeWishlist, confirmContribution, createWishlist, getPublicWishlist, isContributionAmount, listMyWishlists, newWishSlug, parseContribution,
+  buildGoalMail, closeWishlist, notifyGoalReached, confirmContribution, createWishlist, getPublicWishlist, isContributionAmount, listMyWishlists, newWishSlug, parseContribution,
   parseListInput, validSlug, wishQuickAmounts,
 } from '../src/lib/wishlist-logic.ts';
 import { DAY_MS, DEFAULT_GIFT_LIMITS, DEFAULT_WISH_LIMITS, settingsFrom } from '../src/lib/loyalty-logic.ts';
@@ -199,6 +199,56 @@ test('I  the "goal reached" notice fires once, on the contribution that complete
   const mail = buildGoalMail({ ownerName: second.ownerName, title: second.title, goalCents: second.goalCents }, 'https://panamatreasures.com');
   assert.match(mail.subject, /Boda/);
   assert.match(mail.text, /^Ana: su lista «Boda» llegó a su meta de \$300/);
+});
+
+test('I2 the goal e-mail: the draft wording, the shop\'s edited wording, and a send that never undoes the contribution', async () => {
+  const site = 'https://panamatreasures.com';
+  const c = { ownerName: 'Ana María Pérez', title: 'Boda', goalCents: 30_000 };
+  // no edit = the draft (what the owner would get today)
+  const draft = buildGoalMail(c, site);
+  assert.equal(draft.subject, '¡Su lista «Boda» llegó a la meta!');
+  assert.equal(draft.text, 'Ana: su lista «Boda» llegó a su meta de $300. Los aportes ya están en su Bóveda como lingotes. Para verlos, entre con su correo: https://panamatreasures.com/cuenta/billetera\n\nPanama Treasures · Ciudad de Panamá');
+  assert.deepEqual(buildGoalMail(c, site, {}), draft);
+  assert.deepEqual(buildGoalMail(c, site, null), draft);
+  // an owner with no name gets "Hola"
+  assert.match(buildGoalMail({ ...c, ownerName: '  ' }, site).text, /^Hola: su lista/);
+  // the shop's edited texts are used; an invalid one (here: the subject without {lista}, the body without {enlace}) falls back to the draft
+  const edited = buildGoalMail(c, site, { goal_mail_subject: 'Meta lograda: {lista}', goal_mail_body: 'Felicidades {nombre}, {lista} reunió {monto}. Entre en {enlace}' });
+  assert.equal(edited.subject, 'Meta lograda: Boda');
+  assert.equal(edited.text, 'Felicidades Ana, Boda reunió $300. Entre en https://panamatreasures.com/cuenta/billetera\n\nPanama Treasures · Ciudad de Panamá');
+  assert.deepEqual(buildGoalMail(c, site, { goal_mail_subject: 'sin lista', goal_mail_body: 'sin enlace' }), draft);
+
+  // notifyGoalReached: only when THAT confirmation reached the goal, with the injected sender
+  const db = newDb();
+  const ana = addCustomer(db, 'ana@example.com', 'Ana María Pérez');
+  const luis = addCustomer(db, 'luis@example.com', 'Luis');
+  const r = await createWishlist({ db, ownerId: ana, input: { kind: 'wallet', occasion: 'boda', title: 'Boda', message: '', pieceId: '', goalCents: 30_000 }, piece: null, now: NOW, maxOpen: W.maxOpen });
+  const id = wid(db, r.slug);
+  const k1 = contrib(db, id, luis, 10_000, 'pending'); const k2 = contrib(db, id, luis, 25_000, 'pending');
+  const confirmPayment = (k) => db.raw.prepare(`UPDATE wishlist_contributions SET status = 'confirmed', confirmed_at = ? WHERE id = ?`).run(NOW, k);
+  const sent = [];
+  const deps = (status = 'sent', copy = async () => ({})) => ({ copy, send: async (to, mail) => { sent.push({ to, ...mail }); return status; } });
+  confirmPayment(k1);
+  assert.equal(await notifyGoalReached(await confirmContribution({ db, contributionId: k1, now: NOW }), site, deps()), 'not_needed'); // goal not reached yet
+  assert.equal(sent.length, 0);
+  confirmPayment(k2);
+  const second = await confirmContribution({ db, contributionId: k2, now: NOW });
+  assert.equal(await notifyGoalReached(second, site, deps('sent', async () => ({ goal_mail_subject: 'Meta: {lista}' }))), 'sent');
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'ana@example.com');
+  assert.equal(sent[0].subject, 'Meta: Boda');
+  assert.match(sent[0].text, /^Ana: su lista «Boda»/);
+  // the repeated webhook says goalReachedNow = false: nothing is sent twice
+  assert.equal(await notifyGoalReached(await confirmContribution({ db, contributionId: k2, now: NOW }), site, deps()), 'not_needed');
+  assert.equal(sent.length, 1);
+  // a failing sender, a throwing sender and a throwing copy loader never throw out of the function
+  assert.equal(await notifyGoalReached(second, site, deps('failed')), 'failed');
+  assert.equal(await notifyGoalReached(second, site, { copy: async () => ({}), send: async () => { throw new Error('boom'); } }), 'failed');
+  assert.equal(await notifyGoalReached(second, site, { copy: async () => { throw new Error('d1'); }, send: async (to, mail) => { sent.push({ to, ...mail }); return 'sent'; } }), 'sent'); // draft wording
+  assert.equal(sent[sent.length - 1].subject, draft.subject);
+  assert.equal(await notifyGoalReached({ ok: false, error: 'bad_order' }, site, deps()), 'not_needed');
+  // the contribution itself is still saved however the mail went
+  assert.equal((await getPublicWishlist(db, r.slug)).raisedCents, 35_000);
 });
 
 test('J  contributions validate: slug, amount and method; the message is trimmed', () => {
