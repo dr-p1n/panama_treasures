@@ -75,7 +75,8 @@ test('client life: create, edit, purchase history, invite through the client, de
   assert.equal(list.invites[0].label, 'Sr. Pérez Secreto');
   // no personal value ever reaches an event
   const log = JSON.stringify([...db.raw.prepare('SELECT * FROM vip_client_events').all(), ...db.raw.prepare('SELECT * FROM vip_events').all()]);
-  for (const secret of ['Pérez', 'Secreto', '6111', 'acero', 'Omega', 'local']) assert.ok(!log.includes(secret), secret);
+  // The whole number, not a piece of it: the log holds millisecond timestamps, and four digits like '6111' show up in one of them now and then (it made CI fail by chance).
+  for (const secret of ['Pérez', 'Secreto', '6111-2222', '61112222', 'acero', 'Omega', 'local']) assert.ok(!log.includes(secret), secret);
   // erase on request
   const code = inv.link.split('=')[1];
   assert.equal((await handleMenu({ code, db, now: Date.now() })).status, 200);
