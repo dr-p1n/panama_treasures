@@ -3,6 +3,7 @@
 // Texts are Spanish DRAFTS until approved.
 import { api, el } from './dom.js';
 import { createCalendar } from './calendar.js';
+import { createUpcoming } from './upcoming.js';
 import { createPublishBar } from './publish-bar.js';
 import { box, brandChart, salesChart } from './charts.js';
 import { SUMMARY_TEXT as T, attentionRows } from './summary-format.js';
@@ -36,10 +37,11 @@ export async function renderSummary(body, me, go) {
 
   // ── one box: what needs attention on one side, the calendar (campaign windows and appointments) on the other ──
   const camp = s.campaigns;
-  const calendar = createCalendar({ campaigns: camp ? camp.list || [] : null, appointments: s.appointments?.calendar || null, now: s.now });
+  const calendar = createCalendar({ campaigns: camp ? camp.list || [] : null, appointments: s.appointments?.calendar || null, now: s.now,
+    loadAppointments: can('leads') ? async () => (await api('/admin/api/leads/appointments')).appointments : null });
   const attention = box(T.title, [waiting ? el('span', { class: 'badge count' }, String(waiting)) : null, camp ? goBtn(camp.latest ? 'Ver campañas' : 'Crear campaña', 'campaigns', false) : null],
     el('div', { class: `ag${calendar ? ' has-cal' : ''}` },
-      el('div', { class: 'ag-att' }, att.children.length ? att : el('p', { class: 'muted' }, T.allClear)),
+      el('div', { class: 'ag-att' }, att.children.length ? att : el('p', { class: 'muted' }, T.allClear), createUpcoming(s.appointments?.next ?? null, { now: s.now, openCitas: can('leads') ? () => go('leads') : null })),
       calendar));
 
   // ── the inventory: ONE table, a row per watch brand (each with its bar) and one for jewelry and gems, the totals at the bottom ──

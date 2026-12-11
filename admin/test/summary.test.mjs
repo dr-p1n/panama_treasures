@@ -59,7 +59,7 @@ test('summary: purchases are open sell appointments (owner and sales only), requ
   assert.equal(s.purchases.upcoming, 1);
   assert.equal(s.purchases.unquoted, 0);
   assert.deepEqual(s.purchases.next.map((p) => p.piece), ['Omega Seamaster', 'Rolex Datejust']);
-  assert.ok(!JSON.stringify(s).includes('Ana') && !JSON.stringify(s).includes('50760000000')); // the full number: a timestamp can contain '5076' by chance and made this test flaky
+  assert.ok(!JSON.stringify(s.purchases).includes('Ana') && !JSON.stringify(s).includes('50760000000')); // no name in the purchases block; the full number is nowhere (a timestamp can contain '5076' by chance, so the test looks for all of it)
   const ed = await (await call(db, 'ed@x.com', '/admin/api/summary')).json();
   assert.equal('purchases' in ed, false);
 });
@@ -80,6 +80,22 @@ test('summary: appointments.requested counts every kind still waiting for an ans
     VALUES ('cmp-009', 'bf', 'ready', 'Black Friday', 'Black Friday', '[]', '[]', '[]', '[]', '', 1000, 2000, 1, 1, 'test')`);
   const latest = (await (await call(db, 'ed@x.com', '/admin/api/summary')).json()).campaigns.latest;
   assert.deepEqual([latest.startsAt, latest.endsAt], [1000, 2000]);
+});
+
+test('summary: appointments.next lists the waiting and confirmed ones of the next 15 days for owner and sales, never the cancelled or the far ones', async () => {
+  const db = fixture();
+  const ins = db.raw.prepare(`INSERT INTO appointments (kind, piece, slot_start, name, whatsapp, consent_at, consent_version, status, created_at) VALUES (?, 'Rolex', ?, ?, '50760000000', 1, 'v1', ?, 1)`);
+  const DAY = 86_400_000;
+  const now = Date.now();
+  ins.run('view', now + 3 * DAY, 'Luis', 'confirmed');
+  ins.run('sell', now + 1 * DAY, 'Ana', 'requested');
+  ins.run('view', now + 2 * DAY, 'Cancelada', 'cancelled');
+  ins.run('view', now + 40 * DAY, 'Lejana', 'confirmed');
+  ins.run('view', now - 1 * DAY, 'Pasada', 'confirmed');
+  const next = (await (await call(db, 'sales@x.com', '/admin/api/summary')).json()).appointments.next;
+  assert.deepEqual(next.map((n) => n.name), ['Ana', 'Luis']);
+  assert.deepEqual(Object.keys(next[0]).sort(), ['id', 'kind', 'name', 'piece', 'slotStart', 'status']); // no number, no e-mail
+  assert.ok(!JSON.stringify(next).includes('5076'));
 });
 
 test('summary charts: brands add up to the watch counts for every role, and the sales are one count per day of the current month', async () => {
@@ -112,7 +128,7 @@ test('summary charts: a piece marked sold lands on the day of its sold date; one
   assert.equal(days.reduce((t, c) => t + c, 0), 2);
 });
 
-test('summary: the calendar data is campaign windows (owner, editor) and appointment slots (owner, sales), with no personal data', async () => {
+test('summary: the calendar data is campaign windows (owner, editor) and appointment slots (owner, sales), with no personal data in the calendar slots', async () => {
   const db = fixture();
   const now = Date.now();
   const ins = db.raw.prepare(`INSERT INTO appointments (kind, piece, slot_start, name, whatsapp, consent_at, consent_version, status, created_at) VALUES (?, 'Rolex', ?, 'Ana Pérez', '50760000000', 1, 'v', ?, 1)`);
@@ -123,7 +139,8 @@ test('summary: the calendar data is campaign windows (owner, editor) and appoint
   const sales = await (await call(db, 'sales@x.com', '/admin/api/summary')).json();
   assert.deepEqual(sales.appointments.calendar.map((a) => [a.kind, a.status]), [['view', 'confirmed'], ['sell', 'requested']]);
   assert.deepEqual(Object.keys(sales.appointments.calendar[0]).sort(), ['kind', 'slotStart', 'status']);
-  assert.equal(JSON.stringify(sales).includes('Ana'), false);
+  assert.equal(JSON.stringify(sales.appointments.calendar).includes('Ana'), false); // the calendar slots carry no name; only appointments.next does (the list)
+  assert.equal(JSON.stringify(sales).includes('50760000000'), false);
   assert.equal('campaigns' in sales, false);
   const ed = await (await call(db, 'ed@x.com', '/admin/api/summary')).json();
   assert.equal('appointments' in ed, false); // an editor never gets the appointment slots
