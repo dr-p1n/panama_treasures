@@ -5,7 +5,7 @@
 export type CopyId =
   | 'whatsapp_number' | 'pay_unavailable_gift' | 'pay_unavailable_wish' | 'wa_gift_text' | 'wa_contribute_text' | 'wish_share_text' | 'pay_note'
   | 'gift_message_ph' | 'wish_title_ph' | 'wish_message_ph' | 'contribution_message_ph' | 'wish_intro' | 'gift_done_title' | 'gift_done_body'
-  | 'wish_reached' | 'wish_thanks' | 'wish_no_contributions';
+  | 'wish_reached' | 'wish_thanks' | 'wish_no_contributions' | 'goal_mail_subject' | 'goal_mail_body';
 export interface CopyDef { id: CopyId; group: 'pay' | 'tone'; kind?: 'phone'; label: string; hint: string; def: string; vars: string[]; required: string[] }
 export type ClientCopy = Record<CopyId, string>;
 
@@ -31,6 +31,8 @@ export const CLIENT_COPY: CopyDef[] = [
   { id: 'wish_reached', group: 'tone', label: 'Aviso de meta alcanzada', hint: 'Sale en la lista pública cuando llega a su meta.', def: '¡Meta alcanzada!', vars: [], required: [] },
   { id: 'wish_thanks', group: 'tone', label: 'Agradecimiento por un aporte', hint: 'Sale en la lista pública después de aportar.', def: '¡Gracias por su aporte!', vars: [], required: [] },
   { id: 'wish_no_contributions', group: 'tone', label: 'Lista sin aportes todavía', hint: 'Sale en la lista pública mientras nadie ha aportado.', def: 'Todavía no hay aportes. Sea la primera persona.', vars: [], required: [] },
+  { id: 'goal_mail_subject', group: 'tone', label: 'Correo de meta alcanzada: asunto', hint: 'Asunto del correo que recibe quien creó la lista cuando llega a su meta. Debe incluir {lista}; también puede usar {nombre} (primer nombre del dueño) y {monto} (la meta).', def: '¡Su lista «{lista}» llegó a la meta!', vars: ['nombre', 'lista', 'monto'], required: ['lista'] },
+  { id: 'goal_mail_body', group: 'tone', label: 'Correo de meta alcanzada: mensaje', hint: 'Cuerpo del correo (la firma «Panama Treasures · Ciudad de Panamá» se agrega sola al final). Debe incluir {enlace}: ahí va el enlace a su Bóveda. También puede usar {nombre}, {lista} y {monto}. Hoy este correo no sale: se enviará cuando el pago en línea esté abierto.', def: '{nombre}: su lista «{lista}» llegó a su meta de {monto}. Los aportes ya están en su Bóveda como lingotes. Para verlos, entre con su correo: {enlace}', vars: ['nombre', 'lista', 'monto', 'enlace'], required: ['enlace'] },
 ];
 
 const BY_ID = new Map<string, CopyDef>(CLIENT_COPY.map((c) => [c.id, c]));

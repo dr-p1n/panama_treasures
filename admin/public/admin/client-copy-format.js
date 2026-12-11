@@ -5,7 +5,7 @@
 
 export const COPY_GROUPS = [
   { id: 'pay', label: 'Pago y contacto', about: 'Lo que cambia cuando se abre el pago en línea y el contacto por WhatsApp.' },
-  { id: 'tone', label: 'Campaña y tono', about: 'Frases y ejemplos que se pueden cambiar por temporada.' },
+  { id: 'tone', label: 'Campaña y mensaje de envío', about: 'Frases y ejemplos que se pueden cambiar por temporada, y el correo que avisa cuando una lista llega a su meta.' },
 ];
 
 export const COPY_MAX = 300;
@@ -30,6 +30,8 @@ export const CLIENT_COPY = [
   { id: 'wish_reached', group: 'tone', label: 'Aviso de meta alcanzada', hint: 'Sale en la lista pública cuando llega a su meta.', def: '¡Meta alcanzada!', vars: [], required: [] },
   { id: 'wish_thanks', group: 'tone', label: 'Agradecimiento por un aporte', hint: 'Sale en la lista pública después de aportar.', def: '¡Gracias por su aporte!', vars: [], required: [] },
   { id: 'wish_no_contributions', group: 'tone', label: 'Lista sin aportes todavía', hint: 'Sale en la lista pública mientras nadie ha aportado.', def: 'Todavía no hay aportes. Sea la primera persona.', vars: [], required: [] },
+  { id: 'goal_mail_subject', group: 'tone', label: 'Correo de meta alcanzada: asunto', hint: 'Asunto del correo que recibe quien creó la lista cuando llega a su meta. Debe incluir {lista}; también puede usar {nombre} (primer nombre del dueño) y {monto} (la meta).', def: '¡Su lista «{lista}» llegó a la meta!', vars: ['nombre', 'lista', 'monto'], required: ['lista'] },
+  { id: 'goal_mail_body', group: 'tone', label: 'Correo de meta alcanzada: mensaje', hint: 'Cuerpo del correo (la firma «Panama Treasures · Ciudad de Panamá» se agrega sola al final). Debe incluir {enlace}: ahí va el enlace a su Bóveda. También puede usar {nombre}, {lista} y {monto}. Hoy este correo no sale: se enviará cuando el pago en línea esté abierto.', def: '{nombre}: su lista «{lista}» llegó a su meta de {monto}. Los aportes ya están en su Bóveda como lingotes. Para verlos, entre con su correo: {enlace}', vars: ['nombre', 'lista', 'monto', 'enlace'], required: ['enlace'] },
 ];
 
 export const COPY_PREFIX = 'copy_';
