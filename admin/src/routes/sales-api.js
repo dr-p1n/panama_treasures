@@ -2,7 +2,9 @@
 // role and CSRF are decided in index.js; roles.js lets the owner and sales in (buyers are personal data). Returns null when the path is not one of
 // its, so api.js keeps matching.
 import { listSettingRows } from '../lib/loyalty-db.js';
-import { getItemForSale, getSaleRow, listBuyerRows, recordSale, removeSale } from '../lib/sales-db.js';
+import { getItemForSale, getSaleRow, listBuyerRows, listPlatforms, recordSale, removeSale, salesReportRows, setAdSpend } from '../lib/sales-db.js';
+import { weekList, weekStartMs } from '../lib/loyalty-reports.js';
+import { buildSalesReport, parseAdSpend, parseSalesWeeks } from '../lib/sales-reports.js';
 import { parseSale, presentBuyer, presentSale, vipAfterFrom } from '../lib/sales.js';
 import { fail, json, readJson } from './api.js';
 
@@ -35,3 +37,30 @@ export async function handleSales(request, env, user, path) {
   return fail(405, 'method_not_allowed');
 }
 
+
+/** The report (owner only): GET ?weeks=4|12|26 and PUT /ad-spend. Returns null when the path is not one of its. */
+export async function handleSalesReport(request, env, user, path, url) {
+  if (path !== '/admin/api/sales-report' && !path.startsWith('/admin/api/sales-report/')) return null;
+  const method = request.method;
+  const sub = path.slice('/admin/api/sales-report'.length);
+  if (sub === '' && method === 'GET') {
+    const now = Date.now();
+    const weeks = parseSalesWeeks(url.searchParams.get('weeks'));
+    const first = weekList(now, weeks).at(-1);
+    const rows = await salesReportRows(env.DB, weekStartMs(first), first);
+    if (!rows) return json({ ready: false, now, period: weeks }); // migration 0028 is not in this database yet
+    const report = buildSalesReport(now, weeks, rows);
+    const known = await listPlatforms(env.DB);
+    return json({ ready: true, now, period: weeks, ...report, platforms: [...new Set([...report.platforms, ...known])].sort((a, b) => a.localeCompare(b, 'es')) });
+  }
+  if (sub === '/ad-spend' && method === 'PUT') {
+    const parsed = await readJson(request);
+    if (parsed.err) return parsed.err;
+    const p = parseAdSpend(parsed.body);
+    if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+    try { await setAdSpend(env.DB, { ...p, actor: user.email, now: Date.now() }); } catch (e) { if (/no such table/i.test(String(e?.message))) return fail(409, 'not_ready'); throw e; }
+    console.log(JSON.stringify({ msg: 'ad_spend.saved', week: p.weekStart, by: user.email })); // no amount, no platform name
+    return json({ ok: true });
+  }
+  return fail(sub === '' || sub === '/ad-spend' ? 405 : 404, sub === '' || sub === '/ad-spend' ? 'method_not_allowed' : 'not_found');
+}

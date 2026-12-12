@@ -9,7 +9,7 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(shape(nav), [
     ['Escritorio', ['Escritorio']],
-    ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar']],
+    ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar', 'Ventas']],
     ['Clientes', ['Por responder', 'Citas', 'Consultas', 'VIP']],
     ['Campañas', ['Campañas', 'Próximamente']],
     ['Lealtad', ['Resumen', 'Compras', 'Clientes y puntos', 'Lingotes', 'Listas', 'Reportes', 'Ajustes', 'Textos']],

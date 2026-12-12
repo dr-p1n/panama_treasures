@@ -21,8 +21,10 @@ import { MAX_DRAFT_BODY, canDecide, canSubmit, parseDraftBatch, parseIds, presen
 import { cleanText } from '../lib/validate.js';
 import { dayOf, parsePipeline, presentCampaignRow, presentPipeline } from '../lib/pipeline.js';
 import { dailyCounts } from '../lib/charts.js';
-import { handleSales } from './sales-api.js';
-import { removeSale } from '../lib/sales-db.js';
+import { handleSales, handleSalesReport } from './sales-api.js';
+import { removeSale, salesAllTime, salesReportRows } from '../lib/sales-db.js';
+import { buildSalesReport, deskSales } from '../lib/sales-reports.js';
+import { weekList, weekStartMs } from '../lib/loyalty-reports.js';
 import { dispatchPublish, publishPreview, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
@@ -941,6 +943,12 @@ async function getSummary(env, user) {
       newPieces: jr.map((r) => ({ id: r.id, title: [r.title_es, r.reference].filter(Boolean).join(' '), status: r.status, priceUsd: r.price_usd, createdAt: r.created_at, hasPhoto: Boolean(r.has_photo) })),
     };
   }
+  // Ventas (owner only: money numbers): what was sold in the last 4 weeks and so far, the ad spend and the ROAS. Left out when migration 0028 is not applied.
+  if (roleCan('sales-report')) {
+    const first = weekList(now, 4).at(-1);
+    const [rows, all] = await Promise.all([salesReportRows(env.DB, weekStartMs(first), first), salesAllTime(env.DB)]);
+    if (rows && all) out.sales = deskSales(buildSalesReport(now, 4, rows), all);
+  }
   if (roleCan('drafts')) out.drafts = { pending: await countPendingDrafts(env.DB) };
   if (roleCan('jewelry-drafts')) { const n = await countPendingJewelDrafts(env.DB); out.jewelryDrafts = { pending: n.jewelry, gems: n.gem }; }
   if (roleCan('campaigns')) {
@@ -986,6 +994,8 @@ export async function handleApi(request, env, user, url) {
   // Ventas: the amount charged and the buyer of a piece marked Sold (and, from the second one, the buyer joins the VIP list).
   const sales = await handleSales(request, env, user, path);
   if (sales) return sales;
+  const salesReport = await handleSalesReport(request, env, user, path, url); // owner only (roles.js)
+  if (salesReport) return salesReport;
   // La carrera de Nugget (3.0): skins, the weekly table, the weekly award, the rules of the game.
   const game = await handleGame(request, env, user, path, url);
   if (game) return game;

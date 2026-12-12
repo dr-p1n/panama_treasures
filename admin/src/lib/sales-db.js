@@ -95,3 +95,49 @@ export async function removeSale(db, itemId) {
     db.prepare(`DELETE FROM sales WHERE item_id = ?`).bind(itemId),
   ]);
 }
+
+// ── Ventas → reporte (read side) and the ad spend the owner types by hand ──
+const WEEK_OF = (col) => `date(${col} / 1000 - 18000, 'unixepoch', 'weekday 0', '-6 days')`; // the Monday (Panama time, UTC−5) of the week of a unix-ms column
+const noTable = (e) => /no such table/i.test(String(e?.message || e));
+/** null when the table is not in this database yet (before migration 0028 / 0020), so the screen says so instead of failing. */
+const optional = async (f) => { try { return await f(); } catch (e) { if (noTable(e)) return null; throw e; } };
+
+/** Rows for buildSalesReport. `since` = unix ms of the first week; `firstWeek` = its Monday. Returns null when the sales tables are missing. */
+export async function salesReportRows(db, since, firstWeek) {
+  return optional(async () => {
+    const [sold, newBuyers, ad, lingotes] = await Promise.all([
+      db.prepare(`SELECT ${WEEK_OF('i.sold_at')} AS w, i.kind, SUM(COALESCE(s.amount_usd, i.price_usd)) AS usd, COUNT(*) AS n,
+                         SUM(s.id IS NULL) AS estimated, SUM(s.id IS NULL OR s.buyer_id IS NULL) AS noBuyer
+                    FROM items i LEFT JOIN sales s ON s.item_id = i.id
+                   WHERE i.status = 'Sold' AND i.sold_at IS NOT NULL AND i.sold_at >= ? GROUP BY w, i.kind`).bind(since).all(),
+      db.prepare(`SELECT ${WEEK_OF('f')} AS w, COUNT(*) AS n FROM (SELECT buyer_id, MIN(sold_at) AS f FROM sales WHERE buyer_id IS NOT NULL GROUP BY buyer_id) WHERE f >= ? GROUP BY w`).bind(since).all(),
+      db.prepare(`SELECT week_start AS w, platform, amount_usd AS usd FROM ad_spend WHERE week_start >= ?`).bind(firstWeek).all(),
+      optional(() => db.prepare(`SELECT ${WEEK_OF('created_at')} AS w, SUM(amount_cents) AS cents, COUNT(*) AS n FROM gift_cards WHERE source = 'purchase' AND status != 'void' AND created_at >= ? GROUP BY w`).bind(since).all()),
+    ]);
+    return { sold: sold.results, newBuyers: newBuyers.results, ad: ad.results, lingotes: lingotes ? lingotes.results : [] };
+  });
+}
+
+/** Everything so far, for the Escritorio: { merchUsd, pieces, lingotesUsd, adUsd }, or null when the tables are missing. */
+export async function salesAllTime(db) {
+  return optional(async () => {
+    const [m, a, g] = await Promise.all([
+      db.prepare(`SELECT COALESCE(SUM(COALESCE(s.amount_usd, i.price_usd)), 0) AS merch, COUNT(*) AS pieces FROM items i LEFT JOIN sales s ON s.item_id = i.id WHERE i.status = 'Sold'`).first(),
+      db.prepare(`SELECT COALESCE(SUM(amount_usd), 0) AS ad FROM ad_spend`).first(),
+      optional(() => db.prepare(`SELECT COALESCE(SUM(amount_cents), 0) AS cents FROM gift_cards WHERE source = 'purchase' AND status != 'void'`).first()),
+    ]);
+    return { merchUsd: Number(m?.merch || 0), pieces: Number(m?.pieces || 0), lingotesUsd: Number(g?.cents || 0) / 100, adUsd: Number(a?.ad || 0) };
+  });
+}
+
+/** Every platform the owner has typed so far (the columns of the table), alphabetical. */
+export const listPlatforms = async (db) => (await optional(async () => (await db.prepare(`SELECT DISTINCT platform FROM ad_spend ORDER BY platform COLLATE NOCASE`).all()).results.map((r) => r.platform))) ?? [];
+
+/** Save one cell (week × platform); a null amount clears it. */
+export async function setAdSpend(db, { weekStart, platform, amountUsd, actor, now }) {
+  if (amountUsd === null) { await db.prepare(`DELETE FROM ad_spend WHERE week_start = ? AND platform = ?`).bind(weekStart, platform).run(); return; }
+  await db.prepare(
+    `INSERT INTO ad_spend (week_start, platform, amount_usd, updated_by, updated_at) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(week_start, platform) DO UPDATE SET amount_usd = excluded.amount_usd, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+  ).bind(weekStart, platform, amountUsd, actor, now).run();
+}

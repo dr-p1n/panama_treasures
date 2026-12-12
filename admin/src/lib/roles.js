@@ -33,6 +33,7 @@ const AREAS = [
   ['drafts', ['owner', 'editor']], // the approval queue: editors submit and withdraw their own, owners decide
   ['photos', ['owner', 'editor']],
   ['upload', ['owner', 'editor']],
+  ['sales-report', ['owner']], // what was sold, what was spent on ads, cost per sale and ROAS: money numbers, owner only
   ['sales', ['owner', 'sales']], // the amount charged and the buyer (name, WhatsApp) of a piece marked Sold: the people who meet the client
   ['leads', ['owner', 'sales']],
   ['consultas', ['owner', 'sales']], // "Comparte tu pieza": a name and a contact, so the same people who meet the client
@@ -77,6 +78,6 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 export function tabsFor(role) {
   if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'todo', 'leads', 'consultas', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
   if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'sales-report', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }
