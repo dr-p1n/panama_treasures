@@ -73,7 +73,8 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/cartier-santos-1057930.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-11",
   },
   {
     id: "pt-004",
@@ -221,7 +222,7 @@ export const watches: Watch[] = [
     model: "tank solo",
     reference: "3170",
     movement: 'Automatic',
-    caseSizeMm: 38,
+    caseSizeMm: 24,
     priceUsd: 3950,
     hasBox: true,
     hasPapers: true,

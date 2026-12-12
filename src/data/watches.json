@@ -67,8 +67,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-11"
   },
   {
     "id": "pt-004",
@@ -288,7 +289,7 @@
     "model": "tank solo",
     "reference": "3170",
     "movement": "Automatic",
-    "caseSizeMm": 38,
+    "caseSizeMm": 24,
     "priceUsd": 3950,
     "hasBox": true,
     "hasPapers": true,
