@@ -9,6 +9,7 @@ import { MAX_DRAFT_BODY, QUEUES, canDecide, canSubmit, parseIds, parseJewelryBat
 import { cleanText } from '../lib/validate.js';
 import { eventValue } from '../lib/inventory.js';
 import { jewelryPhotoKey, shortHash } from '../lib/uploads.js';
+import { removeSale } from '../lib/sales-db.js';
 import { fail, json, readJson, readWatchPhoto } from './api.js';
 
 const ID_RE = /^p[jg]-\d{3,}$/;
@@ -74,6 +75,7 @@ async function patch(request, env, id, user) {
     const fresh = await getJewelRow(env.DB, id);
     return fail(409, 'conflict', { item: fresh ? toJewel(fresh) : null });
   }
+  if (sold === 'clear') await removeSale(env.DB, id); // no longer Vendido: its sale goes too
   const after = toJewel(await getJewelRow(env.DB, id));
   return json({ item: after, changed: changes.map((c) => c.field), warnings: warningsFor(after) });
 }

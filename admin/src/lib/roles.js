@@ -33,6 +33,7 @@ const AREAS = [
   ['drafts', ['owner', 'editor']], // the approval queue: editors submit and withdraw their own, owners decide
   ['photos', ['owner', 'editor']],
   ['upload', ['owner', 'editor']],
+  ['sales', ['owner', 'sales']], // the amount charged and the buyer (name, WhatsApp) of a piece marked Sold: the people who meet the client
   ['leads', ['owner', 'sales']],
   ['consultas', ['owner', 'sales']], // "Comparte tu pieza": a name and a contact, so the same people who meet the client
   ['pipeline', ['owner', 'editor']], // Próximamente: the team's calendar of what is coming up (videos, catalogs); read-only for campaigns and the queue
