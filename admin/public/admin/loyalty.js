@@ -327,6 +327,7 @@ export function renderLoyaltySettings(body) {
       const mult = el('select', {}, el('option', { value: '1', selected: s.multiplier === 1 }, 'x1 (normal)'), el('option', { value: '2', selected: s.multiplier === 2 }, 'x2 (campaña activa)'));
       const exp = el('input', { type: 'number', min: '1', max: '3650', placeholder: 'Vacío = no vencen', value: s.giftExpiryDays ? String(s.giftExpiryDays) : '' });
       const dexp = el('input', { type: 'number', min: '1', max: '3650', placeholder: 'Vacío = no vencen', value: s.discountExpiryDays ? String(s.discountExpiryDays) : '' });
+      const vipn = el('input', { type: 'number', min: '1', max: '20', inputmode: 'numeric', placeholder: 'Ej.: 2', value: String(s.vipAfterPurchases ?? 2), 'aria-label': 'Compras para entrar a la lista VIP' });
       const part = el('input', { type: 'checkbox', checked: s.giftPartialUse !== false });
       const g = s.gift || { minCents: 2_500, maxCents: 200_000, quickCents: [10_000, 25_000, 50_000, 100_000] };
       const gmin = el('input', { type: 'number', min: '1', max: '50000', inputmode: 'numeric', placeholder: 'Ej.: 25', value: String(g.minCents / 100), 'aria-label': 'Monto mínimo de un lingote a medida (USD)' });
@@ -338,14 +339,14 @@ export function renderLoyaltySettings(body) {
       const wopen = el('input', { type: 'number', min: '1', max: '50', inputmode: 'numeric', placeholder: 'Ej.: 5', value: String(w.maxOpen), 'aria-label': 'Listas abiertas a la vez por cliente' });
       const wcap = el('input', { type: 'number', min: '1', max: '50000', inputmode: 'numeric', placeholder: 'Ej.: 500', value: String(w.quickCapCents / 100), 'aria-label': 'Tope de los botones rápidos de un aporte (USD)' });
       const lv = levelsEditor(s.levels);
-      const errs = Object.fromEntries(['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'wishGoalMinUsd', 'wishGoalMaxUsd', 'wishMaxOpen', 'wishQuickCapUsd', 'levels'].map((k) => [k, errLine('')]));
+      const errs = Object.fromEntries(['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'vipAfterPurchases', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'wishGoalMinUsd', 'wishGoalMaxUsd', 'wishMaxOpen', 'wishQuickCapUsd', 'levels'].map((k) => [k, errLine('')]));
       const save = el('button', { type: 'submit', class: 'btn primary' }, 'Guardar ajustes');
       const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
         ev.preventDefault(); save.disabled = true;
         try {
-          await api(`${BASE}/settings`, { method: 'PUT', body: { wishGoalMinUsd: wmin.value.trim(), wishGoalMaxUsd: wmax.value.trim(), wishMaxOpen: wopen.value.trim(), wishQuickCapUsd: wcap.value.trim(), pointValueUsd: pv.value.trim(), earnPercent: Number(pct.value), multiplier: Number(mult.value), giftExpiryDays: exp.value.trim(), discountExpiryDays: dexp.value.trim(), giftPartialUse: part.checked, giftCustomMinUsd: gmin.value.trim(), giftCustomMaxUsd: gmax.value.trim(), giftQuickAmountsUsd: gquick.value.split(',').map((x) => x.trim()).filter((x) => x !== ''), levels: lv.value() } });
+          await api(`${BASE}/settings`, { method: 'PUT', body: { wishGoalMinUsd: wmin.value.trim(), wishGoalMaxUsd: wmax.value.trim(), wishMaxOpen: wopen.value.trim(), wishQuickCapUsd: wcap.value.trim(), pointValueUsd: pv.value.trim(), earnPercent: Number(pct.value), multiplier: Number(mult.value), giftExpiryDays: exp.value.trim(), discountExpiryDays: dexp.value.trim(), vipAfterPurchases: vipn.value.trim(), giftPartialUse: part.checked, giftCustomMinUsd: gmin.value.trim(), giftCustomMaxUsd: gmax.value.trim(), giftQuickAmountsUsd: gquick.value.split(',').map((x) => x.trim()).filter((x) => x !== ''), levels: lv.value() } });
           toast('Ajustes guardados.'); load();
-        } catch (e) { showError(e, errs, { pointValueUsd: pv, earnPercent: pct, multiplier: mult, giftExpiryDays: exp, discountExpiryDays: dexp, giftPartialUse: part, giftCustomMinUsd: gmin, giftCustomMaxUsd: gmax, giftQuickAmountsUsd: gquick, wishGoalMinUsd: wmin, wishGoalMaxUsd: wmax, wishMaxOpen: wopen, wishQuickCapUsd: wcap }); } finally { save.disabled = false; }
+        } catch (e) { showError(e, errs, { pointValueUsd: pv, earnPercent: pct, multiplier: mult, giftExpiryDays: exp, discountExpiryDays: dexp, vipAfterPurchases: vipn, giftPartialUse: part, giftCustomMinUsd: gmin, giftCustomMaxUsd: gmax, giftQuickAmountsUsd: gquick, wishGoalMinUsd: wmin, wishGoalMaxUsd: wmax, wishMaxOpen: wopen, wishQuickCapUsd: wcap }); } finally { save.disabled = false; }
       } },
       el('label', { class: 'field' }, el('span', {}, 'Cuánto vale un punto (USD)'), pv, el('p', { class: 'hint' }, 'Con esto se calculan los puntos de cada compra. Sin este dato no se pueden aprobar compras.'), errs.pointValueUsd),
       el('label', { class: 'field' }, el('span', {}, 'Porcentaje de cada compra que vuelve en puntos'), pct, errs.earnPercent),
@@ -364,6 +365,7 @@ export function renderLoyaltySettings(body) {
         el('label', { class: 'field' }, el('span', {}, 'Tope de los botones rápidos de un aporte (USD)'), wcap, errs.wishQuickCapUsd)),
       el('p', { class: 'hint' }, 'Límites de las listas de deseos: el rango de la meta que el cliente puede escribir, cuántas listas puede tener abiertas a la vez y hasta qué monto salen los botones rápidos al aportar (son los montos rápidos de arriba que no pasan de este tope). Los cuatro campos van juntos; si los vacía todos, vuelven los de antes: meta de $100 a $10,000, 5 listas y tope de $500. Cambiarlos no afecta a las listas ya creadas ni a los aportes ya pagados.'),
       el('label', { class: 'field' }, el('span', {}, 'Días que dura un descuento nuevo'), dexp, el('p', { class: 'hint' }, 'Solo afecta a los descuentos que se canjeen después de guardar. Vacío = no vencen.'), errs.discountExpiryDays),
+      el('label', { class: 'field' }, el('span', {}, 'Compras para entrar a la lista VIP'), vipn, el('p', { class: 'hint' }, 'Quien compra esta cantidad de piezas pasa solo a la lista VIP (Clientes → VIP), con la nota «permiso por confirmar». Empieza en 2.'), errs.vipAfterPurchases),
       lv.node, el('p', { class: 'hint' }, 'Los niveles se miden con los puntos ganados en total. Si no hay ninguno, los clientes no ven nivel.'), errs.levels,
       el('div', { class: 'row' }, save));
 

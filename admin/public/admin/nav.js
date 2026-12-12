@@ -5,7 +5,7 @@
 export const TAB_LABEL = {
   summary: 'Escritorio', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
   content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', todo: 'Por responder',
-  'loyalty-summary': 'Resumen', 'loyalty-purchases': 'Compras', 'loyalty-points': 'Clientes y puntos', 'loyalty-cards': 'Lingotes', 'loyalty-wishlists': 'Listas de deseos', 'loyalty-reports': 'Reportes', 'loyalty-settings': 'Ajustes', 'loyalty-texts': 'Textos',
+  'loyalty-summary': 'Resumen', 'loyalty-purchases': 'Compras', 'loyalty-points': 'Clientes y puntos', 'loyalty-cards': 'Lingotes', 'loyalty-wishlists': 'Listas de deseos', 'loyalty-reports': 'Reportes', 'sales-report': 'Ventas', 'loyalty-settings': 'Ajustes', 'loyalty-texts': 'Textos',
   'game-launches': 'Juegos', 'game-boards': 'Tablas por campaña',
 };
 
@@ -17,6 +17,7 @@ const ENTRIES = [
       { id: 'inventory', label: 'Relojes', about: 'Todas las piezas: estado, precio, datos y fotos.', tabs: ['inventory'] },
       { id: 'jewelry', label: 'Joyas y gemas', about: 'Joyas y gemas sueltas del inventario.', tabs: ['jewelry'] },
       { id: 'approve', label: 'Por aprobar', about: 'Altas importadas que esperan su revisión antes de entrar al catálogo.', tabs: ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts'] }, // one queue: "Todas" first, then filtered by kind
+      { id: 'sales-report', label: 'Ventas', about: 'Lo vendido semana por semana, el gasto en anuncios, el costo por venta y el ROAS.', tabs: ['sales-report'] },
     ],
   },
   {

@@ -146,7 +146,7 @@ test('LEAK: only the VIP files read the VIP tables; no export script, public pag
   // fileURLToPath, not .pathname: a folder with a space ("backup 23.2.2026") comes back percent-encoded and scandir fails.
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const allowed = new Set([
-    'admin/src/lib/admin-db.js', 'admin/src/lib/vip.js', 'admin/src/routes/api.js', 'src/lib/vip-logic.ts', 'src/app/api/vip/menu/route.ts', 'scripts/test-vip.mjs',
+    'admin/src/lib/admin-db.js', 'admin/src/lib/sales-db.js', 'admin/src/lib/vip.js', 'admin/src/routes/api.js', 'src/lib/vip-logic.ts', 'src/app/api/vip/menu/route.ts', 'scripts/test-vip.mjs',
     'src/lib/vip-email-logic.ts', 'scripts/test-vip-email.mjs', // the opt-out reads vip_clients by its token and nothing else
   ]);
   const offenders = [];

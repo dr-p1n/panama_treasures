@@ -109,6 +109,7 @@ export function parseReward(body, partial = false) {
  * PUT /loyalty/settings. Every key is optional; a key sent as null/'' is CLEARED (back to "not decided"). Returns { sets: {key: string}, clears: [key] }.
  *   pointValueUsd: dollars one point is worth (stored in cents)   earnPercent: 1..100   multiplier: 1 | 2
  *   giftExpiryDays: days a gold bar lasts (empty = never)         discountExpiryDays: days an in-store discount lasts (empty = never)
+ *   vipAfterPurchases: 1..20, purchases that move a buyer into the VIP list (default 2)
  *   giftPartialUse: true | false, whether the counter may use part of a gold bar's balance (default on)
  *   giftCustomMinUsd, giftCustomMaxUsd, giftQuickAmountsUsd: what a lingote can be bought for ("Otro" range and the quick buttons), whole dollars. All three
  *     travel together (the range and the buttons must agree); all three empty = back to the defaults.
@@ -119,7 +120,7 @@ export function parseReward(body, partial = false) {
  *   levels: [{ name, min, benefits?: string[] }]
  */
 export function parseSettings(body) {
-  const o = only(body, ['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'wishGoalMinUsd', 'wishGoalMaxUsd', 'wishMaxOpen', 'wishQuickCapUsd', 'copy', 'levels']);
+  const o = only(body, ['pointValueUsd', 'earnPercent', 'multiplier', 'giftExpiryDays', 'discountExpiryDays', 'vipAfterPurchases', 'giftPartialUse', 'giftCustomMinUsd', 'giftCustomMaxUsd', 'giftQuickAmountsUsd', 'wishGoalMinUsd', 'wishGoalMaxUsd', 'wishMaxOpen', 'wishQuickCapUsd', 'copy', 'levels']);
   if (o.bad) return err(o.bad);
   const sets = {}; const clears = []; const fields = {};
   const empty = (v) => v === null || v === '';
@@ -137,6 +138,7 @@ export function parseSettings(body) {
     if (empty(body.discountExpiryDays)) clears.push('discount_expiry_days');
     else { const n = intIn(Number(body.discountExpiryDays), 1, 3650); if (n) sets.discount_expiry_days = String(n); else fields.discountExpiryDays = 'invalid'; }
   }
+  if ('vipAfterPurchases' in body) { const n = intIn(Number(body.vipAfterPurchases), 1, 20); if (n) sets.vip_after_purchases = String(n); else fields.vipAfterPurchases = 'invalid'; } // buyers who reach this many purchases join the VIP list
   if ('giftPartialUse' in body) {
     if (typeof body.giftPartialUse === 'boolean') sets.gift_partial_use = body.giftPartialUse ? '1' : '0'; else fields.giftPartialUse = 'invalid';
   }
