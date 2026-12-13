@@ -21,6 +21,8 @@ import { MAX_DRAFT_BODY, canDecide, canSubmit, parseDraftBatch, parseIds, presen
 import { cleanText } from '../lib/validate.js';
 import { dayOf, parsePipeline, presentCampaignRow, presentPipeline } from '../lib/pipeline.js';
 import { dailyCounts } from '../lib/charts.js';
+import { handleSales } from './sales-api.js';
+import { removeSale } from '../lib/sales-db.js';
 import { dispatchPublish, publishPreview, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
@@ -276,6 +278,7 @@ async function patchInventory(request, env, id, user) {
     const fresh = await getWatchRow(env.DB, id);
     return fail(409, 'conflict', { item: fresh ? toItem(fresh) : null });
   }
+  if (sold === 'clear') await removeSale(env.DB, id); // no longer Vendido: its sale goes too
   const after = await getWatchRow(env.DB, id);
   const updated = toItem(after);
   return json({ item: present(after, ctx), changed: changes.map((c) => c.field), warnings: warningsFor(updated) });
@@ -980,6 +983,9 @@ export async function handleApi(request, env, user, url) {
   // Lealtad (3.0): points, in-store purchases, certificates, settings. Its own routes, its own file.
   const loyalty = await handleLoyalty(request, env, user, path, url);
   if (loyalty) return loyalty;
+  // Ventas: the amount charged and the buyer of a piece marked Sold (and, from the second one, the buyer joins the VIP list).
+  const sales = await handleSales(request, env, user, path);
+  if (sales) return sales;
   // La carrera de Nugget (3.0): skins, the weekly table, the weekly award, the rules of the game.
   const game = await handleGame(request, env, user, path, url);
   if (game) return game;

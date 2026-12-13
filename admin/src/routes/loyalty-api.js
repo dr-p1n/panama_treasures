@@ -12,7 +12,7 @@ import { buildReport, parseOrder, parseWeeks, presentReportCustomer, weekList, w
 import { fail, json, readJson } from './api.js';
 
 const bad = (e) => fail(e.status, e.code, { fields: e.fields });
-const settingsOut = (s) => ({ pointValueCents: s.pointValueCents, earnPercent: s.earnPercent, multiplier: s.multiplier, giftExpiryDays: s.giftExpiryDays, discountExpiryDays: s.discountExpiryDays, giftPartialUse: s.giftPartialUse, gift: s.gift, wish: s.wish, levels: s.levels });
+const settingsOut = (s) => ({ pointValueCents: s.pointValueCents, earnPercent: s.earnPercent, multiplier: s.multiplier, giftExpiryDays: s.giftExpiryDays, discountExpiryDays: s.discountExpiryDays, vipAfterPurchases: s.vipAfterPurchases, giftPartialUse: s.giftPartialUse, gift: s.gift, wish: s.wish, levels: s.levels });
 
 /** In-store discounts for the dashboard: how many were redeemed, how many were used, how many still wait to be used (and their dollars). */
 function discountTotals(rows, now) {

@@ -1,6 +1,7 @@
 // Joyas y gemas: the second catalog. List, one-tap status, price / specs, photo, history, new piece. Spanish throughout.
 // Separate from Inventario (watches) on purpose: its own tab, its own routes, its own fields.
 import { api, el, toast, uploadFile } from './dom.js';
+import { askSale } from './sale-dialog.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { openPreview, thumb } from './piece-preview.js';
 import { STATUS_LABEL, STATUSES, formatMoney } from './format.js';
@@ -48,6 +49,7 @@ export async function renderJewelry(root, me) {
     const before = item.status;
     const out = await save(item, { status });
     if (out) toast(`${item.titleEs}: ${STATUS_LABEL[status]}.`, { action: { label: 'Deshacer', run: () => save(out.item, { status: before }) } });
+    if (out && status === 'Sold' && (me.role === 'owner' || me.role === 'sales')) await askSale({ item: out.item, title: item.titleEs });
   }
 
   // ── photo ──
@@ -185,6 +187,7 @@ export async function renderJewelry(root, me) {
             el('p', { class: 'muted small' }, jewelDetail(item)))),
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
       statusButtons,
+      item.status === 'Sold' && (me.role === 'owner' || me.role === 'sales') ? el('div', {}, el('button', { type: 'button', class: 'link', onclick: () => askSale({ item, title: jewelTitle(item) }) }, 'Registrar o cambiar la venta')) : null,
       el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar'));
     if (open) node.append(editPanel(item));
     return node;
