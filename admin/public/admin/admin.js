@@ -15,12 +15,13 @@ import { renderVip } from './vip.js';
 import { renderGameBoards, renderGameLaunches } from './game.js';
 import { codeFromQuery } from './loyalty-format.js';
 import { renderLoyaltyCards, renderLoyaltyPoints, renderLoyaltyPurchases, renderLoyaltyReports, renderLoyaltySettings, renderLoyaltySummary, renderLoyaltyTexts, renderLoyaltyWishlists } from './loyalty.js';
+import { renderSalesReport } from './sales-report.js';
 import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
 import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead } from './nav.js';
 import { icon } from './icons.js';
 
-const BUILT = new Set(['summary', 'inventory', 'jewelry', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'todo', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'jewelry', 'sales-report', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'todo', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -73,6 +74,7 @@ function render(me) {
     if (tab === 'loyalty-cards') { const first = scanned; scanned = ''; return renderLoyaltyCards(body, me, first); }
     if (tab === 'loyalty-settings') return renderLoyaltySettings(body);
     if (tab === 'loyalty-reports') return renderLoyaltyReports(body);
+    if (tab === 'sales-report') return renderSalesReport(body);
     if (tab === 'loyalty-wishlists') return renderLoyaltyWishlists(body);
     if (tab === 'loyalty-texts') return renderLoyaltyTexts(body);
     if (tab === 'game-launches') return renderGameLaunches(body);

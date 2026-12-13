@@ -801,3 +801,12 @@ ul.att-list { padding: 0; list-style: none; }
 .rep-table .rep-sub { display: block; }
 .rep-table tr.rep-total th, .rep-table tr.rep-total td { font-weight: 600; color: var(--white); border-bottom: 2px solid var(--line); }
 .rep-table tbody tr:last-child th, .rep-table tbody tr:last-child td { border-bottom: 0; }
+
+/* Inventario → Ventas and the Escritorio's Ventas box: the typed ad-spend cells and the two columns of numbers. */
+.rep-input { width: 6.5rem; min-height: 36px; padding: 4px 8px; text-align: right; }
+.sd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 600px) { .sd { grid-template-columns: 1fr; } }
+.sd-col h3 { margin: 0 0 8px; font-size: 0.95rem; color: var(--muted); font-weight: 500; }
+.sd-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
+.sd-list dt { color: var(--muted); }
+.sd-list dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
