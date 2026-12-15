@@ -9,11 +9,9 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(shape(nav), [
     ['Escritorio', ['Escritorio']],
-    ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar', 'Ventas']],
+    ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar']],
     ['Clientes', ['Por responder', 'Citas', 'Consultas', 'VIP']],
     ['Campañas', ['Campañas', 'Próximamente']],
-    ['Lealtad', ['Resumen', 'Compras', 'Clientes y puntos', 'Lingotes', 'Listas', 'Reportes', 'Ajustes', 'Textos']],
-    ['Arcade', ['Juegos', 'Tablas por campaña']],
     ['Contenido', ['Contenido']],
   ]);
   assert.deepEqual(nav[1].views[2].tabs, ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts']);
@@ -21,7 +19,7 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
 });
 
 test('a tab a role does not have is never drawn: sales sees Escritorio, Inventario (no queue) and Clientes (Citas and Consultas, no VIP)', () => {
-  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Escritorio', ['Escritorio']], ['Inventario', ['Relojes', 'Joyas y gemas']], ['Clientes', ['Por responder', 'Citas', 'Consultas']], ['Lealtad', ['Compras', 'Clientes y puntos', 'Lingotes']], ['Arcade', ['Tablas por campaña']]]);
+  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Escritorio', ['Escritorio']], ['Inventario', ['Relojes', 'Joyas y gemas']], ['Clientes', ['Por responder', 'Citas', 'Consultas']]]);
 });
 
 test('editor: no Citas, so Clientes holds Por responder and VIP; an empty entry disappears; no role gets an empty menu', () => {
@@ -62,7 +60,7 @@ test('pageHead: every screen of every role has a title and a one-line context; a
     const nav = buildNav(tabsFor(role));
     for (const e of nav) for (const v of e.views) for (const t of v.tabs) {
       const head = pageHead(nav, t);
-      assert.equal(head.title, v.title || v.label); // a view may carry its own page title (Juegos → Arcade)
+      assert.equal(head.title, v.label);
       assert.ok(head.about.length > 10 && !head.about.includes('\n'), `${role}/${t} needs a context line`);
     }
   }
@@ -76,7 +74,7 @@ test('the sub-screens a sidebar draws are the views of the entry: a role never g
   assert.deepEqual(clients('sales'), ['todo', 'leads', 'consultas']);
   assert.deepEqual(clients('editor'), ['todo', 'vip']);
   const nav = buildNav(tabsFor('owner'));
-  assert.deepEqual(nav.filter((e) => e.views.length > 1).map((e) => e.id), ['inventory', 'clients', 'campaigns', 'loyalty', 'game']);
+  assert.deepEqual(nav.filter((e) => e.views.length > 1).map((e) => e.id), ['inventory', 'clients', 'campaigns']);
 });
 
 test('"Todas" (Por aprobar) is first and exists only for a role that has at least two of the queues', () => {
@@ -88,11 +86,4 @@ test('"Todas" (Por aprobar) is first and exists only for a role that has at leas
   assert.deepEqual(approve(['inventory', 'jewelry-drafts', 'gem-drafts']), ['approve-all', 'jewelry-drafts', 'gem-drafts']);
   assert.equal(locate(buildNav(tabsFor('owner')), 'approve-all').view.id, 'approve');
   assert.equal(pageHead(buildNav(tabsFor('owner')), 'approve-all').title, 'Por aprobar');
-});
-
-test('pageHead: the Juegos view is titled "Arcade" (its chip says Juegos); the boards view keeps its own label', () => {
-  const nav = buildNav(tabsFor('owner'));
-  assert.equal(pageHead(nav, 'game-launches').title, 'Arcade');
-  assert.match(pageHead(nav, 'game-launches').about, /Lance uno en una campaña/);
-  assert.equal(pageHead(nav, 'game-boards').title, 'Tablas por campaña');
 });
