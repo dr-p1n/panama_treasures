@@ -73,6 +73,27 @@ export function monthGrid(ym, { campaigns = [], appointments = [], now = Date.no
   return out;
 }
 
+/**
+ * What happens on one Panama day (`key` is a panamaDay): the campaigns whose window covers it ({ id, title, phase, edge }) and the appointments, waiting or
+ * confirmed, in time order. `appointments` here are the full rows of Citas ({ slotStart, status, name, kind, piece... }) or the bare slots: it does not care.
+ */
+export function dayDetail(key, { campaigns = [], appointments = [] } = {}) {
+  const camps = [];
+  for (const c of campaigns) {
+    if (!Number.isFinite(c.startsAt) || !Number.isFinite(c.endsAt) || c.endsAt <= c.startsAt) continue;
+    const from = panamaDay(c.startsAt);
+    const to = panamaDay(c.endsAt - 1);
+    if (key < from || key > to) continue;
+    camps.push({ id: c.id, title: c.title, phase: c.phase, edge: from === to ? 'both' : key === from ? 'start' : key === to ? 'end' : 'mid' });
+  }
+  const appts = appointments
+    .filter((a) => (a.status === 'confirmed' || a.status === 'requested') && panamaDay(a.slotStart) === key)
+    .sort((x, y) => x.slotStart - y.slotStart);
+  return { campaigns: camps, appts };
+}
+
+export const EDGE_TEXT = { start: 'empieza hoy', end: 'termina hoy', both: 'empieza y termina hoy', mid: 'en curso' };
+
 /** The text a screen reader (and the title of a cell) gets: "5 de diciembre: Black Friday Week termina; 2 citas confirmadas, 1 por confirmar". "" when nothing happens. */
 export function cellText(cell, ym) {
   if (!cell.inMonth) return '';
@@ -96,4 +117,7 @@ export const CALENDAR_TEXT = {
   legendConfirmed: 'Cita confirmada',
   legendRequested: 'Cita por confirmar',
   noCampaign: 'Todavía no hay campañas con fechas.',
+  hint: 'Toque un día para ver qué pasa ese día.',
+  nothing: 'No hay nada este día.',
+  loading: 'Cargando las citas…',
 };
