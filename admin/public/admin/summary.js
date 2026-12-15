@@ -7,6 +7,7 @@ import { createUpcoming } from './upcoming.js';
 import { createPublishBar } from './publish-bar.js';
 import { box, brandChart, salesChart } from './charts.js';
 import { SUMMARY_TEXT as T, attentionRows } from './summary-format.js';
+import { createSalesDesk } from './sales-desk.js';
 
 
 export async function renderSummary(body, me, go) {
@@ -53,5 +54,6 @@ export async function renderSummary(body, me, go) {
   body.replaceChildren(el('div', { class: 'bd' },
     el('div', { class: s.charts ? 'bd-6' : 'bd-12' }, attention),
     s.charts ? el('div', { class: 'bd-6' }, salesChart(s.charts.sold)) : null, // the graph: only when the API sent it
+    s.sales ? el('div', { class: 'bd-12' }, createSalesDesk(s.sales, { openReport: can('sales-report') ? () => go('sales-report') : null })) : null, // owner only: the API sends it to nobody else
     el('div', { class: 'bd-12' }, inventory)));
 }

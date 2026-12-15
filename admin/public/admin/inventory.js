@@ -1,5 +1,6 @@
 // Inventario: list, one-tap status, price / box / papers, history, and Publicar. Spanish throughout.
 import { api, el, toast, uploadFile } from './dom.js';
+import { askSale } from './sale-dialog.js';
 import { createPublishBar } from './publish-bar.js';
 import { openPreview, thumb } from './piece-preview.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
@@ -52,6 +53,8 @@ export async function renderInventory(root, me) {
         action: { label: 'Deshacer', run: () => save(out.item, { status: before }) },
       });
     }
+    // Marked Vendido: ask for the amount charged and the buyer (owner and sales; the team can skip it and the piece stays sold).
+    if (out && status === 'Sold' && (isOwner || me.role === 'sales')) await askSale({ item: out.item, title: itemTitle(item) });
   }
 
   // ── photo: shown and replaced from the piece's panel; the same picker is used by "Nueva pieza" ──
@@ -217,6 +220,7 @@ export async function renderInventory(root, me) {
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
       el('p', { class: `badge ${badge.tone}` }, badge.text),
       statusButtons,
+      item.status === 'Sold' && (isOwner || me.role === 'sales') ? el('div', {}, el('button', { type: 'button', class: 'link', onclick: () => askSale({ item, title: itemTitle(item) }) }, 'Registrar o cambiar la venta')) : null,
       el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar'));
     if (open) node.append(editPanel(item));
     return node;
