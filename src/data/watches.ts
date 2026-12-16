@@ -42,7 +42,7 @@ export const watches: Watch[] = [
     images: ["/images/watches/catalog/bvlgari-diagono-titanium-1170902.png"],
     imageSizes: [[800, 800]],
     status: 'Sold',
-    soldAt: "2026-11-26",
+    soldAt: "2026-12-12",
   },
   {
     id: "pt-002",
@@ -426,7 +426,8 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/hamilton-khaki-h704551.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-15",
   },
   {
     id: "pt-027",
