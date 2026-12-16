@@ -9,7 +9,7 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(shape(nav), [
     ['Escritorio', ['Escritorio']],
-    ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar', 'Ventas']],
+    ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar', 'Ventas', 'Menú privado']],
     ['Clientes', ['Por responder', 'Citas', 'Consultas', 'VIP']],
     ['Campañas', ['Campañas', 'Próximamente']],
     ['Lealtad', ['Resumen', 'Compras', 'Clientes y puntos', 'Lingotes', 'Listas', 'Reportes', 'Ajustes', 'Textos']],
@@ -42,6 +42,8 @@ test('locate finds the entry and view of any tab, including the old hash ids; un
   assert.equal(locate(nav, 'gem-drafts').view.id, 'approve');
   assert.equal(locate(nav, 'pipeline').entry.id, 'campaigns');
   assert.equal(locate(nav, 'vip').entry.id, 'clients');
+  assert.equal(locate(nav, 'private-menu').entry.id, 'inventory'); // the private menu is inventory, not a client list
+  assert.equal(pageHead(nav, 'private-menu').title, 'Menú privado');
   assert.equal(locate(nav, 'photos'), null);
   assert.equal(firstTab(locate(nav, 'drafts').view), 'approve-all'); // Por aprobar opens on "Todas"
 });
@@ -75,6 +77,10 @@ test('the sub-screens a sidebar draws are the views of the entry: a role never g
   assert.deepEqual(clients('owner'), ['todo', 'leads', 'consultas', 'vip']);
   assert.deepEqual(clients('sales'), ['todo', 'leads', 'consultas']);
   assert.deepEqual(clients('editor'), ['todo', 'vip']);
+  const inventory = (role) => buildNav(tabsFor(role)).find((e) => e.id === 'inventory').views.map((v) => v.id);
+  assert.deepEqual(inventory('owner'), ['inventory', 'jewelry', 'approve', 'sales-report', 'private-menu']);
+  assert.deepEqual(inventory('editor'), ['inventory', 'jewelry', 'approve', 'private-menu']);
+  assert.deepEqual(inventory('sales'), ['inventory', 'jewelry']); // sales never sees the private menu
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(nav.filter((e) => e.views.length > 1).map((e) => e.id), ['inventory', 'clients', 'campaigns', 'loyalty', 'game']);
 });
