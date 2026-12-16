@@ -82,3 +82,21 @@ export async function sendGoalMail(to: string, mail: { subject: string; text: st
     return 'failed';
   }
 }
+
+/** The "you were given a lingote" e-mail to the recipient through Resend (same secrets as the PIN). 'skipped' when the key or sender is missing. */
+export async function sendGiftMail(to: string, mail: { subject: string; text: string; html: string }): Promise<MailStatus> {
+  const key = readEnv('RESEND_API_KEY');
+  const from = readEnv('ACCOUNT_MAIL_FROM');
+  if (!key || !from) return 'skipped';
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ from, to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return r.ok ? 'sent' : 'failed';
+  } catch {
+    return 'failed';
+  }
+}
