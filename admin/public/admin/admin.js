@@ -12,12 +12,13 @@ import { renderJewelry } from './jewelry.js';
 import { renderJewelryDrafts } from './jewelry-drafts.js';
 import { renderPipeline } from './pipeline.js';
 import { renderVip } from './vip.js';
+import { renderPrivateMenu } from './private-menu.js';
 import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
 import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead } from './nav.js';
 import { icon } from './icons.js';
 
-const BUILT = new Set(['summary', 'inventory', 'jewelry', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'todo']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'jewelry', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'private-menu', 'todo']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -63,6 +64,7 @@ function render(me) {
     if (tab === 'leads') return renderAppointments(body);
     if (tab === 'consultas') return renderConsultas(body);
     if (tab === 'vip') return renderVip(body);
+    if (tab === 'private-menu') return renderPrivateMenu(body);
     if (PREVIEW[tab]) return PREVIEW[tab](body, me); // only the static demo registers any (see admin/demo)
     body.replaceChildren(el('section', { class: 'card' },
       el('h2', {}, 'En construcción'),

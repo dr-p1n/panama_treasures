@@ -4,7 +4,7 @@
 
 export const TAB_LABEL = {
   summary: 'Escritorio', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
-  content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', todo: 'Por responder',
+  content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', 'private-menu': 'Menú privado', todo: 'Por responder',
 };
 
 // `about` is the one line under the page title: what the screen is for. DRAFTS until Julio approves them (usted, no invented data).
@@ -15,6 +15,7 @@ const ENTRIES = [
       { id: 'inventory', label: 'Relojes', about: 'Todas las piezas: estado, precio, datos y fotos.', tabs: ['inventory'] },
       { id: 'jewelry', label: 'Joyas y gemas', about: 'Joyas y gemas sueltas del inventario.', tabs: ['jewelry'] },
       { id: 'approve', label: 'Por aprobar', about: 'Altas importadas que esperan su revisión antes de entrar al catálogo.', tabs: ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts'] }, // one queue: "Todas" first, then filtered by kind
+      { id: 'private-menu', label: 'Menú privado', about: 'Las piezas y ofertas reservadas que solo ven los clientes invitados.', tabs: ['private-menu'] },
     ],
   },
   {
@@ -22,7 +23,7 @@ const ENTRIES = [
       { id: 'todo', label: 'Por responder', about: 'Lo que espera una respuesta: citas, consultas y registros de campaña.', tabs: ['todo'] },
       { id: 'leads', label: 'Citas', about: 'Solicitudes de cita por confirmar y próximas visitas.', tabs: ['leads'] },
       { id: 'consultas', label: 'Consultas', about: 'Lo que los clientes enviaron desde «Comparte tu pieza».', tabs: ['consultas'] },
-      { id: 'vip', label: 'VIP', about: 'Lista de clientes VIP, sus invitaciones y el menú privado.', tabs: ['vip'] },
+      { id: 'vip', label: 'VIP', about: 'Lista de clientes VIP y sus invitaciones.', tabs: ['vip'] },
     ],
   },
   {
