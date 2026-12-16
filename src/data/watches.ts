@@ -1581,7 +1581,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/tag-heuer-aquaracer-calibre-5-waj2150.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-16",
   },
   {
     id: "pt-105",
