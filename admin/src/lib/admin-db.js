@@ -1,6 +1,7 @@
 // D1 queries for the admin. All SQL lives in this file; routes never build SQL.
 import { emailColumns } from './vip-email.js';
 import { jewelToEntry, vipRef } from './vip.js';
+import { saleStatements } from './sales-db.js';
 
 /** The active admin_users row for an email, or null. */
 export const getAdminUser = (db, email) =>
@@ -229,7 +230,7 @@ const SPEC_COLUMNS = ['brand', 'model', 'reference', 'movement', 'case_size_mm',
  * the piece changed underneath (the caller answers 409).
  * `changes` is [{ column, old, new }] with values already in D1 form (booleans as 0/1) and `eventOld`/`eventNew` as text.
  */
-export async function applyChanges(db, { id, seenUpdatedAt, now, changes, actor, sold }) {
+export async function applyChanges(db, { id, seenUpdatedAt, now, changes, actor, sold, salePlan }) {
   const guard = `EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)`;
   const stmts = [];
   for (const c of changes) {
@@ -237,6 +238,8 @@ export async function applyChanges(db, { id, seenUpdatedAt, now, changes, actor,
       `INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}`,
     ).bind(id, c.column, c.eventOld, c.eventNew, actor, now, id, seenUpdatedAt));
   }
+  // The sale record follows the status (campaign measurement): inside this batch, before the item update, under the same guard.
+  stmts.push(...saleStatements(db, { itemId: id, seenUpdatedAt, now, actor, sold, plan: salePlan }));
   const spec = changes.filter((c) => SPEC_COLUMNS.includes(c.column));
   if (spec.length) {
     stmts.push(db.prepare(
@@ -302,7 +305,7 @@ export const listCampaignItemRows = async (db, id) =>
   ).bind(id).all()).results;
 
 export const listCampaignEvents = async (db, id, limit = 25) =>
-  (await db.prepare(`SELECT field, old_value, new_value, actor, at FROM campaign_events WHERE campaign_id = ? ORDER BY at DESC, id DESC LIMIT ?`).bind(id, limit).all()).results;
+  (await db.prepare(`SELECT field, old_value, new_value, actor, at FROM campaign_events WHERE campaign_id = ? AND field NOT LIKE 'spend\\_%' ESCAPE '\\' AND field NOT LIKE 'sale\\_%' ESCAPE '\\' ORDER BY at DESC, id DESC LIMIT ?`).bind(id, limit).all()).results;
 
 /** Watches by id with what a campaign needs to judge them: current price, status and the joined spec row. */
 // D1 accepts at most 100 bound values in one statement, so a long id list (a whole-inventory campaign) is read in chunks.
@@ -373,6 +376,8 @@ export const countCampaignRegistrations = async (db, id) =>
  */
 const DELETABLE_CAMPAIGN = `FROM campaigns c WHERE c.id = ? AND c.updated_at = ? AND c.status = 'draft'
   AND NOT EXISTS (SELECT 1 FROM campaign_registrations r WHERE r.campaign_id = c.id)
+  AND NOT EXISTS (SELECT 1 FROM campaign_spend sp WHERE sp.campaign_id = c.id)
+  AND NOT EXISTS (SELECT 1 FROM item_sales sa WHERE sa.campaign_id = c.id OR sa.suggested_campaign_id = c.id)
   AND NOT EXISTS (SELECT 1 FROM campaign_events e WHERE e.campaign_id = c.id AND e.field = 'status' AND (e.new_value = '"ready"' OR e.old_value = '"ready"'))`;
 export async function deleteCampaign(db, { id, seenUpdatedAt, now, actor }) {
   const args = [id, seenUpdatedAt];
@@ -386,6 +391,8 @@ export async function deleteCampaign(db, { id, seenUpdatedAt, now, actor }) {
     db.prepare(`DELETE FROM campaign_items WHERE campaign_id IN (SELECT c.id ${DELETABLE_CAMPAIGN})`).bind(...args),
     db.prepare(`DELETE FROM campaigns AS c WHERE c.id = ? AND c.updated_at = ? AND c.status = 'draft'
       AND NOT EXISTS (SELECT 1 FROM campaign_registrations r WHERE r.campaign_id = c.id)
+      AND NOT EXISTS (SELECT 1 FROM campaign_spend sp WHERE sp.campaign_id = c.id)
+      AND NOT EXISTS (SELECT 1 FROM item_sales sa WHERE sa.campaign_id = c.id OR sa.suggested_campaign_id = c.id)
       AND NOT EXISTS (SELECT 1 FROM campaign_events e WHERE e.campaign_id = c.id AND e.field = 'status' AND (e.new_value = '"ready"' OR e.old_value = '"ready"'))`).bind(...args),
   ]);
   return res[3].meta.changes === 1; // nothing publishable changed (it was never "Lista"), so last_change_at stays
@@ -897,7 +904,7 @@ export async function createJewel(db, { d, kind, prefix, now, actor }) {
 const JEWEL_SPEC_COLUMNS = ['category', 'title_es', 'title_en', 'reference', 'material', 'weight_g', 'stones', 'has_certificate', 'has_box'];
 
 /** Same contract as applyChanges (guarded by the updated_at the caller read; false when the piece changed underneath), for jewelry_specs. */
-export async function applyJewelChanges(db, { id, seenUpdatedAt, now, changes, actor, sold }) {
+export async function applyJewelChanges(db, { id, seenUpdatedAt, now, changes, actor, sold, salePlan }) {
   const guard = `EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)`;
   const stmts = [];
   for (const c of changes) {
@@ -905,6 +912,7 @@ export async function applyJewelChanges(db, { id, seenUpdatedAt, now, changes, a
       `INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}`,
     ).bind(id, c.column, c.eventOld, c.eventNew, actor, now, id, seenUpdatedAt));
   }
+  stmts.push(...saleStatements(db, { itemId: id, seenUpdatedAt, now, actor, sold, plan: salePlan }));
   const spec = changes.filter((c) => JEWEL_SPEC_COLUMNS.includes(c.column));
   if (spec.length) {
     stmts.push(db.prepare(

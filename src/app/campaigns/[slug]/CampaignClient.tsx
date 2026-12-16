@@ -61,7 +61,7 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
   const terms = paras(campaign.termsEs, campaign.termsEn);
   const ctaLabel = pick(campaign.ctaLabelEs, campaign.ctaLabelEn) || t('Escríbanos por WhatsApp', 'Message us on WhatsApp');
   const ctaMessage = pick(campaign.ctaMessageEs, campaign.ctaMessageEn) || t(`Hola, quisiera información sobre ${title}.`, `Hello, I would like information about ${title}.`);
-  const waHref = trackedWhatsAppHref({ channel: 'campaign', message: ctaMessage });
+  const waHref = trackedWhatsAppHref({ channel: 'campaign', message: ctaMessage, campaignId: campaign.id });
   const hero = campaign.heroImage;
   const formOpen = campaign.form != null && phase !== 'ended';
 
