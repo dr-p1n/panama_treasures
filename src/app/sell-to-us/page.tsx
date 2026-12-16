@@ -3,8 +3,8 @@ import SellToUsClient from './SellToUsClient';
 import { SELL_TO_US_FAQ, faqPageSchema } from '@/data/page-faqs';
 import { webPage } from '@/lib/schema';
 
-const TITLE = 'Sell Your Rolex, Cartier or Omega in Panama City — Panama Treasures';
-const DESCRIPTION = 'Sell your luxury watch, gold or jewelry in Panama City. Free expert valuation, fair offers, fast payment. Rolex, Cartier, Omega, Patek and more.';
+const TITLE = 'Venda su reloj de lujo en Panamá | Panama Treasures';
+const DESCRIPTION = 'Compramos su Rolex, Cartier, Omega o Patek en Ciudad de Panamá. Valoración gratuita por expertos, oferta justa y pago inmediato.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

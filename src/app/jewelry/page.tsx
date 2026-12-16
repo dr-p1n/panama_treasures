@@ -4,8 +4,8 @@ import { hasJewelry } from '@/data/jewelry';
 import JewelryClient from './JewelryClient';
 import { JEWELRY_FAQ, faqPageSchema } from '@/data/page-faqs';
 
-const TITLE = 'Jewelry and Gems in Panama City | Panama Treasures';
-const DESCRIPTION = 'Jewelry and gemstones from Panama Treasures, Panama City: rings, necklaces, bracelets and loose stones, with prices in USD.';
+const TITLE = 'Joyas de oro en Panamá: compra y venta | Panama Treasures';
+const DESCRIPTION = 'Joyas de oro, anillos, collares, pulseras y piedras preciosas en Ciudad de Panamá, con precio en USD. También compramos su joyería.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

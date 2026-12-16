@@ -123,7 +123,7 @@ function HomepageContent() {
                 className="font-display text-offwhite leading-[1.05] tracking-tight text-balance text-4xl md:text-6xl lg:text-7xl xl:text-[5.25rem] font-light mb-8 max-w-5xl"
                 style={{ fontFamily: 'var(--font-nunito), Nunito, sans-serif' }}>
                 {t(
-                  'La casa de relojes de colección, oro y piedras preciosas.',
+                  'Compra y venta de relojes de colección, oro y piedras preciosas',
                   'The house of collector watches, gold and precious stones.'
                 )}
               </h1>

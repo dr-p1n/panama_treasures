@@ -49,12 +49,14 @@ export async function generateMetadata({
     return { title: { absolute: '404 — Panama Treasures' }, robots: { index: false } };
   }
   const count = watches.filter((w) => w.status === 'Available' && w.brand === brand).length;
-  const title = `${brand} Watches in Panama City — Pre-Owned, Authenticated | Panama Treasures`;
-  const description = `${count} pre-owned ${brand} watches available in Panama City. Authenticated by experts, physical store, international shipping. Visit Panama Treasures.`;
+  const longTitle = `Relojes ${brand} usados en Panamá | Panama Treasures`;
+  const title = longTitle.length > 60 ? `${brand} usados en Panamá | Panama Treasures` : longTitle;
+  const watchesWord = count === 1 ? 'reloj' : 'relojes';
+  const description = `${count} ${watchesWord} ${brand} de segunda mano en Ciudad de Panamá, verificados por expertos. Precio en USD, tienda física y envío internacional.`;
   const canonical = `/watches/${brandSlug}`;
   return {
-    title: { absolute: title.length > 70 ? `${brand} Watches Panama City — Panama Treasures` : title },
-    description: description.length > 160 ? description.slice(0, 157) + '...' : description,
+    title: { absolute: title },
+    description,
     alternates: { canonical },
     openGraph: {
       title,
