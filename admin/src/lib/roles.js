@@ -56,7 +56,7 @@ const AREAS = [
   ['game/prize-gift', ['owner']],
   ['game/runs/discard', ['owner']],
   ['game', ALL],
-  ['vip', ['owner', 'editor']], // invites and the private menu; the people who curate the site, not the floor staff
+  ['vip', ['owner', 'editor']], // invites and the private menu (the API is one: the screens are VIP in Clientes and Menú privado in Inventario); the people who curate the site, not the floor staff
 ];
 
 /** Roles allowed for an admin API call. Unknown routes need an owner (deny by default). */
@@ -77,7 +77,7 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 /** Which tabs a role sees (the API enforces the same rules; this only decides what to draw). */
 export function tabsFor(role) {
   if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'todo', 'leads', 'consultas', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
-  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'sales-report', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip', 'private-menu', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'sales-report', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'private-menu', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }
