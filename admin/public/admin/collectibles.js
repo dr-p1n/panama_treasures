@@ -1,0 +1,319 @@
+// Coleccionables: the third catalog (monedas y billetes, cartas, figuras, arte). List, one-tap status, price / specs, photo, history, new piece. Spanish throughout.
+// Same screen as Joyas y gemas and the watches: its own tab, its own routes, its own fields (material and weight matter: coins are sold by both).
+import { askSale } from './sale-prompt.js';
+import { api, el, toast, uploadFile } from './dom.js';
+import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { openPreview, thumb } from './piece-preview.js';
+import { STATUS_LABEL, STATUSES, formatMoney } from './format.js';
+import { CATEGORY_LABEL, CATEGORY_PLURAL, CONDITION_LABEL, FILTERS, filterCollectibles, collectibleDetail, collectibleEventLine, collectibleFieldErrors, collectibleNo, collectibleTitle } from './collectible-format.js';
+
+const PHOTO_MAX = 6 * 1024 * 1024;
+
+export async function renderCollectibles(root, me) {
+  const canEditSpecs = me.role === 'owner' || me.role === 'editor';
+  const isOwner = me.role === 'owner';
+  const state = { items: [], q: '', status: 'all', category: 'all', open: new Set() };
+
+  const list = el('div', { class: 'list' });
+  const count = el('p', { class: 'muted count' });
+  const newBox = el('div', {});
+
+  function field(label, input, error) {
+    return el('label', { class: 'field' }, el('span', {}, label), input, error ? el('span', { class: 'field-error' }, error) : null);
+  }
+  const conditionSelect = (selected) => el('select', {}, Object.entries(CONDITION_LABEL).map(([v, l]) => el('option', { value: v, selected: selected === v }, l)));
+  const categorySelect = (selected) => el('select', {}, Object.entries(CATEGORY_LABEL).map(([v, l]) => el('option', { value: v, selected: selected === v }, l)));
+
+  // ── saving ──
+  function replaceItem(item) {
+    const i = state.items.findIndex((x) => x.id === item.id);
+    if (i >= 0) state.items[i] = item;
+    const old = list.querySelector(`[data-id="${item.id}"]`);
+    if (old) old.replaceWith(card(item));
+    drawCount();
+  }
+
+  async function save(item, patch) {
+    try {
+      const out = await api(`/admin/api/collectibles/${item.id}`, { method: 'PATCH', body: { ...patch, expectedUpdatedAt: item.updatedAt } });
+      replaceItem(out.item);
+      return out;
+    } catch (err) {
+      if (err.code === 'conflict' && err.data?.item) replaceItem(err.data.item);
+      toast(err.message, { tone: 'error' });
+      return null;
+    }
+  }
+
+  async function setStatus(item, status) {
+    if (status === item.status) return;
+    const before = item.status;
+    const out = await save(item, { status });
+    if (out) toast(`${item.titleEs}: ${STATUS_LABEL[status]}.`, { action: { label: 'Deshacer', run: () => save(out.item, { status: before }) } });
+    if (out?.sale) askSale(out.sale); // the sale was recorded: confirm the price charged and the campaign
+  }
+
+  // ── photo ──
+  async function sendPhoto(item, file) {
+    if (!/^image\/(jpeg|png)$/.test(file.type)) throw new Error('La foto debe ser JPG o PNG.');
+    if (file.size > PHOTO_MAX) throw new Error('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.');
+    return (await uploadFile(`/admin/api/photos/collectibles/${encodeURIComponent(item.id)}`, file)).item;
+  }
+
+  function photoBlock(item) {
+    const note = el('p', { class: 'hint', 'aria-live': 'polite' }, item.photo ? 'Foto subida desde el panel.' : 'Esta pieza todavía no tiene foto.');
+    const img = el('img', { class: 'watch-photo', alt: `Foto de ${item.titleEs}`, loading: 'lazy', hidden: !item.photo });
+    if (item.photo) img.src = item.photo.url;
+    img.addEventListener('error', () => { img.hidden = true; note.textContent = 'La foto se guardó, pero no se pudo mostrar aquí.'; });
+    const file = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': 'Elegir una foto' });
+    const status = el('p', { class: 'hint', 'aria-live': 'polite' }, 'JPG o PNG, hasta 6 MB. Mejor con fondo liso y la pieza centrada.');
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      status.textContent = 'Subiendo…';
+      file.disabled = true;
+      try {
+        replaceItem(await sendPhoto(item, f));
+        toast('Foto guardada.');
+      } catch (err) {
+        if (err.code === 'conflict' && err.data?.item) replaceItem(err.data.item);
+        status.textContent = err.message;
+        file.value = '';
+        file.disabled = false;
+      }
+    });
+    return el('div', { class: 'photo-block' }, el('h4', {}, 'Foto'), img, note, file, status);
+  }
+
+  // ── Nuevo coleccionable: an owner's piece goes straight in; an editor's waits in Coleccionables por aprobar ──
+  function showNew() {
+    const f = {
+      category: categorySelect('coin'),
+      condition: conditionSelect('good'),
+      titleEs: el('input', { type: 'text', maxlength: '100', autocomplete: 'off', placeholder: 'Ej. Morgan Dollar' }),
+      titleEn: el('input', { type: 'text', maxlength: '100', autocomplete: 'off', placeholder: 'Opcional' }),
+      reference: el('input', { type: 'text', maxlength: '40', autocomplete: 'off' }),
+      material: el('input', { type: 'text', maxlength: '80', autocomplete: 'off', placeholder: 'Ej. Plata .900' }),
+      weightG: el('input', { type: 'text', inputmode: 'decimal', placeholder: '0 = se desconoce' }),
+      yearText: el('input', { type: 'text', maxlength: '40', autocomplete: 'off', placeholder: 'Ej. 1921 o circa 1950' }),
+      priceUsd: el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'USD' }),
+    };
+    const box = el('input', { type: 'checkbox' });
+    const cert = el('input', { type: 'checkbox' });
+    const photo = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': 'Elegir una foto' });
+    const errors = el('p', { class: 'field-error', role: 'alert' });
+    const submit = el('button', { type: 'submit', class: 'btn primary' }, isOwner ? 'Agregar pieza' : 'Enviar a aprobación');
+    const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
+      ev.preventDefault();
+      errors.textContent = '';
+      const file = photo.files?.[0] || null;
+      if (file && !/^image\/(jpeg|png)$/.test(file.type)) { errors.textContent = 'La foto debe ser JPG o PNG.'; return; }
+      submit.disabled = true;
+      try {
+        const out = await api('/admin/api/collectibles', { method: 'POST', body: {
+          category: f.category.value, titleEs: f.titleEs.value, titleEn: f.titleEn.value, reference: f.reference.value, material: f.material.value,
+          weightG: f.weightG.value || '0', yearText: f.yearText.value, condition: f.condition.value, priceUsd: f.priceUsd.value.trim().replace(/[$,\s]/g, ''), hasBox: box.checked, hasCertificate: cert.checked,
+        } });
+        if (out.pending) {
+          // An editor's piece: it waits for an owner. Its photo goes to the draft and is attached on approval.
+          let note = '';
+          if (file) {
+            try { await uploadFile(`/admin/api/collectible-drafts/${out.draft.id}/photo`, file); } catch (err) { note = ` La foto no se pudo subir (${err.message}); agréguela en la lista por aprobar.`; }
+          }
+          setDirty(false);
+          newBox.replaceChildren();
+          toast(`${out.draft.titleEs} se envió a aprobación. Un propietario la revisa en «Coleccionables» dentro de Por aprobar.${note}`, { tone: note ? 'warn' : 'ok' });
+          return;
+        }
+        let item = out.item;
+        let note = '';
+        if (file) {
+          try { item = await sendPhoto(item, file); } catch (err) { note = ` La foto no se pudo subir (${err.message}); súbala desde Editar.`; }
+        }
+        state.items.push(item);
+        state.open.add(item.id);
+        state.q = ''; state.status = 'all'; state.category = 'all';
+        search.value = '';
+        drawChips();
+        setDirty(false);
+        newBox.replaceChildren();
+        drawList();
+        toast(`${item.titleEs} agregada como ${collectibleNo(item)}.${note}`, { tone: note ? 'warn' : 'ok' });
+        list.querySelector(`[data-id="${item.id}"]`)?.scrollIntoView({ block: 'start' });
+      } catch (err) {
+        const fields = err.data?.fields || {};
+        errors.textContent = Object.keys(fields).length ? collectibleFieldErrors(fields) : err.message;
+        submit.disabled = false;
+      }
+    } },
+      el('h3', {}, 'Nuevo coleccionable'),
+      el('p', { class: 'hint' }, isOwner
+        ? 'Tipo, título en español y precio son obligatorios. Se guarda con un número nuevo (PC-…) que no se reutiliza. Todavía no hay página pública de coleccionables: la pieza queda en el inventario.'
+        : 'Tipo, título en español y precio son obligatorios. La pieza espera en «Coleccionables» dentro de Por aprobar hasta que un propietario la apruebe; entonces recibe su número (PC-…).'),
+      field('Tipo', f.category), field('Título (español)', f.titleEs), field('Título (inglés)', f.titleEn), field('Referencia', f.reference),
+      field('Material', f.material), field('Peso (g)', f.weightG), field('Año o época', f.yearText), field('Estado de conservación', f.condition), field('Precio (USD)', f.priceUsd),
+      el('div', { class: 'checks' },
+        el('label', { class: 'check' }, box, el('span', {}, 'Con estuche')),
+        el('label', { class: 'check' }, cert, el('span', {}, 'Con certificado'))),
+      field('Foto (opcional ahora; JPG o PNG, hasta 6 MB)', photo),
+      errors);
+    form.append(el('div', { class: 'row' }, submit, el('button', { type: 'button', class: 'btn', onclick: () => { if (!confirmLeave()) return; setDirty(false); newBox.replaceChildren(); } }, 'Cancelar')));
+    trackForm(form);
+    newBox.replaceChildren(form);
+    f.titleEs.focus();
+  }
+
+  // ── one card ──
+  /** The piece's preview window; "Editar" opens its edit panel in the list. */
+  function showPreview(item) {
+    openPreview(item, {
+      no: collectibleNo(item), title: collectibleTitle(item), price: formatMoney(item.priceUsd), statusLabel: STATUS_LABEL[item.status],
+      detail: [CATEGORY_LABEL[item.category] || item.category, collectibleDetail(item)].filter(Boolean).join(' · '), badge: null,
+    }, () => {
+      if (!state.open.has(item.id)) { state.open.add(item.id); replaceItem(item); }
+      list.querySelector(`[data-id="${item.id}"]`)?.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  function card(item) {
+    const open = state.open.has(item.id);
+    const statusButtons = el('div', { class: 'seg', role: 'group', 'aria-label': 'Estado' },
+      STATUSES.map((s) => el('button', { type: 'button', class: `seg-btn s-${s}`, 'aria-pressed': String(item.status === s), onclick: () => setStatus(item, s) }, STATUS_LABEL[s])));
+    const node = el('article', { class: 'item', 'data-id': item.id },
+      el('div', { class: 'item-head' },
+        el('div', { class: 'item-id' },
+          thumb(item, collectibleTitle(item), () => showPreview(item)),
+          el('div', {},
+            el('p', { class: 'item-no' }, `N.º ${collectibleNo(item)} · ${CATEGORY_LABEL[item.category] || item.category}`),
+            el('h3', { class: 'item-title' }, collectibleTitle(item)),
+            el('p', { class: 'muted small' }, collectibleDetail(item)))),
+        el('p', { class: 'price' }, formatMoney(item.priceUsd))),
+      statusButtons,
+      el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar'));
+    if (open) node.append(editPanel(item));
+    return node;
+  }
+
+  function deleteBlock(item) {
+    if (!isOwner || item.status !== 'Available') return null;
+    const note = el('p', { class: 'hint', role: 'alert' });
+    const btn = el('button', { type: 'button', class: 'btn danger', onclick: async () => {
+      note.textContent = '';
+      if (!window.confirm(`¿Eliminar ${item.titleEs} (${collectibleNo(item)})?\n\nSe borra del inventario y no se puede deshacer.`)) return;
+      btn.disabled = true;
+      try {
+        await api(`/admin/api/collectibles/${item.id}`, { method: 'DELETE', body: { confirm: item.id } });
+        setDirty(false);
+        state.items = state.items.filter((x) => x.id !== item.id);
+        state.open.delete(item.id);
+        drawList();
+        toast(`${item.titleEs} (${collectibleNo(item)}) se eliminó.`);
+      } catch (err) {
+        note.textContent = err.message;
+        btn.disabled = false;
+      }
+    } }, 'Eliminar pieza');
+    return el('div', { class: 'danger-zone' },
+      el('h4', {}, 'Eliminar'),
+      el('p', { class: 'hint' }, 'Solo para una pieza hecha en el panel que está Disponible (por ejemplo, una prueba o un error). Una pieza vendida o reservada se conserva.'),
+      btn, note);
+  }
+
+  function editPanel(item) {
+    const price = el('input', { type: 'text', inputmode: 'numeric', value: String(item.priceUsd), autocomplete: 'off' });
+    const box = el('input', { type: 'checkbox', checked: item.hasBox });
+    const cert = el('input', { type: 'checkbox', checked: item.hasCertificate });
+    const spec = {};
+    const specFields = [];
+    if (canEditSpecs) {
+      spec.category = categorySelect(item.category);
+      spec.condition = conditionSelect(item.condition);
+      spec.titleEs = el('input', { type: 'text', value: item.titleEs, maxlength: '100' });
+      spec.titleEn = el('input', { type: 'text', value: item.titleEn, maxlength: '100' });
+      spec.reference = el('input', { type: 'text', value: item.reference, maxlength: '40' });
+      spec.material = el('input', { type: 'text', value: item.material, maxlength: '80' });
+      spec.weightG = el('input', { type: 'text', inputmode: 'decimal', value: String(item.weightG || ''), placeholder: '0 = se desconoce' });
+      spec.yearText = el('input', { type: 'text', value: item.yearText, maxlength: '40' });
+      specFields.push(
+        field('Tipo', spec.category), field('Título (español)', spec.titleEs), field('Título (inglés)', spec.titleEn), field('Referencia', spec.reference),
+        field('Material', spec.material), field('Peso (g)', spec.weightG), field('Año o época', spec.yearText), field('Estado de conservación', spec.condition));
+    }
+    const history = el('ul', { class: 'history' });
+    const errors = el('p', { class: 'field-error', role: 'alert' });
+    const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
+      ev.preventDefault();
+      const patch = {};
+      const money = price.value.trim().replace(/[$,\s]/g, '');
+      if (money !== String(item.priceUsd)) patch.priceUsd = money;
+      if (box.checked !== item.hasBox) patch.hasBox = box.checked;
+      if (cert.checked !== item.hasCertificate) patch.hasCertificate = cert.checked;
+      if (canEditSpecs) {
+        for (const k of ['titleEs', 'titleEn', 'reference', 'material', 'yearText']) if (spec[k].value.trim() !== item[k]) patch[k] = spec[k].value;
+        if (spec.category.value !== item.category) patch.category = spec.category.value;
+        if (spec.condition.value !== item.condition) patch.condition = spec.condition.value;
+        if (spec.weightG.value.trim() !== String(item.weightG || '')) patch.weightG = spec.weightG.value || '0';
+      }
+      if (!Object.keys(patch).length) { errors.textContent = 'No hay cambios que guardar.'; return; }
+      errors.textContent = '';
+      try {
+        const out = await api(`/admin/api/collectibles/${item.id}`, { method: 'PATCH', body: { ...patch, expectedUpdatedAt: item.updatedAt } });
+        setDirty(false);
+        replaceItem(out.item);
+        toast('Guardado.');
+      } catch (err) {
+        if (err.code === 'conflict' && err.data?.item) replaceItem(err.data.item);
+        const fields = err.data?.fields || {};
+        errors.textContent = Object.keys(fields).length ? collectibleFieldErrors(fields) : err.message;
+      }
+    } },
+      field('Precio (USD)', price),
+      el('div', { class: 'checks' },
+        el('label', { class: 'check' }, box, el('span', {}, 'Con estuche')),
+        el('label', { class: 'check' }, cert, el('span', {}, 'Con certificado'))),
+      specFields,
+      canEditSpecs ? photoBlock(item) : null,
+      errors,
+      el('button', { type: 'submit', class: 'btn primary' }, 'Guardar'),
+      el('h4', {}, 'Historial'),
+      history,
+      deleteBlock(item));
+    trackForm(form);
+    api(`/admin/api/collectibles/${item.id}`).then((d) => {
+      history.replaceChildren(...(d.events.length ? d.events.map((e) => el('li', {}, collectibleEventLine(e))) : [el('li', { class: 'muted' }, 'Sin cambios registrados.')]));
+    }).catch(() => history.replaceChildren(el('li', { class: 'muted' }, 'No se pudo cargar el historial.')));
+    return form;
+  }
+
+  // ── list and filters ──
+  function drawCount() {
+    count.textContent = `${filterCollectibles(state.items, state).length} de ${state.items.length} piezas`;
+  }
+  function drawList() {
+    const shown = filterCollectibles(state.items, state);
+    const empty = state.items.length
+      ? 'No hay piezas con ese filtro.'
+      : 'Todavía no hay coleccionables en el inventario.' + (isOwner ? ' Use «Nuevo coleccionable» para agregar el primero.' : canEditSpecs ? ' Use «Nuevo coleccionable»: un propietario lo aprueba.' : ' Un propietario los agrega.');
+    list.replaceChildren(...(shown.length ? shown.map(card) : [el('p', { class: 'muted' }, empty)]));
+    drawCount();
+  }
+
+  const search = el('input', { type: 'search', class: 'search', placeholder: 'Buscar número, título, material o año', 'aria-label': 'Buscar', oninput: (e) => { state.q = e.target.value; drawList(); } });
+  const statusChips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar por estado' });
+  const categoryChips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar por tipo' });
+  function drawChips() {
+    statusChips.replaceChildren(...FILTERS.map(([v, l]) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(state.status === v), onclick: () => { state.status = v; drawChips(); drawList(); } }, l)));
+    const present = new Set(state.items.map((i) => i.category));
+    const cats = [['all', 'Todos los tipos'], ...Object.keys(CATEGORY_PLURAL).filter((c) => present.has(c)).map((c) => [c, CATEGORY_PLURAL[c]])];
+    categoryChips.replaceChildren(...cats.map(([v, l]) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(state.category === v), onclick: () => { state.category = v; drawChips(); drawList(); } }, l)));
+  }
+
+  const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nuevo coleccionable')) : null;
+  root.replaceChildren(el('p', { class: 'hint' }, 'Tercer catálogo, aparte de los relojes y las joyas. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list);
+  try {
+    state.items = (await api('/admin/api/collectibles')).items;
+    drawChips();
+    drawList();
+  } catch (err) {
+    root.replaceChildren(el('p', { class: 'notice error' }, err.message));
+  }
+}

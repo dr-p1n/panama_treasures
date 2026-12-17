@@ -17,5 +17,5 @@ test('on a phone or a touch screen the small buttons, the file picker and the te
 test('the tick box that picks a piece lives in a 44 px label, and with a mouse the small buttons keep their 36 px', () => {
   assert.match(css, /\.dr-pick \{[^}]*width: 44px; height: 44px;/);
   assert.match(css, /\.btn\.sm \{ min-height: 36px;/); // the base size, outside the touch block
-  for (const f of ['drafts.js', 'jewelry-drafts.js', 'drafts-all.js']) assert.match(readFileSync(new URL(`../public/admin/${f}`, import.meta.url), 'utf8'), /el\('label', \{ class: 'dr-pick' \}/, f);
+  for (const f of ['drafts.js', 'jewelry-drafts.js', 'collectible-drafts.js', 'drafts-all.js']) assert.match(readFileSync(new URL(`../public/admin/${f}`, import.meta.url), 'utf8'), /el\('label', \{ class: 'dr-pick' \}/, f);
 });

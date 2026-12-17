@@ -301,8 +301,8 @@ export async function renderDraftsAll(root, me) {
   root.replaceChildren(
     el('section', { class: 'card' },
       el('p', { class: 'muted' }, isOwner
-        ? 'Todo lo que espera su aprobación: relojes, joyas y gemas juntos. Elija las piezas y apruébelas o recházelas de una vez. Para subir un archivo, elija Relojes, Joyas o Gemas arriba.'
-        : 'Todo lo que espera aprobación: relojes, joyas y gemas juntos. Solo un propietario las aprueba. Para subir un archivo, elija Relojes, Joyas o Gemas arriba.')),
+        ? 'Todo lo que espera su aprobación: relojes, joyas y gemas juntos. Elija las piezas y apruébelas o recházelas de una vez. Para subir un archivo, elija Relojes, Joyas o Gemas arriba. Los coleccionables se aprueban en su propia lista.'
+        : 'Todo lo que espera aprobación: relojes, joyas y gemas juntos. Solo un propietario las aprueba. Para subir un archivo, elija Relojes, Joyas o Gemas arriba. Los coleccionables se aprueban en su propia lista.')),
     bar.node, viewBar, queueBox, historyBox);
   try {
     const [pub] = await Promise.all([api('/admin/api/publish').catch(() => null), load()]);

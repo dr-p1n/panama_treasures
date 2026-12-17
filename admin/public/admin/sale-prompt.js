@@ -7,7 +7,7 @@ import { CHANNELS, CHANNEL_LABEL, salePromptText, wholeFromText } from './campai
 
 let seq = 0;
 
-/** Show the prompt for `sale` (from a PATCH of inventory/jewelry). Resolves to the updated sale, or null when closed without confirming. */
+/** Show the prompt for `sale` (from a PATCH of inventory/jewelry/collectibles). Resolves to the updated sale, or null when closed without confirming. */
 export function askSale(sale) {
   return new Promise((resolve) => {
     const T = salePromptText(sale);
@@ -33,12 +33,12 @@ export function askSale(sale) {
     let answer = null;
     const form = el('form', { class: 'editor', novalidate: true });
     const dlg = el('dialog', { class: 'dlg', 'aria-labelledby': id }, el('h2', { id }, T.title), el('p', {}, T.intro), form);
-    form.append(
+    form.append(...[ // append(null) would write the word "null": a piece in no campaign has no tick box
       proposed ? el('label', { class: 'row', for: `${id}-camp` }, tick, el('span', {}, T.campaignLabel)) : null,
       hint,
       el('label', { class: 'col', for: `${id}-price` }, el('span', { class: 'lang' }, T.priceLabel), price),
       channelBox, err,
-      el('div', { class: 'dlg-actions' }, later, ok));
+      el('div', { class: 'dlg-actions' }, later, ok)].filter(Boolean));
     sync();
     dlg.addEventListener('close', () => { dlg.remove(); if (opener?.isConnected) opener.focus(); resolve(answer); });
     later.addEventListener('click', () => dlg.close());

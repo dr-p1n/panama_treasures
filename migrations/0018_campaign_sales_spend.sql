@@ -83,3 +83,59 @@ FROM (
       ORDER BY c.starts_at DESC, c.id DESC LIMIT 1) AS cid
   FROM items i WHERE i.status = 'Sold' AND i.sold_at IS NOT NULL
 ) m;
+
+-- ── Coleccionables: el tercer catálogo (relojes, joyas y gemas, coleccionables) ──────────────────────────────────────────────────────
+-- Mismas tablas `items`, `item_events` e `item_photos`; ids `pc-NNN`; sus propias tablas de datos y su propia cola de aprobación,
+-- calcadas de jewelry_specs (0013) y jewelry_drafts (0014). Una moneda se describe por su material y su peso; una carta, por su estado.
+--
+-- `items.kind` no cambia: su CHECK solo admite 'watch', 'jewelry' y 'gem', y SQLite no deja cambiarlo sin reconstruir `items`, cuyo
+-- DROP borraría en cascada watch_specs, jewelry_specs y item_photos. Una pieza coleccionable usa kind = 'jewelry' (el valor que ya
+-- admite) y se distingue por tener fila en collectible_specs y no en jewelry_specs: todas las consultas de joyería hacen JOIN con
+-- jewelry_specs, así que no la ven, y las de coleccionables hacen JOIN con collectible_specs. El sitio público no las lee (el job de
+-- publicación y la exportación de joyería también hacen JOIN con jewelry_specs).
+CREATE TABLE IF NOT EXISTS collectible_specs (
+  item_id         TEXT PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+  category        TEXT NOT NULL CHECK (category IN ('coin', 'card', 'figure', 'art')),
+  title_es        TEXT NOT NULL,
+  title_en        TEXT NOT NULL DEFAULT '',        -- vacío = el sitio usa el título en español
+  reference       TEXT NOT NULL DEFAULT '',        -- número de catálogo, serie, certificado del grader...
+  material        TEXT NOT NULL DEFAULT '',        -- texto libre como lo escribe la tienda: "Plata .900", "Cartón"
+  weight_g        REAL NOT NULL DEFAULT 0,         -- 0 = desconocido
+  year_text       TEXT NOT NULL DEFAULT '',        -- texto libre: "1921", "circa 1950", "1998 a 2001"
+  condition       TEXT NOT NULL DEFAULT 'good' CHECK (condition IN ('new', 'excellent', 'good', 'fair')),
+  has_certificate INTEGER NOT NULL DEFAULT 0 CHECK (has_certificate IN (0, 1)),
+  has_box         INTEGER NOT NULL DEFAULT 0 CHECK (has_box IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_collectible_category ON collectible_specs(category);
+
+CREATE TABLE IF NOT EXISTS collectible_drafts (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  status          TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'withdrawn')),
+  source          TEXT NOT NULL CHECK (source IN ('manual', 'import')),
+  batch           TEXT NOT NULL DEFAULT '',
+  batch_label     TEXT NOT NULL DEFAULT '',
+  slug            TEXT NOT NULL,
+  category        TEXT NOT NULL CHECK (category IN ('coin', 'card', 'figure', 'art')),
+  title_es        TEXT NOT NULL,
+  title_en        TEXT NOT NULL DEFAULT '',
+  reference       TEXT NOT NULL DEFAULT '',
+  material        TEXT NOT NULL DEFAULT '',
+  weight_g        REAL NOT NULL DEFAULT 0,
+  year_text       TEXT NOT NULL DEFAULT '',
+  condition       TEXT NOT NULL DEFAULT 'good' CHECK (condition IN ('new', 'excellent', 'good', 'fair')),
+  has_certificate INTEGER NOT NULL DEFAULT 0 CHECK (has_certificate IN (0, 1)),
+  has_box         INTEGER NOT NULL DEFAULT 0 CHECK (has_box IN (0, 1)),
+  price_usd       INTEGER NOT NULL CHECK (price_usd >= 0),
+  item_status     TEXT NOT NULL DEFAULT 'Available' CHECK (item_status IN ('Available', 'Reserved', 'Sold')),
+  photo_key       TEXT,                            -- collectibles/<slug>/<hash>.<ext>; se copia a item_photos al aprobar
+  photo_ext       TEXT CHECK (photo_ext IN ('jpg', 'png')),
+  photo_bytes     INTEGER,
+  submitted_by    TEXT NOT NULL,
+  submitted_at    INTEGER NOT NULL,
+  decided_by      TEXT,
+  decided_at      INTEGER,
+  reject_reason   TEXT NOT NULL DEFAULT '',
+  item_id         TEXT                             -- el pc-NNN en que se convirtió, una vez aprobada
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_collectible_drafts_pending_slug ON collectible_drafts(slug) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS idx_collectible_drafts_status ON collectible_drafts(status, submitted_at);

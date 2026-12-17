@@ -9,17 +9,17 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(shape(nav), [
     ['Escritorio', ['Escritorio']],
-    ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar', 'Menú privado']],
+    ['Inventario', ['Relojes', 'Joyas y gemas', 'Coleccionables', 'Por aprobar', 'Menú privado']],
     ['Clientes', ['Por responder', 'Citas', 'Consultas', 'VIP']],
     ['Campañas', ['Campañas', 'Resultados', 'Próximamente']],
     ['Contenido', ['Contenido']],
   ]);
-  assert.deepEqual(nav[1].views[2].tabs, ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts']);
+  assert.deepEqual(nav[1].views[3].tabs, ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts']); // "Todas" reads the three older queues; Coleccionables has its own tab
   assert.equal(nav.some((e) => e.label === 'Otros'), false);
 });
 
 test('a tab a role does not have is never drawn: sales sees Escritorio, Inventario (no queue) and Clientes (Citas and Consultas, no VIP)', () => {
-  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Escritorio', ['Escritorio']], ['Inventario', ['Relojes', 'Joyas y gemas']], ['Clientes', ['Por responder', 'Citas', 'Consultas']]]);
+  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Escritorio', ['Escritorio']], ['Inventario', ['Relojes', 'Joyas y gemas', 'Coleccionables']], ['Clientes', ['Por responder', 'Citas', 'Consultas']]]);
 });
 
 test('editor: no Citas, so Clientes holds Por responder and VIP; an empty entry disappears; no role gets an empty menu', () => {
@@ -48,12 +48,15 @@ test('locate finds the entry and view of any tab, including the old hash ids; un
 
 test('badgeCounts: pending queues add up under Inventario, requested appointments under Clientes; absent blocks are zero', () => {
   const c = badgeCounts({ drafts: { pending: 2 }, jewelryDrafts: { pending: 1, gems: 0 }, purchases: { requested: 4 }, consultas: { new: 2 } });
-  assert.deepEqual(c, { approve: { drafts: 2, 'jewelry-drafts': 1, 'gem-drafts': 0, 'approve-all': 3 }, entries: { inventory: 3, clients: 6 } });
+  assert.deepEqual(c, { approve: { drafts: 2, 'jewelry-drafts': 1, 'gem-drafts': 0, 'approve-all': 3, 'collectible-drafts': 0 }, entries: { inventory: 3, clients: 6 } });
   // the gems come as `jewelryDrafts.gems` (the shape /admin/api/summary really sends): they count in their chip, in Todas and on Inventario
   const g = badgeCounts({ drafts: { pending: 1 }, jewelryDrafts: { pending: 2, gems: 3 } });
-  assert.deepEqual(g.approve, { drafts: 1, 'jewelry-drafts': 2, 'gem-drafts': 3, 'approve-all': 6 });
+  assert.deepEqual(g.approve, { drafts: 1, 'jewelry-drafts': 2, 'gem-drafts': 3, 'approve-all': 6, 'collectible-drafts': 0 });
   assert.equal(g.entries.inventory, 6);
   assert.deepEqual(badgeCounts(null).entries, { inventory: 0, clients: 0 });
+  // the collectibles queue has its own chip and counts on Inventario, but not in "Todas"
+  const k = badgeCounts({ drafts: { pending: 1 }, collectibleDrafts: { pending: 2 } });
+  assert.deepEqual([k.approve['approve-all'], k.approve['collectible-drafts'], k.entries.inventory], [1, 2, 3]);
   assert.deepEqual(badgeCounts({ drafts: { pending: 'x' } }).entries, { inventory: 0, clients: 0 });
 });
 
@@ -76,17 +79,17 @@ test('the sub-screens a sidebar draws are the views of the entry: a role never g
   assert.deepEqual(clients('sales'), ['todo', 'leads', 'consultas']);
   assert.deepEqual(clients('editor'), ['todo', 'vip']);
   const inventory = (role) => buildNav(tabsFor(role)).find((e) => e.id === 'inventory').views.map((v) => v.id);
-  assert.deepEqual(inventory('owner'), ['inventory', 'jewelry', 'approve', 'private-menu']);
-  assert.deepEqual(inventory('editor'), ['inventory', 'jewelry', 'approve', 'private-menu']);
-  assert.deepEqual(inventory('sales'), ['inventory', 'jewelry']); // sales never sees the private menu
+  assert.deepEqual(inventory('owner'), ['inventory', 'jewelry', 'collectibles', 'approve', 'private-menu']);
+  assert.deepEqual(inventory('editor'), ['inventory', 'jewelry', 'collectibles', 'approve', 'private-menu']);
+  assert.deepEqual(inventory('sales'), ['inventory', 'jewelry', 'collectibles']); // sales never sees the private menu
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(nav.filter((e) => e.views.length > 1).map((e) => e.id), ['inventory', 'clients', 'campaigns']);
 });
 
 test('"Todas" (Por aprobar) is first and exists only for a role that has at least two of the queues', () => {
   const approve = (tabs) => buildNav(tabs).find((e) => e.id === 'inventory')?.views.find((v) => v.id === 'approve')?.tabs;
-  assert.deepEqual(approve(tabsFor('owner')), ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts']);
-  assert.deepEqual(approve(tabsFor('editor')), ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts']);
+  assert.deepEqual(approve(tabsFor('owner')), ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts']);
+  assert.deepEqual(approve(tabsFor('editor')), ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts']);
   assert.equal(approve(tabsFor('sales')), undefined);
   assert.deepEqual(approve(['inventory', 'drafts']), ['drafts']);                    // one queue alone: no point in a merged list
   assert.deepEqual(approve(['inventory', 'jewelry-drafts', 'gem-drafts']), ['approve-all', 'jewelry-drafts', 'gem-drafts']);
