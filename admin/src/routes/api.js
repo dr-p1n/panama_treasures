@@ -2,7 +2,7 @@
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
   confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
-  approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
+  approveDraft, closeDraft, countPendingJewelDrafts, countPendingCollectibleDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, listUpcomingAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
 import { copyJewelsToVip, listJewelRows, vipJewelRefs } from '../lib/admin-db.js';
@@ -24,6 +24,7 @@ import { dailyCounts } from '../lib/charts.js';
 import { dispatchPublish, publishPreview, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
+import { handleCollectibles } from './collectibles-api.js';
 import { handleSales, saleOf, salePlanFor } from './sales-api.js';
 import { countCampaignSpend } from '../lib/sales-db.js';
 
@@ -942,6 +943,7 @@ async function getSummary(env, user) {
     };
   }
   if (roleCan('drafts')) out.drafts = { pending: await countPendingDrafts(env.DB) };
+  if (roleCan('collectible-drafts')) out.collectibleDrafts = { pending: await countPendingCollectibleDrafts(env.DB) };
   if (roleCan('jewelry-drafts')) { const n = await countPendingJewelDrafts(env.DB); out.jewelryDrafts = { pending: n.jewelry, gems: n.gem }; }
   if (roleCan('campaigns')) {
     const rows = await listCampaignRows(env.DB);
@@ -980,6 +982,9 @@ export async function handleApi(request, env, user, url) {
   // The second catalog (jewelry and gems): its own routes, its own file. Returns null when the path is not one of its.
   const jewelry = await handleJewelry(request, env, user, path, url);
   if (jewelry) return jewelry;
+  // The third catalog (collectibles): same shape, its own file.
+  const collectibles = await handleCollectibles(request, env, user, path, url);
+  if (collectibles) return collectibles;
   // Campaign measurement (sales, spend, results): who sees the money is decided in roles.js.
   const measure = await handleSales(request, env, user, path);
   if (measure) return measure;

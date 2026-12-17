@@ -778,7 +778,7 @@ export const listSoldTimes = async (db, since) =>
 
 /** The second catalog in the Resumen: counts by status and the pieces created in the last days (jewelry and gems together). */
 export const countJewelsByStatus = async (db) =>
-  (await db.prepare(`SELECT status, COUNT(*) AS n FROM items WHERE kind IN ('jewelry', 'gem') GROUP BY status`).all()).results;
+  (await db.prepare(`SELECT i.status AS status, COUNT(*) AS n FROM items i JOIN jewelry_specs j ON j.item_id = i.id WHERE i.kind IN ('jewelry', 'gem') GROUP BY i.status`).all()).results;
 
 export const listRecentNewJewels = async (db, since, limit = 6) =>
   (await db.prepare(
@@ -1064,4 +1064,194 @@ export async function approveJewelDraft(db, { draft, kind, prefix, now, actor })
   // Only the call whose own batch closed the draft succeeded: a second approver's guard found it already decided.
   if (results[base.length + update].meta.changes !== 1) return { ok: false, code: 'not_pending' };
   return { ok: true, itemId: (await getJewelDraftRow(db, draft.id)).item_id };
+}
+
+// ── Collectibles (migration 0018): the third catalog. Same items / item_events / item_photos, its own specs table and approval queue. ──
+// A collectible is an `items` row of kind 'jewelry' (the CHECK on items.kind cannot take a new value without rebuilding the table), id `pc-NNN`,
+// told apart by its collectible_specs row. Every jewelry query JOINs jewelry_specs and every query below JOINs collectible_specs, so neither sees the other's pieces.
+const COLLECT_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.created_at, i.updated_at, i.sold_at,
+       c.category, c.title_es, c.title_en, c.reference, c.material, c.weight_g, c.year_text, c.condition, c.has_certificate, c.has_box,
+       p.key AS photo_key, p.uploaded_at AS photo_at
+  FROM items i JOIN collectible_specs c ON c.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id`;
+
+export const listCollectibleRows = async (db) => (await db.prepare(`${COLLECT_SELECT} ORDER BY i.sort_order, i.id`).all()).results;
+export async function getCollectibleRowsByIds(db, ids) {
+  if (!ids.length) return [];
+  const parts = await Promise.all(chunked(ids).map(async (c) => (await db.prepare(`${COLLECT_SELECT} WHERE i.id IN (${c.map(() => '?').join(',')})`).bind(...c).all()).results));
+  return parts.flat();
+}
+export const getCollectibleRow = (db, id) => db.prepare(`${COLLECT_SELECT} WHERE i.id = ?`).bind(id).first();
+
+/** The four statements of a new collectible (see createCollectible); an approval adds a `guard` ({ sql, args }) so the insert only happens while its draft is pending. */
+export function collectibleStatements(db, { d, now, actor, guard = null }) {
+  const prefix = 'pc';
+  return [
+    db.prepare(
+      `INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at, sold_at)
+       SELECT ? || '-' || printf('%03d', MAX(COALESCE(MAX(CAST(substr(id, 4) AS INTEGER)), 0), COALESCE((SELECT CAST(value AS INTEGER) FROM meta WHERE key = ?), 0)) + 1), 'jewelry', ?, ?, ?,
+              COALESCE((SELECT MAX(sort_order) FROM items), 0) + 1, ?, ?, ?
+       FROM items WHERE id GLOB ?${guard ? ` HAVING ${guard.sql}` : ''}`,
+    ).bind(prefix, floorKey(prefix), d.slug, d.status, d.priceUsd, now, now, d.status === 'Sold' ? now : null, `${prefix}-[0-9]*`, ...(guard ? guard.args : [])),
+    db.prepare(
+      `INSERT INTO collectible_specs (item_id, category, title_es, title_en, reference, material, weight_g, year_text, condition, has_certificate, has_box)
+       SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM items WHERE slug = ?`,
+    ).bind(d.category, d.titleEs, d.titleEn, d.reference, d.material, d.weightG, d.yearText, d.condition, d.hasCertificate ? 1 : 0, d.hasBox ? 1 : 0, d.slug),
+    db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'created', NULL, slug, ?, ? FROM items WHERE slug = ?`).bind(actor, now, d.slug),
+    db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
+  ];
+}
+
+/**
+ * Create a collectible: the next free `pc-NNN` and the next sort position are taken inside the insert, so two creators cannot collide.
+ * One batch = one transaction (item, specs, 'created' event, meta.last_change_at). Returns the new id, or null when the slug exists.
+ */
+export async function createCollectible(db, { d, now, actor }) {
+  try {
+    await db.batch(collectibleStatements(db, { d, now, actor }));
+  } catch (err) {
+    if (/UNIQUE|PRIMARY KEY/i.test(String(err?.message || err))) return null;
+    throw err;
+  }
+  return (await db.prepare(`SELECT id FROM items WHERE slug = ?`).bind(d.slug).first())?.id ?? null;
+}
+
+const COLLECT_SPEC_COLUMNS = ['category', 'title_es', 'title_en', 'reference', 'material', 'weight_g', 'year_text', 'condition', 'has_certificate', 'has_box'];
+
+/** Same contract as applyChanges (guarded by the updated_at the caller read; false when the piece changed underneath), for collectible_specs. */
+export async function applyCollectibleChanges(db, { id, seenUpdatedAt, now, changes, actor, sold, salePlan }) {
+  const guard = `EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)`;
+  const stmts = [];
+  for (const c of changes) {
+    stmts.push(db.prepare(
+      `INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}`,
+    ).bind(id, c.column, c.eventOld, c.eventNew, actor, now, id, seenUpdatedAt));
+  }
+  stmts.push(...saleStatements(db, { itemId: id, seenUpdatedAt, now, actor, sold, plan: salePlan }));
+  const spec = changes.filter((c) => COLLECT_SPEC_COLUMNS.includes(c.column));
+  if (spec.length) {
+    stmts.push(db.prepare(
+      `UPDATE collectible_specs SET ${spec.map((c) => `${c.column} = ?`).join(', ')} WHERE item_id = ? AND ${guard}`,
+    ).bind(...spec.map((c) => c.value), id, id, seenUpdatedAt));
+  }
+  const item = changes.filter((c) => ITEM_COLUMNS.includes(c.column));
+  const sets = [...item.map((c) => `${c.column} = ?`), 'updated_at = ?'];
+  const args = [...item.map((c) => c.value), now];
+  if (sold === 'set') { sets.push('sold_at = ?'); args.push(now); }
+  if (sold === 'clear') sets.push('sold_at = NULL');
+  stmts.push(db.prepare(`UPDATE items SET ${sets.join(', ')} WHERE id = ? AND updated_at = ?`).bind(...args, id, seenUpdatedAt));
+  stmts.push(db.prepare(
+    `INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  ).bind(String(now), id, now));
+  const results = await db.batch(stmts);
+  return results[results.length - 2].meta.changes === 1;
+}
+
+/** Delete a collectible that never sold (an owner's cleanup): Available, made in the panel, in no campaign, unchanged since read. Same guards as deleteJewel; the id floor keeps `pc-NNN` from being reused. */
+export const deleteCollectible = (db, { id, seenUpdatedAt, now, actor }) => deleteJewel(db, { id, prefix: 'pc', seenUpdatedAt, now, actor });
+
+// ── Collectibles approval queue (migration 0018): the twin of the jewelry queue's SQL above, on collectible_drafts. ──
+const COLLECT_DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, category, title_es, title_en, reference, material, weight_g, year_text, condition,
+  has_certificate, has_box, price_usd, item_status, photo_key, photo_ext, photo_bytes, submitted_by, submitted_at, decided_by, decided_at, reject_reason, item_id`;
+
+export const getCollectibleDraftRow = (db, id) => db.prepare(`SELECT ${COLLECT_DRAFT_COLUMNS} FROM collectible_drafts WHERE id = ?`).bind(id).first();
+
+/** Pending rows (oldest first) plus the most recent decided ones, for the queue screen. */
+export async function listCollectibleDraftRows(db, { decidedLimit = 50 } = {}) {
+  const pending = (await db.prepare(`SELECT ${COLLECT_DRAFT_COLUMNS} FROM collectible_drafts WHERE status = 'pending' ORDER BY submitted_at, id`).all()).results;
+  const decided = (await db.prepare(`SELECT ${COLLECT_DRAFT_COLUMNS} FROM collectible_drafts WHERE status <> 'pending' ORDER BY COALESCE(decided_at, submitted_at) DESC, id DESC LIMIT ?`).bind(decidedLimit).all()).results;
+  return { pending, decided };
+}
+
+export async function countPendingCollectibleDrafts(db) {
+  return (await db.prepare(`SELECT COUNT(*) AS n FROM collectible_drafts WHERE status = 'pending'`).first())?.n || 0;
+}
+
+/** Slugs (from `slugs`) that already belong to a catalog piece (any kind: slugs are unique across `items`) or wait in the collectibles queue. */
+export async function takenCollectibleSlugs(db, slugs) {
+  const out = { items: new Set(), pending: new Set() };
+  for (let i = 0; i < slugs.length; i += 80) {
+    const part = slugs.slice(i, i + 80);
+    const marks = part.map(() => '?').join(',');
+    for (const r of (await db.prepare(`SELECT slug FROM items WHERE slug IN (${marks})`).bind(...part).all()).results) out.items.add(r.slug);
+    for (const r of (await db.prepare(`SELECT slug FROM collectible_drafts WHERE status = 'pending' AND slug IN (${marks})`).bind(...part).all()).results) out.pending.add(r.slug);
+  }
+  return out;
+}
+
+/** Queue validated pieces as pending drafts. Each insert is skipped (not failed) when the slug is a catalog piece or already pending. Returns the draft id per piece, in order: a number, or null when skipped. */
+export async function insertCollectibleDrafts(db, { pieces, source, batch, label, actor, now }) {
+  const ids = [];
+  for (let i = 0; i < pieces.length; i += 100) {
+    const chunk = pieces.slice(i, i + 100);
+    const results = await db.batch(chunk.map((d) => db.prepare(
+      `INSERT INTO collectible_drafts (status, source, batch, batch_label, slug, category, title_es, title_en, reference, material, weight_g, year_text, condition,
+                                       has_certificate, has_box, price_usd, item_status, submitted_by, submitted_at)
+       SELECT 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE NOT EXISTS (SELECT 1 FROM items WHERE slug = ?)
+       ON CONFLICT DO NOTHING`,
+    ).bind(source, batch, label, d.slug, d.category, d.titleEs, d.titleEn, d.reference, d.material, d.weightG, d.yearText, d.condition,
+      d.hasCertificate ? 1 : 0, d.hasBox ? 1 : 0, d.priceUsd, d.status, actor, now, d.slug)));
+    for (const r of results) ids.push(r.meta.changes === 1 ? r.meta.last_row_id : null);
+  }
+  return ids;
+}
+
+/** Attach (or replace) the photo of a pending draft. False when the draft is not pending any more. */
+export async function setCollectibleDraftPhoto(db, { id, key, ext, bytes }) {
+  const r = await db.prepare(`UPDATE collectible_drafts SET photo_key = ?, photo_ext = ?, photo_bytes = ? WHERE id = ? AND status = 'pending'`).bind(key, ext, bytes, id).run();
+  return r.meta.changes === 1;
+}
+
+/** Close a pending draft without creating a piece: 'rejected' (an owner, with a reason) or 'withdrawn' (its submitter or an owner). */
+export async function closeCollectibleDraft(db, { id, status, reason = '', actor, now }) {
+  const r = await db.prepare(
+    `UPDATE collectible_drafts SET status = ?, reject_reason = ?, decided_by = ?, decided_at = ? WHERE id = ? AND status = 'pending'`,
+  ).bind(status, reason, actor, now, id).run();
+  return r.meta.changes === 1;
+}
+
+/**
+ * Approve one pending draft: create the piece, copy the draft's photo into item_photos, record who submitted and who approved, and close
+ * the draft, all in one batch guarded by "this draft is still pending", so two owners approving at once create one piece.
+ * Returns { ok: true, itemId } or { ok: false, code } ('not_pending' | 'slug_taken').
+ */
+export async function approveCollectibleDraft(db, { draft, now, actor }) {
+  const piece = {
+    slug: draft.slug, category: draft.category, titleEs: draft.title_es, titleEn: draft.title_en || '', reference: draft.reference || '',
+    material: draft.material || '', weightG: draft.weight_g, yearText: draft.year_text || '', condition: draft.condition || 'good',
+    hasCertificate: Boolean(draft.has_certificate), hasBox: Boolean(draft.has_box), priceUsd: draft.price_usd, status: draft.item_status,
+  };
+  const bySlug = `FROM items WHERE slug = ?`;
+  const after = [];
+  if (draft.photo_key) {
+    after.push(db.prepare(`INSERT OR IGNORE INTO item_photos (item_id, key, ext, bytes, uploaded_at, uploaded_by) SELECT id, ?, ?, ?, ?, ? ${bySlug}`)
+      .bind(draft.photo_key, draft.photo_ext, draft.photo_bytes ?? 0, now, draft.submitted_by, draft.slug));
+    after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'photo', NULL, ?, ?, ? ${bySlug}`)
+      .bind(draft.photo_key, draft.submitted_by, now, draft.slug));
+  }
+  after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'submitted_by', NULL, ?, ?, ? ${bySlug}`)
+    .bind(`collectible-draft:${draft.id}`, draft.submitted_by, draft.submitted_at, draft.slug));
+  after.push(db.prepare(
+    `UPDATE collectible_drafts SET status = 'approved', decided_by = ?, decided_at = ?, item_id = (SELECT id ${bySlug})
+     WHERE id = ? AND status = 'pending' AND EXISTS (SELECT 1 ${bySlug})`,
+  ).bind(actor, now, draft.slug, draft.id, draft.slug));
+  const update = after.length - 1; // the draft UPDATE is the last of `after`
+  const base = collectibleStatements(db, {
+    d: piece, now, actor,
+    guard: { sql: `EXISTS (SELECT 1 FROM collectible_drafts WHERE id = ? AND status = 'pending')`, args: [draft.id] },
+  });
+  let results;
+  try {
+    results = await db.batch([...base, ...after]);
+  } catch (err) {
+    if (/UNIQUE|PRIMARY KEY/i.test(String(err?.message || err))) {
+      const fresh = await getCollectibleDraftRow(db, draft.id);
+      return { ok: false, code: fresh?.status === 'pending' ? 'slug_taken' : 'not_pending' };
+    }
+    throw err;
+  }
+  // Only the call whose own batch closed the draft succeeded: a second approver's guard found it already decided.
+  if (results[base.length + update].meta.changes !== 1) return { ok: false, code: 'not_pending' };
+  return { ok: true, itemId: (await getCollectibleDraftRow(db, draft.id)).item_id };
 }

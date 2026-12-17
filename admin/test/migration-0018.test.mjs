@@ -82,3 +82,41 @@ test('constraints: one open sale per piece, channel and money rules, spend date 
   assert.throws(() => spend('1/12/2026', 1250), /CHECK/);
   assert.throws(() => spend('2026-12-01', 0), /CHECK/);
 });
+
+// ── Coleccionables (the third catalog) live in this same migration, so one step ships them with the campaign log ──
+const watchSpecs = (db, id) => db.prepare(`INSERT INTO watch_specs (item_id, brand, model, movement) VALUES (?, 'Rolex', 'x', 'Automatic')`).run(id);
+
+test('0018 adds collectible_specs and collectible_drafts, and leaves items, watches and jewelry exactly as they were', () => {
+  const db = before();
+  item(db, 'pt-001', 'Available', 900); watchSpecs(db, 'pt-001');
+  db.prepare(`INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at) VALUES ('pj-001', 'jewelry', 'ring-a', 'Available', 100, 2, 1, 1)`).run();
+  db.prepare(`INSERT INTO jewelry_specs (item_id, category, title_es) VALUES ('pj-001', 'ring', 'Anillo')`).run();
+  const itemsSql = db.prepare(`SELECT sql FROM sqlite_master WHERE name = 'items'`).get().sql;
+  apply(db);
+  assert.equal(db.prepare(`SELECT sql FROM sqlite_master WHERE name = 'items'`).get().sql, itemsSql, 'items is never rebuilt (its DROP would cascade)');
+  assert.equal(db.prepare(`SELECT COUNT(*) n FROM watch_specs`).get().n, 1);
+  assert.equal(db.prepare(`SELECT COUNT(*) n FROM jewelry_specs`).get().n, 1);
+  for (const t of ['collectible_specs', 'collectible_drafts']) assert.equal(db.prepare(`SELECT COUNT(*) n FROM sqlite_master WHERE type = 'table' AND name = ?`).get(t).n, 1, t);
+});
+
+test('collectible_specs: one row per item, only the four categories and four conditions, cascade with the item; the pending slug is unique', () => {
+  const db = before();
+  apply(db);
+  const add = (id, over = {}) => {
+    db.prepare(`INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at) VALUES (?, 'jewelry', ?, 'Available', 85, 1, 1, 1)`).run(id, id);
+    const c = { category: 'coin', condition: 'excellent', ...over };
+    db.prepare(`INSERT INTO collectible_specs (item_id, category, title_es, material, weight_g, year_text, condition) VALUES (?, ?, 'Morgan', 'Plata .900', 26.7, '1921', ?)`).run(id, c.category, c.condition);
+  };
+  add('pc-001');
+  assert.throws(() => add('pc-002', { category: 'ring' }), /CHECK/);
+  assert.throws(() => add('pc-003', { condition: 'mint' }), /CHECK/);
+  const row = db.prepare(`SELECT * FROM collectible_specs WHERE item_id = 'pc-001'`).get();
+  assert.deepEqual([row.material, row.weight_g, row.year_text, row.condition, row.has_box, row.has_certificate], ['Plata .900', 26.7, '1921', 'excellent', 0, 0]);
+  db.prepare(`DELETE FROM items WHERE id = 'pc-001'`).run();
+  assert.equal(db.prepare(`SELECT COUNT(*) n FROM collectible_specs`).get().n, 0);
+
+  const draft = (status) => db.prepare(`INSERT INTO collectible_drafts (status, source, slug, category, title_es, price_usd, submitted_by, submitted_at) VALUES (?, 'manual', 'coin-x', 'coin', 'X', 5, 'a@x.com', 1)`).run(status);
+  draft('pending');
+  assert.throws(() => draft('pending'), /UNIQUE/);
+  draft('rejected');
+});

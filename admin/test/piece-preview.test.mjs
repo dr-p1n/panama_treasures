@@ -18,7 +18,7 @@ test('previewLines: price and state on one line, empty parts dropped', () => {
 });
 
 test('both inventory screens draw the small photo and open the same preview window', () => {
-  for (const f of ['inventory.js', 'jewelry.js']) {
+  for (const f of ['inventory.js', 'jewelry.js', 'collectibles.js']) {
     const src = readFileSync(new URL(`../public/admin/${f}`, import.meta.url), 'utf8');
     assert.match(src, /from '\.\/piece-preview\.js'/, f);
     assert.match(src, /thumb\(item, /, f);
@@ -32,7 +32,7 @@ test('the thumbnail is a 80 px button, so it is a real tap target', () => {
 });
 
 test('the three "Por aprobar" lists (relojes, joyas y gemas, todas) draw the small photo too', () => {
-  for (const f of ['drafts.js', 'jewelry-drafts.js', 'drafts-all.js']) {
+  for (const f of ['drafts.js', 'jewelry-drafts.js', 'collectible-drafts.js', 'drafts-all.js']) {
     const src = readFileSync(new URL(`../public/admin/${f}`, import.meta.url), 'utf8');
     assert.match(src, /import \{ draftThumb \} from '\.\/piece-preview\.js'/, f);
     assert.match(src, /draftThumb\(d, /, f);

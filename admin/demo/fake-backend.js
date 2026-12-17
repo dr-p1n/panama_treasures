@@ -10,6 +10,8 @@ import { parseClient } from '../src/lib/vip.js';
 import { canDecide, parseDraftBatch, parseIds, presentDraft } from '../src/lib/drafts.js';
 import { presentJewelDraft } from '../src/lib/jewelry-drafts.js';
 import { toJewel } from '../src/lib/jewelry.js';
+import { presentCollectibleDraft } from '../src/lib/collectible-drafts.js';
+import { toCollectible } from '../src/lib/collectibles.js';
 import { dailyCounts } from '../src/lib/charts.js';
 import { buildLog, campaignMetrics, channelBreakdown, parseSalePatch, parseSpend, planSale, saleChanges } from '../src/lib/campaign-sales.js';
 import { phaseOf } from '../src/lib/campaigns.js';
@@ -53,6 +55,16 @@ export function resetDemo() {
       { id: 'pj-001', slug: 'demo-collar-perlas', kind: 'jewelry', status: 'Available', price_usd: 380, sort_order: 1, updated_at: base, created_at: base, sold_at: null, category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, photo_key: 'demo-collar.svg', photo_at: base },
       { id: 'pj-002', slug: 'demo-pulsera-oro', kind: 'jewelry', status: 'Available', price_usd: 920, sort_order: 2, updated_at: base, created_at: base, sold_at: null, category: 'bracelet', title_es: 'Ejemplo: Pulsera de oro', title_en: '', reference: '', material: 'Oro 14k', weight_g: 9, stones: '', has_certificate: 0, has_box: 1, photo_key: null, photo_at: null },
       { id: 'pg-001', slug: 'demo-zafiro', kind: 'gem', status: 'Available', price_usd: 1850, sort_order: 3, updated_at: base, created_at: base, sold_at: null, category: 'gem', title_es: 'Ejemplo: Zafiro 1.5 ct', title_en: '', reference: '', material: 'Zafiro', weight_g: 0.3, stones: '', has_certificate: 1, has_box: 0, photo_key: 'demo-zafiro.svg', photo_at: base },
+    ],
+    // Invented collectibles (the third catalog) and two waiting for approval.
+    collectibleItems: [
+      { id: 'pc-001', slug: 'coin-ejemplo-morgan-dollar', kind: 'jewelry', status: 'Available', price_usd: 85, sort_order: 1, updated_at: base, created_at: base, sold_at: null, category: 'coin', title_es: 'Ejemplo: Morgan Dollar', title_en: '', reference: 'MD-1921', material: 'Plata .900', weight_g: 26.7, year_text: '1921', condition: 'excellent', has_certificate: 1, has_box: 0, photo_key: null, photo_at: null },
+      { id: 'pc-002', slug: 'card-ejemplo-carta-beisbol', kind: 'jewelry', status: 'Reserved', price_usd: 450, sort_order: 2, updated_at: base, created_at: base, sold_at: null, category: 'card', title_es: 'Ejemplo: Carta de béisbol firmada', title_en: '', reference: '', material: 'Cartón', weight_g: 0, year_text: '1998', condition: 'good', has_certificate: 1, has_box: 1, photo_key: null, photo_at: null },
+      { id: 'pc-003', slug: 'figure-ejemplo-figura-caja', kind: 'jewelry', status: 'Available', price_usd: 120, sort_order: 3, updated_at: base, created_at: base, sold_at: null, category: 'figure', title_es: 'Ejemplo: Figura de acción en su caja', title_en: '', reference: '', material: 'Plástico', weight_g: 0, year_text: '2004', condition: 'new', has_certificate: 0, has_box: 1, photo_key: null, photo_at: null },
+    ],
+    collectibleDrafts: [
+      { id: 1, status: 'pending', source: 'manual', batch: '', batch_label: '', slug: 'art-ejemplo-litografia', category: 'art', title_es: 'Ejemplo: Litografía firmada', title_en: '', reference: '', material: 'Papel', weight_g: 0, year_text: 'circa 1960', condition: 'good', has_certificate: 1, has_box: 0, price_usd: 640, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 2 * 3_600_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+      { id: 2, status: 'pending', source: 'import', batch: 'imp-demo-monedas', batch_label: 'monedas.csv', slug: 'coin-ejemplo-onza-plata', category: 'coin', title_es: 'Ejemplo: Onza de plata', title_en: '', reference: '', material: 'Plata .999', weight_g: 31.1, year_text: '2019', condition: 'new', has_certificate: 0, has_box: 0, price_usd: 38, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 90 * 60_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
     ],
     meta: { last_change_at: base - 1000, last_published_at: base, published_state: published },
     ...demoMeasurement(now),
@@ -226,6 +238,48 @@ function demoJewelDrafts(path, method, init) {
   const m = path.match(/^\/admin\/api\/jewelry-drafts\/(\d+)$/);
   if (m && method === 'DELETE') {
     const d = db.jewelDrafts.find((x) => x.id === Number(m[1]));
+    if (!d) return refuse(404, 'not_found');
+    if (!canDecide(role) && d.submitted_by !== actor) return refuse(403, 'forbidden_role');
+    if (d.status !== 'pending') return refuse(409, 'not_pending');
+    Object.assign(d, { status: 'withdrawn', decided_by: actor, decided_at: Date.now() });
+    return json({ ok: true });
+  }
+  return refuse(404, 'not_found');
+}
+
+/** The collectibles queue in memory: list, approve, reject, withdraw. Same shape as the jewelry one; saving a photo is not part of the demo. */
+function demoCollectibleDrafts(path, method, init) {
+  const actor = DEMO_EMAIL[role];
+  if (path === '/admin/api/collectible-drafts' && (method === 'GET' || method === 'HEAD')) {
+    const decided = db.collectibleDrafts.filter((d) => d.status !== 'pending').sort((a, b) => (b.decided_at || 0) - (a.decided_at || 0));
+    return json({ pending: db.collectibleDrafts.filter((d) => d.status === 'pending').map(presentCollectibleDraft), decided: decided.map(presentCollectibleDraft), canDecide: canDecide(role) });
+  }
+  if ((path === '/admin/api/collectible-drafts/approve' || path === '/admin/api/collectible-drafts/reject') && method === 'POST') {
+    if (!canDecide(role)) return refuse(403, 'forbidden_role');
+    const body = readBody(init);
+    const ids = parseIds(body);
+    if (!ids) return refuse(400, 'invalid', { fields: { ids: 'invalid' } });
+    const approving = path.endsWith('/approve');
+    const out = approving ? { approved: [], failed: [] } : { rejected: [], failed: [] };
+    for (const id of ids) {
+      const d = db.collectibleDrafts.find((x) => x.id === id && x.status === 'pending');
+      if (!d) { out.failed.push({ id, code: 'not_pending' }); continue; }
+      let itemId = null;
+      if (approving) {
+        const n = Math.max(0, ...db.collectibleItems.map((r) => Number(String(r.id).replace(/\D/g, '')) || 0)) + 1;
+        itemId = `pc-${String(n).padStart(3, '0')}`;
+        const now = Date.now();
+        db.collectibleItems.push({ id: itemId, slug: d.slug, kind: 'jewelry', status: d.item_status, price_usd: d.price_usd, sort_order: n, updated_at: now, created_at: now, sold_at: null,
+          category: d.category, title_es: d.title_es, title_en: d.title_en, reference: d.reference, material: d.material, weight_g: d.weight_g, year_text: d.year_text, condition: d.condition, has_certificate: d.has_certificate, has_box: d.has_box, photo_key: d.photo_key, photo_at: d.photo_key ? now : null });
+      }
+      Object.assign(d, { status: approving ? 'approved' : 'rejected', reject_reason: approving ? '' : String(body.reason || '').slice(0, 200), decided_by: actor, decided_at: Date.now(), item_id: itemId });
+      (approving ? out.approved : out.rejected).push(approving ? { id, itemId } : id);
+    }
+    return json(out);
+  }
+  const m = path.match(/^\/admin\/api\/collectible-drafts\/(\d+)$/);
+  if (m && method === 'DELETE') {
+    const d = db.collectibleDrafts.find((x) => x.id === Number(m[1]));
     if (!d) return refuse(404, 'not_found');
     if (!canDecide(role) && d.submitted_by !== actor) return refuse(403, 'forbidden_role');
     if (d.status !== 'pending') return refuse(409, 'not_pending');
@@ -474,6 +528,7 @@ function route(path, method, init) {
       ...(can(role, 'GET', '/admin/api/consultas') ? { consultas: { new: 1 } } : {}),
       ...(can(role, 'GET', '/admin/api/leads') ? { appointments: { requested: 2, calendar: [[1, 'view', 'confirmed'], [1, 'sell', 'confirmed'], [2, 'view', 'requested'], [4, 'view', 'confirmed'], [4, 'sell', 'requested'], [4, 'view', 'requested'], [4, 'view', 'confirmed'], [4, 'view', 'confirmed'], [9, 'sell', 'confirmed'], [12, 'view', 'requested']].map(([d, kind, status]) => ({ slotStart: Date.now() + d * 86_400_000, kind, status })) }, purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
       ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 1, list: [{ id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', phase: 'live', startsAt: Date.now() - 3 * 86_400_000, endsAt: Date.now() + 5 * 86_400_000 }], latest: { id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', status: 'ready', phase: 'live', startsAt: Date.now() - 86_400_000, endsAt: Date.now() + 4 * 86_400_000 } } } : {}),
+      ...(can(role, 'GET', '/admin/api/collectible-drafts') ? { collectibleDrafts: { pending: db.collectibleDrafts.filter((d) => d.status === 'pending').length } } : {}),
       ...(can(role, 'GET', '/admin/api/drafts') ? { drafts: { pending: db.drafts.filter((d) => d.status === 'pending').length } } : {}),
       ...(can(role, 'GET', '/admin/api/jewelry-drafts') ? { jewelryDrafts: { pending: db.jewelDrafts.filter((d) => d.status === 'pending' && d.category !== 'gem').length, gems: db.jewelDrafts.filter((d) => d.status === 'pending' && d.category === 'gem').length } } : {}),
     });
@@ -483,6 +538,8 @@ function route(path, method, init) {
   if (saleRoute) return method === 'PATCH' ? patchSale(Number(saleRoute[1]), init) : refuse(405, 'method_not_allowed');
   if (path === '/admin/api/drafts' || path.startsWith('/admin/api/drafts/')) return demoDrafts(path, method, init);
   if (path === '/admin/api/jewelry-drafts' || path.startsWith('/admin/api/jewelry-drafts/')) return demoJewelDrafts(path, method, init);
+  if (path === '/admin/api/collectible-drafts' || path.startsWith('/admin/api/collectible-drafts/')) return demoCollectibleDrafts(path, method, init);
+  if (path === '/admin/api/collectibles' && GET) return json({ items: db.collectibleItems.map((r) => withDemoPhoto(toCollectible(r))), categories: [] });
   if (path === '/admin/api/jewelry' && GET) {
     return json({ items: db.jewelItems.map((r) => withDemoPhoto(toJewel(r))), categories: [] });
   }

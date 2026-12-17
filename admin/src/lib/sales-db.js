@@ -62,8 +62,8 @@ export function saleStatements(db, { itemId, seenUpdatedAt, now, actor, sold, pl
   return [];
 }
 
-const SALE_SELECT = `SELECT s.*, COALESCE(w.brand || ' ' || w.model, j.title_es, s.item_id) AS label FROM item_sales s
-  LEFT JOIN watch_specs w ON w.item_id = s.item_id LEFT JOIN jewelry_specs j ON j.item_id = s.item_id`;
+const SALE_SELECT = `SELECT s.*, COALESCE(w.brand || ' ' || w.model, j.title_es, c.title_es, s.item_id) AS label FROM item_sales s
+  LEFT JOIN watch_specs w ON w.item_id = s.item_id LEFT JOIN jewelry_specs j ON j.item_id = s.item_id LEFT JOIN collectible_specs c ON c.item_id = s.item_id`;
 
 /** The open (not voided) sale of a piece, or null. */
 export const getOpenSale = async (db, itemId) => toSale(await db.prepare(`${SALE_SELECT} WHERE s.item_id = ? AND s.voided_at IS NULL`).bind(itemId).first());
