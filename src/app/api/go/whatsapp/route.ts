@@ -19,16 +19,30 @@ export async function GET(request: Request) {
   const slug = searchParams.get('slug');
   const channel = searchParams.get('channel') ?? 'unknown';
   const message = searchParams.get('msg') ?? '';
+  // Which campaign page the click came from; anything that is not a campaign id is ignored (the value is only ever stored, never trusted).
+  const campaignParam = searchParams.get('campaign') ?? '';
+  const campaign = channel === 'campaign' && /^cmp-\d{3,}$/.test(campaignParam) ? campaignParam : null;
 
   try {
     const db = (getRequestContext().env as { DB?: D1Binding }).DB;
     if (db) {
-      await db
-        .prepare(
-          'INSERT INTO enquiries (item_id, item_slug, channel, created_at) VALUES (?, ?, ?, ?)'
-        )
-        .bind(item, slug, channel, Date.now())
-        .run();
+      const now = Date.now();
+      try {
+        await db
+          .prepare(
+            'INSERT INTO enquiries (item_id, item_slug, channel, created_at, campaign_id) VALUES (?, ?, ?, ?, ?)'
+          )
+          .bind(item, slug, channel, now, campaign)
+          .run();
+      } catch {
+        // The campaign_id column comes with migration 0018: until it is applied (or if anything about it fails), still log the click without it.
+        await db
+          .prepare(
+            'INSERT INTO enquiries (item_id, item_slug, channel, created_at) VALUES (?, ?, ?, ?)'
+          )
+          .bind(item, slug, channel, now)
+          .run();
+      }
     }
   } catch {
     // Tracking must never block a customer from reaching WhatsApp.

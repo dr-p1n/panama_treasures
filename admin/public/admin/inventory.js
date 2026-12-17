@@ -1,4 +1,5 @@
 // Inventario: list, one-tap status, price / box / papers, history, and Publicar. Spanish throughout.
+import { askSale } from './sale-prompt.js';
 import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
 import { openPreview, thumb } from './piece-preview.js';
@@ -52,6 +53,7 @@ export async function renderInventory(root, me) {
         action: { label: 'Deshacer', run: () => save(out.item, { status: before }) },
       });
     }
+    if (out?.sale) askSale(out.sale); // the sale was recorded: confirm the price charged and the campaign (never blocks the screen)
   }
 
   // ── photo: shown and replaced from the piece's panel; the same picker is used by "Nueva pieza" ──

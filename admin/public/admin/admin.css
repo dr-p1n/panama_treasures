@@ -769,3 +769,19 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 /* The sales box shares the attention box's layout (.ag.has-cal): the graph on the left, the rows of the last days on the right. The rows are a list. */
 ul.att-list { padding: 0; list-style: none; }
 .ag-att > .att-h { margin: 0; font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+
+/* Campañas > Resultados: the campaign log, spend lines and sale rows. */
+.log-row { align-items: flex-start; }
+.log-metrics { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+.log-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.log-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.log-line .badge { margin: 0 0 0 4px; }
+.spend-form { display: grid; gap: 8px; }
+.spend-fields { display: grid; gap: 8px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .spend-fields { grid-template-columns: 10rem 9rem 8rem 1fr; } }
+.log-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.log-table th, .log-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.log-table thead th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.card h3 { margin: 0 0 4px; }
+.dlg .row > input[type="checkbox"] { flex: none; width: 20px; min-height: 20px; margin-top: 2px; }
+.dlg .row { flex-wrap: nowrap; align-items: flex-start; }

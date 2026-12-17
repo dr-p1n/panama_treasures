@@ -24,6 +24,10 @@ const AREAS = [
   ['jewelry', ALL],     // the second catalog: same split as inventory (sales: status, price, box, certificate; owner and editor: the rest)
   ['publish', ALL],
   ['content', ['owner', 'editor']],
+  // Campaign measurement: spend, income and ROAS are money, so owner only. The editor builds the campaign pages and never sees them.
+  ['campaign-results', ['owner']],
+  ['campaign-spend', ['owner']],
+  ['sales', ALL], // the sale of a piece just marked Sold: its price and campaign, confirmed by whoever marked it (the owner can change it later)
   ['campaigns', ['owner', 'editor']],
   ['jewelry-drafts/approve', ['owner']], // the jewelry queue (second catalog): same rules as the watch queue below
   ['jewelry-drafts/reject', ['owner']],
@@ -58,6 +62,6 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 export function tabsFor(role) {
   if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'todo', 'leads', 'consultas'];
   if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip', 'private-menu'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'private-menu']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'campaign-log', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'private-menu']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

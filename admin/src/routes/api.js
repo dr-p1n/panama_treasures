@@ -24,6 +24,8 @@ import { dailyCounts } from '../lib/charts.js';
 import { dispatchPublish, publishPreview, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
+import { handleSales, saleOf, salePlanFor } from './sales-api.js';
+import { countCampaignSpend } from '../lib/sales-db.js';
 
 const MAX_BODY = 16 * 1024;
 const ITEM_ID_RE = /^[a-z0-9-]{3,24}$/;
@@ -269,14 +271,16 @@ async function patchInventory(request, env, id, user) {
   const statusChange = changes.find((c) => c.column === 'status');
   const sold = statusChange ? (statusChange.value === 'Sold' ? 'set' : item.status === 'Sold' ? 'clear' : null) : null;
   const now = Math.max(Date.now(), item.updatedAt + 1);
-  const applied = await applyChanges(env.DB, { id, seenUpdatedAt: item.updatedAt, now, changes, actor: user.email, sold });
+  // Becoming Sold records the sale: the campaign it counts for (the piece listed in a published campaign whose window holds this moment) and the expected price.
+  const salePlan = sold === 'set' ? await salePlanFor(env, { itemId: id, catalogPriceUsd: p.d.priceUsd ?? item.priceUsd, soldAt: now }) : undefined;
+  const applied = await applyChanges(env.DB, { id, seenUpdatedAt: item.updatedAt, now, changes, actor: user.email, sold, salePlan });
   if (!applied) {
     const fresh = await getWatchRow(env.DB, id);
     return fail(409, 'conflict', { item: fresh ? toItem(fresh) : null });
   }
   const after = await getWatchRow(env.DB, id);
   const updated = toItem(after);
-  return json({ item: present(after, ctx), changed: changes.map((c) => c.field), warnings: warningsFor(updated) });
+  return json({ item: present(after, ctx), changed: changes.map((c) => c.field), warnings: warningsFor(updated), ...(sold === 'set' ? { sale: await saleOf(env, id) } : {}) });
 }
 
 /**
@@ -385,6 +389,7 @@ async function campaignDeleteBlock(env, row) {
   if (row.status !== 'draft') return 'campaign_not_draft';
   if (await campaignWasReady(env.DB, row.id)) return 'campaign_was_ready';
   if ((await countCampaignRegistrations(env.DB, row.id)) > 0) return 'campaign_has_registrations';
+  if ((await countCampaignSpend(env.DB, row.id)) > 0) return 'campaign_has_spend';
   return null;
 }
 
@@ -975,6 +980,9 @@ export async function handleApi(request, env, user, url) {
   // The second catalog (jewelry and gems): its own routes, its own file. Returns null when the path is not one of its.
   const jewelry = await handleJewelry(request, env, user, path, url);
   if (jewelry) return jewelry;
+  // Campaign measurement (sales, spend, results): who sees the money is decided in roles.js.
+  const measure = await handleSales(request, env, user, path);
+  if (measure) return measure;
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
   if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);
   if (path === '/admin/api/drafts' && GET) return listDrafts(request, env, user);

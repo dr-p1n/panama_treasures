@@ -4,7 +4,7 @@
 
 export const TAB_LABEL = {
   summary: 'Escritorio', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
-  content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', 'private-menu': 'Menú privado', todo: 'Por responder',
+  content: 'Contenido', campaigns: 'Campañas', 'campaign-log': 'Resultados', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', 'private-menu': 'Menú privado', todo: 'Por responder',
 };
 
 // `about` is the one line under the page title: what the screen is for. DRAFTS until Julio approves them (usted, no invented data).
@@ -29,6 +29,7 @@ const ENTRIES = [
   {
     id: 'campaigns', label: 'Campañas', icon: 'campaigns', views: [
       { id: 'campaigns', label: 'Campañas', about: 'Crear, preparar y poner en vivo las campañas, y ver sus registros.', tabs: ['campaigns'] },
+      { id: 'campaign-log', label: 'Resultados', about: 'Cuánto vendió y cuánto costó cada campaña, y su retorno (ROAS). Solo el propietario ve el dinero.', tabs: ['campaign-log'] },
       { id: 'pipeline', label: 'Próximamente', about: 'Lo que viene, por fecha: campañas, catálogos por aprobar y avisos del equipo.', tabs: ['pipeline'] },
     ],
   },

@@ -11,7 +11,7 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
     ['Escritorio', ['Escritorio']],
     ['Inventario', ['Relojes', 'Joyas y gemas', 'Por aprobar', 'Menú privado']],
     ['Clientes', ['Por responder', 'Citas', 'Consultas', 'VIP']],
-    ['Campañas', ['Campañas', 'Próximamente']],
+    ['Campañas', ['Campañas', 'Resultados', 'Próximamente']],
     ['Contenido', ['Contenido']],
   ]);
   assert.deepEqual(nav[1].views[2].tabs, ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts']);

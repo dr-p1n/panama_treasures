@@ -108,6 +108,8 @@ export const FIELD_ERROR = {
   unknown_item: 'La pieza no existe en el inventario',
   invalid_price: 'Precio no válido',
   invalid_was_price: 'Precio anterior no válido',
+  unknown_campaign: 'La campaña no existe',
+  not_listed: 'Esa pieza no está en la lista de esa campaña',
 };
 
 /** Request field names as the shop owner knows them. */
@@ -117,6 +119,7 @@ export const FIELD_NAME = {
   slug: 'Dirección', titleEs: 'Título (español)', titleEn: 'Título (inglés)', heroImage: 'Imagen principal', startsAt: 'Inicio', endsAt: 'Cierre',
   introEs: 'Introducción (español)', introEn: 'Introducción (inglés)', termsEs: 'Términos (español)', termsEn: 'Términos (inglés)', items: 'Piezas',
   kind: 'Tipo', title: 'Título', notes: 'Nota', link: 'Enlace (debe empezar con https://)', dueOn: 'Fecha',
+  campaignId: 'Campaña', channel: 'Canal', amountUsd: 'Monto (USD)', spentOn: 'Fecha del gasto', note: 'Nota',
 };
 
 /** "Precio: Valor no válido · Modelo: Obligatorio" from the server's `fields` map. */

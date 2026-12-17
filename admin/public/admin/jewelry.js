@@ -1,5 +1,6 @@
 // Joyas y gemas: the second catalog. List, one-tap status, price / specs, photo, history, new piece. Spanish throughout.
 // Separate from Inventario (watches) on purpose: its own tab, its own routes, its own fields.
+import { askSale } from './sale-prompt.js';
 import { api, el, toast, uploadFile } from './dom.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { openPreview, thumb } from './piece-preview.js';
@@ -48,6 +49,7 @@ export async function renderJewelry(root, me) {
     const before = item.status;
     const out = await save(item, { status });
     if (out) toast(`${item.titleEs}: ${STATUS_LABEL[status]}.`, { action: { label: 'Deshacer', run: () => save(out.item, { status: before }) } });
+    if (out?.sale) askSale(out.sale); // the sale was recorded: confirm the price charged and the campaign
   }
 
   // ── photo ──
