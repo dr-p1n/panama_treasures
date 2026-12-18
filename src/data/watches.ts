@@ -1615,6 +1615,21 @@ export const watches: Watch[] = [
     imageSizes: [[1946, 2725]],
     status: 'Available',
   },
+  {
+    id: "pt-107",
+    slug: "bvlgari-diagono-magnesium-dg-42-smc-ch",
+    brand: "Bvlgari",
+    model: "Diagono Magnesium",
+    reference: "DG 42 SMC CH",
+    movement: 'Automatic',
+    caseSizeMm: 0,
+    priceUsd: 2500,
+    hasBox: false,
+    hasPapers: false,
+    images: ["/images/watches/catalog/bvlgari-diagono-magnesium-dg-42-smc-ch.jpg"],
+    imageSizes: [[1980, 2772]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
