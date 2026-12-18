@@ -60,7 +60,10 @@ test('onSite: local drop reasons, live, pending, unknown, and the inferred no_ph
   assert.deepEqual(localReasons({ ...base, priceUsd: 49 }), ['price_out_of_range']);
   assert.deepEqual(localReasons({ ...base, priceUsd: 50001 }), ['price_out_of_range']);
   assert.deepEqual(localReasons({ ...base, priceUsd: 50 }), []);
-  assert.deepEqual(localReasons({ ...base, brand: 'seiko', model: ' ' }), ['no_model', 'excluded_brand']);
+  assert.deepEqual(localReasons({ ...base, brand: 'citizen', model: ' ' }), ['no_model', 'excluded_brand']);
+  // Seiko was excluded until Dec 2026; it is a normal brand now, and the other five stay out.
+  assert.deepEqual(localReasons({ ...base, brand: 'Seiko', model: 'Presage' }), []);
+  assert.deepEqual([...EXCLUDED_BRANDS].sort(), ['BULOVA', 'CITIZEN', 'EDOX', 'TISSOT', 'VICTORINOX']);
   const pub = { s: { s: 'Available', p: 1000, b: false, a: false } };
   assert.equal(onSite(base, pub, T0).state, 'live');
   assert.equal(onSite({ ...base, priceUsd: 1200 }, pub, T0).state, 'pending');

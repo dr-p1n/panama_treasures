@@ -5,7 +5,7 @@ import { itemNo, formatMoney, onSiteBadge, warningText, filterItems, eventLine, 
 const items = [
   { id: 'a', status: 'Available', brand: 'Rolex', model: 'Datejust', reference: '116200', slug: 'rolex-datejust-116200', onSite: { state: 'live' } },
   { id: 'b', status: 'Sold', brand: 'Cartier', model: 'Tank Solo', reference: '3765', slug: 'cartier-tank-3765', onSite: { state: 'live' } },
-  { id: 'c', status: 'Available', brand: 'Seiko', model: '5', reference: 'SNK', slug: 'seiko-5-snk', onSite: { state: 'off', reasons: ['excluded_brand'] } },
+  { id: 'c', status: 'Available', brand: 'Citizen', model: '5', reference: 'SNK', slug: 'citizen-5-snk', onSite: { state: 'off', reasons: ['excluded_brand'] } },
 ];
 
 test('money is whole dollars', () => {

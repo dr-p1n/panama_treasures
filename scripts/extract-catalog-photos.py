@@ -125,7 +125,7 @@ def main():
             'MONTBLANC': 'Montblanc', 'MOVADO': 'Movado', 'OMEGA': 'Omega', 'ORIS': 'Oris',
             'ROLEX': 'Rolex', 'TAG HEUER': 'TAG Heuer', 'TUDOR': 'Tudor',
         }
-        _EXCLUDED_BRANDS = {'BULOVA', 'CITIZEN', 'EDOX', 'SEIKO', 'TISSOT', 'VICTORINOX'}
+        _EXCLUDED_BRANDS = {'BULOVA', 'CITIZEN', 'EDOX', 'TISSOT', 'VICTORINOX'}
 
         used = set()
         with open(CSV_PATH, encoding='utf-8', newline='') as f:

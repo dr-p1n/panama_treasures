@@ -85,7 +85,7 @@ export function seedWatches(db, t0 = 1_700_000_000_000) {
     ['pt-001', 'rolex-datejust-116200', 'Available', 9000, 'Rolex', 'Datejust', '116200', 'Automatic', 36, 1, 1],
     ['pt-002', 'omega-seamaster-1', 'Available', 3200, 'Omega', 'Seamaster', 'ST1', 'Quartz', 28, 0, 0],
     ['pt-003', 'cartier-tank-3765', 'Sold', 4100, 'Cartier', 'Tank Solo', '3765', 'Quartz', 27, 1, 0],
-    ['pt-004', 'seiko-5-snk', 'Available', 150, 'Seiko', '5', 'SNK', 'Automatic', 37, 0, 0],
+    ['pt-004', 'citizen-5-snk', 'Available', 150, 'Citizen', '5', 'SNK', 'Automatic', 37, 0, 0],
     ['pt-005', 'tissot-cheap-1', 'Available', 20, 'Tissot', 'PRX', '1', 'Quartz', 40, 0, 0],
     ['pt-006', 'hamilton-nophoto-1', 'Available', 900, 'Hamilton', 'Khaki', 'H1', 'Automatic', 38, 0, 0],
   ];

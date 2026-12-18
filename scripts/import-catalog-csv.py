@@ -43,7 +43,6 @@ EXCLUDED_BRANDS = {
     'BULOVA',
     'CITIZEN',
     'EDOX',
-    'SEIKO',
     'TISSOT',
     'VICTORINOX',
 }

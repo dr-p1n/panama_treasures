@@ -11,7 +11,7 @@ export const MOVEMENTS = ['Automatic', 'Quartz', 'Mechanic'];
 // if these constants drift from the importer's.
 export const PRICE_MIN = 50;
 export const PRICE_MAX = 50000;
-export const EXCLUDED_BRANDS = ['BULOVA', 'CITIZEN', 'EDOX', 'SEIKO', 'TISSOT', 'VICTORINOX'];
+export const EXCLUDED_BRANDS = ['BULOVA', 'CITIZEN', 'EDOX', 'TISSOT', 'VICTORINOX'];
 
 /** Fields each role may change. Sales marks Sold/Reserved and prices from a phone; the rest is for editors. */
 export const SALES_FIELDS = ['status', 'priceUsd', 'hasBox', 'hasPapers'];
