@@ -2524,5 +2524,51 @@
     ],
     "status": "Available",
     "featured": false
+  },
+  {
+    "id": "pt-112",
+    "slug": "cartier-must-21-9011",
+    "brand": "Cartier",
+    "model": "Must 21",
+    "reference": "9011",
+    "movement": "Quartz",
+    "caseSizeMm": 35,
+    "priceUsd": 1200,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-must-21-9011.jpg"
+    ],
+    "imageSizes": [
+      [
+        1851,
+        2592
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-113",
+    "slug": "cartier-tank-vermeil-590005",
+    "brand": "Cartier",
+    "model": "Tank Vermeil",
+    "reference": "590005",
+    "movement": "Quartz",
+    "caseSizeMm": 22,
+    "priceUsd": 1800,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-tank-vermeil-590005.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        2772
+      ]
+    ],
+    "status": "Available",
+    "featured": false
   }
 ]
