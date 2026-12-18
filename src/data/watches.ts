@@ -1765,6 +1765,21 @@ export const watches: Watch[] = [
     imageSizes: [[1980, 2772]],
     status: 'Available',
   },
+  {
+    id: "pt-119",
+    slug: "rolex-gmt-master-16750",
+    brand: "Rolex",
+    model: "GMT-MASTER",
+    reference: "16750",
+    movement: 'Automatic',
+    caseSizeMm: 40,
+    priceUsd: 10000,
+    hasBox: false,
+    hasPapers: false,
+    images: ["/images/watches/catalog/rolex-gmt-master-16750.jpg"],
+    imageSizes: [[1867, 2614]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
