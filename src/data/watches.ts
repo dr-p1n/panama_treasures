@@ -1750,6 +1750,21 @@ export const watches: Watch[] = [
     imageSizes: [[1879, 2631]],
     status: 'Available',
   },
+  {
+    id: "pt-118",
+    slug: "rolex-submariner-1680",
+    brand: "Rolex",
+    model: "Submariner",
+    reference: "1680",
+    movement: 'Automatic',
+    caseSizeMm: 40,
+    priceUsd: 8500,
+    hasBox: false,
+    hasPapers: false,
+    images: ["/images/watches/catalog/rolex-submariner-1680.jpg"],
+    imageSizes: [[1980, 2772]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
