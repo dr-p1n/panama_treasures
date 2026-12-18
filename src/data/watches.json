@@ -2417,7 +2417,7 @@
     "model": "Diagono Magnesium",
     "reference": "DG 42 SMC CH",
     "movement": "Automatic",
-    "caseSizeMm": 0,
+    "caseSizeMm": 42,
     "priceUsd": 2500,
     "hasBox": false,
     "hasPapers": false,
@@ -2428,6 +2428,29 @@
       [
         1980,
         2772
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-108",
+    "slug": "raymond-weil-freelancer-2770",
+    "brand": "Raymond Weil",
+    "model": "Freelancer",
+    "reference": "2770",
+    "movement": "Automatic",
+    "caseSizeMm": 38,
+    "priceUsd": 1350,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/raymond-weil-freelancer-2770.jpg"
+    ],
+    "imageSizes": [
+      [
+        1970,
+        2759
       ]
     ],
     "status": "Available",
