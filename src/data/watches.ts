@@ -1660,6 +1660,21 @@ export const watches: Watch[] = [
     imageSizes: [[1980, 2772]],
     status: 'Available',
   },
+  {
+    id: "pt-110",
+    slug: "hamilton-jazzmaster-viewmatic-h325150",
+    brand: "Hamilton",
+    model: "Jazzmaster Viewmatic",
+    reference: "H325150",
+    movement: 'Automatic',
+    caseSizeMm: 40,
+    priceUsd: 400,
+    hasBox: true,
+    hasPapers: true,
+    images: ["/images/watches/catalog/hamilton-jazzmaster-viewmatic-h325150.jpg"],
+    imageSizes: [[1881, 2633]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
