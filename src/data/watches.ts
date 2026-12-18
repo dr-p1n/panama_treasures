@@ -1600,6 +1600,21 @@ export const watches: Watch[] = [
     status: 'Sold',
     soldAt: "2026-12-08",
   },
+  {
+    id: "pt-106",
+    slug: "cartier-ballon-bleu-3765",
+    brand: "Cartier",
+    model: "Ballon Bleu",
+    reference: "3765",
+    movement: 'Automatic',
+    caseSizeMm: 42,
+    priceUsd: 5000,
+    hasBox: false,
+    hasPapers: false,
+    images: ["/images/watches/catalog/cartier-ballon-bleu-3765.jpg"],
+    imageSizes: [[1946, 2725]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
