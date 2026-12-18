@@ -63,6 +63,16 @@ test('its photo is removed from the media bucket', async () => {
   assert.deepEqual(deleted, ['watches/x/abc.jpg']);
 });
 
+test('both photos, front and back, are removed from the media bucket and from the database', async () => {
+  const { db, create, del, deleted, count } = fixture();
+  const { item } = await (await create()).json();
+  db.raw.prepare(`INSERT INTO item_photos (item_id, key, ext, bytes, uploaded_at, uploaded_by) VALUES (?, 'watches/x/abc.jpg', 'jpg', 10, ?, 'ow@x.com')`).run(item.id, T0);
+  db.raw.prepare(`INSERT INTO item_photos_back (item_id, key, ext, bytes, uploaded_at, uploaded_by) VALUES (?, 'watches/x/back-abc.jpg', 'jpg', 10, ?, 'ow@x.com')`).run(item.id, T0);
+  assert.equal((await del('ow@x.com', item.id)).status, 200);
+  assert.deepEqual(deleted.sort(), ['watches/x/abc.jpg', 'watches/x/back-abc.jpg']);
+  assert.equal(count(`SELECT COUNT(*) AS n FROM item_photos_back WHERE item_id = ?`, item.id), 0);
+});
+
 test('an id is never handed out twice: after deleting the highest piece the next one is numbered above it', async () => {
   const { create, del } = fixture();
   const a = (await (await create()).json()).item;

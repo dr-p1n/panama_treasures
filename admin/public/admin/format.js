@@ -67,7 +67,7 @@ export const formatWhen = when;
 /** One line of history: "12 nov, 14:03 · ventas@x.com · Precio: $9,000 → $8,500". */
 export function eventLine(e) {
   const label = FIELD_LABEL[e.field] || e.field;
-  const change = e.field === 'created' ? 'Alta del registro' : e.field === 'submitted_by' ? 'Propuesta para aprobación' : e.field === 'photo' ? (e.old ? 'Foto reemplazada' : 'Foto subida') : `${label}: ${eventValue(e.field, e.old)} → ${eventValue(e.field, e.new)}`;
+  const change = e.field === 'created' ? 'Alta del registro' : e.field === 'submitted_by' ? 'Propuesta para aprobación' : e.field === 'photo' ? (e.old ? 'Foto reemplazada' : 'Foto subida') : e.field === 'photo_back' ? (e.old ? 'Foto de atrás reemplazada' : 'Foto de atrás subida') : `${label}: ${eventValue(e.field, e.old)} → ${eventValue(e.field, e.new)}`;
   return `${when(e.at)} · ${e.actor} · ${change}`;
 }
 

@@ -150,6 +150,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .pair > .cols + .cols { margin-top: 16px; }
 .watch-photo { display: block; width: 100%; max-height: 220px; object-fit: contain; background: var(--panel); border-radius: 8px; border: 1px solid var(--line); margin-top: 4px; }
 .photo-block { display: grid; gap: 6px; }
+.photo-pair { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); } /* two side by side only when the card is wide enough */
+.photo-pair > .photo-block { min-width: 0; }
 .hero-preview { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); margin-top: 4px; }
 .col input[type="file"] { min-height: 44px; padding: 8px 0; color: var(--muted); }
 .reg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

@@ -69,7 +69,10 @@ export const toItem = (r) => ({
   // The photo uploaded from the admin (null until there is one). Pieces imported before the admin existed keep their
   // photo in the site's own files; `siteImage` is where the public site serves it, for a preview only.
   photo: r.photo_key ? { key: r.photo_key, url: `${MEDIA_BASE}/${r.photo_key}`, uploadedAt: r.photo_at } : null,
+  // The back of the watch (optional): the second picture of its page. Never needed for the piece to be on the site.
+  photoBack: r.photo_back_key ? { key: r.photo_back_key, url: `${MEDIA_BASE}/${r.photo_back_key}`, uploadedAt: r.photo_back_at } : null,
   siteImage: `https://panamatreasures.com/images/watches/catalog/${r.slug}.png`,
+  siteImageBack: `https://panamatreasures.com/images/watches/catalog/${r.slug}.back.png`,
 });
 
 /** The importer's slug for a piece: kebab(brand)-kebab(model)-kebab(reference), empty parts dropped. */

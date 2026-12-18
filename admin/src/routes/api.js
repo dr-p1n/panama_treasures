@@ -7,7 +7,7 @@ import {
 } from '../lib/admin-db.js';
 import { copyJewelsToVip, listJewelRows, vipJewelRefs } from '../lib/admin-db.js';
 import { toJewel } from '../lib/jewelry.js';
-import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
+import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, WATCH_PHOTO_SIDES, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
 import { EMAIL_CONSENT_TEXT, MAX_PER_SEND, announcementMail, inviteMail, isEmailable, maskEmail, parseAnnouncement, sendMail } from '../lib/vip-email.js';
 import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
@@ -105,18 +105,25 @@ export async function readWatchPhoto(request) {
   return { bytes, kind };
 }
 
+/** Which side of the watch an upload is for: `?side=back`, else the front. { side } or { err } for any other value. */
+export function photoSide(url) {
+  const side = url.searchParams.get('side') ?? 'front';
+  return WATCH_PHOTO_SIDES.includes(side) ? { side } : { err: fail(400, 'invalid_side') };
+}
+
 /**
  * A piece's catalog photo: the raw file is the request body (JPG or PNG, 6 MB), stored as watches/<slug>/<hash>.<ext> in the media
- * bucket and recorded in item_photos. Owner and editor (the `photos` area). The next Publicar copies it into the site.
+ * bucket and recorded in item_photos. `?side=back` is the back of the watch: watches/<slug>/back-<hash>.<ext>, item_photos_back.
+ * Owner and editor (the `photos` area). The next Publicar copies it into the site.
  */
-async function uploadWatchPhoto(request, env, id, user) {
+async function uploadWatchPhoto(request, env, id, user, side = 'front') {
   if (!env.PHOTOS) return fail(503, 'photos_not_configured');
   const row = await getWatchRow(env.DB, id);
   if (!row) return fail(404, 'not_found');
   const img = await readWatchPhoto(request);
   if (img.err) return img.err;
   const { bytes, kind } = img;
-  const { key } = watchPhotoKey(row.slug, await shortHash(bytes), kind.ext);
+  const { key } = watchPhotoKey(row.slug, await shortHash(bytes), kind.ext, side);
   try {
     await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
   } catch (err) {
@@ -124,7 +131,7 @@ async function uploadWatchPhoto(request, env, id, user) {
     return fail(502, 'storage_error');
   }
   const now = Math.max(Date.now(), row.updated_at + 1);
-  const ok = await setWatchPhoto(env.DB, { id, seenUpdatedAt: row.updated_at, now, key, ext: kind.ext, bytes: bytes.length, actor: user.email, oldKey: row.photo_key });
+  const ok = await setWatchPhoto(env.DB, { id, seenUpdatedAt: row.updated_at, now, key, ext: kind.ext, bytes: bytes.length, actor: user.email, oldKey: side === 'back' ? row.photo_back_key : row.photo_key, side });
   if (!ok) {
     const fresh = await getWatchRow(env.DB, id);
     return fail(409, 'conflict', { item: fresh ? toItem(fresh) : null });
@@ -229,8 +236,8 @@ async function withdrawDraft(request, env, id, user) {
   return json({ ok: true });
 }
 
-/** The photo of a pending draft (JPG or PNG, 6 MB): stored where the approved piece's photo will live, and attached to the piece on approval. */
-async function uploadDraftPhoto(request, env, id, user) {
+/** The photo of a pending draft (JPG or PNG, 6 MB; `?side=back` for the back): stored where the approved piece's photo will live, and attached to the piece on approval. */
+async function uploadDraftPhoto(request, env, id, user, side = 'front') {
   if (!env.PHOTOS) return fail(503, 'photos_not_configured');
   if (!canSubmit(user.role)) return fail(403, 'forbidden_role');
   const draft = await getDraftRow(env.DB, id);
@@ -239,14 +246,14 @@ async function uploadDraftPhoto(request, env, id, user) {
   if (!canDecide(user.role) && draft.submitted_by !== user.email) return fail(403, 'forbidden_role');
   const img = await readWatchPhoto(request);
   if (img.err) return img.err;
-  const { key } = watchPhotoKey(draft.slug, await shortHash(img.bytes), img.kind.ext);
+  const { key } = watchPhotoKey(draft.slug, await shortHash(img.bytes), img.kind.ext, side);
   try {
     await env.PHOTOS.put(key, img.bytes, { httpMetadata: { contentType: img.kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
   } catch (err) {
     console.error(JSON.stringify({ msg: 'admin.upload_failed', err: String(err?.message || err) }));
     return fail(502, 'storage_error');
   }
-  if (!(await setDraftPhoto(env.DB, { id, key, ext: img.kind.ext, bytes: img.bytes.length }))) return fail(409, 'not_pending');
+  if (!(await setDraftPhoto(env.DB, { id, key, ext: img.kind.ext, bytes: img.bytes.length, side }))) return fail(409, 'not_pending');
   return json({ draft: presentDraft(await getDraftRow(env.DB, id)) });
 }
 
@@ -301,8 +308,9 @@ async function deleteInventory(request, env, id, user) {
   if (await itemInCampaign(env.DB, id)) return fail(409, 'delete_in_campaign');
   const done = await deleteWatch(env.DB, { id, seenUpdatedAt: row.updated_at, now: Math.max(Date.now(), row.updated_at + 1), actor: user.email });
   if (!done) return fail(409, 'conflict');
-  if (row.photo_key && env.PHOTOS) {
-    try { await env.PHOTOS.delete(row.photo_key); } catch (err) { console.error(JSON.stringify({ msg: 'admin.photo_delete_failed', err: String(err?.message || err) })); }
+  for (const key of [row.photo_key, row.photo_back_key]) {
+    if (!key || !env.PHOTOS) continue;
+    try { await env.PHOTOS.delete(key); } catch (err) { console.error(JSON.stringify({ msg: 'admin.photo_delete_failed', err: String(err?.message || err) })); }
   }
   return json({ deleted: id });
 }
@@ -991,13 +999,19 @@ export async function handleApi(request, env, user, url) {
   if (path === '/admin/api/drafts/reject') return method === 'POST' ? rejectDrafts(request, env, user) : fail(405, 'method_not_allowed');
   const dr = path.match(/^\/admin\/api\/drafts\/(\d{1,12})(\/photo)?$/);
   if (dr) {
-    if (dr[2]) return method === 'PUT' ? uploadDraftPhoto(request, env, Number(dr[1]), user) : fail(405, 'method_not_allowed');
+    if (dr[2]) {
+      if (method !== 'PUT') return fail(405, 'method_not_allowed');
+      const s = photoSide(url);
+      return s.err || uploadDraftPhoto(request, env, Number(dr[1]), user, s.side);
+    }
     return method === 'DELETE' ? withdrawDraft(request, env, Number(dr[1]), user) : fail(405, 'method_not_allowed');
   }
   const ph = path.match(/^\/admin\/api\/photos\/([^/]+)$/);
   if (ph) {
     if (!ITEM_ID_RE.test(ph[1])) return fail(404, 'not_found');
-    return method === 'PUT' ? uploadWatchPhoto(request, env, ph[1], user) : fail(405, 'method_not_allowed');
+    if (method !== 'PUT') return fail(405, 'method_not_allowed');
+    const s = photoSide(url);
+    return s.err || uploadWatchPhoto(request, env, ph[1], user, s.side);
   }
   const m = path.match(/^\/admin\/api\/inventory\/([^/]+)$/);
   if (m) {

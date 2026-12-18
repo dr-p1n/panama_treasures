@@ -69,6 +69,14 @@ test('photoPath: a pending draft takes its own endpoint, an approved piece the i
   assert.equal(photoPath({ state: 'approved', type: 'jewel', id: 4, itemId: 'pj-001' }), '/admin/api/photos/jewelry/pj-001');
 });
 
+test('photoPath: the back of a watch is ?side=back; jewelry has one photo and ignores the side', () => {
+  assert.equal(photoPath({ state: 'pending', type: 'watch', id: 4 }, 'back'), '/admin/api/drafts/4/photo?side=back');
+  assert.equal(photoPath({ state: 'approved', type: 'watch', id: 4, itemId: 'pt-100' }, 'back'), '/admin/api/photos/pt-100?side=back');
+  assert.equal(photoPath({ state: 'pending', type: 'watch', id: 4 }, 'front'), '/admin/api/drafts/4/photo');
+  assert.equal(photoPath({ state: 'pending', type: 'jewel', id: 4 }, 'back'), '/admin/api/jewelry-drafts/4/photo');
+  assert.equal(photoPath({ state: 'approved', type: 'jewel', id: 4, itemId: 'pj-001' }, 'back'), '/admin/api/photos/jewelry/pj-001');
+});
+
 test('menú privado: only approved jewelry and gems are candidates; the ones already in the menu are not offered again', () => {
   const cards = [
     { key: 'j:1', type: 'jewel', state: 'approved', itemId: 'pj-001' },
