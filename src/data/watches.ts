@@ -1645,6 +1645,21 @@ export const watches: Watch[] = [
     imageSizes: [[1970, 2759]],
     status: 'Available',
   },
+  {
+    id: "pt-109",
+    slug: "hamilton-jazzmaster-thinline-h385250",
+    brand: "Hamilton",
+    model: "Jazzmaster Thinline",
+    reference: "H385250",
+    movement: 'Automatic',
+    caseSizeMm: 0,
+    priceUsd: 600,
+    hasBox: false,
+    hasPapers: false,
+    images: ["/images/watches/catalog/hamilton-jazzmaster-thinline-h385250.jpg"],
+    imageSizes: [[1980, 2772]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
