@@ -1675,6 +1675,21 @@ export const watches: Watch[] = [
     imageSizes: [[1881, 2633]],
     status: 'Available',
   },
+  {
+    id: "pt-111",
+    slug: "frederique-constant-classics-fc-303-310-315x4p4-5-6",
+    brand: "Frederique Constant",
+    model: "Classics",
+    reference: "FC-303/310/315X4P4/5/6",
+    movement: 'Automatic',
+    caseSizeMm: 40,
+    priceUsd: 700,
+    hasBox: false,
+    hasPapers: false,
+    images: ["/images/watches/catalog/frederique-constant-classics-fc-303-310-315x4p4-5-6.jpg"],
+    imageSizes: [[1980, 2772]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
