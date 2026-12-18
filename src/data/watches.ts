@@ -1780,6 +1780,21 @@ export const watches: Watch[] = [
     imageSizes: [[1867, 2614]],
     status: 'Available',
   },
+  {
+    id: "pt-120",
+    slug: "hamilton-khaki-navy-scuba-h823150",
+    brand: "Hamilton",
+    model: "Khaki Navy Scuba",
+    reference: "H823150",
+    movement: 'Automatic',
+    caseSizeMm: 40,
+    priceUsd: 650,
+    hasBox: false,
+    hasPapers: false,
+    images: ["/images/watches/catalog/hamilton-khaki-navy-scuba-h823150.jpg"],
+    imageSizes: [[1881, 2633]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
