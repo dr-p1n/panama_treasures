@@ -1795,6 +1795,21 @@ export const watches: Watch[] = [
     imageSizes: [[1881, 2633]],
     status: 'Available',
   },
+  {
+    id: "pt-121",
+    slug: "u-boat-capsoil-chrono-ss-8111",
+    brand: "U-Boat",
+    model: "Capsoil Chrono Ss",
+    reference: "8111/E",
+    movement: 'Automatic',
+    caseSizeMm: 45,
+    priceUsd: 1350,
+    hasBox: true,
+    hasPapers: true,
+    images: ["/images/watches/catalog/u-boat-capsoil-chrono-ss-8111.png"],
+    imageSizes: [[1060, 1484]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
