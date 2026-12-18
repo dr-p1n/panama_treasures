@@ -1720,6 +1720,21 @@ export const watches: Watch[] = [
     imageSizes: [[1980, 2772]],
     status: 'Available',
   },
+  {
+    id: "pt-114",
+    slug: "breitling-chronomat-a32398",
+    brand: "Breitling",
+    model: "Chronomat",
+    reference: "A32398",
+    movement: 'Automatic',
+    caseSizeMm: 40,
+    priceUsd: 3500,
+    hasBox: true,
+    hasPapers: false,
+    images: ["/images/watches/catalog/breitling-chronomat-a32398.jpg"],
+    imageSizes: [[1689, 2365]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
