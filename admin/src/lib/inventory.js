@@ -60,6 +60,8 @@ export function parsePatch(body, role) {
   return { d, expectedUpdatedAt: 'expectedUpdatedAt' in body ? intIn(body.expectedUpdatedAt, 0, 1e15) : null };
 }
 
+const SITE_IMAGE_EXTS = ['png', 'jpg'];
+
 /** Current piece in API shape (camelCase) from a joined D1 row. */
 export const toItem = (r) => ({
   id: r.id, slug: r.slug, kind: r.kind, status: r.status, priceUsd: r.price_usd, sortOrder: r.sort_order,
@@ -70,6 +72,8 @@ export const toItem = (r) => ({
   // photo in the site's own files; `siteImage` is where the public site serves it, for a preview only.
   photo: r.photo_key ? { key: r.photo_key, url: `${MEDIA_BASE}/${r.photo_key}`, uploadedAt: r.photo_at } : null,
   siteImage: `https://panamatreasures.com/images/watches/catalog/${r.slug}.png`,
+  // The importer keeps the site photo as .png or .jpg (16 pieces are .jpg), so a preview has to try both.
+  siteImages: SITE_IMAGE_EXTS.map((e) => `https://panamatreasures.com/images/watches/catalog/${r.slug}.${e}`),
 });
 
 /** The importer's slug for a piece: kebab(brand)-kebab(model)-kebab(reference), empty parts dropped. */
