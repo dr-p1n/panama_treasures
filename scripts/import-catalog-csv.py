@@ -21,6 +21,9 @@ CATALOG_SOURCE_PATH = REPO / 'scripts' / '_catalog-source.json'
 OUTPUT_PATH = REPO / 'src' / 'data' / 'watches.ts'
 CATALOG_PHOTO_DIR = REPO / 'public' / 'images' / 'watches' / 'catalog'
 STATUS_OVERRIDES_PATH = REPO / 'scripts' / '_status-overrides.json'
+# How the site spells each brand, edited in the admin (Relojes > Nombres de marcas) and exported from D1 by the publish job
+# (scripts/export-brand-names-from-d1.mjs). Absent = the built-in BRAND_DISPLAY below.
+BRAND_NAMES_PATH = REPO / 'scripts' / '_brand-names.json'
 REDIRECTS_PATH = REPO / 'public' / '_redirects'
 NEXT_CONFIG_PATH = REPO / 'next.config.mjs'
 REDIRECTS_BEGIN = '# === managed by scripts/import-catalog-csv.py ==='
@@ -79,6 +82,19 @@ BRAND_DISPLAY = {
     'TUDOR': 'Tudor',
     'VICTORINOX': 'Victorinox',
 }
+
+
+def brand_key(raw: str) -> str:
+    """The key a brand is looked up by: spaces collapsed, UPPER CASE. Mirrors brandKey() in admin/src/lib/brands.js."""
+    return ' '.join(raw.split()).upper()
+
+
+def load_brand_names() -> dict:
+    """The admin's list when the publish job exported it, else the built-in one. A brand that is in neither imports in title case."""
+    if BRAND_NAMES_PATH.exists():
+        data = json.loads(BRAND_NAMES_PATH.read_text(encoding='utf-8'))
+        return {brand_key(k): v.strip() for k, v in data.items() if isinstance(k, str) and isinstance(v, str) and v.strip()}
+    return dict(BRAND_DISPLAY)
 
 
 def kebab(s: str) -> str:
@@ -335,6 +351,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
     skipped_no_model = 0
     skipped_price_range = 0
     skipped_excluded_brand = 0
+    brand_names = load_brand_names()
     skipped_no_photo = 0
 
     with csv_path.open('r', encoding='utf-8', newline='') as f:
@@ -369,7 +386,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
             skipped_price_range += 1
             continue
 
-        brand = BRAND_DISPLAY.get(raw_brand.upper(), raw_brand.title())
+        brand = brand_names.get(brand_key(raw_brand), ' '.join(raw_brand.split()).title())
 
         # Case size
         size_str = (row[3] or '').strip()

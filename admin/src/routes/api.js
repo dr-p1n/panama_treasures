@@ -6,6 +6,8 @@ import {
   listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, listUpcomingAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
 import { copyJewelsToVip, listJewelRows, vipJewelRefs } from '../lib/admin-db.js';
+import { deleteBrandName, listBrandNames, setBrandName } from '../lib/admin-db.js';
+import { brandKey, parseBrandName, presentBrand } from '../lib/brands.js';
 import { toJewel } from '../lib/jewelry.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, WATCH_PHOTO_SIDES, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
@@ -53,6 +55,31 @@ const present = (row, ctx) => {
   const item = toItem(row);
   return { ...item, onSite: onSite(item, ctx.published, ctx.lastPublishedAt) };
 };
+
+// ── Nombres de marcas: how the public site spells each brand (owner and editor). It never decides which brands are sold. ──
+async function listBrands(env) {
+  return json({ brands: (await listBrandNames(env.DB)).map(presentBrand) });
+}
+
+/** Add a brand or change how it is written: { name: 'jaeger lecoultre', display: 'Jaeger-LeCoultre' }. The next Publicar carries it. */
+async function putBrand(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseBrandName(parsed.body);
+  if (p.err) return fail(400, 'invalid', { fields: p.err.fields });
+  const row = await setBrandName(env.DB, { key: p.key, display: p.display, now: Date.now(), actor: user.email });
+  console.log(JSON.stringify({ msg: 'admin.brand_set', by: user.email, key: p.key, display: p.display }));
+  return json({ brand: presentBrand(row) });
+}
+
+/** Remove a brand's entry: it falls back to its name in title case. `?key=TAG%20HEUER`. */
+async function removeBrand(url, env, user) {
+  const key = brandKey(url.searchParams.get('key'));
+  if (!key) return fail(400, 'invalid', { fields: { key: 'required' } });
+  if (!(await deleteBrandName(env.DB, { key, now: Date.now() }))) return fail(404, 'not_found');
+  console.log(JSON.stringify({ msg: 'admin.brand_removed', by: user.email, key }));
+  return json({ deleted: key });
+}
 
 async function listInventory(request, env) {
   const [rows, m, pub] = await Promise.all([
@@ -991,6 +1018,12 @@ export async function handleApi(request, env, user, url) {
   // Campaign measurement (sales, spend, results): who sees the money is decided in roles.js.
   const measure = await handleSales(request, env, user, path);
   if (measure) return measure;
+  if (path === '/admin/api/brands') {
+    if (GET) return listBrands(env);
+    if (method === 'PUT') return putBrand(request, env, user);
+    if (method === 'DELETE') return removeBrand(url, env, user);
+    return fail(405, 'method_not_allowed');
+  }
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
   if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);
   if (path === '/admin/api/drafts' && GET) return listDrafts(request, env, user);

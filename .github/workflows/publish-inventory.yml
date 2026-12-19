@@ -78,6 +78,7 @@ jobs:
           node --test scripts/test-jewelry-export.mjs
           node --test scripts/test-jewelry-catalog.mjs
           node --test scripts/test-watch-photos.mjs
+          node --test scripts/test-brand-names.mjs
           node --test scripts/test-sold-pieces.mjs
 
       # Edits made while this job runs are newer than this stamp, so they stay "unpublished".
@@ -92,6 +93,8 @@ jobs:
         run: |
           # Photos uploaded from the admin become the files the importer looks for (needs migration 0010; skipped without it).
           node scripts/fetch-watch-photos-from-d1.mjs
+          # How the site spells each brand (edited in the admin; needs migration 0020, skipped without it).
+          node scripts/export-brand-names-from-d1.mjs
           python3 scripts/export-d1-to-csv.py --out "$RUNNER_TEMP/d1-catalog.csv"
           python3 scripts/import-catalog-csv.py "$RUNNER_TEMP/d1-catalog.csv"
 
@@ -143,7 +146,7 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           SITE_FILES="public/images/watches/catalog src/data/watches.ts src/data/watches.json public/_redirects next.config.mjs src/data/faqs.ts src/data/about.ts src/data/precious-metals.ts src/data/articles.ts src/data/campaigns.json public/images/jewelry src/data/jewelry.json src/data/jewelry-count.json"
-          ALL_FILES="$SITE_FILES scripts/_status-overrides.json"
+          ALL_FILES="$SITE_FILES scripts/_status-overrides.json scripts/_brand-names.json"
           if [ -z "$(git status --porcelain -- $ALL_FILES)" ]; then
             echo "Snapshot unchanged; nothing to publish."
             exit 0

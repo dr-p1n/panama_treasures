@@ -88,6 +88,13 @@ Done for production on 2026-11-13: `database_id` in `wrangler.toml`, the Access 
 secrets `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `OWNER_EMAILS` (`wrangler secret put`, piped, never echoed), and the custom-domain `routes` line
 on. Redeploy with `cd admin && CLOUDFLARE_ACCOUNT_ID=33dbf148af67da679f786bb131f21914 npx wrangler deploy`; it is a production change.
 
+## Nombres de marcas (Relojes)
+
+- **What it is:** how the public site spells each watch brand, editable by owner and editor (Relojes > *Nombres de marcas*; `GET`/`PUT`/`DELETE /admin/api/brands`, area `brands` in `roles.js`; table `brand_names`, migration `0020_brand_names.sql`, seeded with the importer's built-in `BRAND_DISPLAY`). A piece's brand is looked up by its key (spaces collapsed, UPPER CASE) and shown with the saved spelling.
+- **It never decides which brands are sold.** A brand that is not in the list still goes on the site, in title case ("Breguet", "Vacheron Constantin"); listing it only fixes the spelling ("Jaeger-LeCoultre"). What keeps a brand off the site is `EXCLUDED_BRANDS` (Bulova, Citizen, Edox, Tissot, Victorinox), the $50 to $50,000 price window and a missing model or photo, all in code.
+- **Publish:** `scripts/export-brand-names-from-d1.mjs` runs before the importer and writes `scripts/_brand-names.json` (the workflow commits it with the snapshot; a copy equal to the seed is committed so the file always exists). The importer reads it, else its built-in map. Without migration 0020 the export is a no-op. A brand's URL page (`/watches/<brand>`) comes from the spelling, so changing a brand to a differently-kebabed name moves its page.
+- **Order of deploy:** apply `0020` to the D1, then deploy `pt-admin`. Tests: `admin/test/brands.test.mjs` (including the seed / built-in map / committed file drift check), `npm run test:brand-names`.
+
 ## Nueva pieza and watch photos (inventory)
 
 - **Nueva pieza** (`POST /admin/api/inventory`, owner and editor; sales never; **an editor's piece goes to Por aprobar (202), only an owner's is created directly (201)**): brand, model and price required, the rest optional. The id is the next free `pt-NNN` and the sort order the next free position, both taken inside the insert; the slug is the importer's (`kebab(brand)-kebab(model)-kebab(reference)`) and the same brand, model and reference twice is a 409 (`slug_taken`), never an overwrite. One batch writes the item, its specs, a `created` event and `last_change_at`. A new piece reaches the site on the next **Publicar**, and **only once it has a photo**: the importer drops a piece without a real one (the card says "sin foto").

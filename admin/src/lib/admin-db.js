@@ -92,6 +92,27 @@ export const itemInCampaign = async (db, id) => Boolean(await db.prepare(`SELECT
 export const madeInPanel = async (db, id) =>
   Boolean(await db.prepare(`SELECT 1 AS x FROM item_events WHERE item_id = ? AND field = 'created' AND actor <> 'seed' LIMIT 1`).bind(id).first());
 
+// ── Brand names (migration 0020): how the site spells each brand ──
+export const listBrandNames = async (db) => (await db.prepare(`SELECT key, display, updated_at, updated_by FROM brand_names ORDER BY key`).all()).results;
+
+/** Add or change a brand's display name, and mark the catalog changed so the next Publicar carries it. */
+export async function setBrandName(db, { key, display, now, actor }) {
+  await db.batch([
+    db.prepare(`INSERT INTO brand_names (key, display, updated_at, updated_by) VALUES (?, ?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET display = excluded.display, updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(key, display, now, actor),
+    db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
+  ]);
+  return db.prepare(`SELECT key, display, updated_at, updated_by FROM brand_names WHERE key = ?`).bind(key).first();
+}
+
+/** Remove a brand's entry (it falls back to its name in title case). True when there was one. */
+export async function deleteBrandName(db, { key, now }) {
+  const r = await db.prepare(`DELETE FROM brand_names WHERE key = ?`).bind(key).run();
+  if (r.meta.changes !== 1) return false;
+  await db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)).run();
+  return true;
+}
+
 // ── Catalog drafts (the approval queue, migration 0011) ──
 const DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, brand, model, reference, movement, case_size_mm, has_box, has_papers,
   price_usd, item_status, photo_key, photo_ext, photo_bytes, photo_back_key, photo_back_ext, photo_back_bytes, submitted_by, submitted_at, decided_by, decided_at, reject_reason, item_id`;

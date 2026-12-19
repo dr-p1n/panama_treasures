@@ -2,6 +2,7 @@
 import { askSale } from './sale-prompt.js';
 import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
+import { renderBrandNames } from './brands.js';
 import { openPreview, thumb } from './piece-preview.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import {
@@ -371,8 +372,13 @@ export async function renderInventory(root, me) {
       drawList();
     } }, l)));
 
-  const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva pieza')) : null;
-  root.replaceChildren(bar.node, ...(newButton ? [newButton] : []), newBox, search, chips, count, list);
+  // Nombres de marcas: how the site spells each brand (owner and editor).
+  const brandsBox = el('div', {});
+  const showBrands = () => renderBrandNames(brandsBox, { onChanged: () => bar.markChanged(), onClose: () => brandsBox.replaceChildren() });
+  const newButton = canEditSpecs ? el('div', { class: 'row' },
+    el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva pieza'),
+    el('button', { type: 'button', class: 'btn', onclick: () => showBrands() }, 'Nombres de marcas')) : null;
+  root.replaceChildren(bar.node, ...(newButton ? [newButton] : []), newBox, brandsBox, search, chips, count, list);
   try {
     const data = await api('/admin/api/inventory');
     state.items = data.items;
