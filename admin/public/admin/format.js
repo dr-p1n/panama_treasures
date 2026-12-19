@@ -9,7 +9,7 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 export const formatMoney = (n) => money.format(Number(n) || 0);
 
 const REASON = {
-  price_out_of_range: 'precio fuera de rango ($50 a $50,000)',
+  price_out_of_range: 'precio menor a $50 (casi siempre es un error de captura)',
   excluded_brand: 'marca fuera del catálogo',
   no_model: 'falta el modelo',
   no_photo: 'sin foto',
@@ -67,7 +67,7 @@ export const formatWhen = when;
 /** One line of history: "12 nov, 14:03 · ventas@x.com · Precio: $9,000 → $8,500". */
 export function eventLine(e) {
   const label = FIELD_LABEL[e.field] || e.field;
-  const change = e.field === 'created' ? 'Alta del registro' : e.field === 'submitted_by' ? 'Propuesta para aprobación' : e.field === 'photo' ? (e.old ? 'Foto reemplazada' : 'Foto subida') : `${label}: ${eventValue(e.field, e.old)} → ${eventValue(e.field, e.new)}`;
+  const change = e.field === 'created' ? 'Alta del registro' : e.field === 'submitted_by' ? 'Propuesta para aprobación' : e.field === 'photo' ? (e.old ? 'Foto reemplazada' : 'Foto subida') : e.field === 'photo_back' ? (e.old ? 'Foto de atrás reemplazada' : 'Foto de atrás subida') : `${label}: ${eventValue(e.field, e.old)} → ${eventValue(e.field, e.new)}`;
   return `${when(e.at)} · ${e.actor} · ${change}`;
 }
 

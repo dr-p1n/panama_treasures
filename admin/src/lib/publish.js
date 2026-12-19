@@ -77,12 +77,12 @@ const pieceTitle = (i) => [i.brand, i.model, i.reference].filter(Boolean).join('
  * `known` is false when no publish has been recorded, so nothing can be compared.
  * Jewelry, gems, page copy and campaigns have no snapshot, so they are not listed here (the client says so).
  */
-export function publishPreview(rows, published, lastPublishedAt) {
+export function publishPreview(rows, published, lastPublishedAt, excluded) {
   const out = { known: Boolean(published) && lastPublishedAt != null, newPieces: [], changed: [], removed: [], leftOut: [] };
   if (!out.known) return out;
   for (const row of rows) {
     const item = toItem(row);
-    const site = onSite(item, published, lastPublishedAt);
+    const site = onSite(item, published, lastPublishedAt, excluded);
     const base = { id: item.id, title: pieceTitle(item) };
     const was = published[item.slug];
     if (site.state === 'pending' && site.isNew) out.newPieces.push({ ...base, priceUsd: item.priceUsd, status: item.status });

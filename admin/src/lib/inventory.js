@@ -2,6 +2,7 @@
 // piece will actually be on the public site. SQL lives in admin-db.js.
 import { cleanText, intIn, oneOf, toBool } from './validate.js';
 import { MEDIA_BASE } from './uploads.js';
+import { brandKey } from './brands.js';
 
 export const STATUSES = ['Available', 'Reserved', 'Sold'];
 export const MOVEMENTS = ['Automatic', 'Quartz', 'Mechanic'];
@@ -9,9 +10,11 @@ export const MOVEMENTS = ['Automatic', 'Quartz', 'Mechanic'];
 // The importer (scripts/import-catalog-csv.py) silently drops a piece in these cases. The admin shows
 // why a saved piece is not on the site instead of leaving it a mystery. test/inventory.test.mjs fails
 // if these constants drift from the importer's.
+// There is no price ceiling: only a price under PRICE_MIN is dropped (it is almost always a typo).
+// Which brands are off the site is no longer a constant: it is the list in D1 (brand_names.enabled = 0, Relojes > Nombres de marcas),
+// passed in as `excluded`. DEFAULT_EXCLUDED_BRANDS is only what the list started with, used when D1 cannot be read.
 export const PRICE_MIN = 50;
-export const PRICE_MAX = 50000;
-export const EXCLUDED_BRANDS = ['BULOVA', 'CITIZEN', 'EDOX', 'SEIKO', 'TISSOT', 'VICTORINOX'];
+export const DEFAULT_EXCLUDED_BRANDS = ['BULOVA', 'CITIZEN', 'EDOX', 'TISSOT', 'VICTORINOX'];
 
 /** Fields each role may change. Sales marks Sold/Reserved and prices from a phone; the rest is for editors. */
 export const SALES_FIELDS = ['status', 'priceUsd', 'hasBox', 'hasPapers'];
@@ -69,7 +72,10 @@ export const toItem = (r) => ({
   // The photo uploaded from the admin (null until there is one). Pieces imported before the admin existed keep their
   // photo in the site's own files; `siteImage` is where the public site serves it, for a preview only.
   photo: r.photo_key ? { key: r.photo_key, url: `${MEDIA_BASE}/${r.photo_key}`, uploadedAt: r.photo_at } : null,
+  // The back of the watch (optional): the second picture of its page. Never needed for the piece to be on the site.
+  photoBack: r.photo_back_key ? { key: r.photo_back_key, url: `${MEDIA_BASE}/${r.photo_back_key}`, uploadedAt: r.photo_back_at } : null,
   siteImage: `https://panamatreasures.com/images/watches/catalog/${r.slug}.png`,
+  siteImageBack: `https://panamatreasures.com/images/watches/catalog/${r.slug}.back.png`,
 });
 
 /** The importer's slug for a piece: kebab(brand)-kebab(model)-kebab(reference), empty parts dropped. */
@@ -128,16 +134,16 @@ export const eventValue = (v) => (v === true ? '1' : v === false ? '0' : v == nu
 /**
  * Hard-rule warnings for a piece (shown after saving, never blocking). Codes; the client words them in Spanish.
  */
-export function warningsFor(item) {
-  return localReasons(item).map((r) => `off_site:${r}`);
+export function warningsFor(item, excluded) {
+  return localReasons(item, excluded).map((r) => `off_site:${r}`);
 }
 
-/** Why the importer would drop this piece, from what the Worker can see. */
-export function localReasons(item) {
+/** Why the importer would drop this piece, from what the Worker can see. `excluded` is the Set of switched-off brand keys (see brandKey). */
+export function localReasons(item, excluded = new Set(DEFAULT_EXCLUDED_BRANDS)) {
   const r = [];
   if (!String(item.model || '').trim()) r.push('no_model');
-  if (EXCLUDED_BRANDS.includes(String(item.brand || '').toUpperCase())) r.push('excluded_brand');
-  if (item.priceUsd < PRICE_MIN || item.priceUsd > PRICE_MAX) r.push('price_out_of_range');
+  if (excluded.has(brandKey(item.brand))) r.push('excluded_brand');
+  if (item.priceUsd < PRICE_MIN) r.push('price_out_of_range');
   return r;
 }
 
@@ -150,8 +156,8 @@ export function localReasons(item) {
  *   unknown  no publish has been recorded yet, so nothing can be said
  * `published` is meta.published_state (slug -> {s,p,b,a}) or null; `lastPublishedAt` is unix ms or null.
  */
-export function onSite(item, published, lastPublishedAt) {
-  const reasons = localReasons(item);
+export function onSite(item, published, lastPublishedAt, excluded) {
+  const reasons = localReasons(item, excluded);
   if (reasons.length) return { state: 'off', reasons };
   if (!published) return { state: 'unknown' };
   const p = published[item.slug];

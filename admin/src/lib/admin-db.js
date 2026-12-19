@@ -10,8 +10,8 @@ export const getAdminUser = (db, email) =>
 // ── Inventory ──
 const ITEM_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.created_at, i.updated_at, i.sold_at,
        w.brand, w.model, w.reference, w.movement, w.case_size_mm, w.has_box, w.has_papers,
-       p.key AS photo_key, p.uploaded_at AS photo_at
-  FROM items i JOIN watch_specs w ON w.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id`;
+       p.key AS photo_key, p.uploaded_at AS photo_at, b.key AS photo_back_key, b.uploaded_at AS photo_back_at
+  FROM items i JOIN watch_specs w ON w.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id LEFT JOIN item_photos_back b ON b.item_id = i.id`;
 
 export const listWatchRows = async (db) => (await db.prepare(`${ITEM_SELECT} WHERE i.kind = 'watch' ORDER BY i.sort_order, i.id`).all()).results;
 export const getWatchRow = (db, id) => db.prepare(`${ITEM_SELECT} WHERE i.kind = 'watch' AND i.id = ?`).bind(id).first();
@@ -92,9 +92,53 @@ export const itemInCampaign = async (db, id) => Boolean(await db.prepare(`SELECT
 export const madeInPanel = async (db, id) =>
   Boolean(await db.prepare(`SELECT 1 AS x FROM item_events WHERE item_id = ? AND field = 'created' AND actor <> 'seed' LIMIT 1`).bind(id).first());
 
+// ── Brand names (migration 0020): how the site spells each brand ──
+export const listBrandNames = async (db) => (await db.prepare(`SELECT key, display, enabled, updated_at, updated_by FROM brand_names ORDER BY key`).all()).results;
+
+/** Every watch brand as typed, one entry per piece in the inventory and per row waiting in Por aprobar: what the list is completed from. */
+export async function listBrandUses(db) {
+  const [pieces, waiting] = await Promise.all([
+    db.prepare(`SELECT w.brand FROM watch_specs w JOIN items i ON i.id = w.item_id WHERE i.kind = 'watch'`).all(),
+    db.prepare(`SELECT brand FROM catalog_drafts WHERE status = 'pending'`).all(),
+  ]);
+  return [...pieces.results.map((r) => ({ brand: r.brand, pending: false })), ...waiting.results.map((r) => ({ brand: r.brand, pending: true }))];
+}
+
+/**
+ * The keys of the brands switched off, for the "marca fuera del catálogo" warning. When the list cannot be read (migration 0020 / 0021 not applied
+ * yet) the answer is the list the code started with, so the panel keeps working through a deploy.
+ */
+export async function disabledBrandKeys(db, fallback) {
+  try {
+    return new Set((await db.prepare(`SELECT key FROM brand_names WHERE enabled = 0`).all()).results.map((r) => r.key));
+  } catch (err) {
+    if (/no such (table|column)/i.test(String(err?.message || err))) return new Set(fallback);
+    throw err;
+  }
+}
+
+/** Add or change a brand's display name and whether it is sold (`enabled` null keeps it; a new brand starts on), and mark the catalog changed so the next Publicar carries it. */
+export async function setBrandName(db, { key, display, enabled = null, now, actor }) {
+  const on = enabled === null ? null : enabled ? 1 : 0;
+  await db.batch([
+    db.prepare(`INSERT INTO brand_names (key, display, enabled, updated_at, updated_by) VALUES (?, ?, COALESCE(?, 1), ?, ?)
+                ON CONFLICT(key) DO UPDATE SET display = excluded.display, enabled = COALESCE(?, brand_names.enabled), updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(key, display, on, now, actor, on),
+    db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
+  ]);
+  return db.prepare(`SELECT key, display, enabled, updated_at, updated_by FROM brand_names WHERE key = ?`).bind(key).first();
+}
+
+/** Remove a brand's entry (it falls back to its name in title case). True when there was one. */
+export async function deleteBrandName(db, { key, now }) {
+  const r = await db.prepare(`DELETE FROM brand_names WHERE key = ?`).bind(key).run();
+  if (r.meta.changes !== 1) return false;
+  await db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)).run();
+  return true;
+}
+
 // ── Catalog drafts (the approval queue, migration 0011) ──
 const DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, brand, model, reference, movement, case_size_mm, has_box, has_papers,
-  price_usd, item_status, photo_key, photo_ext, photo_bytes, submitted_by, submitted_at, decided_by, decided_at, reject_reason, item_id`;
+  price_usd, item_status, photo_key, photo_ext, photo_bytes, photo_back_key, photo_back_ext, photo_back_bytes, submitted_by, submitted_at, decided_by, decided_at, reject_reason, item_id`;
 
 export const getDraftRow = (db, id) => db.prepare(`SELECT ${DRAFT_COLUMNS} FROM catalog_drafts WHERE id = ?`).bind(id).first();
 
@@ -143,9 +187,10 @@ export async function insertDrafts(db, { pieces, source, batch, label, actor, no
   return ids;
 }
 
-/** Attach (or replace) the photo of a pending draft. False when the draft is not pending any more. */
-export async function setDraftPhoto(db, { id, key, ext, bytes }) {
-  const r = await db.prepare(`UPDATE catalog_drafts SET photo_key = ?, photo_ext = ?, photo_bytes = ? WHERE id = ? AND status = 'pending'`).bind(key, ext, bytes, id).run();
+/** Attach (or replace) the front or back photo of a pending draft. False when the draft is not pending any more. */
+export async function setDraftPhoto(db, { id, key, ext, bytes, side = 'front' }) {
+  const col = side === 'back' ? 'photo_back' : 'photo';
+  const r = await db.prepare(`UPDATE catalog_drafts SET ${col}_key = ?, ${col}_ext = ?, ${col}_bytes = ? WHERE id = ? AND status = 'pending'`).bind(key, ext, bytes, id).run();
   return r.meta.changes === 1;
 }
 
@@ -175,6 +220,12 @@ export async function approveDraft(db, { draft, now, actor }) {
     after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'photo', NULL, ?, ?, ? ${bySlug}`)
       .bind(draft.photo_key, draft.submitted_by, now, draft.slug));
   }
+  if (draft.photo_back_key) {
+    after.push(db.prepare(`INSERT OR IGNORE INTO item_photos_back (item_id, key, ext, bytes, uploaded_at, uploaded_by) SELECT id, ?, ?, ?, ?, ? ${bySlug}`)
+      .bind(draft.photo_back_key, draft.photo_back_ext, draft.photo_back_bytes ?? 0, now, draft.submitted_by, draft.slug));
+    after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'photo_back', NULL, ?, ?, ? ${bySlug}`)
+      .bind(draft.photo_back_key, draft.submitted_by, now, draft.slug));
+  }
   after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'submitted_by', NULL, ?, ?, ? ${bySlug}`)
     .bind(`draft:${draft.id}`, draft.submitted_by, draft.submitted_at, draft.slug));
   after.push(db.prepare(
@@ -201,18 +252,23 @@ export async function approveDraft(db, { draft, now, actor }) {
   return { ok: true, itemId: (await getDraftRow(db, draft.id)).item_id };
 }
 
+/** Where each side of a watch's photos lives (migration 0010 for the front, 0019 for the back) and the history field it records. */
+const PHOTO_SIDE = { front: { table: 'item_photos', field: 'photo' }, back: { table: 'item_photos_back', field: 'photo_back' } };
+
 /**
  * Record a piece's photo (replacing the previous one), with its event, and mark the piece changed so the next publish carries it.
+ * `side` is 'front' (the cover, the default; jewelry only has this one) or 'back' (a watch's second picture).
  * Guarded by the updated_at the caller read; returns false when the piece changed underneath.
  */
-export async function setWatchPhoto(db, { id, seenUpdatedAt, now, key, ext, bytes, actor, oldKey }) {
+export async function setWatchPhoto(db, { id, seenUpdatedAt, now, key, ext, bytes, actor, oldKey, side = 'front' }) {
+  const { table, field } = PHOTO_SIDE[side];
   const guard = `EXISTS (SELECT 1 FROM items WHERE id = ? AND updated_at = ?)`;
   await db.batch([
     db.prepare(
-      `INSERT INTO item_photos (item_id, key, ext, bytes, uploaded_at, uploaded_by) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}
+      `INSERT INTO ${table} (item_id, key, ext, bytes, uploaded_at, uploaded_by) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}
        ON CONFLICT(item_id) DO UPDATE SET key = excluded.key, ext = excluded.ext, bytes = excluded.bytes, uploaded_at = excluded.uploaded_at, uploaded_by = excluded.uploaded_by`,
     ).bind(id, key, ext, bytes, now, actor, id, seenUpdatedAt),
-    db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT ?, 'photo', ?, ?, ?, ? WHERE ${guard}`).bind(id, oldKey ?? null, key, actor, now, id, seenUpdatedAt),
+    db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT ?, ?, ?, ?, ?, ? WHERE ${guard}`).bind(id, field, oldKey ?? null, key, actor, now, id, seenUpdatedAt),
     db.prepare(`INSERT INTO meta (key, value) SELECT 'last_change_at', ? WHERE ${guard} ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now), id, seenUpdatedAt),
     db.prepare(`UPDATE items SET updated_at = ? WHERE id = ? AND updated_at = ?`).bind(now, id, seenUpdatedAt),
   ]);

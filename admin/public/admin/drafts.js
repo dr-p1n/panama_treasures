@@ -51,12 +51,12 @@ export async function renderDrafts(root, me) {
     await load().catch(() => {});
   }
 
-  async function sendPhoto(draft, file) {
+  async function sendPhoto(draft, file, side = 'front') {
     if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('La foto de un reloj debe ser JPG o PNG.', { tone: 'error' });
     if (file.size > PHOTO_MAX) return toast('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.', { tone: 'error' });
     try {
-      await uploadFile(`/admin/api/drafts/${draft.id}/photo`, file);
-      toast('Foto guardada. Se adjunta a la pieza cuando se apruebe.');
+      await uploadFile(`/admin/api/drafts/${draft.id}/photo${side === 'back' ? '?side=back' : ''}`, file);
+      toast(`Foto ${side === 'back' ? 'de atrás' : 'de frente'} guardada. Se adjunta a la pieza cuando se apruebe.`);
       await load();
     } catch (err) {
       toast(err.message, { tone: 'error' });
@@ -73,7 +73,8 @@ export async function renderDrafts(root, me) {
 
   function draftRow(d) {
     const spec = [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
-    const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f); } });
+    const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de frente de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, 'front'); } });
+    const backInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de atrás de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, 'back'); } });
     return el('li', { class: 'dr-row', 'data-id': String(d.id) },
       isOwner ? el('label', { class: 'dr-pick' }, el('input', {
         type: 'checkbox', class: 'dr-check', checked: state.selected.has(d.id), 'aria-label': `Elegir ${itemTitle(d)}`,
@@ -84,9 +85,10 @@ export async function renderDrafts(root, me) {
         el('p', { class: 'muted small' }, [formatMoney(d.priceUsd), spec].filter(Boolean).join(' · ')),
         d.warnings.length ? el('p', { class: 'badge off' }, `No saldría en el sitio: ${d.warnings.map(warnText).join(', ')}`) : null,
         draftThumb(d, { title: itemTitle(d), price: formatMoney(d.priceUsd), detail: spec }),
-        d.photo ? null : el('p', { class: 'hint' }, 'Sin foto todavía: sin foto no sale en el sitio.'),
+        d.photo ? null : el('p', { class: 'hint' }, 'Sin foto de frente todavía: sin foto no sale en el sitio.'),
         canTouch(d) ? el('div', { class: 'dr-actions' },
-          el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photo ? 'Cambiar foto' : 'Agregar foto'), photoInput),
+          el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photo ? 'Cambiar foto de frente' : 'Agregar foto de frente'), photoInput),
+          el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photoBack ? 'Cambiar foto de atrás' : 'Agregar foto de atrás'), backInput),
           el('button', { type: 'button', class: 'btn sm', onclick: () => withdraw(d) }, 'Retirar')) : null));
   }
 
@@ -207,7 +209,7 @@ export async function renderDrafts(root, me) {
     fill(preview,
       el('p', {}, el('strong', {}, `${plan.rows.length} filas leídas: ${ok} listas`), check.skipped.length ? `, ${check.skipped.length} con problemas.` : '.'),
       plan.ignored.length ? el('p', { class: 'hint' }, `Columnas que no se usan: ${plan.ignored.join(', ')}.`) : null,
-      warned.length ? el('p', { class: 'hint' }, `${warned.length} ${warned.length === 1 ? 'pieza no saldría' : 'piezas no saldrían'} en el sitio (precio fuera de rango o marca excluida); el propietario lo verá al aprobar.`) : null,
+      warned.length ? el('p', { class: 'hint' }, `${warned.length} ${warned.length === 1 ? 'pieza no saldría' : 'piezas no saldrían'} en el sitio (precio menor a $50 o marca desactivada); el propietario lo verá al aprobar.`) : null,
       check.skipped.length ? skippedList(check.skipped, 'Estas filas se dejarán fuera:') : null,
       autoApprove ? el('label', { class: 'check' }, autoApprove, el('span', {}, 'Aprobar al importar (pasan directo a Inventario)')) : null,
       el('div', { class: 'row' }, go));

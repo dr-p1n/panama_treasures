@@ -58,9 +58,15 @@ export function vipImageKey(hash, ext) {
 /** Watch photos: the importer reads PNG and JPEG headers only, so nothing else is accepted for a piece. */
 export const WATCH_PHOTO_EXT = ['jpg', 'png'];
 
-/** `watches/<slug>/<hash>.<ext>`: the piece's catalog photo. Content-addressed like the others, so a new photo is a new object. */
-export function watchPhotoKey(slug, hash, ext) {
-  const key = `watches/${slug}/${hash}.${ext}`;
+/** The two photos of a watch: the front (the card cover) and the back (the second picture of its page). */
+export const WATCH_PHOTO_SIDES = ['front', 'back'];
+
+/**
+ * `watches/<slug>/<hash>.<ext>`: the piece's catalog photo (the front); `watches/<slug>/back-<hash>.<ext>` for the back.
+ * Content-addressed like the others, so a new photo is a new object.
+ */
+export function watchPhotoKey(slug, hash, ext, side = 'front') {
+  const key = `watches/${slug}/${side === 'back' ? 'back-' : ''}${hash}.${ext}`;
   return { key, url: `${MEDIA_BASE}/${key}` };
 }
 

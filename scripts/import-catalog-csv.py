@@ -21,6 +21,9 @@ CATALOG_SOURCE_PATH = REPO / 'scripts' / '_catalog-source.json'
 OUTPUT_PATH = REPO / 'src' / 'data' / 'watches.ts'
 CATALOG_PHOTO_DIR = REPO / 'public' / 'images' / 'watches' / 'catalog'
 STATUS_OVERRIDES_PATH = REPO / 'scripts' / '_status-overrides.json'
+# How the site spells each brand, edited in the admin (Relojes > Nombres de marcas) and exported from D1 by the publish job
+# (scripts/export-brand-names-from-d1.mjs). Absent = the built-in BRAND_DISPLAY below.
+BRAND_NAMES_PATH = REPO / 'scripts' / '_brand-names.json'
 REDIRECTS_PATH = REPO / 'public' / '_redirects'
 NEXT_CONFIG_PATH = REPO / 'next.config.mjs'
 REDIRECTS_BEGIN = '# === managed by scripts/import-catalog-csv.py ==='
@@ -39,11 +42,11 @@ FEATURED_REFS = {
 
 # Brands omitted from the canonical April PDF (luxury-only catalog). The CSV
 # may still list them — importer filters them out so the site matches the PDF.
+# This is only the DEFAULT: the admin's list (Relojes > Nombres de marcas, exported to scripts/_brand-names.json) decides once it exists.
 EXCLUDED_BRANDS = {
     'BULOVA',
     'CITIZEN',
     'EDOX',
-    'SEIKO',
     'TISSOT',
     'VICTORINOX',
 }
@@ -80,6 +83,32 @@ BRAND_DISPLAY = {
     'TUDOR': 'Tudor',
     'VICTORINOX': 'Victorinox',
 }
+
+
+def brand_key(raw: str) -> str:
+    """The key a brand is looked up by: spaces collapsed, UPPER CASE. Mirrors brandKey() in admin/src/lib/brands.js."""
+    return ' '.join(raw.split()).upper()
+
+
+def load_brand_names():
+    """(names, excluded) from the admin's list when the publish job exported it, else the built-in map and EXCLUDED_BRANDS.
+
+    The file is { KEY: { "display": "Spelling", "enabled": true|false } } (an older file of plain { KEY: "Spelling" } still reads, all enabled).
+    A brand that is in neither the list nor the built-in map imports in title case, and is sold: only `enabled: false` keeps a brand off the site."""
+    if not BRAND_NAMES_PATH.exists():
+        return dict(BRAND_DISPLAY), set(EXCLUDED_BRANDS)
+    data = json.loads(BRAND_NAMES_PATH.read_text(encoding='utf-8'))
+    names, excluded = {}, set()
+    for k, v in data.items():
+        if not isinstance(k, str):
+            continue
+        display, enabled = (v, True) if isinstance(v, str) else ((v.get('display'), v.get('enabled', True)) if isinstance(v, dict) else (None, True))
+        key = brand_key(k)
+        if isinstance(display, str) and display.strip():
+            names[key] = display.strip()
+        if enabled is False or enabled == 0:
+            excluded.add(key)
+    return names, excluded
 
 
 def kebab(s: str) -> str:
@@ -336,6 +365,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
     skipped_no_model = 0
     skipped_price_range = 0
     skipped_excluded_brand = 0
+    brand_names, excluded_brands = load_brand_names()
     skipped_no_photo = 0
 
     with csv_path.open('r', encoding='utf-8', newline='') as f:
@@ -356,7 +386,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         raw_brand = (row[0] or '').strip()
         if not raw_brand:
             continue
-        if raw_brand.upper() in EXCLUDED_BRANDS:
+        if brand_key(raw_brand) in excluded_brands:
             skipped_excluded_brand += 1
             continue
         reference = (row[1] or '').strip()
@@ -366,11 +396,11 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
             continue
 
         price = parse_price(row[7])
-        if price < 50 or price > 50000:
+        if price < 50:  # no ceiling: only a price under $50 (almost always a typo) is dropped
             skipped_price_range += 1
             continue
 
-        brand = BRAND_DISPLAY.get(raw_brand.upper(), raw_brand.title())
+        brand = brand_names.get(brand_key(raw_brand), ' '.join(raw_brand.split()).title())
 
         # Case size
         size_str = (row[3] or '').strip()
@@ -428,6 +458,10 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         catalog_photo = next((ext for ext in ('png', 'jpg') if (CATALOG_PHOTO_DIR / f'{slug}.{ext}').exists()), None)
         if catalog_photo:
             images = [f'/images/watches/catalog/{slug}.{catalog_photo}']
+            # The back of the watch (uploaded from the admin, optional) is the second picture of the page; the front stays the cover.
+            back_photo = next((ext for ext in ('png', 'jpg') if (CATALOG_PHOTO_DIR / f'{slug}.back.{ext}').exists()), None)
+            if back_photo:
+                images.append(f'/images/watches/catalog/{slug}.back.{back_photo}')
         else:
             inherited = existing_images.get(slug, [])
             valid_inherited = []

@@ -70,6 +70,7 @@
     "test:catalog-export": "node --test scripts/test-catalog-export.mjs",
     "test:appointments": "node --test scripts/test-appointments.mjs",
     "test:watch-photos": "node --test scripts/test-watch-photos.mjs",
+    "test:brand-names": "node --test scripts/test-brand-names.mjs",
     "test:sold-pieces": "node --test scripts/test-sold-pieces.mjs",
     "test:vip": "node --test scripts/test-vip.mjs",
     "test:vip-email": "node --test scripts/test-vip-email.mjs",

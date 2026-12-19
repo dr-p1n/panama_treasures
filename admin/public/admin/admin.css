@@ -150,6 +150,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .pair > .cols + .cols { margin-top: 16px; }
 .watch-photo { display: block; width: 100%; max-height: 220px; object-fit: contain; background: var(--panel); border-radius: 8px; border: 1px solid var(--line); margin-top: 4px; }
 .photo-block { display: grid; gap: 6px; }
+.photo-pair { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); } /* two side by side only when the card is wide enough */
+.photo-pair > .photo-block { min-width: 0; }
 .hero-preview { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); margin-top: 4px; }
 .col input[type="file"] { min-height: 44px; padding: 8px 0; color: var(--muted); }
 .reg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -785,3 +787,16 @@ ul.att-list { padding: 0; list-style: none; }
 .card h3 { margin: 0 0 4px; }
 .dlg .row > input[type="checkbox"] { flex: none; width: 20px; min-height: 20px; margin-top: 2px; }
 .dlg .row { flex-wrap: nowrap; align-items: flex-start; }
+
+/* Relojes > Nombres de marcas */
+.brand-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.brand-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.brand-key { grid-column: 1 / -1; font-size: 0.8em; letter-spacing: 0.02em; color: var(--muted); }
+.brand-key .badge { margin-left: 8px; }
+.brand-row input { min-width: 0; }
+.brand-add { display: grid; gap: 8px; margin: 8px 0 16px; }
+.brand-row.off { border-color: var(--danger, #8a4a4a); }
+.brand-row .brand-key .muted { margin-left: 8px; }
+.brand-sold { grid-column: 1 / -1; }
+.brand-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.brand-tools .search { margin: 0; }

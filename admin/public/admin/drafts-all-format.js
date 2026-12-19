@@ -78,10 +78,11 @@ export const onlyMissing = (cards, on) => (on ? cards.filter((c) => c.missingPho
 /** How many cards lack a photo, for the "Sin foto" chip. */
 export const missingCount = (cards) => cards.filter((c) => c.missingPhoto).length;
 
-/** Where a card's photo goes: a pending draft has its own endpoint, an approved piece the item's. */
-export function photoPath(card) {
-  if (card.state === 'pending') return `${card.type === 'watch' ? '/admin/api/drafts' : '/admin/api/jewelry-drafts'}/${card.id}/photo`;
-  return `${card.type === 'watch' ? '/admin/api/photos' : '/admin/api/photos/jewelry'}/${encodeURIComponent(card.itemId)}`;
+/** Where a card's photo goes: a pending draft has its own endpoint, an approved piece the item's. `side` 'back' is the back of a WATCH (jewelry has one photo). */
+export function photoPath(card, side = 'front') {
+  const q = side === 'back' && card.type === 'watch' ? '?side=back' : '';
+  if (card.state === 'pending') return `${card.type === 'watch' ? '/admin/api/drafts' : '/admin/api/jewelry-drafts'}/${card.id}/photo${q}`;
+  return `${card.type === 'watch' ? '/admin/api/photos' : '/admin/api/photos/jewelry'}/${encodeURIComponent(card.itemId)}${q}`;
 }
 
 // ── Menú privado: jewelry and gems that are approved can be copied into the invite-only VIP menu. Texts are Spanish DRAFTS. ──
