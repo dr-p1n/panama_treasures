@@ -795,3 +795,8 @@ ul.att-list { padding: 0; list-style: none; }
 .brand-key .badge { margin-left: 8px; }
 .brand-row input { min-width: 0; }
 .brand-add { display: grid; gap: 8px; margin: 8px 0 16px; }
+.brand-row.off { border-color: var(--danger, #8a4a4a); }
+.brand-row .brand-key .muted { margin-left: 8px; }
+.brand-sold { grid-column: 1 / -1; }
+.brand-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.brand-tools .search { margin: 0; }

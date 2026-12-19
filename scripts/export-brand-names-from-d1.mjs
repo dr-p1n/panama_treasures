@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Export how the site spells each watch brand: D1 `brand_names` (edited in the admin, Relojes > Nombres de marcas) -> scripts/_brand-names.json.
-// The importer (scripts/import-catalog-csv.py) reads that file; without it, it uses its built-in map.
+// Export how the site spells each watch brand and which brands are sold: D1 `brand_names` (edited in the admin, Relojes > Nombres de marcas)
+// -> scripts/_brand-names.json, { KEY: { display, enabled } }. The importer (scripts/import-catalog-csv.py) reads that file; without it, it uses its built-in map.
 //
 //   node scripts/export-brand-names-from-d1.mjs                  # real D1 over Cloudflare's REST API
 //   node scripts/export-brand-names-from-d1.mjs --sqlite PATH    # a local SQLite file (tests)
 //   --root DIR            a copy of the repo (tests)
 //
-// Safe by construction: a D1 without migration 0020 (no brand_names table) changes nothing and exits 0, and any other failed query throws
+// Safe by construction: a D1 without migrations 0020 and 0021 (no brand_names table, or no `enabled` column) changes nothing and exits 0, and any other failed query throws
 // and writes nothing, so a D1 outage can never blank the names. Output is deterministic (keys sorted, two-space JSON, trailing newline). Needs Node 22.18+.
 import { writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -16,7 +16,7 @@ requireModernNode();
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
 const root = arg('--root') || REPO;
 const OUT = `${root}/scripts/_brand-names.json`;
-const Q = `SELECT key, display FROM brand_names ORDER BY key`;
+const Q = `SELECT key, display, enabled FROM brand_names ORDER BY key`;
 
 async function query(sql) {
   if (arg('--sqlite')) {
@@ -41,12 +41,13 @@ let rows;
 try {
   rows = await query(Q);
 } catch (err) {
-  if (/no such table: brand_names/i.test(`${err.message} ${err.raw || ''}`)) {
-    console.error('No brand_names table yet (migration 0020 not applied): brand names not exported, the importer keeps its built-in map.');
+  // Without migration 0021 there is no `enabled` column: exporting the names alone would switch the excluded brands back on, so nothing is exported.
+  if (/no such (table: brand_names|column: enabled)/i.test(`${err.message} ${err.raw || ''}`)) {
+    console.error('No brand_names table with an `enabled` column yet (migrations 0020 and 0021 not applied): brand names not exported, the importer keeps its built-in map.');
     process.exit(0);
   }
   throw err;
 }
-const names = Object.fromEntries(rows.map((r) => [r.key, r.display]));
+const names = Object.fromEntries(rows.map((r) => [r.key, { display: r.display, enabled: Boolean(r.enabled) }]));
 writeFileSync(OUT, `${JSON.stringify(names, null, 2)}\n`);
 console.error(`Brand names: ${rows.length} exported to scripts/_brand-names.json.`);

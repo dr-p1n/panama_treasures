@@ -93,16 +93,39 @@ export const madeInPanel = async (db, id) =>
   Boolean(await db.prepare(`SELECT 1 AS x FROM item_events WHERE item_id = ? AND field = 'created' AND actor <> 'seed' LIMIT 1`).bind(id).first());
 
 // ── Brand names (migration 0020): how the site spells each brand ──
-export const listBrandNames = async (db) => (await db.prepare(`SELECT key, display, updated_at, updated_by FROM brand_names ORDER BY key`).all()).results;
+export const listBrandNames = async (db) => (await db.prepare(`SELECT key, display, enabled, updated_at, updated_by FROM brand_names ORDER BY key`).all()).results;
 
-/** Add or change a brand's display name, and mark the catalog changed so the next Publicar carries it. */
-export async function setBrandName(db, { key, display, now, actor }) {
+/** Every watch brand as typed, one entry per piece in the inventory and per row waiting in Por aprobar: what the list is completed from. */
+export async function listBrandUses(db) {
+  const [pieces, waiting] = await Promise.all([
+    db.prepare(`SELECT w.brand FROM watch_specs w JOIN items i ON i.id = w.item_id WHERE i.kind = 'watch'`).all(),
+    db.prepare(`SELECT brand FROM catalog_drafts WHERE status = 'pending'`).all(),
+  ]);
+  return [...pieces.results.map((r) => ({ brand: r.brand, pending: false })), ...waiting.results.map((r) => ({ brand: r.brand, pending: true }))];
+}
+
+/**
+ * The keys of the brands switched off, for the "marca fuera del catálogo" warning. When the list cannot be read (migration 0020 / 0021 not applied
+ * yet) the answer is the list the code started with, so the panel keeps working through a deploy.
+ */
+export async function disabledBrandKeys(db, fallback) {
+  try {
+    return new Set((await db.prepare(`SELECT key FROM brand_names WHERE enabled = 0`).all()).results.map((r) => r.key));
+  } catch (err) {
+    if (/no such (table|column)/i.test(String(err?.message || err))) return new Set(fallback);
+    throw err;
+  }
+}
+
+/** Add or change a brand's display name and whether it is sold (`enabled` null keeps it; a new brand starts on), and mark the catalog changed so the next Publicar carries it. */
+export async function setBrandName(db, { key, display, enabled = null, now, actor }) {
+  const on = enabled === null ? null : enabled ? 1 : 0;
   await db.batch([
-    db.prepare(`INSERT INTO brand_names (key, display, updated_at, updated_by) VALUES (?, ?, ?, ?)
-                ON CONFLICT(key) DO UPDATE SET display = excluded.display, updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(key, display, now, actor),
+    db.prepare(`INSERT INTO brand_names (key, display, enabled, updated_at, updated_by) VALUES (?, ?, COALESCE(?, 1), ?, ?)
+                ON CONFLICT(key) DO UPDATE SET display = excluded.display, enabled = COALESCE(?, brand_names.enabled), updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(key, display, on, now, actor, on),
     db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
   ]);
-  return db.prepare(`SELECT key, display, updated_at, updated_by FROM brand_names WHERE key = ?`).bind(key).first();
+  return db.prepare(`SELECT key, display, enabled, updated_at, updated_by FROM brand_names WHERE key = ?`).bind(key).first();
 }
 
 /** Remove a brand's entry (it falls back to its name in title case). True when there was one. */

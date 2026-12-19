@@ -42,6 +42,7 @@ FEATURED_REFS = {
 
 # Brands omitted from the canonical April PDF (luxury-only catalog). The CSV
 # may still list them — importer filters them out so the site matches the PDF.
+# This is only the DEFAULT: the admin's list (Relojes > Nombres de marcas, exported to scripts/_brand-names.json) decides once it exists.
 EXCLUDED_BRANDS = {
     'BULOVA',
     'CITIZEN',
@@ -89,12 +90,25 @@ def brand_key(raw: str) -> str:
     return ' '.join(raw.split()).upper()
 
 
-def load_brand_names() -> dict:
-    """The admin's list when the publish job exported it, else the built-in one. A brand that is in neither imports in title case."""
-    if BRAND_NAMES_PATH.exists():
-        data = json.loads(BRAND_NAMES_PATH.read_text(encoding='utf-8'))
-        return {brand_key(k): v.strip() for k, v in data.items() if isinstance(k, str) and isinstance(v, str) and v.strip()}
-    return dict(BRAND_DISPLAY)
+def load_brand_names():
+    """(names, excluded) from the admin's list when the publish job exported it, else the built-in map and EXCLUDED_BRANDS.
+
+    The file is { KEY: { "display": "Spelling", "enabled": true|false } } (an older file of plain { KEY: "Spelling" } still reads, all enabled).
+    A brand that is in neither the list nor the built-in map imports in title case, and is sold: only `enabled: false` keeps a brand off the site."""
+    if not BRAND_NAMES_PATH.exists():
+        return dict(BRAND_DISPLAY), set(EXCLUDED_BRANDS)
+    data = json.loads(BRAND_NAMES_PATH.read_text(encoding='utf-8'))
+    names, excluded = {}, set()
+    for k, v in data.items():
+        if not isinstance(k, str):
+            continue
+        display, enabled = (v, True) if isinstance(v, str) else ((v.get('display'), v.get('enabled', True)) if isinstance(v, dict) else (None, True))
+        key = brand_key(k)
+        if isinstance(display, str) and display.strip():
+            names[key] = display.strip()
+        if enabled is False or enabled == 0:
+            excluded.add(key)
+    return names, excluded
 
 
 def kebab(s: str) -> str:
@@ -351,7 +365,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
     skipped_no_model = 0
     skipped_price_range = 0
     skipped_excluded_brand = 0
-    brand_names = load_brand_names()
+    brand_names, excluded_brands = load_brand_names()
     skipped_no_photo = 0
 
     with csv_path.open('r', encoding='utf-8', newline='') as f:
@@ -372,7 +386,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         raw_brand = (row[0] or '').strip()
         if not raw_brand:
             continue
-        if raw_brand.upper() in EXCLUDED_BRANDS:
+        if brand_key(raw_brand) in excluded_brands:
             skipped_excluded_brand += 1
             continue
         reference = (row[1] or '').strip()
@@ -382,7 +396,7 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
             continue
 
         price = parse_price(row[7])
-        if price < 50 or price > 50000:
+        if price < 50:  # no ceiling: only a price under $50 (almost always a typo) is dropped
             skipped_price_range += 1
             continue
 

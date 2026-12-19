@@ -9,7 +9,7 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 export const formatMoney = (n) => money.format(Number(n) || 0);
 
 const REASON = {
-  price_out_of_range: 'precio fuera de rango ($50 a $50,000)',
+  price_out_of_range: 'precio menor a $50 (casi siempre es un error de captura)',
   excluded_brand: 'marca fuera del catálogo',
   no_model: 'falta el modelo',
   no_photo: 'sin foto',

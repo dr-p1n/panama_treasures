@@ -24,7 +24,9 @@ test('brandKey: spaces collapsed and UPPER CASE, the way the importer reads a br
 });
 
 test('parseBrandName: both fields required, plain brand-name characters only', () => {
-  assert.deepEqual(parseBrandName({ name: 'jaeger  lecoultre', display: ' Jaeger-LeCoultre ' }), { key: 'JAEGER LECOULTRE', display: 'Jaeger-LeCoultre' });
+  assert.deepEqual(parseBrandName({ name: 'jaeger  lecoultre', display: ' Jaeger-LeCoultre ' }), { key: 'JAEGER LECOULTRE', display: 'Jaeger-LeCoultre', enabled: null });
+  assert.equal(parseBrandName({ name: 'Seiko', display: 'Seiko', enabled: false }).enabled, false);
+  assert.equal(parseBrandName({ name: 'Seiko', display: 'Seiko', enabled: 'no' }).err.fields.enabled, 'invalid');
   assert.deepEqual(parseBrandName({ name: 'A. Lange & Söhne', display: 'A. Lange & Söhne' }).key, 'A. LANGE & SÖHNE');
   assert.deepEqual(parseBrandName({}).err.fields, { name: 'required', display: 'required' });
   assert.equal(parseBrandName({ name: '<b>x</b>', display: 'Ok' }).err.fields.name, 'invalid');
@@ -42,16 +44,19 @@ test('the migration seeds the importer\'s own map, and the committed export matc
   const block = py.match(/BRAND_DISPLAY = \{([^}]*)\}/)[1];
   const builtIn = Object.fromEntries([...block.matchAll(/'([^']+)':\s*'([^']+)'/g)].map((m) => [m[1], m[2]]));
   const { db } = fixture();
-  const seeded = Object.fromEntries(db.raw.prepare(`SELECT key, display FROM brand_names WHERE updated_by = 'seed'`).all().map((r) => [r.key, r.display]));
-  assert.deepEqual(seeded, builtIn);
-  assert.deepEqual(JSON.parse(readFileSync(new URL('../../scripts/_brand-names.json', import.meta.url), 'utf8')), builtIn);
+  const off = [...py.match(/EXCLUDED_BRANDS = \{([^}]*)\}/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const want = Object.fromEntries(Object.entries(builtIn).map(([k, display]) => [k, { display, enabled: !off.includes(k) }]));
+  const seeded = Object.fromEntries(db.raw.prepare(`SELECT key, display, enabled FROM brand_names WHERE updated_by = 'seed'`).all().map((r) => [r.key, { display: r.display, enabled: Boolean(r.enabled) }]));
+  assert.deepEqual(seeded, want, 'migrations 0020 + 0021 seed the built-in names and switch the excluded brands off');
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../../scripts/_brand-names.json', import.meta.url), 'utf8')), want, 'the committed export is the same seed');
 });
 
 test('GET lists the names with the built-in ones first marked as not custom', async () => {
   const { call } = fixture();
   const { brands } = await (await call('ed@x.com', '/admin/api/brands')).json();
   assert.equal(brands.length, 30);
-  assert.deepEqual(brands.find((b) => b.key === 'TAG HEUER'), { key: 'TAG HEUER', display: 'TAG Heuer', updatedAt: 0, updatedBy: 'seed', custom: false });
+  assert.deepEqual(brands.find((b) => b.key === 'TAG HEUER'), { key: 'TAG HEUER', display: 'TAG Heuer', enabled: true, updatedAt: 0, updatedBy: 'seed', custom: false, registered: true, pieces: 0, waiting: 0 });
+  assert.equal(brands.find((b) => b.key === 'TISSOT').enabled, false, 'the brands the code used to exclude start switched off');
   assert.equal((await call('sales@x.com', '/admin/api/brands')).status, 403);
 });
 
@@ -97,4 +102,60 @@ test('a brand that is not in the list is still a normal piece: no warning, nothi
     body: JSON.stringify({ brand: 'Breguet', model: 'Classique', reference: '5177', priceUsd: 18000, movement: 'Automatic', caseSizeMm: '38' }) });
   assert.equal(res.status, 201);
   assert.deepEqual((await res.json()).warnings.filter((w) => w.startsWith('off_site:') && w !== 'off_site:no_photo'), []);
+});
+
+test('switching a brand on or off keeps its spelling, marks the catalog changed, and is the only thing that keeps a brand off the site', async () => {
+  const { db, call, put } = fixture();
+  const off = await put('ed@x.com', { name: 'Seiko', display: 'Seiko', enabled: false });
+  assert.equal((await off.json()).brand.enabled, false);
+  assert.ok(Number(db.raw.prepare(`SELECT value FROM meta WHERE key = 'last_change_at'`).get().value) > 0);
+  // a new Seiko now carries the warning; the same piece with the brand on does not
+  const piece = { brand: 'Seiko', model: 'Presage', reference: 'SRPB41', priceUsd: 450, movement: 'Automatic', caseSizeMm: '40' };
+  const create = (b) => call('ow@x.com', '/admin/api/inventory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  const warned = await (await create(piece)).json();
+  assert.ok(warned.warnings.includes('off_site:excluded_brand'));
+  assert.deepEqual(warned.item.onSite.reasons, ['excluded_brand']);
+  const on = await put('ed@x.com', { name: 'seiko', display: 'Seiko', enabled: true });
+  assert.equal((await on.json()).brand.enabled, true);
+  const item = (await (await call('ow@x.com', `/admin/api/inventory/${warned.item.id}`)).json()).item;
+  assert.ok(!item.onSite.reasons?.includes('excluded_brand'));
+  // an edit that only renames keeps the switch where it was
+  await put('ed@x.com', { name: 'Tissot', display: 'TISSOT' });
+  assert.equal(db.raw.prepare(`SELECT enabled FROM brand_names WHERE key = 'TISSOT'`).get().enabled, 0);
+});
+
+test('the list is completed from the inventory: a brand in a piece or in a waiting row shows up by itself, with how many', async () => {
+  const { call, put } = fixture();
+  const create = (b) => call('ow@x.com', '/admin/api/inventory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  await create({ brand: 'breguet', model: 'Classique', reference: '5177', priceUsd: 80000, movement: 'Automatic', caseSizeMm: '38' });
+  await create({ brand: 'Breguet', model: 'Marine', reference: '5517', priceUsd: 60000, movement: 'Automatic', caseSizeMm: '40' });
+  const imp = await call('ed@x.com', '/admin/api/drafts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ source: 'import', batchLabel: 'inventario.xlsx', rows: [{ brand: 'Vacheron  constantin', model: 'Overseas', reference: '4500V', priceUsd: 120000, movement: 'Automatic', caseSizeMm: '41' }] }) });
+  assert.equal(imp.status, 201);
+  const { brands } = await (await call('ow@x.com', '/admin/api/brands')).json();
+  assert.deepEqual(brands.find((b) => b.key === 'BREGUET'), { key: 'BREGUET', display: 'Breguet', enabled: true, updatedAt: null, updatedBy: null, custom: false, registered: false, pieces: 2, waiting: 0 });
+  const v = brands.find((b) => b.key === 'VACHERON CONSTANTIN');
+  assert.deepEqual([v.display, v.registered, v.pieces, v.waiting], ['Vacheron Constantin', false, 0, 1]);
+  assert.equal(brands.length, 32);
+  // saving one registers it, and the count stays
+  await put('ed@x.com', { name: 'Breguet', display: 'Breguet' });
+  const after = (await (await call('ow@x.com', '/admin/api/brands')).json()).brands.find((b) => b.key === 'BREGUET');
+  assert.deepEqual([after.registered, after.pieces, after.custom], [true, 2, true]);
+});
+
+test('there is no price ceiling: a $120,000 piece is saved with no warning about its price', async () => {
+  const { call } = fixture();
+  const res = await call('ow@x.com', '/admin/api/inventory', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ brand: 'Patek Philippe', model: 'Nautilus', reference: '5711', priceUsd: 120000, movement: 'Automatic', caseSizeMm: '40' }) });
+  assert.equal(res.status, 201);
+  assert.ok(!(await res.json()).warnings.includes('off_site:price_out_of_range'));
+});
+
+test('without migration 0021 the warnings still work from the list the code started with', async () => {
+  const { db, call } = fixture();
+  db.raw.exec('ALTER TABLE brand_names DROP COLUMN enabled');
+  const res = await call('ow@x.com', '/admin/api/inventory', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ brand: 'Tissot', model: 'PRX', reference: '1', priceUsd: 300, movement: 'Quartz', caseSizeMm: '40' }) });
+  assert.equal(res.status, 201);
+  assert.ok((await res.json()).warnings.includes('off_site:excluded_brand'));
 });

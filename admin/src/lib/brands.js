@@ -1,6 +1,7 @@
 // Brand names: how the public site writes each watch brand (table brand_names, migration 0020). Pure rules, no SQL, no I/O.
-// The importer (scripts/import-catalog-csv.py) looks a piece's brand up by `brandKey` and shows the `display` of the match; a brand
-// that is not listed still imports, in title case. So this list never decides WHETHER a brand is sold, only how its name is spelled.
+// The importer (scripts/import-catalog-csv.py) looks a piece's brand up by `brandKey`: it shows the `display` of the match, and drops the
+// piece when the brand is switched off (`enabled` = 0). A brand with no row is sold, in title case ("Breguet"): nothing has to be
+// registered before a new brand can be added, and the list only exists to fix a spelling or to switch a brand off.
 
 export const BRAND_MAX = 60;
 // Letters (any language), digits, spaces and the few marks brand names use: Baume & Mercier, Jaeger-LeCoultre, A. Lange & Söhne, Girard-Perregaux, Cyma's.
@@ -10,16 +11,43 @@ const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} &.'’\-]*$/u;
 export const brandKey = (v) => String(v ?? '').normalize('NFC').split(/\s+/).filter(Boolean).join(' ').toUpperCase();
 const clean = (v) => String(v ?? '').normalize('NFC').split(/\s+/).filter(Boolean).join(' ');
 
-/** Validate { name, display }: the brand as it is typed in a piece, and how the site should write it. { key, display } or { err: { fields } }. */
+/** The importer's fallback spelling for a brand nobody listed: Python's str.title() on the collapsed name ("jaeger-lecoultre" -> "Jaeger-Lecoultre"). */
+export const titleCase = (v) => clean(v).toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (_, a, c) => a + c.toUpperCase());
+
+/** Validate { name, display, enabled? }: the brand as typed in a piece, how the site writes it, and whether it is sold (omitted = keep it as it is). { key, display, enabled } or { err: { fields } }. */
 export function parseBrandName(body) {
   const f = {};
   const name = clean(body?.name);
   const display = clean(body?.display);
   if (!name) f.name = 'required'; else if (name.length > BRAND_MAX || !NAME_RE.test(name)) f.name = 'invalid';
   if (!display) f.display = 'required'; else if (display.length > BRAND_MAX || !NAME_RE.test(display)) f.display = 'invalid';
+  const enabled = body?.enabled === undefined ? null : body.enabled;
+  if (enabled !== null && typeof enabled !== 'boolean') f.enabled = 'invalid';
   if (Object.keys(f).length) return { err: { fields: f } };
-  return { key: brandKey(name), display };
+  return { key: brandKey(name), display, enabled };
 }
 
 /** A brand_names row in API shape. `custom` is false for the built-in rows of the migration. */
-export const presentBrand = (r) => ({ key: r.key, display: r.display, updatedAt: r.updated_at, updatedBy: r.updated_by, custom: r.updated_by !== 'seed' });
+export const presentBrand = (r) => ({ key: r.key, display: r.display, enabled: r.enabled === undefined ? true : Boolean(r.enabled), updatedAt: r.updated_at, updatedBy: r.updated_by, custom: r.updated_by !== 'seed', registered: true });
+
+/**
+ * The whole list for the screen: every saved brand, plus every brand that is in use (a piece in the inventory, or a row waiting in Por aprobar)
+ * and has no row yet, so a brand that arrives in an inventory file shows up here by itself, ready to be renamed or switched off.
+ * `uses` are the brand names as typed: [{ brand, pending }]. Each entry carries how many pieces and waiting rows it has.
+ */
+export function brandList(rows, uses) {
+  const count = new Map();
+  for (const u of uses) {
+    const key = brandKey(u.brand);
+    if (!key) continue;
+    const c = count.get(key) ?? { pieces: 0, waiting: 0, typed: clean(u.brand) };
+    if (u.pending) c.waiting++; else c.pieces++;
+    count.set(key, c);
+  }
+  const out = rows.map((r) => ({ ...presentBrand(r), pieces: count.get(r.key)?.pieces ?? 0, waiting: count.get(r.key)?.waiting ?? 0 }));
+  const known = new Set(rows.map((r) => r.key));
+  for (const [key, c] of count) {
+    if (!known.has(key)) out.push({ key, display: titleCase(c.typed), enabled: true, updatedAt: null, updatedBy: null, custom: false, registered: false, pieces: c.pieces, waiting: c.waiting });
+  }
+  return out.sort((a, b) => a.key.localeCompare(b.key));
+}

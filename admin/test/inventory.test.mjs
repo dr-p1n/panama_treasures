@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import worker from '../src/index.js';
-import { parsePatch, diff, onSite, localReasons, PRICE_MIN, PRICE_MAX, EXCLUDED_BRANDS, fieldsFor } from '../src/lib/inventory.js';
+import { parsePatch, diff, onSite, localReasons, PRICE_MIN, DEFAULT_EXCLUDED_BRANDS, fieldsFor } from '../src/lib/inventory.js';
 import { memoryDb, seedWatches } from './helpers.mjs';
 
 const T0 = 1_700_000_000_000;
@@ -12,8 +12,9 @@ test('the importer\'s drop rules in inventory.js match scripts/import-catalog-cs
   const py = readFileSync(new URL('../../scripts/import-catalog-csv.py', import.meta.url), 'utf8');
   const block = py.match(/EXCLUDED_BRANDS = \{([^}]*)\}/)[1];
   const brands = [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
-  assert.deepEqual([...EXCLUDED_BRANDS].sort(), brands);
-  assert.match(py, new RegExp(`price < ${PRICE_MIN} or price > ${PRICE_MAX}`));
+  assert.deepEqual([...DEFAULT_EXCLUDED_BRANDS].sort(), brands);
+  assert.match(py, new RegExp(`if price < ${PRICE_MIN}:`));
+  assert.doesNotMatch(py, /price > \d+/, 'no price ceiling in the importer');
 });
 
 test('roles decide which fields a patch may touch', () => {
@@ -58,12 +59,17 @@ test('diff drops no-ops and names the D1 column', () => {
 test('onSite: local drop reasons, live, pending, unknown, and the inferred no_photo', () => {
   const base = { slug: 's', status: 'Available', priceUsd: 1000, brand: 'Rolex', model: 'X', hasBox: false, hasPapers: false, updatedAt: T0 };
   assert.deepEqual(localReasons({ ...base, priceUsd: 49 }), ['price_out_of_range']);
-  assert.deepEqual(localReasons({ ...base, priceUsd: 50001 }), ['price_out_of_range']);
+  assert.deepEqual(localReasons({ ...base, priceUsd: 50001 }), [], 'no price ceiling');
+  assert.deepEqual(localReasons({ ...base, priceUsd: 2_500_000 }), []);
   assert.deepEqual(localReasons({ ...base, priceUsd: 50 }), []);
   assert.deepEqual(localReasons({ ...base, brand: 'citizen', model: ' ' }), ['no_model', 'excluded_brand']);
   // Seiko was excluded until Dec 2026; it is a normal brand now, and the other five stay out.
   assert.deepEqual(localReasons({ ...base, brand: 'Seiko', model: 'Presage' }), []);
-  assert.deepEqual([...EXCLUDED_BRANDS].sort(), ['BULOVA', 'CITIZEN', 'EDOX', 'TISSOT', 'VICTORINOX']);
+  assert.deepEqual([...DEFAULT_EXCLUDED_BRANDS].sort(), ['BULOVA', 'CITIZEN', 'EDOX', 'TISSOT', 'VICTORINOX']);
+  // The switched-off brands come from the admin's list (D1), not from a constant: whatever is passed is what counts.
+  assert.deepEqual(localReasons({ ...base, brand: 'Seiko' }, new Set(['SEIKO'])), ['excluded_brand']);
+  assert.deepEqual(localReasons({ ...base, brand: 'tissot' }, new Set()), [], 'switched back on');
+  assert.deepEqual(localReasons({ ...base, brand: ' Tag   Heuer ' }, new Set(['TAG HEUER'])), ['excluded_brand'], 'spaces and case do not matter');
   const pub = { s: { s: 'Available', p: 1000, b: false, a: false } };
   assert.equal(onSite(base, pub, T0).state, 'live');
   assert.equal(onSite({ ...base, priceUsd: 1200 }, pub, T0).state, 'pending');
