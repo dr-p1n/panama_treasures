@@ -102,7 +102,7 @@ export async function renderBrandNames(box, { onChanged, onClose }) {
 
   box.replaceChildren(el('div', { class: 'panel' },
     el('h3', {}, 'Nombres de marcas'),
-    el('p', { class: 'hint' }, 'Cómo escribe el sitio cada marca y cuáles se venden. Una marca nueva (Breguet, Vacheron Constantin…) no necesita registrarse: sale sola, con su nombre en formato título, y aparece aquí como «Sin registrar» en cuanto entra al inventario o a un archivo por aprobar. Registre una solo para fijar cómo se escribe, o apáguela para que no salga en el sitio.'),
+    el('p', { class: 'hint' }, 'Cómo escribe el sitio cada marca y cuáles se venden. Una marca nueva no necesita registrarse: sale sola, con su nombre en formato título, y aparece aquí como «Sin registrar» en cuanto entra al inventario o a un archivo por aprobar. Registre una solo para fijar cómo se escribe, o apáguela para que no salga en el sitio.'),
     add, summary, el('div', { class: 'brand-tools' }, filter, show), list,
     el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => onClose?.() }, 'Cerrar'))));
   try {
