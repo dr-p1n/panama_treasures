@@ -2,6 +2,8 @@
 // The two tables number their ids separately (watch 5 and jewel 5 are two different pieces), so every merged row carries a `key`
 // ("w:5" / "j:5") and the selection is a set of keys. Pure, no DOM: node --test imports it. Texts are Spanish DRAFTS.
 
+import { photoSources } from './piece-preview-format.js';
+
 export const keyOf = (type, id) => `${type === 'watch' ? 'w' : 'j'}:${id}`;
 
 /** One list from two answers. Each row gets `type` ('watch' | 'jewel') and `key`; order is oldest first, like each queue on its own. */
@@ -67,9 +69,13 @@ export function catalogCards(pending = [], decided = [], items = new Map()) {
     if (d.status !== 'approved' || !d.itemId) continue;
     const item = items.get(keyOf(d.type, d.itemId));
     if (!item || item.status === 'Sold') continue;
-    cards.push({ key: d.key, type: d.type, id: d.id, state: 'approved', draft: d, itemId: item.id, photoUrl: item.photo?.url ?? null });
+    // An old watch has no photo uploaded from the admin but the public site serves one (.png or .jpg): that is not "sin foto".
+    // It is missing only if the piece has no upload and the publish check says it is off the site for want of one.
+    const urls = photoSources(item);
+    const missing = item.photo ? false : item.siteImages ? item.onSite?.state === 'off' && (item.onSite.reasons || []).includes('no_photo') : true;
+    cards.push({ key: d.key, type: d.type, id: d.id, state: 'approved', draft: d, itemId: item.id, photoUrl: urls[0] ?? null, photoUrls: urls, missingPhoto: missing });
   }
-  return cards.map((c) => ({ ...c, missingPhoto: !c.photoUrl }));
+  return cards.map((c) => ({ ...c, photoUrls: c.photoUrls || (c.photoUrl ? [c.photoUrl] : []), missingPhoto: c.missingPhoto ?? !c.photoUrl }));
 }
 
 /** Cards, or only the ones with no photo. */

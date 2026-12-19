@@ -5,6 +5,7 @@
 import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
 import { draftThumb } from './piece-preview.js';
+import { photoImg } from './piece-preview.js';
 import { DRAFT_STATUS_LABEL, MOVEMENT_LABEL, approvalFailure, formatMoney, formatWhen, itemTitle, reasonLabel } from './format.js';
 import { CATEGORY_LABEL, draftTitle, jewelApprovalFailure, jewelDetail } from './jewelry-format.js';
 import { approvedMessage, catalogCards, groupBatches, indexItems, kindLabel, mergeDecided, mergePending, missingCount, onlyMissing, photoPath, splitSelection, vipAddedMessage, vipBarText, vipCandidates, vipCode, vipMissingItems } from './drafts-all-format.js';
@@ -171,7 +172,7 @@ export async function renderDraftsAll(root, me) {
     const d = c.draft;
     const t = title(d);
     const media = el('button', { type: 'button', class: 'cg-media', 'aria-label': `Vista previa de ${t}`, onclick: () => preview(c) },
-      c.photoUrl ? el('img', { src: c.photoUrl, alt: '', loading: 'lazy' }) : el('span', { class: 'cg-none' }, 'Sin foto'));
+      c.photoUrls?.length ? photoImg(c.photoUrls, { alt: '', cls: '', onNone: () => media.replaceChildren(el('span', { class: 'cg-none' }, 'Sin foto')) }) : el('span', { class: 'cg-none' }, 'Sin foto'));
     const pick = c.state === 'pending' && isOwner ? el('label', { class: 'dr-pick cg-pick' }, el('input', {
       type: 'checkbox', class: 'dr-check', checked: state.selected.has(c.key), 'aria-label': `Elegir ${t}`,
       onchange: (e) => { e.target.checked ? state.selected.add(c.key) : state.selected.delete(c.key); drawToolbar(); },
@@ -230,7 +231,7 @@ export async function renderDraftsAll(root, me) {
     const menu = vipControls(c, () => dlg.close());
     const dlg = el('dialog', { class: 'dlg cg-dlg', 'aria-labelledby': 'cg-title' },
       el('h2', { id: 'cg-title' }, t),
-      c.photoUrl ? el('img', { class: 'cg-pv-img', src: c.photoUrl, alt: `Foto de ${t}` }) : el('p', { class: 'cg-none cg-pv-none' }, 'Sin foto: esta pieza no saldría en el sitio hasta que tenga una.'),
+      c.photoUrls?.length ? photoImg(c.photoUrls, { alt: `Foto de ${t}`, cls: 'cg-pv-img', onNone: () => dlg.querySelector('.cg-pv-img')?.replaceWith(el('p', { class: 'cg-none cg-pv-none' }, 'No se pudo mostrar la foto aquí.')) }) : el('p', { class: 'cg-none cg-pv-none' }, 'Sin foto: esta pieza no saldría en el sitio hasta que tenga una.'),
       el('p', {}, [kindLabel(d, CATEGORY_LABEL), formatMoney(d.priceUsd)].join(' · ')),
       cardDetail(d) ? el('p', { class: 'muted small' }, cardDetail(d)) : null,
       d.warnings?.length ? el('p', { class: 'badge off' }, `No saldría en el sitio: ${d.warnings.map((w) => reasonLabel(String(w).split(':')[1])).join(', ')}`) : null,

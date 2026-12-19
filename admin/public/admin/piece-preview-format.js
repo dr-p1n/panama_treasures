@@ -2,7 +2,7 @@
 
 /** Where to look for a piece's photo, best first: the one uploaded from the admin, else (watches only) the one the public site serves. */
 export function photoSources(item) {
-  const urls = [item?.photo?.url, item?.siteImage].filter((u) => typeof u === 'string' && u);
+  const urls = [item?.photo?.url, ...(item?.siteImages || [item?.siteImage])].filter((u) => typeof u === 'string' && u);
   return [...new Set(urls)];
 }
 

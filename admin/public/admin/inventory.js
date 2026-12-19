@@ -3,6 +3,7 @@ import { askSale } from './sale-prompt.js';
 import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
 import { openPreview, thumb } from './piece-preview.js';
+import { photoSources } from './piece-preview-format.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import {
   fieldErrors, MOVEMENT_LABEL, STATUS_LABEL, STATUSES, eventLine, filterItems, formatMoney, itemNo, itemTitle,
@@ -63,14 +64,17 @@ export async function renderInventory(root, me) {
   function photoPreview(item) {
     const note = el('p', { class: 'hint', 'aria-live': 'polite' });
     const img = el('img', { class: 'watch-photo', alt: `Foto de ${itemTitle(item)}`, loading: 'lazy' });
-    const show = (src, text) => { img.hidden = false; img.src = src; note.textContent = text; };
-    img.addEventListener('error', () => {
-      if (item.photo && img.src !== item.siteImage) { show(item.siteImage, 'Foto actual del sitio.'); return; }
-      img.hidden = true;
-      note.textContent = 'Este reloj todavía no tiene foto. Sin foto no se publica en el sitio.';
-    });
-    if (item.photo) show(item.photo.url, 'Foto subida desde el panel. Sale en el sitio con la próxima publicación.');
-    else show(item.siteImage, 'Foto actual del sitio.');
+    const sources = photoSources(item); // the uploaded photo first, then the site's (.png, then .jpg)
+    let i = 0;
+    const next = () => {
+      if (i >= sources.length) { img.hidden = true; note.textContent = 'No se pudo mostrar la foto aquí. Si el reloj está "En el sitio", la foto sí está publicada.'; return; }
+      const src = sources[i++];
+      img.hidden = false; img.src = src;
+      note.textContent = item.photo && src === item.photo.url
+        ? 'Foto subida desde el panel. Sale en el sitio con la próxima publicación.' : 'Foto actual del sitio.';
+    };
+    img.addEventListener('error', next);
+    next();
     return { img, note };
   }
 
