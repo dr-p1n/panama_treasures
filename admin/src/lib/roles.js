@@ -35,6 +35,7 @@ const AREAS = [
   ['drafts/approve', ['owner']], // only an owner lets a piece into the catalog
   ['drafts/reject', ['owner']],
   ['drafts', ['owner', 'editor']], // the approval queue: editors submit and withdraw their own, owners decide
+  ['brands', ['owner', 'editor']], // how the site spells each brand (Relojes > Nombres de marcas): copy of the public site, so not for sales
   ['photos', ['owner', 'editor']],
   ['upload', ['owner', 'editor']],
   ['leads', ['owner', 'sales']],

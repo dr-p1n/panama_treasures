@@ -2,6 +2,7 @@
 import { askSale } from './sale-prompt.js';
 import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
+import { countUnregisteredBrands, renderBrandNames } from './brands.js';
 import { openPreview, thumb } from './piece-preview.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import {
@@ -374,13 +375,24 @@ export async function renderInventory(root, me) {
       drawList();
     } }, l)));
 
-  const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva pieza')) : null;
-  root.replaceChildren(bar.node, ...(newButton ? [newButton] : []), newBox, search, chips, count, list);
+  // Nombres de marcas: how the site spells each brand (owner and editor).
+  const brandsBox = el('div', {});
+  const brandsButton = el('button', { type: 'button', class: 'btn', onclick: () => showBrands() }, 'Nombres de marcas');
+  /** The button says how many brands came in from the inventory without an entry yet ("Nombres de marcas · 2 nuevas"). */
+  const refreshBrandsButton = async () => {
+    try { const n = await countUnregisteredBrands(); brandsButton.textContent = n ? `Nombres de marcas · ${n} ${n === 1 ? 'nueva' : 'nuevas'}` : 'Nombres de marcas'; } catch { /* the button keeps its plain name */ }
+  };
+  const showBrands = () => renderBrandNames(brandsBox, { onChanged: () => { bar.markChanged(); refreshBrandsButton(); }, onClose: () => { brandsBox.replaceChildren(); refreshBrandsButton(); } });
+  const newButton = canEditSpecs ? el('div', { class: 'row' },
+    el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva pieza'),
+    brandsButton) : null;
+  root.replaceChildren(bar.node, ...(newButton ? [newButton] : []), newBox, brandsBox, search, chips, count, list);
   try {
     const data = await api('/admin/api/inventory');
     state.items = data.items;
     bar.set(data.publish);
     drawList();
+    if (canEditSpecs) refreshBrandsButton();
   } catch (err) {
     root.replaceChildren(el('p', { class: 'notice error' }, err.message));
   }

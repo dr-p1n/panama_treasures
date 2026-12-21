@@ -31,10 +31,10 @@ type EditableField = CsvField | 'status';
 const STATUS_VALUES = ['Available', 'Reserved', 'Sold'] as const;
 type Status = (typeof STATUS_VALUES)[number];
 
-// scripts/import-catalog-csv.py drops any row priced outside this band, which
-// would delete the listing from the site rather than reprice it. Reject instead.
+// scripts/import-catalog-csv.py drops any row priced under this floor (there is
+// no ceiling), which would delete the listing from the site rather than reprice
+// it. Reject instead.
 const MIN_PRICE = 50;
-const MAX_PRICE = 50000;
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const gate = await requireAdmin(request);
@@ -170,9 +170,9 @@ function parsePriceInput(rawValue: unknown): number {
   const amount = Number(raw);
   if (!raw || !Number.isFinite(amount))
     throw new BadRequest(`El precio debe ser numérico (recibido: "${String(rawValue)}").`);
-  if (amount < MIN_PRICE || amount > MAX_PRICE) {
+  if (amount < MIN_PRICE) {
     throw new BadRequest(
-      `El precio debe estar entre $${MIN_PRICE} y $${MAX_PRICE.toLocaleString('en-US')}. El importador del catálogo descarta las filas fuera de ese rango, así que la pieza desaparecería del sitio en lugar de cambiar de precio.`
+      `El precio debe ser de al menos $${MIN_PRICE}. El importador del catálogo descarta las filas con un precio menor, así que la pieza desaparecería del sitio en lugar de cambiar de precio.`
     );
   }
   return amount;

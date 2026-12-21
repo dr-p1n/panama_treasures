@@ -1,0 +1,122 @@
+{
+  "BAUME & MERCIER": {
+    "display": "Baume & Mercier",
+    "enabled": true
+  },
+  "BLANCPAIN": {
+    "display": "Blancpain",
+    "enabled": true
+  },
+  "BULOVA": {
+    "display": "Bulova",
+    "enabled": false
+  },
+  "BVLGARI": {
+    "display": "Bvlgari",
+    "enabled": true
+  },
+  "CARTIER": {
+    "display": "Cartier",
+    "enabled": true
+  },
+  "CHARRIOL": {
+    "display": "Charriol",
+    "enabled": true
+  },
+  "CHOPARD": {
+    "display": "Chopard",
+    "enabled": true
+  },
+  "CITIZEN": {
+    "display": "Citizen",
+    "enabled": false
+  },
+  "CONCORD": {
+    "display": "Concord",
+    "enabled": true
+  },
+  "CORUM": {
+    "display": "Corum",
+    "enabled": true
+  },
+  "EBEL": {
+    "display": "Ebel",
+    "enabled": true
+  },
+  "EDOX": {
+    "display": "Edox",
+    "enabled": false
+  },
+  "FREDERIQUE CONSTANT": {
+    "display": "Frederique Constant",
+    "enabled": true
+  },
+  "GIRARD PERREGAUX": {
+    "display": "Girard Perregaux",
+    "enabled": true
+  },
+  "HAMILTON": {
+    "display": "Hamilton",
+    "enabled": true
+  },
+  "HUBLOT": {
+    "display": "Hublot",
+    "enabled": true
+  },
+  "IWC": {
+    "display": "IWC",
+    "enabled": true
+  },
+  "LONGINES": {
+    "display": "Longines",
+    "enabled": true
+  },
+  "MIDO": {
+    "display": "Mido",
+    "enabled": true
+  },
+  "MONTBLANC": {
+    "display": "Montblanc",
+    "enabled": true
+  },
+  "MOVADO": {
+    "display": "Movado",
+    "enabled": true
+  },
+  "OMEGA": {
+    "display": "Omega",
+    "enabled": true
+  },
+  "ORIS": {
+    "display": "Oris",
+    "enabled": true
+  },
+  "RAYMOND WEIL": {
+    "display": "Raymond Weil",
+    "enabled": true
+  },
+  "ROLEX": {
+    "display": "Rolex",
+    "enabled": true
+  },
+  "SEIKO": {
+    "display": "Seiko",
+    "enabled": true
+  },
+  "TAG HEUER": {
+    "display": "TAG Heuer",
+    "enabled": true
+  },
+  "TISSOT": {
+    "display": "Tissot",
+    "enabled": false
+  },
+  "TUDOR": {
+    "display": "Tudor",
+    "enabled": true
+  },
+  "VICTORINOX": {
+    "display": "Victorinox",
+    "enabled": false
+  }
+}

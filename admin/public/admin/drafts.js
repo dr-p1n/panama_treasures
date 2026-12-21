@@ -209,7 +209,7 @@ export async function renderDrafts(root, me) {
     fill(preview,
       el('p', {}, el('strong', {}, `${plan.rows.length} filas leídas: ${ok} listas`), check.skipped.length ? `, ${check.skipped.length} con problemas.` : '.'),
       plan.ignored.length ? el('p', { class: 'hint' }, `Columnas que no se usan: ${plan.ignored.join(', ')}.`) : null,
-      warned.length ? el('p', { class: 'hint' }, `${warned.length} ${warned.length === 1 ? 'pieza no saldría' : 'piezas no saldrían'} en el sitio (precio fuera de rango o marca excluida); el propietario lo verá al aprobar.`) : null,
+      warned.length ? el('p', { class: 'hint' }, `${warned.length} ${warned.length === 1 ? 'pieza no saldría' : 'piezas no saldrían'} en el sitio (precio menor a $50 o marca desactivada); el propietario lo verá al aprobar.`) : null,
       check.skipped.length ? skippedList(check.skipped, 'Estas filas se dejarán fuera:') : null,
       autoApprove ? el('label', { class: 'check' }, autoApprove, el('span', {}, 'Aprobar al importar (pasan directo a Inventario)')) : null,
       el('div', { class: 'row' }, go));

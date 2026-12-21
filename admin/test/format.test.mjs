@@ -5,7 +5,7 @@ import { itemNo, formatMoney, onSiteBadge, warningText, filterItems, eventLine, 
 const items = [
   { id: 'a', status: 'Available', brand: 'Rolex', model: 'Datejust', reference: '116200', slug: 'rolex-datejust-116200', onSite: { state: 'live' } },
   { id: 'b', status: 'Sold', brand: 'Cartier', model: 'Tank Solo', reference: '3765', slug: 'cartier-tank-3765', onSite: { state: 'live' } },
-  { id: 'c', status: 'Available', brand: 'Seiko', model: '5', reference: 'SNK', slug: 'seiko-5-snk', onSite: { state: 'off', reasons: ['excluded_brand'] } },
+  { id: 'c', status: 'Available', brand: 'Citizen', model: '5', reference: 'SNK', slug: 'citizen-5-snk', onSite: { state: 'off', reasons: ['excluded_brand'] } },
 ];
 
 test('money is whole dollars', () => {
@@ -22,12 +22,12 @@ test('badges are Spanish and name every reason', () => {
   assert.equal(onSiteBadge(undefined).text, 'Sin verificar');
   const off = onSiteBadge({ state: 'off', reasons: ['no_photo', 'price_out_of_range'] });
   assert.equal(off.tone, 'off');
-  assert.match(off.text, /No está en el sitio: sin foto, precio fuera de rango/);
+  assert.match(off.text, /No está en el sitio: sin foto, precio menor a \$50/);
   assert.equal(reasonLabel('mystery'), 'mystery'); // unknown codes pass through rather than vanish
 });
 
 test('warnings and banner copy', () => {
-  assert.match(warningText('off_site:price_out_of_range'), /no saldrá en el sitio: precio fuera de rango/);
+  assert.match(warningText('off_site:price_out_of_range'), /no saldrá en el sitio: precio menor a \$50/);
   assert.equal(publishBanner(null), null);
   assert.equal(publishBanner({ unpublished: true }).tone, 'warn');
   assert.match(publishBanner({ unpublished: true }).text, /cambios sin publicar/);
