@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS brand_names (
   updated_by  TEXT NOT NULL       -- 'seed' for the built-in rows
 );
 
+-- (Cloudflare D1 allows only a few terms in one compound SELECT, so the rows go in three inserts of ten.)
 INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by)
 SELECT key, display, 0, 'seed' FROM (
   SELECT 'BAUME & MERCIER' AS key, 'Baume & Mercier' AS display UNION ALL
@@ -22,7 +23,10 @@ SELECT key, display, 0, 'seed' FROM (
   SELECT 'CHOPARD' AS key, 'Chopard' AS display UNION ALL
   SELECT 'CITIZEN' AS key, 'Citizen' AS display UNION ALL
   SELECT 'CONCORD' AS key, 'Concord' AS display UNION ALL
-  SELECT 'CORUM' AS key, 'Corum' AS display UNION ALL
+  SELECT 'CORUM' AS key, 'Corum' AS display
+);
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by)
+SELECT key, display, 0, 'seed' FROM (
   SELECT 'EBEL' AS key, 'Ebel' AS display UNION ALL
   SELECT 'EDOX' AS key, 'Edox' AS display UNION ALL
   SELECT 'FREDERIQUE CONSTANT' AS key, 'Frederique Constant' AS display UNION ALL
@@ -32,7 +36,10 @@ SELECT key, display, 0, 'seed' FROM (
   SELECT 'IWC' AS key, 'IWC' AS display UNION ALL
   SELECT 'LONGINES' AS key, 'Longines' AS display UNION ALL
   SELECT 'MIDO' AS key, 'Mido' AS display UNION ALL
-  SELECT 'MONTBLANC' AS key, 'Montblanc' AS display UNION ALL
+  SELECT 'MONTBLANC' AS key, 'Montblanc' AS display
+);
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by)
+SELECT key, display, 0, 'seed' FROM (
   SELECT 'MOVADO' AS key, 'Movado' AS display UNION ALL
   SELECT 'OMEGA' AS key, 'Omega' AS display UNION ALL
   SELECT 'ORIS' AS key, 'Oris' AS display UNION ALL
