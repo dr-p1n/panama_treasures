@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Copy the watch photos uploaded from the admin into the site: D1 `item_photos` -> public/images/watches/catalog/<slug>.<ext>,
-// and the optional back of the watch, `item_photos_back` (migration 0019) -> public/images/watches/catalog/<slug>.back.<ext>.
+// the back of the watch, `item_photos_back` (migration 0019) -> <slug>.back.<ext>, and the optional side view and detail,
+// `item_photos_side` / `item_photos_detail` (migration 0023) -> <slug>.side.<ext> / <slug>.detail.<ext>.
 //
 //   node scripts/fetch-watch-photos-from-d1.mjs                  # real D1 (REST API) and the media host
 //   node scripts/fetch-watch-photos-from-d1.mjs --sqlite PATH    # a local SQLite file (tests)
@@ -11,8 +12,8 @@
 // so this runs BEFORE it in the publish job. A piece photographed in the admin overrides the file the repo already had: the
 // other extension is removed so there is never an ambiguity about which picture is live. A file whose content hash already
 // matches the object's name is not downloaded again, so an unchanged D1 changes nothing on disk.
-// The back is the second picture of the piece's page; the importer adds it to `images` after the front. Without migration 0019 the backs are
-// skipped and the fronts are copied as always.
+// The back, the side view and the detail are the next pictures of the piece's page; the importer adds them to `images` after the front, in that order.
+// Without migration 0019 / 0023 those photos are skipped and the fronts are copied as always.
 // Safe by construction: a failed download, a bad type or a missing table (migration 0010 not applied yet) skips that piece and
 // never deletes anything, so a bucket outage cannot empty the catalog. Needs Node 22.18+.
 import { createHash } from 'node:crypto';
@@ -29,7 +30,9 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Front: watches/<slug>/<hash>.<ext> -> <slug>.<ext>. Back: watches/<slug>/back-<hash>.<ext> -> <slug>.back.<ext> (a dot never appears in a slug).
 const SIDES = {
   front: { re: /^watches\/([a-z0-9-]+)\/([0-9a-f]{12})\.(jpg|png)$/, name: (slug, ext) => `${slug}.${ext}`, table: 'item_photos' },
-  back: { re: /^watches\/([a-z0-9-]+)\/back-([0-9a-f]{12})\.(jpg|png)$/, name: (slug, ext) => `${slug}.back.${ext}`, table: 'item_photos_back' },
+  back: { re: /^watches\/([a-z0-9-]+)\/back-([0-9a-f]{12})\.(jpg|png)$/, name: (slug, ext) => `${slug}.back.${ext}`, table: 'item_photos_back', migration: '0019' },
+  side: { re: /^watches\/([a-z0-9-]+)\/side-([0-9a-f]{12})\.(jpg|png)$/, name: (slug, ext) => `${slug}.side.${ext}`, table: 'item_photos_side', migration: '0023' },
+  detail: { re: /^watches\/([a-z0-9-]+)\/detail-([0-9a-f]{12})\.(jpg|png)$/, name: (slug, ext) => `${slug}.detail.${ext}`, table: 'item_photos_detail', migration: '0023' },
 };
 const queryFor = (table) => `SELECT i.slug, p.key, p.ext FROM ${table} p JOIN items i ON i.id = p.item_id WHERE i.kind = 'watch' ORDER BY i.slug`;
 
@@ -68,20 +71,23 @@ try {
   }
   throw err;
 }
-let backs = [];
-try {
-  backs = await query(queryFor('item_photos_back'));
-} catch (err) {
-  // Migration 0019 not applied yet: no watch has a back photo, the fronts below are copied as always.
-  if (!missingTable(err, 'item_photos_back')) throw err;
-  console.error('No item_photos_back table yet (migration 0019 not applied): no back photos to copy.');
+const others = {};
+for (const side of ['back', 'side', 'detail']) {
+  others[side] = [];
+  try {
+    others[side] = await query(queryFor(SIDES[side].table));
+  } catch (err) {
+    // Migration 0019 (back) / 0023 (side, detail) not applied yet: no watch has that photo, the others below are copied as always.
+    if (!missingTable(err, SIDES[side].table)) throw err;
+    console.error(`No ${SIDES[side].table} table yet (migration ${SIDES[side].migration} not applied): no ${side} photos to copy.`);
+  }
 }
 
 mkdirSync(DIR, { recursive: true });
 let wrote = 0;
 let same = 0;
 let skipped = 0;
-for (const [side, rows] of [['front', fronts], ['back', backs]]) {
+for (const [side, rows] of [['front', fronts], ['back', others.back], ['side', others.side], ['detail', others.detail]]) {
   const { re, name } = SIDES[side];
   for (const r of rows) {
     const m = re.exec(r.key);
@@ -106,4 +112,4 @@ for (const [side, rows] of [['front', fronts], ['back', backs]]) {
     wrote++;
   }
 }
-console.error(`Watch photos: ${wrote} copied, ${same} already current, ${skipped} skipped (of ${fronts.length + backs.length}).`);
+console.error(`Watch photos: ${wrote} copied, ${same} already current, ${skipped} skipped (of ${fronts.length + others.back.length + others.side.length + others.detail.length}).`);

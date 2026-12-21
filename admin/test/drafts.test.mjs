@@ -256,3 +256,23 @@ test('a batch bigger than the JSON cap is a 413, and an import is capped at 300 
   const huge = 'x'.repeat(600 * 1024);
   assert.equal((await post('ow@x.com', '/admin/api/drafts', { source: 'import', rows: [ROW(1, { reference: huge })] })).status, 413);
 });
+
+test('a draft takes the optional side view and detail too; approval copies all four photos', async () => {
+  const { env, post, call, db } = fixture();
+  const { draft } = await (await post('ed@x.com', '/admin/api/inventory', MANUAL)).json();
+  const up = (side, body) => call('ed@x.com', `/admin/api/drafts/${draft.id}/photo${side === 'front' ? '' : `?side=${side}`}`, { method: 'PUT', body });
+  assert.equal((await up('front', JPEG)).status, 200);
+  assert.equal((await up('back', PNG)).status, 200);
+  assert.equal((await up('side', PNG)).status, 200);
+  const shown = (await (await up('detail', JPEG)).json()).draft;
+  assert.match(shown.photoSide.key, /\/side-[0-9a-f]{12}\.png$/);
+  assert.match(shown.photoDetail.key, /\/detail-[0-9a-f]{12}\.jpg$/);
+  assert.equal(env.PHOTOS.objects.size, 4);
+  const out = await (await post('ow@x.com', '/admin/api/drafts/approve', { ids: [draft.id] })).json();
+  const id = out.approved[0].itemId;
+  const item = (await (await call('ow@x.com', `/admin/api/inventory/${id}`)).json()).item;
+  assert.equal(item.photoSide.key, shown.photoSide.key);
+  assert.equal(item.photoDetail.key, shown.photoDetail.key);
+  assert.deepEqual(db.raw.prepare(`SELECT field FROM item_events WHERE item_id = ? AND field LIKE 'photo%' ORDER BY id`).all(id).map((e) => e.field), ['photo', 'photo_back', 'photo_side', 'photo_detail']);
+  assert.equal((await up('detail', JPEG)).status, 409, 'a decided draft takes no more photos');
+});

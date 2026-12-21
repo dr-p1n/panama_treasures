@@ -213,3 +213,36 @@ test('watchPhotoKey: the back has its own name so it can never overwrite the fro
   assert.equal(watchPhotoKey('a-b', 'abc123abc123', 'jpg', 'back').key, 'watches/a-b/back-abc123abc123.jpg');
   assert.equal(watchPhotoKey('a-b', 'abc123abc123', 'jpg', 'front').key, watchPhotoKey('a-b', 'abc123abc123', 'jpg').key);
 });
+
+test('side view and detail: ?side=side|detail are stored in their own tables, keyed side-/detail-, and leave the front and the back alone', async () => {
+  const { db, env, call, create, upload, uploadBack } = fixture();
+  const { item } = await (await create('ow@x.com', NEW)).json();
+  assert.equal(item.photoSide, null);
+  assert.equal(item.photoDetail, null);
+  const front = (await (await upload('ow@x.com', item.id, JPEG)).json()).item.photo.key;
+  const back = (await (await uploadBack('ow@x.com', item.id, PNG)).json()).item.photoBack.key;
+  const put = (side, bytes) => call('ed@x.com', `/admin/api/photos/${item.id}?side=${side}`, { method: 'PUT', body: bytes });
+  const s = await put('side', PNG);
+  assert.equal(s.status, 200);
+  const d = await put('detail', JPEG);
+  assert.equal(d.status, 200);
+  const out = (await d.json()).item;
+  assert.match(out.photoDetail.key, /^watches\/rolex-submariner-124060\/detail-[0-9a-f]{12}\.jpg$/);
+  assert.match(out.photoSide.key, /^watches\/rolex-submariner-124060\/side-[0-9a-f]{12}\.png$/);
+  assert.equal(out.photo.key, front);
+  assert.equal(out.photoBack.key, back);
+  assert.equal(env.PHOTOS.objects.size, 4);
+  assert.equal(db.raw.prepare(`SELECT uploaded_by FROM item_photos_side WHERE item_id = ?`).get(item.id).uploaded_by, 'ed@x.com');
+  assert.equal(db.raw.prepare(`SELECT ext FROM item_photos_detail WHERE item_id = ?`).get(item.id).ext, 'jpg');
+  assert.deepEqual(db.raw.prepare(`SELECT field FROM item_events WHERE item_id = ? ORDER BY id`).all(item.id).map((e) => e.field), ['created', 'photo', 'photo_back', 'photo_side', 'photo_detail']);
+  // replacing keeps one row
+  await put('side', JPEG);
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) n FROM item_photos_side WHERE item_id = ?`).get(item.id).n, 1);
+  // a side or a detail alone never puts a piece on the site
+  const lone = (await (await create('ow@x.com', { ...NEW, reference: '999' })).json()).item;
+  await call('ow@x.com', `/admin/api/photos/${lone.id}?side=detail`, { method: 'PUT', body: PNG });
+  const after = (await (await call('ow@x.com', `/admin/api/inventory/${lone.id}`)).json()).item;
+  assert.ok(after.photoDetail);
+  assert.equal(after.photo, null);
+  assert.equal((await call('sales@x.com', `/admin/api/photos/${item.id}?side=side`, { method: 'PUT', body: PNG })).status, 403);
+});

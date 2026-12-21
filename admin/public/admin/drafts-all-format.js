@@ -84,9 +84,9 @@ export const onlyMissing = (cards, on) => (on ? cards.filter((c) => c.missingPho
 /** How many cards lack a photo, for the "Sin foto" chip. */
 export const missingCount = (cards) => cards.filter((c) => c.missingPhoto).length;
 
-/** Where a card's photo goes: a pending draft has its own endpoint, an approved piece the item's. `side` 'back' is the back of a WATCH (jewelry has one photo). */
+/** Where a card's photo goes: a pending draft has its own endpoint, an approved piece the item's. `side` 'back' | 'side' | 'detail' are the other photos of a WATCH (jewelry has one photo). */
 export function photoPath(card, side = 'front') {
-  const q = side === 'back' && card.type === 'watch' ? '?side=back' : '';
+  const q = side !== 'front' && card.type === 'watch' ? `?side=${side}` : '';
   if (card.state === 'pending') return `${card.type === 'watch' ? '/admin/api/drafts' : '/admin/api/jewelry-drafts'}/${card.id}/photo${q}`;
   return `${card.type === 'watch' ? '/admin/api/photos' : '/admin/api/photos/jewelry'}/${encodeURIComponent(card.itemId)}${q}`;
 }

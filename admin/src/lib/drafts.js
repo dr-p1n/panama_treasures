@@ -58,6 +58,8 @@ export const presentDraft = (r, excluded) => {
     hasBox: Boolean(r.has_box), hasPapers: Boolean(r.has_papers), priceUsd: r.price_usd, itemStatus: r.item_status,
     photo: r.photo_key ? { key: r.photo_key, url: `${MEDIA_BASE}/${r.photo_key}` } : null,
     photoBack: r.photo_back_key ? { key: r.photo_back_key, url: `${MEDIA_BASE}/${r.photo_back_key}` } : null,
+    photoSide: r.photo_side_key ? { key: r.photo_side_key, url: `${MEDIA_BASE}/${r.photo_side_key}` } : null,
+    photoDetail: r.photo_detail_key ? { key: r.photo_detail_key, url: `${MEDIA_BASE}/${r.photo_detail_key}` } : null,
     submittedBy: r.submitted_by, submittedAt: r.submitted_at, decidedBy: r.decided_by ?? null, decidedAt: r.decided_at ?? null,
     rejectReason: r.reject_reason || '', itemId: r.item_id ?? null,
     // The same hard rules as a saved piece: shown, never blocking (the owner decides).

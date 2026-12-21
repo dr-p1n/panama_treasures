@@ -60,19 +60,32 @@ export async function renderInventory(root, me) {
   // ── photo: shown and replaced from the piece's panel; the same picker is used by "Nueva pieza" ──
   const PHOTO_MAX = 6 * 1024 * 1024;
 
-  // Each watch has a front (the cover; required to be on the site) and a back (optional: the second picture of its page).
+  // Each watch has up to four photos, in the order of its page: front (the cover; required to be on the site), back (also required, but it
+  // never keeps a piece off the site), and two optional ones, a side view and a detail.
   const SIDE = {
     front: {
-      title: 'Foto de frente', pick: 'Elegir la foto de frente', altOf: (item) => `Foto de frente de ${itemTitle(item)}`,
+      title: 'Foto de frente (obligatoria)', pick: 'Elegir la foto de frente', altOf: (item) => `Foto de frente de ${itemTitle(item)}`,
       uploaded: (item) => item.photo, sites: (item) => item.siteImages || [item.siteImage],
       saved: 'Foto de frente guardada. Pulse Publicar para que salga en el sitio.',
       missing: 'No se pudo mostrar la foto de frente aquí. Si el reloj está "En el sitio", la foto sí está publicada; sin foto no se publica.',
     },
     back: {
-      title: 'Foto de atrás (opcional)', pick: 'Elegir la foto de atrás', altOf: (item) => `Foto de atrás de ${itemTitle(item)}`,
+      title: 'Foto de atrás (obligatoria)', pick: 'Elegir la foto de atrás', altOf: (item) => `Foto de atrás de ${itemTitle(item)}`,
       uploaded: (item) => item.photoBack, sites: (item) => item.siteImagesBack || [item.siteImageBack],
       saved: 'Foto de atrás guardada. Pulse Publicar para que salga en el sitio.',
-      missing: 'Todavía no tiene foto de atrás. No es obligatoria: el reloj sale en el sitio con la de frente.',
+      missing: 'Todavía no tiene foto de atrás. Falta subirla; mientras tanto el reloj sale en el sitio con la de frente.',
+    },
+    side: {
+      title: 'Foto lateral (opcional)', pick: 'Elegir la foto lateral', altOf: (item) => `Foto lateral de ${itemTitle(item)}`,
+      uploaded: (item) => item.photoSide, sites: (item) => item.siteImagesSide || [],
+      saved: 'Foto lateral guardada. Pulse Publicar para que salga en el sitio.',
+      missing: 'Sin foto lateral. Es opcional.',
+    },
+    detail: {
+      title: 'Foto de detalle (opcional)', pick: 'Elegir la foto de detalle', altOf: (item) => `Foto de detalle de ${itemTitle(item)}`,
+      uploaded: (item) => item.photoDetail, sites: (item) => item.siteImagesDetail || [],
+      saved: 'Foto de detalle guardada. Pulse Publicar para que salga en el sitio.',
+      missing: 'Sin foto de detalle. Es opcional.',
     },
   };
 
@@ -96,8 +109,8 @@ export async function renderInventory(root, me) {
     return { img, note };
   }
 
-  /** The header of an upload: `?side=back` is the back of the watch, the front is the default. */
-  const photoPath = (item, side) => `/admin/api/photos/${encodeURIComponent(item.id)}${side === 'back' ? '?side=back' : ''}`;
+  /** The header of an upload: `?side=back|side|detail` picks the photo, the front is the default. */
+  const photoPath = (item, side) => `/admin/api/photos/${encodeURIComponent(item.id)}${side === 'front' ? '' : `?side=${side}`}`;
 
   /** Upload a JPG or PNG for `item` (its front, or its back); resolves with the fresh item. Throws an Error with a Spanish message. */
   async function sendPhoto(item, file, side = 'front') {
@@ -115,7 +128,8 @@ export async function renderInventory(root, me) {
     const file = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': cfg.pick });
     const status = el('p', { class: 'hint', 'aria-live': 'polite' }, side === 'front'
       ? 'JPG o PNG, hasta 6 MB. Mejor con fondo liso y el reloj centrado.'
-      : 'JPG o PNG, hasta 6 MB. La parte trasera del reloj (caja, grabado).');
+      : side === 'back' ? 'JPG o PNG, hasta 6 MB. La parte trasera del reloj (caja, grabado).'
+      : side === 'side' ? 'JPG o PNG, hasta 6 MB. El reloj de perfil (corona, grosor).' : 'JPG o PNG, hasta 6 MB. Un detalle: esfera, corona, correa o grabado.');
     file.addEventListener('change', async () => {
       const f = file.files?.[0];
       if (!f) return;
@@ -135,7 +149,8 @@ export async function renderInventory(root, me) {
     return el('div', { class: 'photo-block', 'data-side': side }, el('h4', {}, cfg.title), img, note, file, status);
   }
 
-  const photoBlock = (item) => el('div', { class: 'photo-pair' }, photoSlot(item, 'front'), photoSlot(item, 'back'));
+  const PHOTO_SIDES = ['front', 'back', 'side', 'detail'];
+  const photoBlock = (item) => el('div', { class: 'photo-pair' }, ...PHOTO_SIDES.map((s) => photoSlot(item, s)));
 
   // ── Nueva pieza ──
   const newBox = el('div', {});
@@ -150,15 +165,14 @@ export async function renderInventory(root, me) {
     };
     const box = el('input', { type: 'checkbox' });
     const papers = el('input', { type: 'checkbox' });
-    const photo = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': 'Elegir la foto de frente' });
-    const photoBack = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': 'Elegir la foto de atrás' });
+    const pick = Object.fromEntries(PHOTO_SIDES.map((s) => [s, el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': SIDE[s].pick })]));
+    const NAME = { front: 'de frente', back: 'de atrás', side: 'lateral', detail: 'de detalle' };
     const errors = el('p', { class: 'field-error', role: 'alert' });
     const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
       ev.preventDefault();
       errors.textContent = '';
-      const file = photo.files?.[0] || null;
-      const fileBack = photoBack.files?.[0] || null;
-      if ([file, fileBack].some((x) => x && !/^image\/(jpeg|png)$/.test(x.type))) { errors.textContent = 'La foto de un reloj debe ser JPG o PNG.'; return; }
+      const picked = PHOTO_SIDES.map((s) => [pick[s].files?.[0] || null, s, NAME[s]]);
+      if (picked.some(([x]) => x && !/^image\/(jpeg|png)$/.test(x.type))) { errors.textContent = 'La foto de un reloj debe ser JPG o PNG.'; return; }
       submit.disabled = true;
       try {
         const out = await api('/admin/api/inventory', { method: 'POST', body: {
@@ -169,9 +183,9 @@ export async function renderInventory(root, me) {
         if (out.pending) {
           // Not an owner: the piece waits for approval ("Por aprobar"); nothing changed in the catalog.
           let note = '';
-          for (const [f2, side, name] of [[file, 'front', 'de frente'], [fileBack, 'back', 'de atrás']]) {
+          for (const [f2, side, name] of picked) {
             if (!f2) continue;
-            try { await uploadFile(`/admin/api/drafts/${out.draft.id}/photo${side === 'back' ? '?side=back' : ''}`, f2); } catch (err) { note += ` La foto ${name} no se pudo subir (${err.message}); agréguela desde Por aprobar.`; }
+            try { await uploadFile(`/admin/api/drafts/${out.draft.id}/photo${side === 'front' ? '' : `?side=${side}`}`, f2); } catch (err) { note += ` La foto ${name} no se pudo subir (${err.message}); agréguela desde Por aprobar.`; }
           }
           setDirty(false);
           newBox.replaceChildren();
@@ -181,7 +195,7 @@ export async function renderInventory(root, me) {
         bar.markChanged();
         let item = out.item;
         let photoNote = '';
-        for (const [f2, side, name] of [[file, 'front', 'de frente'], [fileBack, 'back', 'de atrás']]) {
+        for (const [f2, side, name] of picked) {
           if (!f2) continue;
           try { item = await sendPhoto(item, f2, side); } catch (err) { photoNote += ` La foto ${name} no se pudo subir (${err.message}); súbala desde Editar.`; }
         }
@@ -194,7 +208,7 @@ export async function renderInventory(root, me) {
         setDirty(false);
         newBox.replaceChildren();
         drawList();
-        toast(`${itemTitle(item)} agregado como ${itemNo(item)}.${photoNote || (item.photo ? ' Pulse Publicar para que salga en el sitio.' : ' Falta la foto: sin foto no sale en el sitio.')}`, { tone: photoNote ? 'warn' : 'ok' });
+        toast(`${itemTitle(item)} agregado como ${itemNo(item)}.${photoNote || (item.photo ? ` Pulse Publicar para que salga en el sitio.${item.photoBack ? '' : ' Falta la foto de atrás.'}` : ' Falta la foto de frente: sin foto no sale en el sitio.')}`, { tone: photoNote ? 'warn' : 'ok' });
         list.querySelector(`[data-id="${item.id}"]`)?.scrollIntoView({ block: 'start' });
       } catch (err) {
         const fields = err.data?.fields || {};
@@ -211,8 +225,7 @@ export async function renderInventory(root, me) {
       el('div', { class: 'checks' },
         el('label', { class: 'check' }, box, el('span', {}, 'Con caja')),
         el('label', { class: 'check' }, papers, el('span', {}, 'Con papeles'))),
-      field('Foto de frente (opcional ahora; JPG o PNG, hasta 6 MB)', photo),
-      field('Foto de atrás (opcional; JPG o PNG, hasta 6 MB)', photoBack),
+      ...PHOTO_SIDES.map((s) => field(`${SIDE[s].title}; JPG o PNG, hasta 6 MB`, pick[s])),
       errors);
     const submit = el('button', { type: 'submit', class: 'btn primary' }, me.role === 'owner' ? 'Agregar pieza' : 'Enviar a aprobación');
     form.append(el('div', { class: 'row' }, submit, el('button', { type: 'button', class: 'btn', onclick: () => { if (!confirmLeave()) return; setDirty(false); newBox.replaceChildren(); } }, 'Cancelar')));

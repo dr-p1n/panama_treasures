@@ -10,8 +10,10 @@ export const getAdminUser = (db, email) =>
 // ── Inventory ──
 const ITEM_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.created_at, i.updated_at, i.sold_at,
        w.brand, w.model, w.reference, w.movement, w.case_size_mm, w.has_box, w.has_papers,
-       p.key AS photo_key, p.uploaded_at AS photo_at, b.key AS photo_back_key, b.uploaded_at AS photo_back_at
-  FROM items i JOIN watch_specs w ON w.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id LEFT JOIN item_photos_back b ON b.item_id = i.id`;
+       p.key AS photo_key, p.uploaded_at AS photo_at, b.key AS photo_back_key, b.uploaded_at AS photo_back_at,
+       sd.key AS photo_side_key, sd.uploaded_at AS photo_side_at, dt.key AS photo_detail_key, dt.uploaded_at AS photo_detail_at
+  FROM items i JOIN watch_specs w ON w.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id LEFT JOIN item_photos_back b ON b.item_id = i.id
+  LEFT JOIN item_photos_side sd ON sd.item_id = i.id LEFT JOIN item_photos_detail dt ON dt.item_id = i.id`;
 
 export const listWatchRows = async (db) => (await db.prepare(`${ITEM_SELECT} WHERE i.kind = 'watch' ORDER BY i.sort_order, i.id`).all()).results;
 export const getWatchRow = (db, id) => db.prepare(`${ITEM_SELECT} WHERE i.kind = 'watch' AND i.id = ?`).bind(id).first();
@@ -138,7 +140,8 @@ export async function deleteBrandName(db, { key, now }) {
 
 // ── Catalog drafts (the approval queue, migration 0011) ──
 const DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, brand, model, reference, movement, case_size_mm, has_box, has_papers,
-  price_usd, item_status, photo_key, photo_ext, photo_bytes, photo_back_key, photo_back_ext, photo_back_bytes, submitted_by, submitted_at, decided_by, decided_at, reject_reason, item_id`;
+  price_usd, item_status, photo_key, photo_ext, photo_bytes, photo_back_key, photo_back_ext, photo_back_bytes,
+  photo_side_key, photo_side_ext, photo_side_bytes, photo_detail_key, photo_detail_ext, photo_detail_bytes, submitted_by, submitted_at, decided_by, decided_at, reject_reason, item_id`;
 
 export const getDraftRow = (db, id) => db.prepare(`SELECT ${DRAFT_COLUMNS} FROM catalog_drafts WHERE id = ?`).bind(id).first();
 
@@ -187,9 +190,12 @@ export async function insertDrafts(db, { pieces, source, batch, label, actor, no
   return ids;
 }
 
-/** Attach (or replace) the front or back photo of a pending draft. False when the draft is not pending any more. */
+/** The draft columns of each photo of a watch (`<prefix>_key`, `_ext`, `_bytes`). */
+const DRAFT_PHOTO_PREFIX = { front: 'photo', back: 'photo_back', side: 'photo_side', detail: 'photo_detail' };
+
+/** Attach (or replace) one photo (front, back, side or detail) of a pending draft. False when the draft is not pending any more. */
 export async function setDraftPhoto(db, { id, key, ext, bytes, side = 'front' }) {
-  const col = side === 'back' ? 'photo_back' : 'photo';
+  const col = DRAFT_PHOTO_PREFIX[side];
   const r = await db.prepare(`UPDATE catalog_drafts SET ${col}_key = ?, ${col}_ext = ?, ${col}_bytes = ? WHERE id = ? AND status = 'pending'`).bind(key, ext, bytes, id).run();
   return r.meta.changes === 1;
 }
@@ -220,11 +226,13 @@ export async function approveDraft(db, { draft, now, actor }) {
     after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'photo', NULL, ?, ?, ? ${bySlug}`)
       .bind(draft.photo_key, draft.submitted_by, now, draft.slug));
   }
-  if (draft.photo_back_key) {
-    after.push(db.prepare(`INSERT OR IGNORE INTO item_photos_back (item_id, key, ext, bytes, uploaded_at, uploaded_by) SELECT id, ?, ?, ?, ?, ? ${bySlug}`)
-      .bind(draft.photo_back_key, draft.photo_back_ext, draft.photo_back_bytes ?? 0, now, draft.submitted_by, draft.slug));
-    after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'photo_back', NULL, ?, ?, ? ${bySlug}`)
-      .bind(draft.photo_back_key, draft.submitted_by, now, draft.slug));
+  for (const side of ['back', 'side', 'detail']) {
+    const pre = DRAFT_PHOTO_PREFIX[side];
+    if (!draft[`${pre}_key`]) continue;
+    after.push(db.prepare(`INSERT OR IGNORE INTO ${PHOTO_SIDE[side].table} (item_id, key, ext, bytes, uploaded_at, uploaded_by) SELECT id, ?, ?, ?, ?, ? ${bySlug}`)
+      .bind(draft[`${pre}_key`], draft[`${pre}_ext`], draft[`${pre}_bytes`] ?? 0, now, draft.submitted_by, draft.slug));
+    after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, ?, NULL, ?, ?, ? ${bySlug}`)
+      .bind(PHOTO_SIDE[side].field, draft[`${pre}_key`], draft.submitted_by, now, draft.slug));
   }
   after.push(db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'submitted_by', NULL, ?, ?, ? ${bySlug}`)
     .bind(`draft:${draft.id}`, draft.submitted_by, draft.submitted_at, draft.slug));
@@ -252,12 +260,15 @@ export async function approveDraft(db, { draft, now, actor }) {
   return { ok: true, itemId: (await getDraftRow(db, draft.id)).item_id };
 }
 
-/** Where each side of a watch's photos lives (migration 0010 for the front, 0019 for the back) and the history field it records. */
-const PHOTO_SIDE = { front: { table: 'item_photos', field: 'photo' }, back: { table: 'item_photos_back', field: 'photo_back' } };
+/** Where each photo of a watch lives (migration 0010 for the front, 0019 for the back, 0023 for the side view and the detail) and the history field it records. */
+const PHOTO_SIDE = {
+  front: { table: 'item_photos', field: 'photo' }, back: { table: 'item_photos_back', field: 'photo_back' },
+  side: { table: 'item_photos_side', field: 'photo_side' }, detail: { table: 'item_photos_detail', field: 'photo_detail' },
+};
 
 /**
  * Record a piece's photo (replacing the previous one), with its event, and mark the piece changed so the next publish carries it.
- * `side` is 'front' (the cover, the default; jewelry only has this one) or 'back' (a watch's second picture).
+ * `side` is 'front' (the cover, the default; jewelry only has this one), 'back', 'side' or 'detail' (a watch's optional pictures).
  * Guarded by the updated_at the caller read; returns false when the piece changed underneath.
  */
 export async function setWatchPhoto(db, { id, seenUpdatedAt, now, key, ext, bytes, actor, oldKey, side = 'front' }) {
