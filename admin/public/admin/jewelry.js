@@ -317,7 +317,7 @@ export async function renderJewelry(root, me) {
   }
 
   const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva joya o gema')) : null;
-  root.replaceChildren(el('p', { class: 'hint' }, 'Segundo catálogo, aparte de los relojes. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list);
+  root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Segundo catálogo, aparte de los relojes. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list));
   try {
     state.items = (await api('/admin/api/jewelry')).items;
     drawChips();
