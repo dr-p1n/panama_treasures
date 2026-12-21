@@ -1,8 +1,8 @@
 // Collectibles rules, pure (no SQL, no I/O): the fixed lists, what a patch may change, who may change it, how a new piece is validated.
 // The third catalog (watches: inventory.js, jewelry and gems: jewelry.js); nothing here touches them. SQL lives in admin-db.js.
 // A piece is an `items` row with kind 'jewelry', line 'collectible' and an id `pc-NNN`, plus its collectible_specs row (migration 0035).
-// One row = one physical piece (a coin in its slab, with its certificate). Grade and fineness are FIXED LISTS checked here, not by a
-// CHECK in D1, so a list can change without a migration. The lists below are drafts until Julio approves them.
+// One row = one physical piece (a coin in its slab, with its certificate). Grader, grade and fineness are FIXED LISTS checked here, not by a
+// CHECK in D1 (the grader CHECK went away in migration 0036), so a list can change without a migration.
 import { cleanText, intIn, oneOf, toBool } from './validate.js';
 import { MEDIA_BASE } from './uploads.js';
 import { STATUSES } from './inventory.js';
@@ -10,19 +10,24 @@ import { STATUSES } from './inventory.js';
 export const CATEGORIES = ['coin', 'banknote', 'medal'];
 export const CATEGORY_LABEL = { coin: 'Moneda', banknote: 'Billete', medal: 'Medalla' };
 export const CATEGORY_PLURAL = { coin: 'Monedas', banknote: 'Billetes', medal: 'Medallas' };
-export const GRADERS = ['none', 'PCGS', 'NGC', 'other'];
-export const GRADER_LABEL = { none: 'Sin certificado', PCGS: 'PCGS', NGC: 'NGC', other: 'Otro' };
+export const GRADERS = ['none', 'PCGS', 'NGC', 'PMG', 'other'];
+export const GRADER_LABEL = { none: 'Sin certificado', PCGS: 'PCGS', NGC: 'NGC', PMG: 'PMG', other: 'Otro' };
 export const PREFIX = 'pc';
 export const ID_RE = /^pc-\d{3,}$/;
 
-/** Fixed grade list (Sheldon scale, as PCGS/NGC write it: "MS 63"). */
-export const GRADES = [
-  'AG 3', 'G 4', 'G 6', 'VG 8', 'VG 10', 'F 12', 'F 15', 'VF 20', 'VF 25', 'VF 30', 'VF 35', 'XF 40', 'XF 45', 'AU 50', 'AU 53', 'AU 55', 'AU 58',
-  ...[60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70].map((n) => `MS ${n}`),
-  ...[60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70].map((n) => `PF ${n}`),
+const CIRCULATED = ['AG 3', 'G 4', 'G 6', 'VG 8', 'VG 10', 'F 12', 'F 15', 'VF 20', 'VF 25', 'VF 30', 'VF 35', 'XF 40', 'XF 45', 'AU 50', 'AU 53', 'AU 55', 'AU 58'];
+const UNCIRCULATED = [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70];
+/** Endings as the labels print them, by grade prefix: copper colour (RD, RB, BN), prooflike (PL), cameo on proofs. */
+export const GRADE_ENDINGS = { MS: ['RD', 'RB', 'BN', 'PL'], PF: ['RD', 'RB', 'BN', 'CAMEO', 'ULTRA CAMEO'], other: ['BN'] };
+/** Grades without ending (the screen offers the ending apart): Sheldon scale for coins ("MS 63"), the number alone for banknotes (PMG). */
+export const BASE_GRADES = [
+  ...CIRCULATED, ...UNCIRCULATED.map((n) => `MS ${n}`), ...UNCIRCULATED.map((n) => `PF ${n}`),
+  ...[4, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 53, 55, 58, ...UNCIRCULATED].map(String),
 ];
+/** Every grade the server accepts: each base grade, plus its coin endings ("MS 65 RD"). */
+export const GRADES = BASE_GRADES.flatMap((g) => (/^\d+$/.test(g) ? [g] : [g, ...(GRADE_ENDINGS[g.split(' ')[0]] || GRADE_ENDINGS.other).map((e) => `${g} ${e}`)]));
 /** Fixed fineness list, in thousandths (900 = .900). */
-export const FINENESSES = [375, 500, 585, 720, 750, 800, 835, 900, 916, 925, 950, 958, 999];
+export const FINENESSES = [375, 400, 500, 585, 720, 750, 800, 835, 900, 916, 925, 950, 958, 999];
 export const finenessLabel = (n) => `.${String(n).padStart(3, '0')}`;
 
 export const SALES_FIELDS = ['status', 'priceUsd'];
@@ -53,11 +58,12 @@ const country = (v) => { const s = String(v ?? '').trim().toUpperCase(); return 
 /** The certificate number only applies to a piece a grader certified: with grader 'none' it must be empty. Returns an error code or null. */
 export const certProblem = ({ grader, certNumber }) => (grader === 'none' && certNumber ? 'not_applicable' : null);
 
-/** "ms63" / "MS-63" / "ms_63" / "MS  63" -> "MS 63", the way the list spells it; anything else is just trimmed and upper-cased (the list then refuses it). */
+/** "ms63" / "MS-63" / "ms65rd" -> "MS 63" / "MS 65 RD", "65.0" -> "65", the way the list spells them; anything else is just upper-cased (the list then refuses it). */
 export const gradeText = (v) => {
-  const t = String(v).trim().toUpperCase();
-  const m = /^([A-Z]{1,2})[\s_-]*(\d{1,2})$/.exec(t);
-  return m ? `${m[1]} ${m[2]}` : t.replace(/[-_]/g, ' ');
+  const t = String(v).trim().toUpperCase().replace(/[-_\s]+/g, ' ');
+  if (/^\d{1,2}(\.0+)?$/.test(t)) return String(Number(t));
+  const m = /^([A-Z]{1,2}) ?(\d{1,2})(?: ?([A-Z][A-Z ]*))?$/.exec(t);
+  return m ? [m[1], m[2], m[3]].filter(Boolean).join(' ') : t;
 };
 
 /** Parse the optional text/number fields shared by "patch" and "new". `present(k)` says whether the body carries the key. */
