@@ -11,43 +11,34 @@ CREATE TABLE IF NOT EXISTS brand_names (
   updated_by  TEXT NOT NULL       -- 'seed' for the built-in rows
 );
 
--- (Cloudflare D1 allows only a few terms in one compound SELECT, so the rows go in three inserts of ten.)
-INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by)
-SELECT key, display, 0, 'seed' FROM (
-  SELECT 'BAUME & MERCIER' AS key, 'Baume & Mercier' AS display UNION ALL
-  SELECT 'BLANCPAIN' AS key, 'Blancpain' AS display UNION ALL
-  SELECT 'BULOVA' AS key, 'Bulova' AS display UNION ALL
-  SELECT 'BVLGARI' AS key, 'Bvlgari' AS display UNION ALL
-  SELECT 'CARTIER' AS key, 'Cartier' AS display UNION ALL
-  SELECT 'CHARRIOL' AS key, 'Charriol' AS display UNION ALL
-  SELECT 'CHOPARD' AS key, 'Chopard' AS display UNION ALL
-  SELECT 'CITIZEN' AS key, 'Citizen' AS display UNION ALL
-  SELECT 'CONCORD' AS key, 'Concord' AS display UNION ALL
-  SELECT 'CORUM' AS key, 'Corum' AS display
-);
-INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by)
-SELECT key, display, 0, 'seed' FROM (
-  SELECT 'EBEL' AS key, 'Ebel' AS display UNION ALL
-  SELECT 'EDOX' AS key, 'Edox' AS display UNION ALL
-  SELECT 'FREDERIQUE CONSTANT' AS key, 'Frederique Constant' AS display UNION ALL
-  SELECT 'GIRARD PERREGAUX' AS key, 'Girard Perregaux' AS display UNION ALL
-  SELECT 'HAMILTON' AS key, 'Hamilton' AS display UNION ALL
-  SELECT 'HUBLOT' AS key, 'Hublot' AS display UNION ALL
-  SELECT 'IWC' AS key, 'IWC' AS display UNION ALL
-  SELECT 'LONGINES' AS key, 'Longines' AS display UNION ALL
-  SELECT 'MIDO' AS key, 'Mido' AS display UNION ALL
-  SELECT 'MONTBLANC' AS key, 'Montblanc' AS display
-);
-INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by)
-SELECT key, display, 0, 'seed' FROM (
-  SELECT 'MOVADO' AS key, 'Movado' AS display UNION ALL
-  SELECT 'OMEGA' AS key, 'Omega' AS display UNION ALL
-  SELECT 'ORIS' AS key, 'Oris' AS display UNION ALL
-  SELECT 'RAYMOND WEIL' AS key, 'Raymond Weil' AS display UNION ALL
-  SELECT 'ROLEX' AS key, 'Rolex' AS display UNION ALL
-  SELECT 'SEIKO' AS key, 'Seiko' AS display UNION ALL
-  SELECT 'TAG HEUER' AS key, 'TAG Heuer' AS display UNION ALL
-  SELECT 'TISSOT' AS key, 'Tissot' AS display UNION ALL
-  SELECT 'TUDOR' AS key, 'Tudor' AS display UNION ALL
-  SELECT 'VICTORINOX' AS key, 'Victorinox' AS display
-);
+-- (Cloudflare D1 allows only 5 terms in a compound SELECT, so each brand is its own insert: no UNION ALL.)
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('BAUME & MERCIER', 'Baume & Mercier', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('BLANCPAIN', 'Blancpain', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('BULOVA', 'Bulova', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('BVLGARI', 'Bvlgari', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('CARTIER', 'Cartier', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('CHARRIOL', 'Charriol', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('CHOPARD', 'Chopard', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('CITIZEN', 'Citizen', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('CONCORD', 'Concord', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('CORUM', 'Corum', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('EBEL', 'Ebel', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('EDOX', 'Edox', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('FREDERIQUE CONSTANT', 'Frederique Constant', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('GIRARD PERREGAUX', 'Girard Perregaux', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('HAMILTON', 'Hamilton', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('HUBLOT', 'Hublot', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('IWC', 'IWC', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('LONGINES', 'Longines', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('MIDO', 'Mido', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('MONTBLANC', 'Montblanc', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('MOVADO', 'Movado', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('OMEGA', 'Omega', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('ORIS', 'Oris', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('RAYMOND WEIL', 'Raymond Weil', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('ROLEX', 'Rolex', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('SEIKO', 'Seiko', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('TAG HEUER', 'TAG Heuer', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('TISSOT', 'Tissot', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('TUDOR', 'Tudor', 0, 'seed');
+INSERT OR IGNORE INTO brand_names (key, display, updated_at, updated_by) VALUES ('VICTORINOX', 'Victorinox', 0, 'seed');
