@@ -199,6 +199,10 @@ export default function Header() {
               </div>
             </div>
           ))}
+          {/* Customer account (3.0): Spanish in both languages, per the brief. DRAFT label, Julio approves it. */}
+          <Link href="/cuenta" className="nav-link">
+            Mi Bóveda
+          </Link>
           <Link href="/sell-to-us" className="nav-cta">
             {t('Agenda una sesión', 'Schedule a Session')}
           </Link>
@@ -251,6 +255,9 @@ export default function Header() {
               </div>
             </div>
           ))}
+          <Link href="/cuenta" className="nav-link nav-trigger nav-trigger-mobile" onClick={closeAll}>
+            Mi Bóveda
+          </Link>
           <Link href="/sell-to-us" className="nav-cta nav-cta-mobile" onClick={closeAll}>
             {t('Agenda una sesión', 'Schedule a Session')}
           </Link>
