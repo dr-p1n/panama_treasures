@@ -26,7 +26,7 @@ function fixture(name, { migrations = true } = {}) {
   const db = new DatabaseSync(path);
   const dir = join(REPO, 'migrations');
   for (const f of readdirSync(dir).sort()) {
-    if (!migrations && (f.startsWith('0020') || f.startsWith('0021'))) continue;
+    if (!migrations && /^00(20|21|22)/.test(f)) continue; // 0022 (country) needs the table 0020 creates
     db.exec(readFileSync(join(dir, f), 'utf8'));
   }
   return { root, path, db, out: join(root, 'scripts', '_brand-names.json') };

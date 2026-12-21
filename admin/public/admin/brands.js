@@ -3,6 +3,7 @@
 // The list is completed from the inventory: a brand in a piece, or in a row waiting in Por aprobar (for example from an inventory file),
 // shows up here by itself as "Sin registrar", ready to be renamed or switched off. A brand switched off is dropped from the site at the
 // next Publicar, whatever its price or status. Changes reach the site with the next Publicar.
+// The list is a compact table. Each brand also has a country (a small menu; admin only, it never reaches the site): choose one to sort and filter the list.
 import { api, el, toast } from './dom.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -15,15 +16,23 @@ export async function countUnregisteredBrands() {
 
 /** Fill `box` with the editor. `onChanged` runs after a save or a removal (the caller marks the catalog as changed). */
 export async function renderBrandNames(box, { onChanged, onClose }) {
-  const list = el('ul', { class: 'brand-list' });
+  const list = el('tbody', {});
+  const table = el('table', { class: 'ch-t brand-table' },
+    el('thead', {}, el('tr', {}, ...['Marca', 'Nombre en el sitio', 'País', 'Se vende', ''].map((h) => el('th', { scope: 'col', class: 'ch-left' }, h)))), list);
+  let countries = [];
+  const countryName = (code) => countries.find((c) => c.code === code)?.name ?? '';
   const summary = el('p', { class: 'muted small', 'aria-live': 'polite' });
   const filter = el('input', { type: 'search', class: 'search', placeholder: 'Buscar una marca', 'aria-label': 'Buscar una marca', oninput: () => draw() });
   const show = el('select', { 'aria-label': 'Mostrar', onchange: () => draw() },
     [['all', 'Todas las marcas'], ['off', 'Fuera del sitio'], ['new', 'Sin registrar'], ['used', 'Con piezas']].map(([v, l]) => el('option', { value: v }, l)));
+  const byCountry = el('select', { 'aria-label': 'Filtrar por país', onchange: () => draw() }, el('option', { value: '' }, 'Todos los países'));
+  const sortBy = el('select', { 'aria-label': 'Ordenar', onchange: () => draw() },
+    [['key', 'Ordenar: marca'], ['country', 'Ordenar: país']].map(([v, l]) => el('option', { value: v }, l)));
   let brands = [];
 
-  async function put(name, display, enabled) {
-    const body = { name, display, ...(enabled === undefined ? {} : { enabled }) };
+  /** `country`: undefined keeps it, '' clears it, a code sets it. Saving a country also registers a brand that was "Sin registrar". */
+  async function put(name, display, enabled, country) {
+    const body = { name, display, ...(enabled === undefined ? {} : { enabled }), ...(country === undefined ? {} : { country }) };
     const out = await api('/admin/api/brands', { method: 'PUT', body });
     const old = brands.find((b) => b.key === out.brand.key);
     const next = { ...out.brand, pieces: old?.pieces ?? 0, waiting: old?.waiting ?? 0 };
@@ -56,27 +65,43 @@ export async function renderBrandNames(box, { onChanged, onClose }) {
       try { await api(`/admin/api/brands?key=${encodeURIComponent(b.key)}`, { method: 'DELETE' }); brands = brands.map((x) => (x.key === b.key ? { ...x, registered: false, custom: false, enabled: true } : x)).filter((x) => x.pieces + x.waiting > 0); onChanged?.(); toast('Marca quitada de la lista. Pulse Publicar para que salga en el sitio.'); draw(); } catch (err) { toast(err.message, { tone: 'error' }); }
     } }, 'Quitar') : null;
 
+    const where = el('select', { class: 'brand-country', 'aria-label': `País de ${b.key}`, onchange: async () => {
+      const code = where.value;
+      where.disabled = true;
+      try {
+        await put(b.key, b.display, undefined, code);
+        toast(code ? `${b.key}: ${countryName(code)}.` : `${b.key}: sin país.`);
+        draw();
+      } catch (err) { toast(err.message, { tone: 'error' }); where.value = b.country ?? ''; where.disabled = false; }
+    } }, el('option', { value: '' }, '—'), ...countries.map((c) => el('option', { value: c.code }, c.name)));
+    where.value = b.country ?? '';
+
     const used = [b.pieces ? plural(b.pieces, 'pieza', 'piezas') : null, b.waiting ? `${plural(b.waiting, 'por aprobar', 'por aprobar')}` : null].filter(Boolean).join(' · ');
-    return el('li', { class: `brand-row${b.enabled ? '' : ' off'}`, 'data-key': b.key },
-      el('span', { class: 'brand-key' }, b.key,
+    return el('tr', { class: `brand-row${b.enabled ? '' : ' off'}`, 'data-key': b.key },
+      el('th', { scope: 'row', class: 'ch-left brand-key' }, b.key,
         b.custom ? el('span', { class: 'badge' }, 'Agregada') : null,
         b.registered ? null : el('span', { class: 'badge' }, 'Sin registrar'),
         b.enabled ? null : el('span', { class: 'badge off' }, 'Fuera del sitio'),
         used ? el('span', { class: 'muted' }, used) : null),
-      input, save,
-      el('label', { class: 'check brand-sold' }, sold, el('span', {}, 'Se vende en el sitio')),
-      remove);
+      el('td', { class: 'ch-left' }, el('div', { class: 'brand-name-cell' }, input, save)),
+      el('td', { class: 'ch-left' }, where),
+      el('td', { class: 'ch-left' }, el('label', { class: 'check brand-sold' }, sold, el('span', { class: 'sr-only' }, `${b.key} se vende en el sitio`))),
+      el('td', { class: 'ch-left' }, remove));
   }
 
   function draw() {
     const q = filter.value.trim().toUpperCase();
     const mode = show.value;
     const pass = (b) => (mode === 'off' ? !b.enabled : mode === 'new' ? !b.registered : mode === 'used' ? b.pieces + b.waiting > 0 : true);
-    const shown = brands.filter((b) => pass(b) && (!q || b.key.includes(q) || b.display.toUpperCase().includes(q)));
+    const cf = byCountry.value;
+    const passCountry = (b) => (cf === '' ? true : cf === '-' ? !b.country : b.country === cf);
+    const order = (b) => (b.country ? countries.findIndex((c) => c.code === b.country) : 999);
+    const shown = brands.filter((b) => pass(b) && passCountry(b) && (!q || b.key.includes(q) || b.display.toUpperCase().includes(q)))
+      .sort((a, b) => (sortBy.value === 'country' ? order(a) - order(b) : 0) || a.key.localeCompare(b.key));
     const off = brands.filter((b) => !b.enabled).length;
     const fresh = brands.filter((b) => !b.registered).length;
     summary.textContent = `${plural(brands.length, 'marca', 'marcas')} · ${off} fuera del sitio · ${fresh} sin registrar (salen del inventario)`;
-    list.replaceChildren(...(shown.length ? shown.map(row) : [el('li', { class: 'muted' }, q || mode !== 'all' ? 'Ninguna marca coincide.' : 'La lista está vacía: todas las marcas salen en formato título.')]));
+    list.replaceChildren(...(shown.length ? shown.map(row) : [el('tr', {}, el('td', { class: 'muted ch-left', colspan: '5' }, q || mode !== 'all' || cf ? 'Ninguna marca coincide.' : 'La lista está vacía: todas las marcas salen en formato título.'))]));
   }
 
   // Add one: the name as it is typed in a piece, and how it should be written. A new brand is sold; switch it off in its row.
@@ -103,12 +128,15 @@ export async function renderBrandNames(box, { onChanged, onClose }) {
   box.replaceChildren(el('div', { class: 'panel' },
     el('h3', {}, 'Nombres de marcas'),
     el('p', { class: 'hint' }, 'Cómo escribe el sitio cada marca y cuáles se venden. Una marca nueva no necesita registrarse: sale sola, con su nombre en formato título, y aparece aquí como «Sin registrar» en cuanto entra al inventario o a un archivo por aprobar. Registre una solo para fijar cómo se escribe, o apáguela para que no salga en el sitio.'),
-    add, summary, el('div', { class: 'brand-tools' }, filter, show), list,
+    add, summary, el('div', { class: 'brand-tools' }, filter, show, byCountry, sortBy), el('div', { class: 'ch-scroll' }, table),
     el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => onClose?.() }, 'Cerrar'))));
   try {
-    brands = (await api('/admin/api/brands')).brands;
+    const data = await api('/admin/api/brands');
+    brands = data.brands;
+    countries = data.countries ?? [];
+    byCountry.replaceChildren(el('option', { value: '' }, 'Todos los países'), ...countries.map((c) => el('option', { value: c.code }, c.name)), el('option', { value: '-' }, 'Sin país'));
     draw();
   } catch (err) {
-    list.replaceChildren(el('li', { class: 'notice error' }, err.message));
+    list.replaceChildren(el('tr', {}, el('td', { class: 'notice error', colspan: '5' }, err.message)));
   }
 }

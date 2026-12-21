@@ -9,12 +9,19 @@ const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} &.'’\-]*$/u;
 
 /** The key the importer uses: spaces collapsed, UPPER CASE. Mirrors `' '.join(raw.split()).upper()` in the importer. */
 export const brandKey = (v) => String(v ?? '').normalize('NFC').split(/\s+/).filter(Boolean).join(' ').toUpperCase();
+
+/** The countries of the menu (admin only; the code is what is stored). Order = order in the menu. Add one here and it appears everywhere. */
+export const COUNTRIES = [
+  ['CH', 'Suiza'], ['FR', 'Francia'], ['DE', 'Alemania'], ['IT', 'Italia'], ['GB', 'Reino Unido'], ['US', 'Estados Unidos'],
+  ['JP', 'Japón'], ['CN', 'China'], ['HK', 'Hong Kong'], ['SE', 'Suecia'], ['DK', 'Dinamarca'], ['AT', 'Austria'], ['OT', 'Otro'],
+];
+const COUNTRY_CODES = new Set(COUNTRIES.map(([c]) => c));
 const clean = (v) => String(v ?? '').normalize('NFC').split(/\s+/).filter(Boolean).join(' ');
 
 /** The importer's fallback spelling for a brand nobody listed: Python's str.title() on the collapsed name ("jaeger-lecoultre" -> "Jaeger-Lecoultre"). */
 export const titleCase = (v) => clean(v).toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (_, a, c) => a + c.toUpperCase());
 
-/** Validate { name, display, enabled? }: the brand as typed in a piece, how the site writes it, and whether it is sold (omitted = keep it as it is). { key, display, enabled } or { err: { fields } }. */
+/** Validate { name, display, enabled?, country? }: the brand as typed in a piece, how the site writes it, whether it is sold (omitted = keep it as it is) and its country code ('' = none, omitted = keep). { key, display, enabled, country } or { err: { fields } }. `country` is undefined to keep, null to clear. */
 export function parseBrandName(body) {
   const f = {};
   const name = clean(body?.name);
@@ -23,12 +30,18 @@ export function parseBrandName(body) {
   if (!display) f.display = 'required'; else if (display.length > BRAND_MAX || !NAME_RE.test(display)) f.display = 'invalid';
   const enabled = body?.enabled === undefined ? null : body.enabled;
   if (enabled !== null && typeof enabled !== 'boolean') f.enabled = 'invalid';
+  let country;
+  if (body?.country !== undefined) {
+    if (body.country === '' || body.country === null) country = null;
+    else if (typeof body.country === 'string' && COUNTRY_CODES.has(body.country)) country = body.country;
+    else f.country = 'invalid';
+  }
   if (Object.keys(f).length) return { err: { fields: f } };
-  return { key: brandKey(name), display, enabled };
+  return { key: brandKey(name), display, enabled, country };
 }
 
 /** A brand_names row in API shape. `custom` is false for the built-in rows of the migration. */
-export const presentBrand = (r) => ({ key: r.key, display: r.display, enabled: r.enabled === undefined ? true : Boolean(r.enabled), updatedAt: r.updated_at, updatedBy: r.updated_by, custom: r.updated_by !== 'seed', registered: true });
+export const presentBrand = (r) => ({ key: r.key, display: r.display, enabled: r.enabled === undefined ? true : Boolean(r.enabled), country: r.country ?? null, updatedAt: r.updated_at, updatedBy: r.updated_by, custom: r.updated_by !== 'seed', registered: true });
 
 /**
  * The whole list for the screen: every saved brand, plus every brand that is in use (a piece in the inventory, or a row waiting in Por aprobar)
@@ -47,7 +60,7 @@ export function brandList(rows, uses) {
   const out = rows.map((r) => ({ ...presentBrand(r), pieces: count.get(r.key)?.pieces ?? 0, waiting: count.get(r.key)?.waiting ?? 0 }));
   const known = new Set(rows.map((r) => r.key));
   for (const [key, c] of count) {
-    if (!known.has(key)) out.push({ key, display: titleCase(c.typed), enabled: true, updatedAt: null, updatedBy: null, custom: false, registered: false, pieces: c.pieces, waiting: c.waiting });
+    if (!known.has(key)) out.push({ key, display: titleCase(c.typed), enabled: true, country: null, updatedAt: null, updatedBy: null, custom: false, registered: false, pieces: c.pieces, waiting: c.waiting });
   }
   return out.sort((a, b) => a.key.localeCompare(b.key));
 }
