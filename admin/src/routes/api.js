@@ -7,7 +7,7 @@ import {
 } from '../lib/admin-db.js';
 import { copyJewelsToVip, listJewelRows, vipJewelRefs } from '../lib/admin-db.js';
 import { deleteBrandName, disabledBrandKeys, listBrandNames, listBrandUses, setBrandName } from '../lib/admin-db.js';
-import { brandKey, brandList, parseBrandName, presentBrand } from '../lib/brands.js';
+import { brandKey, brandList, COUNTRIES, parseBrandName, presentBrand } from '../lib/brands.js';
 import { toJewel } from '../lib/jewelry.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, WATCH_PHOTO_SIDES, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
@@ -65,17 +65,17 @@ const present = (row, ctx) => {
 // ── Nombres de marcas: how the public site spells each brand (owner and editor). It never decides which brands are sold. ──
 async function listBrands(env) {
   const [rows, uses] = await Promise.all([listBrandNames(env.DB), listBrandUses(env.DB)]);
-  return json({ brands: brandList(rows, uses) });
+  return json({ brands: brandList(rows, uses), countries: COUNTRIES.map(([code, name]) => ({ code, name })) });
 }
 
-/** Add a brand, change how it is written, or switch it on or off: { name: 'jaeger lecoultre', display: 'Jaeger-LeCoultre', enabled?: false }. The next Publicar carries it. */
+/** Add a brand, change how it is written, or switch it on or off: { name: 'jaeger lecoultre', display: 'Jaeger-LeCoultre', enabled?: false, country?: 'CH' | '' }. The next Publicar carries it. */
 async function putBrand(request, env, user) {
   const parsed = await readJson(request);
   if (parsed.err) return parsed.err;
   const p = parseBrandName(parsed.body);
   if (p.err) return fail(400, 'invalid', { fields: p.err.fields });
-  const row = await setBrandName(env.DB, { key: p.key, display: p.display, enabled: p.enabled, now: Date.now(), actor: user.email });
-  console.log(JSON.stringify({ msg: 'admin.brand_set', by: user.email, key: p.key, display: p.display, enabled: Boolean(row.enabled) }));
+  const row = await setBrandName(env.DB, { key: p.key, display: p.display, enabled: p.enabled, country: p.country, now: Date.now(), actor: user.email });
+  console.log(JSON.stringify({ msg: 'admin.brand_set', by: user.email, key: p.key, display: p.display, enabled: Boolean(row.enabled), country: row.country ?? null }));
   return json({ brand: presentBrand(row) });
 }
 

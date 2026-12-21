@@ -24,7 +24,7 @@ test('brandKey: spaces collapsed and UPPER CASE, the way the importer reads a br
 });
 
 test('parseBrandName: both fields required, plain brand-name characters only', () => {
-  assert.deepEqual(parseBrandName({ name: 'jaeger  lecoultre', display: ' Jaeger-LeCoultre ' }), { key: 'JAEGER LECOULTRE', display: 'Jaeger-LeCoultre', enabled: null });
+  assert.deepEqual(parseBrandName({ name: 'jaeger  lecoultre', display: ' Jaeger-LeCoultre ' }), { key: 'JAEGER LECOULTRE', display: 'Jaeger-LeCoultre', enabled: null, country: undefined });
   assert.equal(parseBrandName({ name: 'Seiko', display: 'Seiko', enabled: false }).enabled, false);
   assert.equal(parseBrandName({ name: 'Seiko', display: 'Seiko', enabled: 'no' }).err.fields.enabled, 'invalid');
   assert.deepEqual(parseBrandName({ name: 'A. Lange & Söhne', display: 'A. Lange & Söhne' }).key, 'A. LANGE & SÖHNE');
@@ -55,7 +55,7 @@ test('GET lists the names with the built-in ones first marked as not custom', as
   const { call } = fixture();
   const { brands } = await (await call('ed@x.com', '/admin/api/brands')).json();
   assert.equal(brands.length, 30);
-  assert.deepEqual(brands.find((b) => b.key === 'TAG HEUER'), { key: 'TAG HEUER', display: 'TAG Heuer', enabled: true, updatedAt: 0, updatedBy: 'seed', custom: false, registered: true, pieces: 0, waiting: 0 });
+  assert.deepEqual(brands.find((b) => b.key === 'TAG HEUER'), { key: 'TAG HEUER', display: 'TAG Heuer', enabled: true, country: 'CH', updatedAt: 0, updatedBy: 'seed', custom: false, registered: true, pieces: 0, waiting: 0 });
   assert.equal(brands.find((b) => b.key === 'TISSOT').enabled, false, 'the brands the code used to exclude start switched off');
   assert.equal((await call('sales@x.com', '/admin/api/brands')).status, 403);
 });
@@ -133,7 +133,7 @@ test('the list is completed from the inventory: a brand in a piece or in a waiti
     body: JSON.stringify({ source: 'import', batchLabel: 'inventario.xlsx', rows: [{ brand: 'Vacheron  constantin', model: 'Overseas', reference: '4500V', priceUsd: 120000, movement: 'Automatic', caseSizeMm: '41' }] }) });
   assert.equal(imp.status, 201);
   const { brands } = await (await call('ow@x.com', '/admin/api/brands')).json();
-  assert.deepEqual(brands.find((b) => b.key === 'BREGUET'), { key: 'BREGUET', display: 'Breguet', enabled: true, updatedAt: null, updatedBy: null, custom: false, registered: false, pieces: 2, waiting: 0 });
+  assert.deepEqual(brands.find((b) => b.key === 'BREGUET'), { key: 'BREGUET', display: 'Breguet', enabled: true, country: null, updatedAt: null, updatedBy: null, custom: false, registered: false, pieces: 2, waiting: 0 });
   const v = brands.find((b) => b.key === 'VACHERON CONSTANTIN');
   assert.deepEqual([v.display, v.registered, v.pieces, v.waiting], ['Vacheron Constantin', false, 0, 1]);
   assert.equal(brands.length, 32);
@@ -158,4 +158,41 @@ test('without migration 0021 the warnings still work from the list the code star
     body: JSON.stringify({ brand: 'Tissot', model: 'PRX', reference: '1', priceUsd: 300, movement: 'Quartz', caseSizeMm: '40' }) });
   assert.equal(res.status, 201);
   assert.ok((await res.json()).warnings.includes('off_site:excluded_brand'));
+});
+
+test('país: el menú acepta un código, \'\' lo borra y omitirlo lo deja como está', () => {
+  assert.equal(parseBrandName({ name: 'Seiko', display: 'Seiko', country: 'JP' }).country, 'JP');
+  assert.equal(parseBrandName({ name: 'Seiko', display: 'Seiko', country: '' }).country, null);
+  assert.equal(parseBrandName({ name: 'Seiko', display: 'Seiko' }).country, undefined);
+  assert.equal(parseBrandName({ name: 'Seiko', display: 'Seiko', country: 'ZZ' }).err.fields.country, 'invalid');
+  assert.equal(parseBrandName({ name: 'Seiko', display: 'Seiko', country: 5 }).err.fields.country, 'invalid');
+});
+
+test('país: la migración propone un país para las 30 marcas y la API lo guarda, lo conserva y lo borra', async () => {
+  const { call, put } = fixture();
+  const list = async () => (await (await call('ow@x.com', '/admin/api/brands')).json());
+  const first = await list();
+  assert.ok(first.countries.some((c) => c.code === 'CH' && c.name === 'Suiza'));
+  const by = (k) => first.brands.find((b) => b.key === k);
+  assert.equal(by('ROLEX').country, 'CH');
+  assert.equal(by('SEIKO').country, 'JP');
+  assert.equal(by('CARTIER').country, 'FR');
+  assert.equal(first.brands.filter((b) => !b.country).length, 0, 'every built-in brand starts with a country');
+  // changing only the country keeps the name and the on/off switch
+  let r = await put('ed@x.com', { name: 'Hamilton', display: 'Hamilton', country: 'US' });
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).brand.country, 'US');
+  // a save without `country` keeps it
+  r = await put('ed@x.com', { name: 'Hamilton', display: 'Hamilton', enabled: false });
+  const kept = (await r.json()).brand;
+  assert.equal(kept.country, 'US');
+  assert.equal(kept.enabled, false);
+  // '' clears it; a made-up code is refused
+  r = await put('ed@x.com', { name: 'Hamilton', display: 'Hamilton', country: '' });
+  assert.equal((await r.json()).brand.country, null);
+  assert.equal((await put('ed@x.com', { name: 'Hamilton', display: 'Hamilton', country: 'ZZ' })).status, 400);
+  // a brand that was only in the inventory gets registered when its country is chosen
+  r = await put('ed@x.com', { name: 'U-Boat', display: 'U-Boat', country: 'IT' });
+  assert.equal((await r.json()).brand.country, 'IT');
+  assert.equal((await put('sales@x.com', { name: 'Rolex', display: 'Rolex', country: 'CH' })).status, 403);
 });

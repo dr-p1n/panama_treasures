@@ -788,15 +788,19 @@ ul.att-list { padding: 0; list-style: none; }
 .dlg .row > input[type="checkbox"] { flex: none; width: 20px; min-height: 20px; margin-top: 2px; }
 .dlg .row { flex-wrap: nowrap; align-items: flex-start; }
 
-/* Relojes > Nombres de marcas */
-.brand-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
-.brand-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-.brand-key { grid-column: 1 / -1; font-size: 0.8em; letter-spacing: 0.02em; color: var(--muted); }
-.brand-key .badge { margin-left: 8px; }
-.brand-row input { min-width: 0; }
+/* Relojes > Nombres de marcas: a compact table, one brand per row; the country is a small menu. */
 .brand-add { display: grid; gap: 8px; margin: 8px 0 16px; }
-.brand-row.off { border-color: var(--danger, #8a4a4a); }
-.brand-row .brand-key .muted { margin-left: 8px; }
-.brand-sold { grid-column: 1 / -1; }
-.brand-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.brand-table { min-width: 44rem; }
+.brand-table th, .brand-table td { padding: 6px 8px; }
+.brand-key { font-size: 0.85em; letter-spacing: 0.02em; color: var(--muted); white-space: nowrap; }
+.brand-key .badge, .brand-key .muted { margin-left: 8px; }
+.brand-table input[type="text"] { min-width: 9rem; width: 100%; padding: 4px 8px; }
+.brand-name-cell { display: flex; gap: 6px; align-items: center; }
+.brand-table .brand-country { width: 9.5rem; padding: 4px 6px; }
+.brand-row.off .brand-key { color: var(--danger, #b87a7a); }
+.brand-sold { margin: 0; }
+.brand-table input[type="text"], .brand-table select, .brand-table .btn { min-height: 30px; height: 30px; font-size: 0.85rem; }
+.brand-table .btn { padding-block: 0; }
+.brand-tools { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: 8px; margin-bottom: 8px; }
 .brand-tools .search { margin: 0; }
+@media (max-width: 719px) { .brand-tools { grid-template-columns: 1fr 1fr; } .brand-tools .search { grid-column: 1 / -1; } }

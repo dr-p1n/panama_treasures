@@ -93,7 +93,7 @@ export const madeInPanel = async (db, id) =>
   Boolean(await db.prepare(`SELECT 1 AS x FROM item_events WHERE item_id = ? AND field = 'created' AND actor <> 'seed' LIMIT 1`).bind(id).first());
 
 // ── Brand names (migration 0020): how the site spells each brand ──
-export const listBrandNames = async (db) => (await db.prepare(`SELECT key, display, enabled, updated_at, updated_by FROM brand_names ORDER BY key`).all()).results;
+export const listBrandNames = async (db) => (await db.prepare(`SELECT key, display, enabled, country, updated_at, updated_by FROM brand_names ORDER BY key`).all()).results;
 
 /** Every watch brand as typed, one entry per piece in the inventory and per row waiting in Por aprobar: what the list is completed from. */
 export async function listBrandUses(db) {
@@ -118,14 +118,16 @@ export async function disabledBrandKeys(db, fallback) {
 }
 
 /** Add or change a brand's display name and whether it is sold (`enabled` null keeps it; a new brand starts on), and mark the catalog changed so the next Publicar carries it. */
-export async function setBrandName(db, { key, display, enabled = null, now, actor }) {
+export async function setBrandName(db, { key, display, enabled = null, country, now, actor }) {
   const on = enabled === null ? null : enabled ? 1 : 0;
+  const keepCountry = country === undefined ? 1 : 0; // undefined keeps the country, null clears it, a code sets it
   await db.batch([
-    db.prepare(`INSERT INTO brand_names (key, display, enabled, updated_at, updated_by) VALUES (?, ?, COALESCE(?, 1), ?, ?)
-                ON CONFLICT(key) DO UPDATE SET display = excluded.display, enabled = COALESCE(?, brand_names.enabled), updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(key, display, on, now, actor, on),
+    db.prepare(`INSERT INTO brand_names (key, display, enabled, country, updated_at, updated_by) VALUES (?, ?, COALESCE(?, 1), ?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET display = excluded.display, enabled = COALESCE(?, brand_names.enabled),
+                  country = CASE WHEN ? = 1 THEN brand_names.country ELSE excluded.country END, updated_at = excluded.updated_at, updated_by = excluded.updated_by`).bind(key, display, on, country ?? null, now, actor, on, keepCountry),
     db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
   ]);
-  return db.prepare(`SELECT key, display, enabled, updated_at, updated_by FROM brand_names WHERE key = ?`).bind(key).first();
+  return db.prepare(`SELECT key, display, enabled, country, updated_at, updated_by FROM brand_names WHERE key = ?`).bind(key).first();
 }
 
 /** Remove a brand's entry (it falls back to its name in title case). True when there was one. */
