@@ -28,6 +28,8 @@ import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
 import { handleSales, saleOf, salePlanFor } from './sales-api.js';
 import { countCampaignSpend } from '../lib/sales-db.js';
+import { handleLoyalty } from './loyalty-api.js';
+import { handleGame } from './game-api.js';
 
 const MAX_BODY = 16 * 1024;
 const ITEM_ID_RE = /^[a-z0-9-]{3,24}$/;
@@ -1026,6 +1028,12 @@ export async function handleApi(request, env, user, url) {
     if (method === 'DELETE') return removeBrand(url, env, user);
     return fail(405, 'method_not_allowed');
   }
+  // Lealtad (3.0): points, in-store purchases, certificates, settings. Its own routes, its own file.
+  const loyalty = await handleLoyalty(request, env, user, path, url);
+  if (loyalty) return loyalty;
+  // La carrera de Nugget (3.0): skins, the weekly table, the weekly award, the rules of the game.
+  const game = await handleGame(request, env, user, path, url);
+  if (game) return game;
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
   if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);
   if (path === '/admin/api/drafts' && GET) return listDrafts(request, env, user);

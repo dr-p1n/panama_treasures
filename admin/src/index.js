@@ -80,7 +80,7 @@ async function route(request, env) {
   }
 
   if (!READ.has(request.method)) return refuse(path, 405, 'method_not_allowed');
-  if (path === '/' || path === '/admin') return Response.redirect(`${url.origin}/admin/`, 302);
+  if (path === '/' || path === '/admin') return Response.redirect(`${url.origin}/admin/${url.search}`, 302);
   if (path === '/admin/') {
     return new Response(request.method === 'HEAD' ? null : SHELL_HTML, { headers: { 'content-type': 'text/html; charset=utf-8' } });
   }
