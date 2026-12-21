@@ -16,7 +16,7 @@ export async function renderCollectibles(root, me) {
   const canEditSpecs = me.role === 'owner' || me.role === 'editor';
   const buyerOpts = { canBuyer: me.role === 'owner' || me.role === 'sales', role: me.role }; // who bought is personal data: the owner and sales record it
   const isOwner = me.role === 'owner';
-  const state = { items: [], q: '', status: 'all', category: 'all', open: new Set(), lists: { grades: [], finenesses: [], graders: ['none', 'PCGS', 'NGC', 'other'] } };
+  const state = { items: [], q: '', status: 'all', category: 'all', open: new Set(), lists: { grades: [], gradeEndings: {}, finenesses: [], graders: ['none', 'PCGS', 'NGC', 'PMG', 'other'] } };
 
   const list = el('div', { class: 'list' });
   const count = el('p', { class: 'muted count' });
@@ -28,7 +28,7 @@ export async function renderCollectibles(root, me) {
   const select = (options, selected) => el('select', {}, options.map(([v, l]) => el('option', { value: v, selected: String(selected ?? '') === String(v) }, l)));
   const categorySelect = (selected) => select(Object.entries(CATEGORY_LABEL), selected);
   const graderSelect = (selected) => select(state.lists.graders.map((g) => [g, GRADER_LABEL[g] || g]), selected);
-  const gradeSelect = (selected) => select([['', 'Sin grado'], ...state.lists.grades.map((g) => [g, g])], selected);
+  const gradeSelect = (selected) => select([['', 'Sin grado'], ...state.lists.grades.map((g) => [g, /^\d+$/.test(g) ? `${g} (billete)` : g])], selected);
   const finenessSelect = (selected) => select([['', 'No se sabe'], ...state.lists.finenesses.map((n) => [n, finenessLabel(n)])], selected);
 
   /**
@@ -41,6 +41,22 @@ export async function renderCollectibles(root, me) {
     graderEl.addEventListener('change', sync);
     sync();
     return wrap;
+  }
+
+  /** A grade is shown as two choices, the grade and its ending ("MS 65" + "RD"); the server keeps them as one text. */
+  function gradePicker(current) {
+    const [, base = '', ending = ''] = /^(.*?\d+)(?: (.+))?$/.exec(current || '') || [];
+    const grade = gradeSelect(base);
+    const end = el('select', {});
+    const wrap = field('Terminación', end);
+    const sync = (keep) => {
+      const options = !grade.value || /^\d+$/.test(grade.value) ? [] : state.lists.gradeEndings[grade.value.split(' ')[0]] || state.lists.gradeEndings.other || [];
+      end.replaceChildren(...[['', 'Ninguna'], ...options.map((o) => [o, o])].map(([v, l]) => el('option', { value: v, selected: v === keep }, l)));
+      wrap.hidden = !options.length;
+    };
+    grade.addEventListener('change', () => sync(end.value));
+    sync(ending);
+    return { grade, end, wrap };
   }
 
   // ── saving ──
@@ -106,6 +122,7 @@ export async function renderCollectibles(root, me) {
 
   /** The spec inputs shared by "Nueva pieza" and the edit panel. `v` = the piece's current values (empty for a new one). */
   function specInputs(v = {}) {
+    const picker = gradePicker(v.grade);
     const s = {
       category: categorySelect(v.category || 'coin'),
       titleEs: el('input', { type: 'text', maxlength: '100', autocomplete: 'off', value: v.titleEs || '', placeholder: 'Ej. Balboa 1931' }),
@@ -120,7 +137,8 @@ export async function renderCollectibles(root, me) {
       weightG: el('input', { type: 'text', inputmode: 'decimal', value: v.weightG ? String(v.weightG) : '', placeholder: 'Gramos' }),
       diameterMm: el('input', { type: 'text', inputmode: 'decimal', value: v.diameterMm ? String(v.diameterMm) : '', placeholder: 'Opcional' }),
       grader: graderSelect(v.grader || 'none'),
-      grade: gradeSelect(v.grade || ''),
+      grade: picker.grade,
+      gradeEnding: picker.end,
       certNumber: el('input', { type: 'text', maxlength: '40', autocomplete: 'off', value: v.certNumber || '' }),
       internalCode: el('input', { type: 'text', maxlength: '40', autocomplete: 'off', value: v.internalCode || '', placeholder: 'El de la tienda (Excel)' }),
     };
@@ -129,7 +147,7 @@ export async function renderCollectibles(root, me) {
       field('País de origen (2 letras)', s.issuerCountry), field('Denominación', s.denomination), field('Año', s.year),
       field('Marca de ceca', s.mintMark), field('N.º de catálogo', s.catalogRef),
       field('Metal', s.material), field('Pureza', s.fineness), field('Peso (g)', s.weightG), field('Diámetro (mm)', s.diameterMm),
-      field('Quién la graduó', s.grader), field('Grado', s.grade), certField(s.grader, s.certNumber), field('Código interno de la tienda', s.internalCode),
+      field('Quién la graduó', s.grader), field('Grado', s.grade), picker.wrap, certField(s.grader, s.certNumber), field('Código interno de la tienda', s.internalCode),
     ];
     return { s, nodes };
   }
@@ -137,7 +155,7 @@ export async function renderCollectibles(root, me) {
   const specBody = (s) => ({
     category: s.category.value, titleEs: s.titleEs.value, titleEn: s.titleEn.value, issuerCountry: s.issuerCountry.value, denomination: s.denomination.value,
     year: s.year.value, mintMark: s.mintMark.value, catalogRef: s.catalogRef.value, material: s.material.value, fineness: s.fineness.value,
-    weightG: s.weightG.value, diameterMm: s.diameterMm.value, grader: s.grader.value, grade: s.grade.value, certNumber: s.certNumber.value.trim(), internalCode: s.internalCode.value,
+    weightG: s.weightG.value, diameterMm: s.diameterMm.value, grader: s.grader.value, grade: [s.grade.value, s.gradeEnding.value].filter(Boolean).join(' '), certNumber: s.certNumber.value.trim(), internalCode: s.internalCode.value,
   });
 
   // ── Nueva pieza: an owner's piece goes straight in; an editor's waits in Coleccionables por aprobar ──
@@ -342,7 +360,7 @@ export async function renderCollectibles(root, me) {
   try {
     const data = await api('/admin/api/collectibles');
     state.items = data.items;
-    state.lists = { grades: data.grades || [], finenesses: data.finenesses || [], graders: data.graders || state.lists.graders };
+    state.lists = { grades: data.grades || [], gradeEndings: data.gradeEndings || {}, finenesses: data.finenesses || [], graders: data.graders || state.lists.graders };
     drawChips();
     drawList();
   } catch (err) {

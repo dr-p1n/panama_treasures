@@ -81,3 +81,13 @@ test('diff drops no-ops and names the D1 column; toCollectible maps a row', () =
   const c = toCollectible({ id: 'pc-001', slug: 's', kind: 'jewelry', status: 'Available', price_usd: 5, sort_order: 1, updated_at: 1, category: 'coin', title_es: 'B', weight_g: 20, issuer_country: 'PA', year_text: '1931', year_num: 1931, grader: 'NGC', cert_number: '7' });
   assert.deepEqual([c.grader, c.certNumber, c.yearNum, c.internalCode, c.photo], ['NGC', '7', 1931, null, null]);
 });
+
+test('grade endings, banknote grades, PMG and .400', () => {
+  const grade = (g, extra = {}) => parseNewCollectible({ ...COIN, grader: 'NGC', grade: g, ...extra }, 'owner');
+  for (const [typed, stored] of [['MS 65 RD', 'MS 65 RD'], ['ms65rb', 'MS 65 RB'], ['PF-68 ultra cameo', 'PF 68 ULTRA CAMEO'], ['MS 65 PL', 'MS 65 PL'], ['au 55 bn', 'AU 55 BN'], ['66', '66'], ['65.0', '65']]) {
+    assert.equal(grade(typed).d.grade, stored, typed);
+  }
+  for (const wrong of ['VF 20 CAMEO', 'MS 63 ULTRA CAMEO', 'PF 65 PL', '66 RD', '99', 'MS 65 XYZ']) assert.equal(grade(wrong).err.fields.grade, 'invalid', wrong);
+  assert.equal(grade('66', { category: 'banknote', grader: 'PMG', certNumber: '7' }).d.grader, 'PMG');
+  assert.equal(parseNewCollectible({ ...COIN, fineness: 400 }, 'owner').d.fineness, 400);
+});

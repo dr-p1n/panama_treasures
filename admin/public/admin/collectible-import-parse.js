@@ -73,7 +73,7 @@ const COUNTRY = {
   francia: 'FR', alemania: 'DE', reinounido: 'GB', inglaterra: 'GB', granbretana: 'GB', uk: 'GB', peru: 'PE', chile: 'CL', argentina: 'AR', brasil: 'BR', cuba: 'CU',
   italia: 'IT', suiza: 'CH', china: 'CN', japon: 'JP', australia: 'AU', sudafrica: 'ZA',
 };
-const GRADER = { none: 'none', ninguno: 'none', ninguna: 'none', sin: 'none', singrado: 'none', sincertificado: 'none', no: 'none', pcgs: 'PCGS', ngc: 'NGC', otro: 'other', otra: 'other', other: 'other' };
+const GRADER = { none: 'none', ninguno: 'none', ninguna: 'none', sin: 'none', singrado: 'none', sincertificado: 'none', no: 'none', pcgs: 'PCGS', ngc: 'NGC', pmg: 'PMG', otro: 'other', otra: 'other', other: 'other' };
 const STATUS = { available: 'Available', disponible: 'Available', reserved: 'Reserved', reservado: 'Reserved', reservada: 'Reserved', sold: 'Sold', vendido: 'Sold', vendida: 'Sold' };
 
 /** "ms63" / "MS-63" / "ms 63" -> "MS 63"; anything else is passed through for the server to refuse by name. */

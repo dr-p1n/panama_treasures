@@ -5,7 +5,7 @@ import {
   approveCollectibleDraft, closeCollectibleDraft, getCollectibleDraftRow, insertCollectibleDrafts, listCollectibleDraftRows, setCollectibleDraftPhoto, takenCollectibleKeys,
   freeCollectibleSlug,
 } from '../lib/admin-db.js';
-import { CATEGORIES, CATEGORY_LABEL, GRADERS, GRADES, FINENESSES, ID_RE, diff, parseNewCollectible, parsePatch, toCollectible, warningsFor } from '../lib/collectibles.js';
+import { CATEGORIES, CATEGORY_LABEL, GRADERS, BASE_GRADES, GRADE_ENDINGS, FINENESSES, ID_RE, diff, parseNewCollectible, parsePatch, toCollectible, warningsFor } from '../lib/collectibles.js';
 import { MAX_DRAFT_BODY, canDecide, canSubmit, parseIds, parseCollectibleBatch, presentCollectibleDraft } from '../lib/collectible-drafts.js';
 import { cleanText } from '../lib/validate.js';
 import { eventValue } from '../lib/inventory.js';
@@ -25,7 +25,7 @@ const takenFields = (d, taken) => {
 
 async function list(env) {
   const rows = await listCollectibleRows(env.DB);
-  return json({ items: rows.map(present), categories: CATEGORIES, categoryLabels: CATEGORY_LABEL, graders: GRADERS, grades: GRADES, finenesses: FINENESSES });
+  return json({ items: rows.map(present), categories: CATEGORIES, categoryLabels: CATEGORY_LABEL, graders: GRADERS, grades: BASE_GRADES, gradeEndings: GRADE_ENDINGS, finenesses: FINENESSES });
 }
 
 async function get(env, id) {

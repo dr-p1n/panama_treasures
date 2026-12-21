@@ -3,7 +3,7 @@ import { STATUS_LABEL, formatMoney, formatWhen, FIELD_ERROR } from './format.js'
 
 export const CATEGORY_LABEL = { coin: 'Moneda', banknote: 'Billete', medal: 'Medalla' };
 export const CATEGORY_PLURAL = { coin: 'Monedas', banknote: 'Billetes', medal: 'Medallas' };
-export const GRADER_LABEL = { none: 'Sin certificado', PCGS: 'PCGS', NGC: 'NGC', other: 'Otro' };
+export const GRADER_LABEL = { none: 'Sin certificado', PCGS: 'PCGS', NGC: 'NGC', PMG: 'PMG', other: 'Otro' };
 export const FILTERS = [['all', 'Todas'], ['Available', 'Disponibles'], ['Reserved', 'Reservadas'], ['Sold', 'Vendidas']];
 
 /** Fineness in thousandths as a shop writes it: 900 -> ".900". */

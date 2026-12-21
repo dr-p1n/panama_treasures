@@ -10,7 +10,7 @@ import { parseClient } from '../src/lib/vip.js';
 import { canDecide, parseDraftBatch, parseIds, presentDraft } from '../src/lib/drafts.js';
 import { presentJewelDraft } from '../src/lib/jewelry-drafts.js';
 import { toJewel } from '../src/lib/jewelry.js';
-import { CATEGORIES, CATEGORY_LABEL as COLLECTIBLE_CATEGORY_LABEL, GRADERS, GRADES, FINENESSES, diff as collectibleDiff, parseNewCollectible, parsePatch as parseCollectiblePatch, toCollectible, yearNum } from '../src/lib/collectibles.js';
+import { CATEGORIES, CATEGORY_LABEL as COLLECTIBLE_CATEGORY_LABEL, GRADERS, BASE_GRADES, GRADE_ENDINGS, FINENESSES, diff as collectibleDiff, parseNewCollectible, parsePatch as parseCollectiblePatch, toCollectible, yearNum } from '../src/lib/collectibles.js';
 import { parseCollectibleBatch, presentCollectibleDraft } from '../src/lib/collectible-drafts.js';
 import { dailyCounts } from '../src/lib/charts.js';
 import { buildLog, campaignMetrics, channelBreakdown, parseSalePatch, parseSpend, planSale, saleChanges } from '../src/lib/campaign-sales.js';
@@ -209,7 +209,7 @@ const withDemoPhoto = (p) => (p.photo?.key?.startsWith('demo-') ? { ...p, photo:
 /** Collectibles in memory: list, detail, new piece (owner) and changes, with the Worker's own validation. Photos and the queue's writes are not part of the demo. */
 function demoCollectibles(path, method, init) {
   const actor = DEMO_EMAIL[role];
-  const lists = { categories: CATEGORIES, categoryLabels: COLLECTIBLE_CATEGORY_LABEL, graders: GRADERS, grades: GRADES, finenesses: FINENESSES };
+  const lists = { categories: CATEGORIES, categoryLabels: COLLECTIBLE_CATEGORY_LABEL, graders: GRADERS, grades: BASE_GRADES, gradeEndings: GRADE_ENDINGS, finenesses: FINENESSES };
   if (path === '/admin/api/collectibles' && (method === 'GET' || method === 'HEAD')) return json({ items: db.collectibleItems.map((r) => withDemoPhoto(toCollectible(r))), ...lists });
   if (path === '/admin/api/collectibles' && method === 'POST') {
     const p = parseNewCollectible(readBody(init), role);
