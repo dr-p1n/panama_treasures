@@ -162,6 +162,35 @@ def d_removal(tmp):
         raise AssertionError(f'no tombstone written for {removed_slug}')
 
 
+def f_back_photo(tmp):
+    """A back photo beside the front (catalog/<slug>.back.png) becomes the second entry of `images`; the front stays the cover and nothing else changes."""
+    watch = BASE_BY_ID[FIRST]
+    front = REPO / 'public' / watch['images'][0].lstrip('/')
+    if not front.exists() or front.suffix != '.png':
+        raise AssertionError(f'the first watch has no PNG photo to put a back beside: {front}')
+    back = front.with_name(f'{watch["slug"]}.back.png')
+    if back.exists():
+        raise AssertionError(f'{back.name} already exists; the test would delete a real file')
+    back.write_bytes(front.read_bytes())
+    try:
+        regenerate(build_db(tmp), tmp)
+        got = watches_json()
+    finally:
+        back.unlink(missing_ok=True)
+    mine = got[FIRST]
+    want = [watch['images'][0], f'/images/watches/catalog/{watch["slug"]}.back.png']
+    if mine['images'] != want:
+        raise AssertionError(f'images should be [front, back], got {mine["images"]}')
+    if len(mine.get('imageSizes', [])) != 2:
+        raise AssertionError(f'imageSizes should measure both pictures, got {mine.get("imageSizes")}')
+    expect = {k: dict(v) for k, v in BASE_BY_ID.items()}
+    expect[FIRST]['images'] = want
+    expect[FIRST]['imageSizes'] = mine['imageSizes']
+    if got != expect:
+        diff = [k for k in expect if got.get(k) != expect[k]]
+        raise AssertionError(f'a back photo changed more than its own watch: {diff}')
+
+
 if __name__ == '__main__':
     results = [
         scenario('A  unchanged D1 regenerates the committed files byte-for-byte', a_identity),
@@ -169,5 +198,6 @@ if __name__ == '__main__':
         scenario('C  a Sold flip changes only that status', c_sold),
         scenario('E  a Sold piece carries the Panama day it sold', e_sold_day),
         scenario('D  a deletion keeps every other id and writes a tombstone', d_removal),
+        scenario('F  a back photo beside the front becomes the second image of that watch only', f_back_photo),
     ]
     sys.exit(0 if all(results) else 1)
