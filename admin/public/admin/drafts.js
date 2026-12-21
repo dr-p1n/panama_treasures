@@ -55,8 +55,8 @@ export async function renderDrafts(root, me) {
     if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('La foto de un reloj debe ser JPG o PNG.', { tone: 'error' });
     if (file.size > PHOTO_MAX) return toast('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.', { tone: 'error' });
     try {
-      await uploadFile(`/admin/api/drafts/${draft.id}/photo${side === 'back' ? '?side=back' : ''}`, file);
-      toast(`Foto ${side === 'back' ? 'de atrás' : 'de frente'} guardada. Se adjunta a la pieza cuando se apruebe.`);
+      await uploadFile(`/admin/api/drafts/${draft.id}/photo${side === 'front' ? '' : `?side=${side}`}`, file);
+      toast(`Foto ${{ front: 'de frente', back: 'de atrás', side: 'lateral', detail: 'de detalle' }[side]} guardada. Se adjunta a la pieza cuando se apruebe.`);
       await load();
     } catch (err) {
       toast(err.message, { tone: 'error' });
@@ -74,7 +74,10 @@ export async function renderDrafts(root, me) {
   function draftRow(d) {
     const spec = [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
     const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de frente de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, 'front'); } });
-    const backInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de atrás de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, 'back'); } });
+    const more = [['back', 'de atrás', d.photoBack], ['side', 'lateral (opcional)', d.photoSide], ['detail', 'de detalle (opcional)', d.photoDetail]].map(([side, name, have]) => {
+      const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto ${name} de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, side); } });
+      return el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, `${have ? 'Cambiar' : 'Agregar'} foto ${name}`), input);
+    });
     return el('li', { class: 'dr-row', 'data-id': String(d.id) },
       isOwner ? el('label', { class: 'dr-pick' }, el('input', {
         type: 'checkbox', class: 'dr-check', checked: state.selected.has(d.id), 'aria-label': `Elegir ${itemTitle(d)}`,
@@ -88,7 +91,7 @@ export async function renderDrafts(root, me) {
         d.photo ? null : el('p', { class: 'hint' }, 'Sin foto de frente todavía: sin foto no sale en el sitio.'),
         canTouch(d) ? el('div', { class: 'dr-actions' },
           el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photo ? 'Cambiar foto de frente' : 'Agregar foto de frente'), photoInput),
-          el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photoBack ? 'Cambiar foto de atrás' : 'Agregar foto de atrás'), backInput),
+          ...more,
           el('button', { type: 'button', class: 'btn sm', onclick: () => withdraw(d) }, 'Retirar')) : null));
   }
 

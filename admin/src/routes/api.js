@@ -134,7 +134,7 @@ export async function readWatchPhoto(request) {
   return { bytes, kind };
 }
 
-/** Which side of the watch an upload is for: `?side=back`, else the front. { side } or { err } for any other value. */
+/** Which photo of the watch an upload is for: `?side=back|side|detail`, else the front. { side } or { err } for any other value. */
 export function photoSide(url) {
   const side = url.searchParams.get('side') ?? 'front';
   return WATCH_PHOTO_SIDES.includes(side) ? { side } : { err: fail(400, 'invalid_side') };
@@ -142,7 +142,7 @@ export function photoSide(url) {
 
 /**
  * A piece's catalog photo: the raw file is the request body (JPG or PNG, 6 MB), stored as watches/<slug>/<hash>.<ext> in the media
- * bucket and recorded in item_photos. `?side=back` is the back of the watch: watches/<slug>/back-<hash>.<ext>, item_photos_back.
+ * bucket and recorded in item_photos. `?side=back|side|detail` are the optional ones: watches/<slug>/<side>-<hash>.<ext>, item_photos_back / _side / _detail.
  * Owner and editor (the `photos` area). The next Publicar copies it into the site.
  */
 async function uploadWatchPhoto(request, env, id, user, side = 'front') {
@@ -160,7 +160,7 @@ async function uploadWatchPhoto(request, env, id, user, side = 'front') {
     return fail(502, 'storage_error');
   }
   const now = Math.max(Date.now(), row.updated_at + 1);
-  const ok = await setWatchPhoto(env.DB, { id, seenUpdatedAt: row.updated_at, now, key, ext: kind.ext, bytes: bytes.length, actor: user.email, oldKey: side === 'back' ? row.photo_back_key : row.photo_key, side });
+  const ok = await setWatchPhoto(env.DB, { id, seenUpdatedAt: row.updated_at, now, key, ext: kind.ext, bytes: bytes.length, actor: user.email, oldKey: { front: row.photo_key, back: row.photo_back_key, side: row.photo_side_key, detail: row.photo_detail_key }[side], side });
   if (!ok) {
     const fresh = await getWatchRow(env.DB, id);
     return fail(409, 'conflict', { item: fresh ? toItem(fresh) : null });
@@ -266,7 +266,7 @@ async function withdrawDraft(request, env, id, user) {
   return json({ ok: true });
 }
 
-/** The photo of a pending draft (JPG or PNG, 6 MB; `?side=back` for the back): stored where the approved piece's photo will live, and attached to the piece on approval. */
+/** The photo of a pending draft (JPG or PNG, 6 MB; `?side=back|side|detail` for the others): stored where the approved piece's photo will live, and attached to the piece on approval. */
 async function uploadDraftPhoto(request, env, id, user, side = 'front') {
   if (!env.PHOTOS) return fail(503, 'photos_not_configured');
   if (!canSubmit(user.role)) return fail(403, 'forbidden_role');
@@ -338,7 +338,7 @@ async function deleteInventory(request, env, id, user) {
   if (await itemInCampaign(env.DB, id)) return fail(409, 'delete_in_campaign');
   const done = await deleteWatch(env.DB, { id, seenUpdatedAt: row.updated_at, now: Math.max(Date.now(), row.updated_at + 1), actor: user.email });
   if (!done) return fail(409, 'conflict');
-  for (const key of [row.photo_key, row.photo_back_key]) {
+  for (const key of [row.photo_key, row.photo_back_key, row.photo_side_key, row.photo_detail_key]) {
     if (!key || !env.PHOTOS) continue;
     try { await env.PHOTOS.delete(key); } catch (err) { console.error(JSON.stringify({ msg: 'admin.photo_delete_failed', err: String(err?.message || err) })); }
   }

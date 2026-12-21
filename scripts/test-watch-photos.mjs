@@ -4,7 +4,9 @@
 //   C  a failed download, a wrong type and a hash mismatch each skip that piece, and never delete the previous photo;
 //   D  no item_photos table (migration 0010 not applied) is a clean no-op;
 //   E  the back of a watch (item_photos_back) is copied to catalog/<slug>.back.<ext>, next to the front, never over it;
-//   F  without migration 0019 the backs are skipped and the fronts are copied as always.
+//   F  without migration 0019 the backs are skipped and the fronts are copied as always;
+//   G  the side view and the detail (item_photos_side / _detail, migration 0023) are copied to <slug>.side.<ext> / <slug>.detail.<ext>;
+//   H  without migration 0023 the front and the back are still copied.
 //
 //   node --test scripts/test-watch-photos.mjs        # npm run test:watch-photos
 import test from 'node:test';
@@ -50,10 +52,12 @@ function fixture(name, rows, { migrations = true, skip = [] } = {}) {
     if (skip.some((n) => f.startsWith(n))) continue;
     db.exec(readFileSync(join(dir, f), 'utf8'));
   }
-  for (const [id, slug, ext, key, back] of rows) {
+  for (const [id, slug, ext, key, back, side, detail] of rows) {
     db.prepare(`INSERT INTO items (id, kind, slug, status, price_usd, sort_order, created_at, updated_at) VALUES (?, 'watch', ?, 'Available', 1000, 1, 1, 1)`).run(id, slug);
     if (key) db.prepare(`INSERT INTO item_photos (item_id, key, ext, bytes, uploaded_at, uploaded_by) VALUES (?, ?, ?, 64, 1, 't')`).run(id, key, ext);
     if (back) db.prepare(`INSERT INTO item_photos_back (item_id, key, ext, bytes, uploaded_at, uploaded_by) VALUES (?, ?, ?, 64, 1, 't')`).run(id, back[1], back[0]);
+    if (side) db.prepare(`INSERT INTO item_photos_side (item_id, key, ext, bytes, uploaded_at, uploaded_by) VALUES (?, ?, ?, 64, 1, 't')`).run(id, side[1], side[0]);
+    if (detail) db.prepare(`INSERT INTO item_photos_detail (item_id, key, ext, bytes, uploaded_at, uploaded_by) VALUES (?, ?, ?, 64, 1, 't')`).run(id, detail[1], detail[0]);
   }
   db.close();
   return { root, path, dir: join(root, 'public', 'images', 'watches', 'catalog') };
@@ -167,5 +171,36 @@ test('F: no item_photos_back table (migration 0019 not applied) skips the backs 
     assert.equal(r.code, 0, r.stderr);
     assert.match(r.stderr, /migration 0019 not applied/);
     assert.deepEqual(readdirSync(f.dir), ['a-1.jpg']);
+  } finally { await m.close(); }
+});
+
+test('G: the side view and the detail land as <slug>.side.<ext> and <slug>.detail.<ext>, beside the front and the back', async () => {
+  const kf = `watches/a-1/${h12(JPG_A)}.jpg`;
+  const kb = `watches/a-1/back-${h12(PNG_A)}.png`;
+  const ks = `watches/a-1/side-${h12(JPG_B)}.jpg`;
+  const kd = `watches/a-1/detail-${h12(PNG_OLD)}.png`;
+  const f = fixture('g', [['pt-001', 'a-1', 'jpg', kf, ['png', kb], ['jpg', ks], ['png', kd]]]);
+  const m = await media(new Map([[kf, JPG_A], [kb, PNG_A], [ks, JPG_B], [kd, PNG_OLD]]));
+  try {
+    const r = await run(f, m.base);
+    assert.equal(r.code, 0, r.stderr);
+    assert.deepEqual(readdirSync(f.dir).sort(), ['a-1.back.png', 'a-1.detail.png', 'a-1.jpg', 'a-1.side.jpg']);
+    assert.deepEqual(readFileSync(join(f.dir, 'a-1.side.jpg')), JPG_B);
+    assert.deepEqual(readFileSync(join(f.dir, 'a-1.detail.png')), PNG_OLD);
+    assert.match(r.stderr, /4 copied, 0 already current, 0 skipped \(of 4\)/);
+    assert.match((await run(f, m.base)).stderr, /0 copied, 4 already current/);
+  } finally { await m.close(); }
+});
+
+test('H: no side/detail tables (migration 0023 not applied) skips them and still copies the front and the back', async () => {
+  const kf = `watches/a-1/${h12(JPG_A)}.jpg`;
+  const kb = `watches/a-1/back-${h12(PNG_A)}.png`;
+  const f = fixture('h', [['pt-001', 'a-1', 'jpg', kf, ['png', kb]]], { skip: ['0023'] });
+  const m = await media(new Map([[kf, JPG_A], [kb, PNG_A]]));
+  try {
+    const r = await run(f, m.base);
+    assert.equal(r.code, 0, r.stderr);
+    assert.match(r.stderr, /migration 0023 not applied/);
+    assert.deepEqual(readdirSync(f.dir).sort(), ['a-1.back.png', 'a-1.jpg']);
   } finally { await m.close(); }
 });

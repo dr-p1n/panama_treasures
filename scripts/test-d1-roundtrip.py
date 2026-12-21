@@ -191,6 +191,28 @@ def f_back_photo(tmp):
         raise AssertionError(f'a back photo changed more than its own watch: {diff}')
 
 
+def g_four_photos(tmp):
+    """Back, side and detail photos beside the front become entries 2, 3 and 4 of `images`, in that order; the front stays the cover."""
+    watch = BASE_BY_ID[FIRST]
+    front = REPO / 'public' / watch['images'][0].lstrip('/')
+    if not front.exists() or front.suffix != '.png':
+        raise AssertionError(f'the first watch has no PNG photo to put photos beside: {front}')
+    extras = [front.with_name(f'{watch["slug"]}.{part}.png') for part in ('detail', 'back', 'side')]  # created out of order on purpose
+    for f in extras:
+        if f.exists():
+            raise AssertionError(f'{f.name} already exists; the test would delete a real file')
+        f.write_bytes(front.read_bytes())
+    try:
+        regenerate(build_db(tmp), tmp)
+        got = watches_json()
+    finally:
+        for f in extras:
+            f.unlink(missing_ok=True)
+    want = [watch['images'][0]] + [f'/images/watches/catalog/{watch["slug"]}.{part}.png' for part in ('back', 'side', 'detail')]
+    if got[FIRST]['images'] != want:
+        raise AssertionError(f'images should be [front, back, side, detail], got {got[FIRST]["images"]}')
+
+
 if __name__ == '__main__':
     results = [
         scenario('A  unchanged D1 regenerates the committed files byte-for-byte', a_identity),
@@ -199,5 +221,6 @@ if __name__ == '__main__':
         scenario('E  a Sold piece carries the Panama day it sold', e_sold_day),
         scenario('D  a deletion keeps every other id and writes a tombstone', d_removal),
         scenario('F  a back photo beside the front becomes the second image of that watch only', f_back_photo),
+        scenario('G  back, side and detail photos follow the cover in that order', g_four_photos),
     ]
     sys.exit(0 if all(results) else 1)

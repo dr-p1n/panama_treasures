@@ -458,10 +458,11 @@ def build_watches(csv_path: Path, existing_images: dict, status_overrides: dict)
         catalog_photo = next((ext for ext in ('png', 'jpg') if (CATALOG_PHOTO_DIR / f'{slug}.{ext}').exists()), None)
         if catalog_photo:
             images = [f'/images/watches/catalog/{slug}.{catalog_photo}']
-            # The back of the watch (uploaded from the admin, optional) is the second picture of the page; the front stays the cover.
-            back_photo = next((ext for ext in ('png', 'jpg') if (CATALOG_PHOTO_DIR / f'{slug}.back.{ext}').exists()), None)
-            if back_photo:
-                images.append(f'/images/watches/catalog/{slug}.back.{back_photo}')
+            # The other photos uploaded from the admin follow the cover, in this order: back, side view, detail (each optional; the front stays the cover).
+            for part in ('back', 'side', 'detail'):
+                extra = next((ext for ext in ('png', 'jpg') if (CATALOG_PHOTO_DIR / f'{slug}.{part}.{ext}').exists()), None)
+                if extra:
+                    images.append(f'/images/watches/catalog/{slug}.{part}.{extra}')
         else:
             inherited = existing_images.get(slug, [])
             valid_inherited = []
