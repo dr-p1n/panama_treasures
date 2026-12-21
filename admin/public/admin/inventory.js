@@ -63,13 +63,13 @@ export async function renderInventory(root, me) {
   const SIDE = {
     front: {
       title: 'Foto de frente', pick: 'Elegir la foto de frente', altOf: (item) => `Foto de frente de ${itemTitle(item)}`,
-      uploaded: (item) => item.photo, site: (item) => item.siteImage,
+      uploaded: (item) => item.photo, sites: (item) => item.siteImages || [item.siteImage],
       saved: 'Foto de frente guardada. Pulse Publicar para que salga en el sitio.',
-      missing: 'Este reloj todavía no tiene foto de frente. Sin foto no se publica en el sitio.',
+      missing: 'No se pudo mostrar la foto de frente aquí. Si el reloj está "En el sitio", la foto sí está publicada; sin foto no se publica.',
     },
     back: {
       title: 'Foto de atrás (opcional)', pick: 'Elegir la foto de atrás', altOf: (item) => `Foto de atrás de ${itemTitle(item)}`,
-      uploaded: (item) => item.photoBack, site: (item) => item.siteImageBack,
+      uploaded: (item) => item.photoBack, sites: (item) => item.siteImagesBack || [item.siteImageBack],
       saved: 'Foto de atrás guardada. Pulse Publicar para que salga en el sitio.',
       missing: 'Todavía no tiene foto de atrás. No es obligatoria: el reloj sale en el sitio con la de frente.',
     },
@@ -80,15 +80,18 @@ export async function renderInventory(root, me) {
     const cfg = SIDE[side];
     const note = el('p', { class: 'hint', 'aria-live': 'polite' });
     const img = el('img', { class: 'watch-photo', alt: cfg.altOf(item), loading: 'lazy' });
-    const show = (src, text) => { img.hidden = false; img.src = src; note.textContent = text; };
     const uploaded = cfg.uploaded(item);
-    img.addEventListener('error', () => {
-      if (uploaded && img.src !== cfg.site(item)) { show(cfg.site(item), 'Foto actual del sitio.'); return; }
-      img.hidden = true;
-      note.textContent = cfg.missing;
-    });
-    if (uploaded) show(uploaded.url, 'Foto subida desde el panel. Sale en el sitio con la próxima publicación.');
-    else show(cfg.site(item), 'Foto actual del sitio.');
+    const sources = [uploaded?.url, ...cfg.sites(item)].filter((u, k, all) => typeof u === 'string' && u && all.indexOf(u) === k); // the uploaded photo first, then the site's (.png, then .jpg)
+    let i = 0;
+    const next = () => {
+      if (i >= sources.length) { img.hidden = true; note.textContent = cfg.missing; return; }
+      const src = sources[i++];
+      img.hidden = false; img.src = src;
+      note.textContent = uploaded && src === uploaded.url
+        ? 'Foto subida desde el panel. Sale en el sitio con la próxima publicación.' : 'Foto actual del sitio.';
+    };
+    img.addEventListener('error', next);
+    next();
     return { img, note };
   }
 

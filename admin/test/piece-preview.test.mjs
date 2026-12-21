@@ -38,3 +38,9 @@ test('the three "Por aprobar" lists (relojes, joyas y gemas, todas) draw the sma
     assert.match(src, /draftThumb\(d, /, f);
   }
 });
+
+test('photoSources: a watch tries the site photo as .png and then .jpg (16 old pieces are .jpg)', () => {
+  const urls = ['https://s/x.png', 'https://s/x.jpg'];
+  assert.deepEqual(photoSources({ photo: null, siteImages: urls, siteImage: urls[0] }), urls);
+  assert.deepEqual(photoSources({ photo: { url: 'https://m/x.jpg' }, siteImages: urls }), ['https://m/x.jpg', ...urls]);
+});
