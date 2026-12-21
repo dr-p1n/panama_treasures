@@ -35,11 +35,12 @@ export function warningText(code) {
 /** Our own inventory number, shown on every piece: the id assigned once and never reused ("pt-001" -> "PT-001"). */
 export const itemNo = (i) => String(i.id || '').toUpperCase();
 
-/** Search text (inventory number, brand, model, reference, slug) and a status or "off-site" filter. */
+/** Search text (inventory number, brand, model, reference, slug) and a status, "off-site" or "no back photo" filter (`noback`: not sold yet and no back photo uploaded from the panel). */
 export function filterItems(items, { q = '', status = 'all' } = {}) {
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
   return items.filter((i) => {
-    if (status === 'off' ? i.onSite?.state !== 'off' : status !== 'all' && i.status !== status) return false;
+    if (status === 'noback') { if (i.photoBack || i.status === 'Sold') return false; }
+    else if (status === 'off' ? i.onSite?.state !== 'off' : status !== 'all' && i.status !== status) return false;
     const hay = `${i.id} ${i.brand} ${i.model} ${i.reference} ${i.slug}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });

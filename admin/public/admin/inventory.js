@@ -10,7 +10,7 @@ import {
   onSiteBadge, warningText,
 } from './format.js';
 
-const FILTERS = [['all', 'Todas'], ['Available', 'Disponibles'], ['Reserved', 'Reservadas'], ['Sold', 'Vendidas'], ['off', 'Fuera del sitio']];
+const FILTERS = [['all', 'Todas'], ['Available', 'Disponibles'], ['Reserved', 'Reservadas'], ['Sold', 'Vendidas'], ['off', 'Fuera del sitio'], ['noback', 'Sin foto de atrás']];
 
 export async function renderInventory(root, me) {
   const canEditSpecs = me.role === 'owner' || me.role === 'editor';

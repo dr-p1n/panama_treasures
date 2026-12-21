@@ -46,6 +46,15 @@ test('filter: words match brand, model, reference and slug; status and off-site 
   assert.deepEqual(filterItems(items, { q: 'nothing' }), []);
 });
 
+test('filter: "Sin foto de atrás" lists the pieces not sold yet that have no back photo; a piece with one, or a sold piece, is left out', () => {
+  const rows = [
+    { id: 'a', status: 'Available', photoBack: null }, { id: 'b', status: 'Reserved', photoBack: undefined },
+    { id: 'c', status: 'Available', photoBack: { key: 'k' } }, { id: 'd', status: 'Sold', photoBack: null },
+  ];
+  assert.deepEqual(filterItems(rows, { status: 'noback' }).map((i) => i.id), ['a', 'b']);
+  assert.deepEqual(filterItems(rows, { status: 'noback', q: 'a' }).map((i) => i.id), ['a']);
+});
+
 test('history lines are Spanish, show who and what changed, and use Panama time', () => {
   const at = Date.UTC(2026, 10, 12, 19, 3); // 14:03 in Panama (UTC-5)
   const line = eventLine({ field: 'price_usd', old: '9000', new: '8500', actor: 'ventas@x.com', at });
