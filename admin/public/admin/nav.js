@@ -3,7 +3,7 @@
 // A tab the role does not have is never drawn; a view or entry left with nothing disappears. All texts are DRAFTS until approved.
 
 export const TAB_LABEL = {
-  summary: 'Escritorio', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
+  summary: 'Escritorio', inventory: 'Relojes', jewelry: 'Joyas y gemas', collectibles: 'Coleccionables', 'collectible-drafts': 'Coleccionables', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
   content: 'Contenido', campaigns: 'Campañas', 'campaign-log': 'Resultados', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', 'private-menu': 'Menú privado', 'sales-report': 'Ventas', todo: 'Por responder',
   'loyalty-summary': 'Resumen', 'loyalty-purchases': 'Compras', 'loyalty-points': 'Clientes y puntos', 'loyalty-cards': 'Lingotes', 'loyalty-wishlists': 'Listas de deseos', 'loyalty-reports': 'Reportes', 'loyalty-settings': 'Ajustes', 'loyalty-texts': 'Textos',
   'game-launches': 'Juegos', 'game-boards': 'Tablas por campaña',
@@ -16,7 +16,8 @@ const ENTRIES = [
     id: 'inventory', label: 'Inventario', icon: 'inventory', views: [
       { id: 'inventory', label: 'Relojes', about: 'Todas las piezas: estado, precio, datos y fotos.', tabs: ['inventory'] },
       { id: 'jewelry', label: 'Joyas y gemas', about: 'Joyas y gemas sueltas del inventario.', tabs: ['jewelry'] },
-      { id: 'approve', label: 'Por aprobar', about: 'Altas importadas que esperan su revisión antes de entrar al catálogo.', tabs: ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts'] }, // one queue: "Todas" first, then filtered by kind
+      { id: 'collectibles', label: 'Coleccionables', about: 'Monedas, billetes y medallas: cada fila es una pieza física con su foto, su grado y su certificado.', tabs: ['collectibles'] },
+      { id: 'approve', label: 'Por aprobar', about: 'Altas importadas que esperan su revisión antes de entrar al catálogo.', tabs: ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts'] }, // one queue: "Todas" first, then filtered by kind
       { id: 'sales-report', label: 'Ventas', about: 'Lo vendido semana por semana, el gasto en anuncios, el costo por venta y el ROAS.', tabs: ['sales-report'] },
       { id: 'private-menu', label: 'Menú privado', about: 'Las piezas y ofertas reservadas que solo ven los clientes invitados.', tabs: ['private-menu'] },
     ],
@@ -94,6 +95,7 @@ export function badgeCounts(summary) {
   const n = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
   const approve = { drafts: n(summary?.drafts?.pending), 'jewelry-drafts': n(summary?.jewelryDrafts?.pending), 'gem-drafts': n(summary?.jewelryDrafts?.gems) }; // the API sends the gems next to the jewelry: { jewelryDrafts: { pending, gems } }
   const queue = approve.drafts + approve['jewelry-drafts'] + approve['gem-drafts'];
-  approve['approve-all'] = queue;
-  return { approve, entries: { inventory: queue, clients: n(summary?.purchases?.requested) + n(summary?.consultas?.new) } };
+  approve['approve-all'] = queue; // "Todas" reads the three older queues; the collectibles queue has its own tab and its own count
+  approve['collectible-drafts'] = n(summary?.collectibleDrafts?.pending);
+  return { approve, entries: { inventory: queue + approve['collectible-drafts'], clients: n(summary?.purchases?.requested) + n(summary?.consultas?.new) } };
 }

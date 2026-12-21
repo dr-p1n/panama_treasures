@@ -10,6 +10,8 @@ import { parseClient } from '../src/lib/vip.js';
 import { canDecide, parseDraftBatch, parseIds, presentDraft } from '../src/lib/drafts.js';
 import { presentJewelDraft } from '../src/lib/jewelry-drafts.js';
 import { toJewel } from '../src/lib/jewelry.js';
+import { CATEGORIES, CATEGORY_LABEL as COLLECTIBLE_CATEGORY_LABEL, GRADERS, GRADES, FINENESSES, diff as collectibleDiff, parseNewCollectible, parsePatch as parseCollectiblePatch, toCollectible, yearNum } from '../src/lib/collectibles.js';
+import { parseCollectibleBatch, presentCollectibleDraft } from '../src/lib/collectible-drafts.js';
 import { dailyCounts } from '../src/lib/charts.js';
 import { buildLog, campaignMetrics, channelBreakdown, parseSalePatch, parseSpend, planSale, saleChanges } from '../src/lib/campaign-sales.js';
 import { phaseOf } from '../src/lib/campaigns.js';
@@ -48,6 +50,19 @@ export function resetDemo() {
       { id: 3, status: 'rejected', source: 'manual', batch: '', batch_label: '', slug: 'demo-collar', category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, price_usd: 380, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 30 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 20 * 3_600_000, reject_reason: 'Falta el precio final', item_id: null },
       { id: 4, status: 'approved', source: 'import', batch: 'imp-demo-joyas', batch_label: 'joyas.xlsx', slug: 'demo-collar-perlas', category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, price_usd: 380, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 50 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 40 * 3_600_000, reject_reason: '', item_id: 'pj-001' },
       { id: 5, status: 'approved', source: 'import', batch: 'imp-demo-joyas', batch_label: 'joyas.xlsx', slug: 'demo-pulsera-oro', category: 'bracelet', title_es: 'Ejemplo: Pulsera de oro', title_en: '', reference: '', material: 'Oro 14k', weight_g: 9, stones: '', has_certificate: 0, has_box: 1, price_usd: 920, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 50 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 39 * 3_600_000, reject_reason: '', item_id: 'pj-002' },
+    ],
+    // Invented collectibles (the third catalog): one row = one physical piece. Examples only, labelled as such.
+    collectibleItems: [
+      { id: 'pc-001', slug: 'coin-ejemplo-balboa-1931-1931-ms-63', kind: 'jewelry', status: 'Available', price_usd: 800, sort_order: 1, updated_at: base, created_at: base, sold_at: null, category: 'coin', title_es: 'Ejemplo: Balboa 1931', title_en: '', issuer_country: 'PA', denomination: '1 balboa', year_num: 1931, year_text: '1931', mint_mark: '', catalog_ref: 'KM 14', material: 'Plata', fineness: 900, weight_g: 20, diameter_mm: 38.1, grader: 'NGC', grade: 'MS 63', cert_number: '1001', internal_code: 'M-0001', photo_key: null, photo_at: null },
+      { id: 'pc-002', slug: 'coin-ejemplo-balboa-1931-1931-au-58', kind: 'jewelry', status: 'Available', price_usd: 200, sort_order: 2, updated_at: base, created_at: base, sold_at: null, category: 'coin', title_es: 'Ejemplo: Balboa 1931', title_en: '', issuer_country: 'PA', denomination: '1 balboa', year_num: 1931, year_text: '1931', mint_mark: '', catalog_ref: 'KM 14', material: 'Plata', fineness: 900, weight_g: 20, diameter_mm: 38.1, grader: 'PCGS', grade: 'AU 58', cert_number: '2002', internal_code: 'M-0002', photo_key: null, photo_at: null },
+      { id: 'pc-003', slug: 'coin-ejemplo-onza-de-plata-2019', kind: 'jewelry', status: 'Reserved', price_usd: 38, sort_order: 3, updated_at: base, created_at: base, sold_at: null, category: 'coin', title_es: 'Ejemplo: Onza de plata', title_en: '', issuer_country: 'US', denomination: '1 onza', year_num: 2019, year_text: '2019', mint_mark: '', catalog_ref: '', material: 'Plata', fineness: 999, weight_g: 31.1, diameter_mm: 0, grader: 'none', grade: '', cert_number: '', internal_code: null, photo_key: null, photo_at: null },
+      { id: 'pc-004', slug: 'banknote-ejemplo-billete-de-1-balboa-1941', kind: 'jewelry', status: 'Available', price_usd: 120, sort_order: 4, updated_at: base, created_at: base, sold_at: null, category: 'banknote', title_es: 'Ejemplo: Billete de 1 balboa', title_en: '', issuer_country: 'PA', denomination: '1 balboa', year_num: 1941, year_text: '1941', mint_mark: '', catalog_ref: '', material: 'Papel', fineness: null, weight_g: 1, diameter_mm: 0, grader: 'none', grade: 'VF 20', cert_number: '', internal_code: null, photo_key: null, photo_at: null },
+      { id: 'pc-005', slug: 'medal-ejemplo-medalla-del-canal-1914', kind: 'jewelry', status: 'Sold', price_usd: 65, sort_order: 5, updated_at: base, created_at: base, sold_at: base, category: 'medal', title_es: 'Ejemplo: Medalla del Canal', title_en: '', issuer_country: 'US', denomination: '', year_num: 1914, year_text: '1914', mint_mark: '', catalog_ref: '', material: 'Bronce', fineness: null, weight_g: 45, diameter_mm: 51, grader: 'none', grade: '', cert_number: '', internal_code: null, photo_key: null, photo_at: null },
+    ],
+    collectibleDrafts: [
+      { id: 1, status: 'pending', source: 'import', batch: 'imp-demo-monedas', batch_label: 'monedas.xlsx', slug: 'coin-ejemplo-peso-1904-1904', category: 'coin', title_es: 'Ejemplo: Peso 1904', payload: JSON.stringify({ issuerCountry: 'PA', year: '1904', material: 'Plata', fineness: 900, weightG: 25, grader: 'none', grade: 'VF 30', certNumber: '' }), price_usd: 90, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 90 * 60_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+      { id: 2, status: 'pending', source: 'import', batch: 'imp-demo-monedas', batch_label: 'monedas.xlsx', slug: 'banknote-ejemplo-billete-de-5-balboas-1941-vf-30', category: 'banknote', title_es: 'Ejemplo: Billete de 5 balboas', payload: JSON.stringify({ issuerCountry: 'PA', year: '1941', material: 'Papel', fineness: null, weightG: 1, grader: 'none', grade: 'VF 30', certNumber: '' }), price_usd: 260, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 90 * 60_000, decided_by: null, decided_at: null, reject_reason: '', item_id: null },
+      { id: 3, status: 'rejected', source: 'manual', batch: '', batch_label: '', slug: 'medal-ejemplo-medalla-1950', category: 'medal', title_es: 'Ejemplo: Medalla 1950', payload: JSON.stringify({ issuerCountry: 'PA', year: '1950', material: 'Bronce', fineness: null, weightG: 30, grader: 'none', grade: '', certNumber: '' }), price_usd: 15, item_status: 'Available', photo_key: null, submitted_by: 'editor@ejemplo.com', submitted_at: now - 30 * 3_600_000, decided_by: 'propietario@ejemplo.com', decided_at: now - 20 * 3_600_000, reject_reason: 'Falta la foto', item_id: null },
     ],
     jewelItems: [
       { id: 'pj-001', slug: 'demo-collar-perlas', kind: 'jewelry', status: 'Available', price_usd: 380, sort_order: 1, updated_at: base, created_at: base, sold_at: null, category: 'necklace', title_es: 'Ejemplo: Collar de perlas', title_en: '', reference: '', material: 'Perlas', weight_g: 18, stones: '', has_certificate: 0, has_box: 0, photo_key: 'demo-collar.svg', photo_at: base },
@@ -190,6 +205,147 @@ function demoDrafts(path, method, init) {
 /** An invented grey tile standing in for a photo: a draft or piece whose photo_key starts with "demo-" gets one instead of the media host's URL. */
 const demoPhoto = (key) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="#2a2b2f"/><circle cx="200" cy="230" r="${key.includes('anillo') ? 46 : 80}" fill="none" stroke="#9ca0a6" stroke-width="14"/><rect x="170" y="${key.includes('anillo') ? 120 : 90}" width="60" height="24" rx="6" fill="#9ca0a6"/></svg>`)}`;
 const withDemoPhoto = (p) => (p.photo?.key?.startsWith('demo-') ? { ...p, photo: { ...p.photo, url: demoPhoto(p.photo.key) } } : p);
+
+/** Collectibles in memory: list, detail, new piece (owner) and changes, with the Worker's own validation. Photos and the queue's writes are not part of the demo. */
+function demoCollectibles(path, method, init) {
+  const actor = DEMO_EMAIL[role];
+  const lists = { categories: CATEGORIES, categoryLabels: COLLECTIBLE_CATEGORY_LABEL, graders: GRADERS, grades: GRADES, finenesses: FINENESSES };
+  if (path === '/admin/api/collectibles' && (method === 'GET' || method === 'HEAD')) return json({ items: db.collectibleItems.map((r) => withDemoPhoto(toCollectible(r))), ...lists });
+  if (path === '/admin/api/collectibles' && method === 'POST') {
+    const p = parseNewCollectible(readBody(init), role);
+    if (p.err) return refuse(p.err.status, p.err.code, { fields: p.err.fields });
+    if (role !== 'owner') return refuse(403, 'forbidden_role');
+    const d = p.d;
+    const n = Math.max(0, ...db.collectibleItems.map((r) => Number(String(r.id).replace(/\D/g, '')) || 0)) + 1;
+    const now = Date.now();
+    const row = { id: `pc-${String(n).padStart(3, '0')}`, slug: `${d.slug}-${n}`, kind: 'jewelry', status: d.status, price_usd: d.priceUsd, sort_order: n, updated_at: now, created_at: now, sold_at: null,
+      category: d.category, title_es: d.titleEs, title_en: d.titleEn, issuer_country: d.issuerCountry, denomination: d.denomination, year_num: yearNum(d.year), year_text: d.year, mint_mark: d.mintMark,
+      catalog_ref: d.catalogRef, material: d.material, fineness: d.fineness, weight_g: d.weightG, diameter_mm: d.diameterMm, grader: d.grader, grade: d.grade, cert_number: d.certNumber, internal_code: d.internalCode, photo_key: null, photo_at: null };
+    db.collectibleItems.push(row);
+    db.events.push({ item_id: row.id, field: 'created', old_value: null, new_value: row.slug, actor, at: now });
+    return json({ item: toCollectible(row), warnings: [] }, 201);
+  }
+  const m = path.match(/^\/admin\/api\/collectibles\/(pc-\d+)$/);
+  const row = m && db.collectibleItems.find((r) => r.id === m[1]);
+  if (!row) return refuse(404, 'not_found');
+  if (method === 'GET' || method === 'HEAD') {
+    const events = db.events.filter((e) => e.item_id === row.id).sort((a, b) => b.at - a.at).map((e) => ({ field: e.field, old: e.old_value, new: e.new_value, actor: e.actor, at: e.at }));
+    return json({ item: toCollectible(row), events });
+  }
+  if (method === 'PATCH') {
+    const item = toCollectible(row);
+    const p = parseCollectiblePatch(readBody(init), role, item);
+    if (p.err) return refuse(p.err.status, p.err.code, { fields: p.err.fields });
+    if (p.expectedUpdatedAt != null && p.expectedUpdatedAt !== item.updatedAt) return refuse(409, 'conflict', { item });
+    const COLUMN = { status: 'status', priceUsd: 'price_usd', category: 'category', titleEs: 'title_es', titleEn: 'title_en', issuerCountry: 'issuer_country', denomination: 'denomination', year: 'year_text', mintMark: 'mint_mark', catalogRef: 'catalog_ref', material: 'material', fineness: 'fineness', weightG: 'weight_g', diameterMm: 'diameter_mm', grader: 'grader', grade: 'grade', certNumber: 'cert_number', internalCode: 'internal_code' };
+    const now = Math.max(Date.now(), row.updated_at + 1);
+    const changes = collectibleDiff(item, p.d);
+    for (const c of changes) {
+      row[COLUMN[c.field]] = c.new;
+      if (c.field === 'year') row.year_num = yearNum(c.new);
+      db.events.push({ item_id: row.id, field: c.column, old_value: eventValue(c.old), new_value: eventValue(c.new), actor, at: now });
+    }
+    if (changes.length) { row.updated_at = now; if (p.d.status === 'Sold') row.sold_at = now; }
+    return json({ item: toCollectible(row), changed: changes.map((c) => c.field), warnings: [] });
+  }
+  return refuse(405, 'method_not_allowed');
+}
+
+/** A pending draft becomes a piece of the demo catalog (the next pc- code). Returns the code, or { code } when the certificate or the code is already taken. */
+function approveCollectibleDemo(d, actor) {
+  let p = {};
+  try { p = JSON.parse(d.payload || '{}'); } catch { p = {}; }
+  if (p.certNumber && db.collectibleItems.some((r) => r.grader === p.grader && r.cert_number === p.certNumber)) return { code: 'certificate' };
+  if (p.internalCode && db.collectibleItems.some((r) => r.internal_code === p.internalCode)) return { code: 'internal_code' };
+  const n = Math.max(0, ...db.collectibleItems.map((r) => Number(String(r.id).replace(/\D/g, '')) || 0)) + 1;
+  const now = Date.now();
+  const taken = db.collectibleItems.filter((r) => r.slug === d.slug || r.slug.startsWith(`${d.slug}-`)).length;
+  const row = { id: `pc-${String(n).padStart(3, '0')}`, slug: taken ? `${d.slug}-${taken + 1}` : d.slug, kind: 'jewelry', status: d.item_status, price_usd: d.price_usd, sort_order: n, updated_at: now, created_at: now, sold_at: null,
+    category: d.category, title_es: d.title_es, title_en: p.titleEn || '', issuer_country: p.issuerCountry, denomination: p.denomination || '', year_num: yearNum(p.year), year_text: p.year, mint_mark: p.mintMark || '',
+    catalog_ref: p.catalogRef || '', material: p.material, fineness: p.fineness ?? null, weight_g: p.weightG, diameter_mm: p.diameterMm || 0, grader: p.grader || 'none', grade: p.grade || '', cert_number: p.certNumber || '',
+    internal_code: p.internalCode ?? null, photo_key: d.photo_key, photo_at: d.photo_key ? now : null };
+  db.collectibleItems.push(row);
+  db.events.push({ item_id: row.id, field: 'created', old_value: null, new_value: row.slug, actor, at: now });
+  db.meta.last_change_at = now;
+  return { itemId: row.id };
+}
+
+/** The collectibles queue in memory: list, import preview (?dry=1), queue, approve, reject, withdraw, with the Worker's own rules. Saving a photo is not part of the demo. */
+function demoCollectibleDrafts(path, method, init) {
+  const actor = DEMO_EMAIL[role];
+  const GET = method === 'GET' || method === 'HEAD';
+  if (!can(role, method, path)) return refuse(403, 'forbidden_role');
+  if (path === '/admin/api/collectible-drafts' && GET) {
+    const decided = db.collectibleDrafts.filter((d) => d.status !== 'pending').sort((a, b) => (b.decided_at || 0) - (a.decided_at || 0));
+    return json({ pending: db.collectibleDrafts.filter((d) => d.status === 'pending').map((d) => withDemoPhoto(presentCollectibleDraft(d))), decided: decided.map((d) => withDemoPhoto(presentCollectibleDraft(d))), canDecide: canDecide(role) });
+  }
+  if (path === '/admin/api/collectible-drafts' && method === 'POST') {
+    const body = readBody(init);
+    if (body === undefined) return refuse(400, 'bad_json');
+    const p = parseCollectibleBatch(body, role);
+    if (p.err) return refuse(p.err.status, p.err.code, { fields: p.err.fields });
+    const skipped = p.rows.filter((r) => r.error).map((r) => ({ index: r.index, ...r.error }));
+    const pending = () => db.collectibleDrafts.filter((d) => d.status === 'pending').map((d) => JSON.parse(d.payload || '{}'));
+    const ready = [];
+    for (const r of p.rows.filter((x) => x.d)) {
+      const same = [...db.collectibleItems.map((i) => ({ grader: i.grader, certNumber: i.cert_number, internalCode: i.internal_code })), ...pending()];
+      const fields = {};
+      if (r.d.certNumber && same.some((x) => x.grader === r.d.grader && x.certNumber === r.d.certNumber)) fields.certNumber = 'taken';
+      if (r.d.internalCode && same.some((x) => x.internalCode === r.d.internalCode)) fields.internalCode = 'taken';
+      if (Object.keys(fields).length) skipped.push({ index: r.index, code: 'exists', fields }); else ready.push(r);
+    }
+    skipped.sort((a, b) => a.index - b.index);
+    if (init.dry) return json({ dry: true, total: p.rows.length, ok: ready.map((r) => ({ index: r.index, slug: r.d.slug, warnings: [] })), skipped });
+    const now = Date.now();
+    const batch = p.source === 'import' ? `imp-${now}` : '';
+    const created = ready.map((r) => {
+      const id = Math.max(0, ...db.collectibleDrafts.map((d) => d.id)) + 1;
+      db.collectibleDrafts.push({ id, status: 'pending', source: p.source, batch, batch_label: p.label, slug: r.d.slug, category: r.d.category, title_es: r.d.titleEs, payload: JSON.stringify(r.d),
+        price_usd: r.d.priceUsd, item_status: r.d.status, photo_key: null, submitted_by: actor, submitted_at: now, decided_by: null, decided_at: null, reject_reason: '', item_id: null });
+      return { index: r.index, id };
+    });
+    const approved = [];
+    const failed = [];
+    if (p.autoApprove) {
+      for (const c of created) {
+        const d = db.collectibleDrafts.find((x) => x.id === c.id);
+        const out = approveCollectibleDemo(d, actor);
+        if (out.itemId) { Object.assign(d, { status: 'approved', decided_by: actor, decided_at: Date.now(), item_id: out.itemId }); approved.push({ id: c.id, itemId: out.itemId }); } else failed.push({ id: c.id, code: out.code });
+      }
+    }
+    return json({ batch, created, skipped, approved, failed }, 201);
+  }
+  if ((path === '/admin/api/collectible-drafts/approve' || path === '/admin/api/collectible-drafts/reject') && method === 'POST') {
+    const body = readBody(init);
+    const ids = parseIds(body);
+    if (!ids) return refuse(400, 'invalid', { fields: { ids: 'invalid' } });
+    const approving = path.endsWith('/approve');
+    const out = approving ? { approved: [], failed: [] } : { rejected: [], failed: [] };
+    for (const id of ids) {
+      const d = db.collectibleDrafts.find((x) => x.id === id && x.status === 'pending');
+      if (!d) { out.failed.push({ id, code: approving ? 'not_found' : 'not_pending' }); continue; }
+      let itemId = null;
+      if (approving) {
+        const res = approveCollectibleDemo(d, actor);
+        if (!res.itemId) { out.failed.push({ id, code: res.code }); continue; }
+        itemId = res.itemId;
+      }
+      Object.assign(d, { status: approving ? 'approved' : 'rejected', reject_reason: approving ? '' : String(body.reason || '').slice(0, 200), decided_by: actor, decided_at: Date.now(), item_id: itemId });
+      (approving ? out.approved : out.rejected).push(approving ? { id, itemId } : id);
+    }
+    return json(out);
+  }
+  const m = path.match(/^\/admin\/api\/collectible-drafts\/(\d+)$/);
+  if (m && method === 'DELETE') {
+    const d = db.collectibleDrafts.find((x) => x.id === Number(m[1]));
+    if (!d) return refuse(404, 'not_found');
+    if (!canDecide(role) && d.submitted_by !== actor) return refuse(403, 'forbidden_role');
+    if (d.status !== 'pending') return refuse(409, 'not_pending');
+    Object.assign(d, { status: 'withdrawn', decided_by: actor, decided_at: Date.now() });
+    return json({ ok: true });
+  }
+  return refuse(404, 'not_found');
+}
 
 /** The jewelry and gem queue in memory (same table, two screens): list, approve, reject, withdraw. Saving a photo is not part of the demo. */
 function demoJewelDrafts(path, method, init) {
@@ -475,6 +631,7 @@ function route(path, method, init) {
       ...(can(role, 'GET', '/admin/api/leads') ? { appointments: { requested: 2, calendar: [[1, 'view', 'confirmed'], [1, 'sell', 'confirmed'], [2, 'view', 'requested'], [4, 'view', 'confirmed'], [4, 'sell', 'requested'], [4, 'view', 'requested'], [4, 'view', 'confirmed'], [4, 'view', 'confirmed'], [9, 'sell', 'confirmed'], [12, 'view', 'requested']].map(([d, kind, status]) => ({ slotStart: Date.now() + d * 86_400_000, kind, status })) }, purchases: { requested: 0, upcoming: 0, unquoted: 0, next: [] } } : {}),
       ...(can(role, 'GET', '/admin/api/campaigns') ? { campaigns: { total: 1, list: [{ id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', phase: 'live', startsAt: Date.now() - 3 * 86_400_000, endsAt: Date.now() + 5 * 86_400_000 }], latest: { id: 'cmp-demo', title: 'Ejemplo: campaña de temporada', status: 'ready', phase: 'live', startsAt: Date.now() - 86_400_000, endsAt: Date.now() + 4 * 86_400_000 } } } : {}),
       ...(can(role, 'GET', '/admin/api/drafts') ? { drafts: { pending: db.drafts.filter((d) => d.status === 'pending').length } } : {}),
+      ...(can(role, 'GET', '/admin/api/collectible-drafts') ? { collectibleDrafts: { pending: db.collectibleDrafts.filter((d) => d.status === 'pending').length } } : {}),
       ...(can(role, 'GET', '/admin/api/jewelry-drafts') ? { jewelryDrafts: { pending: db.jewelDrafts.filter((d) => d.status === 'pending' && d.category !== 'gem').length, gems: db.jewelDrafts.filter((d) => d.status === 'pending' && d.category === 'gem').length } } : {}),
     });
   }
@@ -483,6 +640,9 @@ function route(path, method, init) {
   if (saleRoute) return method === 'PATCH' ? patchSale(Number(saleRoute[1]), init) : refuse(405, 'method_not_allowed');
   if (path === '/admin/api/drafts' || path.startsWith('/admin/api/drafts/')) return demoDrafts(path, method, init);
   if (path === '/admin/api/jewelry-drafts' || path.startsWith('/admin/api/jewelry-drafts/')) return demoJewelDrafts(path, method, init);
+  if (path === '/admin/api/collectible-drafts' || path.startsWith('/admin/api/collectible-drafts/')) return demoCollectibleDrafts(path, method, init);
+  if (path === '/admin/api/collectibles') return demoCollectibles(path, method, init);
+  if (/^\/admin\/api\/collectibles\/pc-\d+$/.test(path)) return demoCollectibles(path, method, init);
   if (path === '/admin/api/jewelry' && GET) {
     return json({ items: db.jewelItems.map((r) => withDemoPhoto(toJewel(r))), categories: [] });
   }
