@@ -53,6 +53,13 @@ const country = (v) => { const s = String(v ?? '').trim().toUpperCase(); return 
 /** The certificate number only applies to a piece a grader certified: with grader 'none' it must be empty. Returns an error code or null. */
 export const certProblem = ({ grader, certNumber }) => (grader === 'none' && certNumber ? 'not_applicable' : null);
 
+/** "ms63" / "MS-63" / "ms_63" / "MS  63" -> "MS 63", the way the list spells it; anything else is just trimmed and upper-cased (the list then refuses it). */
+export const gradeText = (v) => {
+  const t = String(v).trim().toUpperCase();
+  const m = /^([A-Z]{1,2})[\s_-]*(\d{1,2})$/.exec(t);
+  return m ? `${m[1]} ${m[2]}` : t.replace(/[-_]/g, ' ');
+};
+
 /** Parse the optional text/number fields shared by "patch" and "new". `present(k)` says whether the body carries the key. */
 function parseSpecs(body, f, d, present, isNew) {
   if (present('category')) { const v = oneOf(body.category, CATEGORIES); if (v) d.category = v; else f.category = 'invalid'; }
@@ -76,7 +83,7 @@ function parseSpecs(body, f, d, present, isNew) {
   if (present('grader')) { const v = oneOf(body.grader, GRADERS); if (v) d.grader = v; else f.grader = 'invalid'; }
   if (present('grade')) {
     if (body.grade === '' || body.grade == null) d.grade = '';
-    else { const v = oneOf(String(body.grade).trim().toUpperCase().replace(/[-_]/g, ' '), GRADES); if (v) d.grade = v; else f.grade = 'invalid'; }
+    else { const v = oneOf(gradeText(body.grade), GRADES); if (v) d.grade = v; else f.grade = 'invalid'; }
   }
   if (present('certNumber')) d.certNumber = cleanText(body.certNumber, 40);
   if (present('internalCode')) { const v = cleanText(body.internalCode, 40); d.internalCode = v || null; }
