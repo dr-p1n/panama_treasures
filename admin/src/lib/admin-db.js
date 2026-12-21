@@ -1262,7 +1262,7 @@ const COLLECT_DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, cat
 const PAYLOAD_KEYS = ['titleEn', 'issuerCountry', 'denomination', 'year', 'mintMark', 'catalogRef', 'material', 'fineness', 'weightG', 'diameterMm', 'grader', 'grade', 'certNumber', 'internalCode'];
 const payloadOf = (d) => JSON.stringify(Object.fromEntries(PAYLOAD_KEYS.map((k) => [k, d[k] ?? null])));
 /** A draft row as a validated piece (the shape collectibleStatements takes). */
-export function draftToPiece(draft) {
+export function collectibleDraftToPiece(draft) {
   let p = {};
   try { p = JSON.parse(draft.payload || '{}'); } catch { p = {}; }
   return {
@@ -1320,7 +1320,7 @@ export async function closeCollectibleDraft(db, { id, status, reason = '', actor
 
 /** Approve one pending draft: create the piece, copy the photo into item_photos, record submitter and approver, close the draft, all in one batch. Returns { ok: true, itemId } or { ok: false, code } ('not_pending' | 'slug_taken' | 'internal_code' | 'certificate'). */
 export async function approveCollectibleDraft(db, { draft, now, actor }) {
-  const piece = draftToPiece(draft);
+  const piece = collectibleDraftToPiece(draft);
   const bySlug = `FROM items WHERE slug = ?`;
   const after = [];
   if (draft.photo_key) {
@@ -1353,4 +1353,19 @@ export async function approveCollectibleDraft(db, { draft, now, actor }) {
   }
   if (results[base.length + update].meta.changes !== 1) return { ok: false, code: 'not_pending' };
   return { ok: true, itemId: (await getCollectibleDraftRow(db, draft.id)).item_id };
+}
+
+/** Which of these internal codes and (grader, certificate) pairs already belong to a catalog piece. { codes: Set, certs: Set('NGC|123') }. */
+export async function takenCollectibleKeys(db, { codes = [], certs = [] }) {
+  const out = { codes: new Set(), certs: new Set() };
+  for (let i = 0; i < codes.length; i += 80) {
+    const part = codes.slice(i, i + 80);
+    for (const r of (await db.prepare(`SELECT internal_code AS c FROM collectible_specs WHERE internal_code IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results) out.codes.add(r.c);
+  }
+  for (let i = 0; i < certs.length; i += 40) {
+    const part = certs.slice(i, i + 40);
+    const rows = (await db.prepare(`SELECT grader, cert_number AS n FROM collectible_specs WHERE (grader, cert_number) IN (VALUES ${part.map(() => '(?, ?)').join(',')})`).bind(...part.flat()).all()).results;
+    for (const r of rows) out.certs.add(`${r.grader}|${r.n}`);
+  }
+  return out;
 }

@@ -70,6 +70,12 @@ export function watchPhotoKey(slug, hash, ext, side = 'front') {
   return { key, url: `${MEDIA_BASE}/${key}` };
 }
 
+/** `collectibles/<slug>/<hash>.<ext>`: the photo of a collectible (the third catalog), content-addressed like the others. */
+export function collectiblePhotoKey(slug, hash, ext) {
+  const key = `collectibles/${slug}/${hash}.${ext}`;
+  return { key, url: `${MEDIA_BASE}/${key}` };
+}
+
 /** `jewelry/<slug>/<hash>.<ext>`: the photo of a jewelry or gem piece (the second catalog), content-addressed like the others. */
 export function jewelryPhotoKey(slug, hash, ext) {
   const key = `jewelry/${slug}/${hash}.${ext}`;
