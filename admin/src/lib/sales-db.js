@@ -171,3 +171,34 @@ export const listMoneyEvents = async (db, campaignId, limit = 60) =>
   (await db.prepare(
     `SELECT field, old_value, new_value, actor, at FROM campaign_events WHERE campaign_id = ? AND (field LIKE 'spend\\_%' ESCAPE '\\' OR field LIKE 'sale\\_%' ESCAPE '\\') ORDER BY at DESC, id DESC LIMIT ?`,
   ).bind(campaignId, limit).all()).results;
+
+// ── Ventas → reporte semanal (read side) ──
+// The same two tables as the campaign log (item_sales, campaign_spend), grouped by the Monday (Panama time, UTC−5) of the week.
+const WEEK_OF = (col) => `date(${col} / 1000 - 18000, 'unixepoch', 'weekday 0', '-6 days')`;
+const noTable = (e) => /no such table/i.test(String(e?.message || e));
+/** null when the table is not in this database (gift_cards before its migration), so the report leaves that column empty instead of failing. */
+const optional = async (f) => { try { return await f(); } catch (e) { if (noTable(e)) return null; throw e; } };
+
+/** Rows for buildSalesReport. `since` = unix ms of the first week; `firstWeek` = its Monday ('YYYY-MM-DD'). */
+export async function salesReportRows(db, since, firstWeek) {
+  const [sold, newBuyers, ad, lingotes] = await Promise.all([
+    db.prepare(`SELECT ${WEEK_OF('s.sold_at')} AS w, COALESCE(i.kind, 'watch') AS kind, SUM(s.price_usd) AS usd, COUNT(*) AS n,
+                       SUM(s.origin = 'backfill' OR s.confirmed_at IS NULL) AS estimated, SUM(s.buyer_id IS NULL) AS noBuyer
+                  FROM item_sales s LEFT JOIN items i ON i.id = s.item_id
+                 WHERE s.voided_at IS NULL AND s.sold_at >= ? GROUP BY w, kind`).bind(since).all(),
+    db.prepare(`SELECT ${WEEK_OF('f')} AS w, COUNT(*) AS n FROM (SELECT buyer_id, MIN(sold_at) AS f FROM item_sales WHERE buyer_id IS NOT NULL AND voided_at IS NULL GROUP BY buyer_id) WHERE f >= ? GROUP BY w`).bind(since).all(),
+    db.prepare(`SELECT date(spent_on, 'weekday 0', '-6 days') AS w, channel, SUM(amount_cents) / 100.0 AS usd FROM campaign_spend WHERE spent_on >= ? GROUP BY w, channel`).bind(firstWeek).all(),
+    optional(() => db.prepare(`SELECT ${WEEK_OF('created_at')} AS w, SUM(amount_cents) AS cents, COUNT(*) AS n FROM gift_cards WHERE source = 'purchase' AND status != 'void' AND created_at >= ? GROUP BY w`).bind(since).all()),
+  ]);
+  return { sold: sold.results, newBuyers: newBuyers.results, ad: ad.results, lingotes: lingotes ? lingotes.results : [] };
+}
+
+/** Everything so far, for the Escritorio: { merchUsd, pieces, lingotesUsd, adUsd }. */
+export async function salesAllTime(db) {
+  const [m, a, g] = await Promise.all([
+    db.prepare(`SELECT COALESCE(SUM(price_usd), 0) AS merch, COUNT(*) AS pieces FROM item_sales WHERE voided_at IS NULL`).first(),
+    db.prepare(`SELECT COALESCE(SUM(amount_cents), 0) AS cents FROM campaign_spend`).first(),
+    optional(() => db.prepare(`SELECT COALESCE(SUM(amount_cents), 0) AS cents FROM gift_cards WHERE source = 'purchase' AND status != 'void'`).first()),
+  ]);
+  return { merchUsd: Number(m?.merch || 0), pieces: Number(m?.pieces || 0), lingotesUsd: Number(g?.cents || 0) / 100, adUsd: Number(a?.cents || 0) / 100 };
+}

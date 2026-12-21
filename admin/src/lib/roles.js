@@ -26,6 +26,7 @@ const AREAS = [
   ['content', ['owner', 'editor']],
   // Campaign measurement: spend, income and ROAS are money, so owner only. The editor builds the campaign pages and never sees them.
   ['campaign-results', ['owner']],
+  ['sales-report', ['owner']], // what was sold week by week, what was spent on ads, cost per sale and ROAS: money numbers, owner only
   ['campaign-spend', ['owner']],
   ['sales/buyers', ['owner', 'sales']], // the people who bought (name, WhatsApp): personal data, so the ones who meet the client; an editor does not read them
   ['sales', ALL], // the sale of a piece just marked Sold: its price and campaign, confirmed by whoever marked it (the owner can change it later)
@@ -82,6 +83,6 @@ export const can = (role, method, path) => allowedRoles(method, path).includes(r
 export function tabsFor(role) {
   if (role === 'sales') return ['summary', 'inventory', 'jewelry', 'todo', 'leads', 'consultas', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
   if (role === 'editor') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip', 'private-menu', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards'];
-  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'campaign-log', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'private-menu', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
+  if (role === 'owner') return ['summary', 'inventory', 'jewelry', 'sales-report', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'campaign-log', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'private-menu', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']; // no Usuarios screen: people are added in admin_users / OWNER_EMAILS
   return [];
 }

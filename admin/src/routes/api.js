@@ -27,7 +27,9 @@ import { dispatchPublish, publishPreview, publishState } from '../lib/publish.js
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
 import { handleSales, saleOf, salePlanFor } from './sales-api.js';
-import { countCampaignSpend } from '../lib/sales-db.js';
+import { countCampaignSpend, salesAllTime, salesReportRows } from '../lib/sales-db.js';
+import { buildSalesReport, deskSales } from '../lib/sales-reports.js';
+import { weekList, weekStartMs } from '../lib/loyalty-reports.js';
 import { handleLoyalty } from './loyalty-api.js';
 import { handleGame } from './game-api.js';
 
@@ -992,6 +994,12 @@ async function getSummary(env, user) {
         .map((r) => ({ id: r.id, title: r.title_es || r.slug, startsAt: r.starts_at, endsAt: r.ends_at, phase: phaseOf({ status: r.status, startsAt: r.starts_at, endsAt: r.ends_at }, now) })),
       latest: latest ? { id: latest.id, title: latest.title_es || latest.slug, status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at, phase: phaseOf({ status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at }, now) } : null,
     };
+  }
+  // Ventas (owner only: money numbers): what was sold in the last 4 weeks and so far, the ad spend and the ROAS.
+  if (roleCan('sales-report')) {
+    const first = weekList(now, 4).at(-1);
+    const [rows, all] = await Promise.all([salesReportRows(env.DB, weekStartMs(first), first), salesAllTime(env.DB)]);
+    out.sales = deskSales(buildSalesReport(now, 4, rows), all);
   }
   return json(out);
 }
