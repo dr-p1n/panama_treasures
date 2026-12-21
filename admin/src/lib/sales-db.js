@@ -9,7 +9,7 @@ export const toSale = (r) => r && ({
   id: r.id, itemId: r.item_id, soldAt: r.sold_at, suggestedCampaignId: r.suggested_campaign_id ?? null, campaignId: r.campaign_id ?? null,
   channel: r.channel ?? null, listPriceUsd: r.list_price_usd, priceUsd: r.price_usd, origin: r.origin,
   confirmedAt: r.confirmed_at ?? null, confirmedBy: r.confirmed_by ?? null, voidedAt: r.voided_at ?? null, updatedAt: r.updated_at,
-  label: r.label ?? null,
+  buyerId: r.buyer_id ?? null, label: r.label ?? null,
 });
 
 export const toSpend = (r) => r && ({
@@ -57,6 +57,8 @@ export function saleStatements(db, { itemId, seenUpdatedAt, now, actor, sold, pl
       ).bind(actor, now, itemId, itemId, seenUpdatedAt),
       db.prepare(`UPDATE item_sales SET voided_at = ?, voided_by = ?, updated_at = ? WHERE item_id = ? AND voided_at IS NULL AND ${guard}`)
         .bind(now, actor, now, itemId, itemId, seenUpdatedAt),
+      // The VIP purchase line the sale made goes with it (the VIP client stays); see buyers-db.js.
+      db.prepare(`DELETE FROM vip_purchases WHERE notes = ? AND ${guard}`).bind(`venta:${itemId}`, itemId, seenUpdatedAt),
     ];
   }
   return [];
@@ -75,10 +77,10 @@ export const campaignListsItem = async (db, campaignId, itemId) =>
 
 /**
  * Apply Dario's correction to an open sale, atomically and guarded by the updated_at the caller read. `changes` is [{ field, old, new }]
- * (priceUsd, campaignId, channel); `confirm` stamps who confirmed and when (once). One campaign_events line per change, under every campaign
+ * (priceUsd, campaignId, channel); `buyerId` (when not undefined) sets the buyer (null clears it): it is not money and leaves no event; `confirm` stamps who confirmed and when (once). One campaign_events line per change, under every campaign
  * involved (the one it counted for, the one proposed, the one it moves to). Returns true if it applied.
  */
-export async function updateSale(db, { sale, changes, confirm, now, actor }) {
+export async function updateSale(db, { sale, changes, confirm, buyerId, now, actor }) {
   const guard = `EXISTS (SELECT 1 FROM item_sales WHERE id = ? AND updated_at = ? AND voided_at IS NULL)`;
   const stmts = [];
   const event = (campaignId, field, oldV, newV) => db.prepare(
@@ -97,6 +99,7 @@ export async function updateSale(db, { sale, changes, confirm, now, actor }) {
   const sets = changes.map((c) => `${COL[c.field]} = ?`);
   const args = changes.map((c) => c.new);
   if (stampConfirm) { sets.push('confirmed_at = ?', 'confirmed_by = ?'); args.push(now, actor); }
+  if (buyerId !== undefined) { sets.push('buyer_id = ?'); args.push(buyerId); }
   sets.push('updated_at = ?');
   args.push(now);
   stmts.push(db.prepare(`UPDATE item_sales SET ${sets.join(', ')} WHERE id = ? AND updated_at = ? AND voided_at IS NULL`).bind(...args, sale.id, sale.updatedAt));

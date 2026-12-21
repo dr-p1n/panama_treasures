@@ -130,6 +130,7 @@ export function settingsFrom(rows) {
     multiplier: m.get('multiplier') === '2' ? 2 : 1,
     giftExpiryDays: posInt(m.get('gift_expiry_days'), 3650),
     discountExpiryDays: posInt(m.get('discount_expiry_days'), 3650),
+    vipAfterPurchases: posInt(m.get('vip_after_purchases'), 20) ?? 2, // purchases that move a buyer into the VIP list (2 until the owner changes it)
     giftPartialUse: m.get('gift_partial_use') !== '0', // on unless the owner turns it off
     gift: giftLimitsFrom(m.get('gift_custom_min_cents'), m.get('gift_custom_max_cents'), m.get('gift_quick_amounts')),
     wish: wishLimitsFrom(m.get('wish_goal_min_cents'), m.get('wish_goal_max_cents'), m.get('wish_max_open'), m.get('wish_quick_cap_cents')),
@@ -174,6 +175,7 @@ export const LOYALTY_FIELD_ERROR = {
   wishGoalMaxUsd: 'Escriba la meta máxima en dólares enteros (hasta 50,000), mayor o igual a la mínima.',
   wishMaxOpen: 'Escriba cuántas listas puede tener abiertas a la vez un cliente: un número entero de 1 a 50.',
   wishQuickCapUsd: 'Escriba el tope de los botones rápidos en dólares enteros (de 1 a 50,000).',
+  vipAfterPurchases: 'Escriba cuántas compras hacen falta para entrar a la lista VIP: un número entero de 1 a 20.',
   discountExpiryDays: 'Los días de vigencia son un número entero, o déjelo vacío para que no venzan.',
   levels: 'Cada nivel necesita un nombre y los puntos desde los que empieza.',
 };

@@ -2,8 +2,14 @@
 // and the results (log, ROAS per campaign and per channel). Authentication, host, role and CSRF are decided in index.js before anything here
 // runs; roles.js decides who sees money:
 //   /admin/api/campaign-results and /admin/api/campaign-spend   owner only (spend, income and ROAS)
-//   /admin/api/sales/<id>                                        every role that can mark a piece Sold (it is the piece they just sold)
+//   /admin/api/sales/<id>                                        every role that can mark a piece Sold (it is the piece they just sold);
+//                                                                only the owner and sales may set the BUYER (name, WhatsApp: personal data)
+//   /admin/api/sales/buyers                                      owner and sales: the people already recorded
+//   /admin/api/sales/item/<itemId>                               the open sale of a piece, to record or change its buyer later
 import { getCampaignRow, listCampaignRows } from '../lib/admin-db.js';
+import { listSettingRows } from '../lib/loyalty-db.js';
+import { dropVipLine, listBuyerRows, resolveBuyer, syncVip } from '../lib/buyers-db.js';
+import { presentBuyer, vipAfterFrom } from '../lib/buyers.js';
 import {
   campaignListsItem, createSpend, deleteSpend, getOpenSale, getSale, getSpendRow, listAllSpend, listLiveSales, listMoneyEvents, listSaleCandidates, listSpendRows,
   registrationCounts, updateSale, updateSpend, whatsappClickCounts,
@@ -33,7 +39,7 @@ export async function presentSale(env, sale) {
     id: sale.id, itemId: sale.itemId, label: sale.label, soldAt: sale.soldAt, origin: sale.origin,
     suggestedCampaignId: sale.suggestedCampaignId, suggestedTitle: titles[sale.suggestedCampaignId] ?? null,
     campaignId: sale.campaignId, campaignTitle: titles[sale.campaignId] ?? null,
-    channel: sale.channel, listPriceUsd: sale.listPriceUsd, priceUsd: sale.priceUsd,
+    channel: sale.channel, listPriceUsd: sale.listPriceUsd, priceUsd: sale.priceUsd, buyerId: sale.buyerId,
     confirmed: sale.confirmedAt != null, confirmedAt: sale.confirmedAt, voided: sale.voidedAt != null, updatedAt: sale.updatedAt,
   };
 }
@@ -51,22 +57,43 @@ async function patchSale(request, env, id, user) {
   const sale = await getSale(env.DB, id);
   if (!sale) return fail(404, 'not_found');
   if (sale.voidedAt != null) return fail(409, 'sale_voided');
-  // Once confirmed, the figures are the owner's to change: whoever marked the piece Sold fixes it at that moment, not afterwards.
-  if (user.role !== 'owner' && sale.confirmedAt != null) return fail(403, 'sale_locked');
+  // The buyer is personal data: the people who meet the client (owner, sales) set it; an editor never does.
+  if ('buyer' in p.d && user.role !== 'owner' && user.role !== 'sales') return fail(403, 'forbidden');
+  const figures = saleChanges(sale, p.d);
+  // Once confirmed, the figures are the owner's to change: whoever marked the piece Sold fixes it at that moment, not afterwards. The buyer can still be filled in.
+  if (user.role !== 'owner' && sale.confirmedAt != null && (figures.length || p.d.confirmed === true)) return fail(403, 'sale_locked');
   if (p.expectedUpdatedAt != null && p.expectedUpdatedAt !== sale.updatedAt) return fail(409, 'conflict', { sale: await presentSale(env, sale) });
   if (p.d.campaignId) {
     if (!(await getCampaignRow(env.DB, p.d.campaignId))) return fail(400, 'invalid', { fields: { campaignId: 'unknown_campaign' } });
     if (!(await campaignListsItem(env.DB, p.d.campaignId, sale.itemId))) return fail(400, 'invalid', { fields: { campaignId: 'not_listed' } });
   }
-  const changes = saleChanges(sale, p.d);
+  const changes = figures;
   const confirms = p.d.confirmed === true && sale.confirmedAt == null;
-  if (!changes.length && !confirms) return json({ sale: await presentSale(env, sale), changed: [] });
+  // The buyer: an id, or a new person (the same WhatsApp is the same person), or null to clear it.
+  let buyerId;
+  if ('buyer' in p.d) {
+    if (p.d.buyer === null) buyerId = null;
+    else {
+      const b = await resolveBuyer(env.DB, p.d.buyer, { actor: user.email, now: Date.now() });
+      if (b.err) return fail(404, b.err);
+      buyerId = b.id;
+    }
+  }
+  const buyerChanged = buyerId !== undefined && buyerId !== sale.buyerId;
+  if (!changes.length && !confirms && !buyerChanged) return json({ sale: await presentSale(env, sale), changed: [], vip: { promoted: false, clientId: null } });
   const now = Math.max(Date.now(), sale.updatedAt + 1);
-  if (!(await updateSale(env.DB, { sale, changes, confirm: p.d.confirmed === true, now, actor: user.email }))) {
+  if (!(await updateSale(env.DB, { sale, changes, confirm: p.d.confirmed === true, buyerId: buyerChanged ? buyerId : undefined, now, actor: user.email }))) {
     const fresh = await getSale(env.DB, id);
     return fail(409, 'conflict', { sale: await presentSale(env, fresh) });
   }
-  return json({ sale: await presentSale(env, await getSale(env.DB, id)), changed: [...changes.map((c) => c.field), ...(confirms ? ['confirmed'] : [])] });
+  // A new buyer: the previous buyer's VIP purchase line for this piece goes, and the new one may reach the VIP threshold.
+  let vip = { promoted: false, clientId: null };
+  if (buyerChanged) {
+    await dropVipLine(env.DB, sale.itemId);
+    if (buyerId) vip = await syncVip(env.DB, buyerId, { after: vipAfterFrom(await listSettingRows(env.DB)), actor: user.email, now });
+    console.log(JSON.stringify({ msg: 'sale.buyer', item: sale.itemId, buyer: buyerId !== null, vip: vip.promoted, by: user.email })); // no name, no phone
+  }
+  return json({ sale: await presentSale(env, await getSale(env.DB, id)), changed: [...changes.map((c) => c.field), ...(buyerChanged ? ['buyer'] : []), ...(confirms ? ['confirmed'] : [])], vip });
 }
 
 // ── Spend lines ──
@@ -128,7 +155,7 @@ async function getResults(env) {
 
 const presentLine = (s) => ({
   id: s.id, itemId: s.itemId, label: s.label, soldAt: s.soldAt, campaignId: s.campaignId, channel: s.channel,
-  listPriceUsd: s.listPriceUsd, priceUsd: s.priceUsd, origin: s.origin, confirmed: s.confirmedAt != null, updatedAt: s.updatedAt,
+  listPriceUsd: s.listPriceUsd, priceUsd: s.priceUsd, origin: s.origin, confirmed: s.confirmedAt != null, updatedAt: s.updatedAt, buyerId: s.buyerId,
 });
 
 async function getResult(env, id) {
@@ -171,6 +198,9 @@ export async function handleSales(request, env, user, path) {
     if (method === 'DELETE') return removeSpend(request, env, Number(sp[1]), user);
     return fail(405, 'method_not_allowed');
   }
+  if (path === '/admin/api/sales/buyers') return GET ? json({ buyers: (await listBuyerRows(env.DB)).map(presentBuyer) }) : fail(405, 'method_not_allowed');
+  const si = path.match(/^\/admin\/api\/sales\/item\/([a-z0-9-]{3,24})$/);
+  if (si) return GET ? json({ sale: await saleOf(env, si[1]) }) : fail(405, 'method_not_allowed');
   const sa = path.match(/^\/admin\/api\/sales\/(\d{1,12})$/);
   if (sa) return method === 'PATCH' ? patchSale(request, env, Number(sa[1]), user) : fail(405, 'method_not_allowed');
   return null;

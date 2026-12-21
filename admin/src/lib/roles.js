@@ -27,6 +27,7 @@ const AREAS = [
   // Campaign measurement: spend, income and ROAS are money, so owner only. The editor builds the campaign pages and never sees them.
   ['campaign-results', ['owner']],
   ['campaign-spend', ['owner']],
+  ['sales/buyers', ['owner', 'sales']], // the people who bought (name, WhatsApp): personal data, so the ones who meet the client; an editor does not read them
   ['sales', ALL], // the sale of a piece just marked Sold: its price and campaign, confirmed by whoever marked it (the owner can change it later)
   ['campaigns', ['owner', 'editor']],
   ['jewelry-drafts/approve', ['owner']], // the jewelry queue (second catalog): same rules as the watch queue below

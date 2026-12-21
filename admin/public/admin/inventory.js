@@ -15,6 +15,7 @@ const FILTERS = [['all', 'Todas'], ['Available', 'Disponibles'], ['Reserved', 'R
 export async function renderInventory(root, me) {
   const canEditSpecs = me.role === 'owner' || me.role === 'editor';
   const isOwner = me.role === 'owner';
+  const buyerOpts = { canBuyer: isOwner || me.role === 'sales', role: me.role }; // who bought is personal data: the owner and sales record it
   const state = { items: [], q: '', status: 'all', open: new Set() };
 
   const bar = createPublishBar();
@@ -54,7 +55,17 @@ export async function renderInventory(root, me) {
         action: { label: 'Deshacer', run: () => save(out.item, { status: before }) },
       });
     }
-    if (out?.sale) askSale(out.sale); // the sale was recorded: confirm the price charged and the campaign (never blocks the screen)
+    if (out?.sale) askSale(out.sale, buyerOpts); // the sale was recorded: confirm the price charged and the campaign (never blocks the screen)
+  }
+
+
+  // "Anotar o cambiar el comprador": the sale of a piece that is already Vendido, opened again (owner and sales).
+  async function openBuyer(itemId) {
+    try {
+      const { sale } = await api(`/admin/api/sales/item/${itemId}`);
+      if (!sale) { toast('Esta pieza no tiene una venta registrada.', { tone: 'warn' }); return; }
+      await askSale(sale, buyerOpts);
+    } catch (e) { toast(e.message, { tone: 'error' }); }
   }
 
   // ── photo: shown and replaced from the piece's panel; the same picker is used by "Nueva pieza" ──
@@ -268,6 +279,7 @@ export async function renderInventory(root, me) {
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
       el('p', { class: `badge ${badge.tone}` }, badge.text),
       statusButtons,
+      item.status === 'Sold' && buyerOpts.canBuyer ? el('div', {}, el('button', { type: 'button', class: 'link', onclick: () => openBuyer(item.id) }, 'Anotar o cambiar el comprador')) : null,
       el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar'));
     if (open) node.append(editPanel(item));
     return node;
