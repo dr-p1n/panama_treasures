@@ -8,6 +8,7 @@
 //   - ROAS = attributed income / total spend. With no spend there is no ROAS (null), never a division by zero.
 // Money: sales are whole dollars (like items.price_usd); spend is whole CENTS, so $12.50 is exact. Nothing here is rounded until display.
 import { cleanText, intIn, oneOf } from './validate.js';
+import { parseBuyer } from './buyers.js';
 
 /** Where a client came from / where money went. 'print' is "impresos". Keep in step with the CHECKs in migrations/0018. */
 export const CHANNELS = ['meta', 'google', 'influencer', 'print', 'other'];
@@ -103,7 +104,7 @@ export function parseSpend(body, { creating = false } = {}) {
  */
 export function parseSalePatch(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return bad({ body: 'object' });
-  const known = ['priceUsd', 'campaignId', 'channel', 'confirmed', 'expectedUpdatedAt'];
+  const known = ['priceUsd', 'campaignId', 'channel', 'buyer', 'confirmed', 'expectedUpdatedAt'];
   const unknown = Object.keys(body).filter((k) => !known.includes(k));
   if (unknown.length) return bad(Object.fromEntries(unknown.map((k) => [k, 'unknown'])));
   const d = {};
@@ -118,6 +119,7 @@ export function parseSalePatch(body) {
     if (body.channel === null || body.channel === '') d.channel = null;
     else { const v = oneOf(body.channel, CHANNELS); if (v) d.channel = v; else f.channel = 'invalid'; }
   }
+  if ('buyer' in body) { const b = parseBuyer(body.buyer); if ('fields' in b) Object.assign(f, b.fields); else d.buyer = b.buyer; } // who bought it: personal data, owner and sales only (sales-api.js)
   if ('confirmed' in body) { if (body.confirmed === true) d.confirmed = true; else f.confirmed = 'invalid'; }
   if ('expectedUpdatedAt' in body && intIn(body.expectedUpdatedAt, 0, 1e15) === null) f.expectedUpdatedAt = 'invalid';
   if (Object.keys(f).length) return bad(f);

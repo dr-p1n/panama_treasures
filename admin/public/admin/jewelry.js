@@ -11,6 +11,7 @@ const PHOTO_MAX = 6 * 1024 * 1024;
 
 export async function renderJewelry(root, me) {
   const canEditSpecs = me.role === 'owner' || me.role === 'editor';
+  const buyerOpts = { canBuyer: me.role === 'owner' || me.role === 'sales', role: me.role }; // who bought is personal data: the owner and sales record it
   const isOwner = me.role === 'owner';
   const state = { items: [], q: '', status: 'all', category: 'all', open: new Set() };
 
@@ -49,7 +50,7 @@ export async function renderJewelry(root, me) {
     const before = item.status;
     const out = await save(item, { status });
     if (out) toast(`${item.titleEs}: ${STATUS_LABEL[status]}.`, { action: { label: 'Deshacer', run: () => save(out.item, { status: before }) } });
-    if (out?.sale) askSale(out.sale); // the sale was recorded: confirm the price charged and the campaign
+    if (out?.sale) askSale(out.sale, buyerOpts); // the sale was recorded: confirm the price charged and the campaign
   }
 
   // ── photo ──
@@ -173,6 +174,15 @@ export async function renderJewelry(root, me) {
     });
   }
 
+  // "Anotar o cambiar el comprador": the sale of a piece that is already Vendido, opened again (owner and sales).
+  async function openBuyer(itemId) {
+    try {
+      const { sale } = await api(`/admin/api/sales/item/${itemId}`);
+      if (!sale) { toast('Esta pieza no tiene una venta registrada.', { tone: 'warn' }); return; }
+      await askSale(sale, buyerOpts);
+    } catch (e) { toast(e.message, { tone: 'error' }); }
+  }
+
   function card(item) {
     const open = state.open.has(item.id);
     const statusButtons = el('div', { class: 'seg', role: 'group', 'aria-label': 'Estado' },
@@ -187,6 +197,7 @@ export async function renderJewelry(root, me) {
             el('p', { class: 'muted small' }, jewelDetail(item)))),
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
       statusButtons,
+      item.status === 'Sold' && buyerOpts.canBuyer ? el('div', {}, el('button', { type: 'button', class: 'link', onclick: () => openBuyer(item.id) }, 'Anotar o cambiar el comprador')) : null,
       el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar'));
     if (open) node.append(editPanel(item));
     return node;

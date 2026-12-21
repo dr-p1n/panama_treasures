@@ -92,8 +92,8 @@ export async function renderCampaignLog(root) {
     // ── sales ──
     const confirmSale = (s) => askSale({
       id: s.id, itemId: s.itemId, label: s.label, priceUsd: s.priceUsd, listPriceUsd: s.listPriceUsd, channel: s.channel, updatedAt: s.updatedAt,
-      campaignId: s.campaignId, suggestedCampaignId: id, suggestedTitle: c.titleEs || c.slug,
-    }).then((out) => { if (out) reload(); });
+      campaignId: s.campaignId, suggestedCampaignId: id, suggestedTitle: c.titleEs || c.slug, buyerId: s.buyerId ?? null, confirmed: s.confirmed,
+    }, { canBuyer: true, role: 'owner' }).then((out) => { if (out) reload(); });
     const saleRow = (s, mine) => el('li', { class: 'log-line' },
       el('span', {}, el('strong', {}, `${String(s.itemId).toUpperCase()} `), s.label && s.label !== s.itemId ? `${s.label} · ` : '', `${formatWhen(s.soldAt)} · `, el('strong', {}, usd(s.priceUsd)),
         s.priceUsd !== s.listPriceUsd ? el('span', { class: 'muted' }, ` (esperado ${usd(s.listPriceUsd)})`) : null,
