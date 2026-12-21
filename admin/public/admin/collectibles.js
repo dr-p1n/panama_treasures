@@ -338,7 +338,7 @@ export async function renderCollectibles(root, me) {
   }
 
   const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva moneda, billete o medalla')) : null;
-  root.replaceChildren(el('p', { class: 'hint' }, 'Tercer catálogo, aparte de los relojes y las joyas. Cada fila es una pieza física con su propia foto. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list);
+  root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Tercer catálogo, aparte de los relojes y las joyas. Cada fila es una pieza física con su propia foto. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list));
   try {
     const data = await api('/admin/api/collectibles');
     state.items = data.items;
