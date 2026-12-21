@@ -2,6 +2,7 @@
 // and the results (log, ROAS per campaign and per channel). Authentication, host, role and CSRF are decided in index.js before anything here
 // runs; roles.js decides who sees money:
 //   /admin/api/campaign-results and /admin/api/campaign-spend   owner only (spend, income and ROAS)
+//   /admin/api/sales-report                                      owner only: the same sales and spend, week by week (Inventario → Ventas)
 //   /admin/api/sales/<id>                                        every role that can mark a piece Sold (it is the piece they just sold);
 //                                                                only the owner and sales may set the BUYER (name, WhatsApp: personal data)
 //   /admin/api/sales/buyers                                      owner and sales: the people already recorded
@@ -12,8 +13,10 @@ import { dropVipLine, listBuyerRows, resolveBuyer, syncVip } from '../lib/buyers
 import { presentBuyer, vipAfterFrom } from '../lib/buyers.js';
 import {
   campaignListsItem, createSpend, deleteSpend, getOpenSale, getSale, getSpendRow, listAllSpend, listLiveSales, listMoneyEvents, listSaleCandidates, listSpendRows,
-  registrationCounts, updateSale, updateSpend, whatsappClickCounts,
+  registrationCounts, salesReportRows, updateSale, updateSpend, whatsappClickCounts,
 } from '../lib/sales-db.js';
+import { weekList, weekStartMs } from '../lib/loyalty-reports.js';
+import { buildSalesReport, parseSalesWeeks } from '../lib/sales-reports.js';
 import { buildLog, campaignMetrics, channelBreakdown, parseSalePatch, parseSpend, planSale, saleChanges } from '../lib/campaign-sales.js';
 import { phaseOf } from '../lib/campaigns.js';
 import { fail, json, readJson } from './api.js';
@@ -181,10 +184,20 @@ async function getResult(env, id) {
   });
 }
 
+/** The weekly report (owner only, roles.js): GET ?weeks=4|12|26. */
+async function getSalesReport(env, url) {
+  const now = Date.now();
+  const weeks = parseSalesWeeks(url.searchParams.get('weeks'));
+  const first = weekList(now, weeks).at(-1);
+  const report = buildSalesReport(now, weeks, await salesReportRows(env.DB, weekStartMs(first), first));
+  return json({ now, period: weeks, ...report });
+}
+
 /** Routes of campaign measurement. Returns a response, or null when `path` is not one of its routes. */
 export async function handleSales(request, env, user, path) {
   const method = request.method;
   const GET = method === 'GET' || method === 'HEAD';
+  if (path === '/admin/api/sales-report') return GET ? getSalesReport(env, new URL(request.url)) : fail(405, 'method_not_allowed');
   if (path === '/admin/api/campaign-results') return GET ? getResults(env) : fail(405, 'method_not_allowed');
   const r = path.match(/^\/admin\/api\/campaign-results\/([^/]+)$/);
   if (r) {
