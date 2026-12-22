@@ -140,7 +140,9 @@ export const presentEntry = (r) => ({
 });
 
 // ── VIP clients: the shop's own list. Personal data: admin only, never in an event or a log. ──
-export const INTEREST_LABEL = { watch: 'Relojes', jewelry: 'Joyas', gem: 'Gemas' };
+/** What a client can be interested in: the kinds of a private-menu piece plus the collectibles (coins, banknotes, medals). */
+export const INTEREST_KINDS = [...ITEM_KINDS, 'collectible'];
+export const INTEREST_LABEL = { watch: 'Relojes', jewelry: 'Joyas', gem: 'Gemas', collectible: 'Coleccionables' };
 const CLIENT_KEYS = ['name', 'whatsapp', 'interests', 'notes', 'consentNote', 'consentOn', 'email', 'emailConsent'];
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[^\s@<>"',;]{2,}$/;
 export const isEmail = (v) => typeof v === 'string' && v.length <= 254 && EMAIL.test(v);
@@ -164,8 +166,8 @@ export function parseClient(body, { partial = false, creating = false } = {}) {
   }
   if (!partial || has('interests')) {
     const list = Array.isArray(body.interests) ? body.interests : body.interests === undefined && !partial ? [] : null;
-    if (list === null || !list.every((i) => ITEM_KINDS.includes(i))) fields.interests = 'invalid';
-    else out.interests = ITEM_KINDS.filter((k) => list.includes(k)).join(',');
+    if (list === null || !list.every((i) => INTEREST_KINDS.includes(i))) fields.interests = 'invalid';
+    else out.interests = INTEREST_KINDS.filter((k) => list.includes(k)).join(',');
   }
   if (!partial || has('notes')) out.notes = clean(body.notes, 2000);
   if (!partial || has('consentNote')) {

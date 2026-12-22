@@ -23,10 +23,10 @@ test('buildSalesReport: weeks, kinds, lingotes, new buyers, ad spend per channel
   const [w0, w1] = weekList(NOW, 4);
   const r = buildSalesReport(NOW, 4, {
     sold: [
-      { w: w0, kind: 'watch', usd: 8500, n: 1, estimated: 0, noBuyer: 0 },
-      { w: w0, kind: 'jewelry', usd: 900, n: 2, estimated: 1, noBuyer: 1 },
-      { w: w0, kind: 'gem', usd: 100, n: 1, estimated: 0, noBuyer: 0 }, // gems count with the jewelry
-      { w: w1, kind: 'watch', usd: 3000, n: 1, estimated: 0, noBuyer: 0 },
+      { w: w0, sold_kind: 'watch', usd: 8500, n: 1, estimated: 0, noBuyer: 0 },
+      { w: w0, sold_kind: 'jewelry', usd: 900, n: 2, estimated: 1, noBuyer: 1 },
+      { w: w0, sold_kind: 'gem', usd: 100, n: 1, estimated: 0, noBuyer: 0 }, // gems count with the jewelry
+      { w: w1, sold_kind: 'watch', usd: 3000, n: 1, estimated: 0, noBuyer: 0 },
     ],
     lingotes: [{ w: w0, cents: 25_000, n: 1 }],
     newBuyers: [{ w: w0, n: 2 }, { w: w1, n: 1 }],
@@ -49,7 +49,7 @@ test('buildSalesReport: weeks, kinds, lingotes, new buyers, ad spend per channel
   assert.equal(empty.roas, null);
   assert.equal(empty.costPerSale, null);
   assert.equal(empty.hasAd, false);
-  const noSpend = buildSalesReport(NOW, 4, { sold: [{ w: w0, kind: 'watch', usd: 100, n: 1, estimated: 0, noBuyer: 0 }], newBuyers: [{ w: w0, n: 1 }] });
+  const noSpend = buildSalesReport(NOW, 4, { sold: [{ w: w0, sold_kind: 'watch', usd: 100, n: 1, estimated: 0, noBuyer: 0 }], newBuyers: [{ w: w0, n: 1 }] });
   assert.equal(noSpend.weeks[0].costPerSale, null); // sales but no spend: "—", never $0
   assert.equal(noSpend.weeks[0].costPerNewBuyer, null);
   assert.deepEqual(r.channels, ['meta', 'google']); // the channels in the order the campaign forms use
@@ -62,7 +62,7 @@ test('buildSalesReport: weeks, kinds, lingotes, new buyers, ad spend per channel
 });
 
 test('deskSales: the last 4 weeks come from the report; "so far" has its own ROAS; no spend = no ROAS', () => {
-  const r4 = buildSalesReport(NOW, 4, { sold: [{ w: weekList(NOW, 4)[0], kind: 'watch', usd: 1000, n: 1, estimated: 0, noBuyer: 0 }], lingotes: [], newBuyers: [], ad: [] });
+  const r4 = buildSalesReport(NOW, 4, { sold: [{ w: weekList(NOW, 4)[0], sold_kind: 'watch', usd: 1000, n: 1, estimated: 0, noBuyer: 0 }], lingotes: [], newBuyers: [], ad: [] });
   const d = deskSales(r4, { merchUsd: 5000, pieces: 3, lingotesUsd: 0, adUsd: 1000 });
   assert.equal(d.last4.merchUsd, 1000);
   assert.equal(d.last4.roas, null);
@@ -179,4 +179,21 @@ test('the SQL week and weekStartMs agree: a sale on Sunday 23:30 Panama time bel
   assert.equal(r.weeks[1].watches.n, 1);
   assert.equal(r.weeks[0].watches.n, 0);
   assert.ok(D > 0);
+});
+
+test('a coin that is sold counts as coleccionables, not as joyería, and still adds to the total and the pieces', async () => {
+  const db = fixture();
+  const coin = { category: 'coin', titleEs: 'Balboa 1931', priceUsd: 800, issuerCountry: 'PA', year: '1931', material: 'Plata', weightG: '20,0', fineness: 900, grader: 'none' };
+  const made = await send(db, OWNER, 'POST', '/admin/api/collectibles', coin);
+  assert.equal(made.status, 201);
+  const { item } = await made.json();
+  assert.equal((await send(db, OWNER, 'PATCH', `/admin/api/collectibles/${item.id}`, { status: 'Sold', expectedUpdatedAt: item.updatedAt })).status, 200);
+  await sell(db, 'pt-001');
+  const r = await (await call(db, OWNER, '/admin/api/sales-report?weeks=4')).json();
+  assert.deepEqual(r.weeks[0].collectibles, { n: 1, usd: 800 });
+  assert.deepEqual(r.weeks[0].jewelry, { n: 0, usd: 0 });
+  assert.equal(r.weeks[0].watches.n, 1);
+  assert.equal(r.weeks[0].pieces, 2);
+  assert.equal(r.totals.collectibles.usd, 800);
+  assert.equal(r.totals.totalUsd, r.totals.watches.usd + 800);
 });

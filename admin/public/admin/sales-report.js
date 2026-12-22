@@ -16,10 +16,10 @@ export function renderSalesReport(body) {
       el('button', { type: 'button', class: 'chip', 'aria-pressed': String(n === d.period), onclick: () => { weeks = n; load(); } }, label)));
     const row = (t, label, total) => el('tr', total ? { class: 'rep-total' } : {},
       el('th', { scope: 'row' }, label),
-      num(countUsd(t.watches)), num(countUsd(t.jewelry)), num(countUsd(t.lingotes)), num(usdOrDash(t.totalUsd)),
+      num(countUsd(t.watches)), num(countUsd(t.jewelry)), num(countUsd(t.collectibles)), num(countUsd(t.lingotes)), num(usdOrDash(t.totalUsd)),
       ...d.channels.map((c) => num(usdOrDash(t.ad[c]))),
       num(usdOrDash(t.adUsd)), num(t.costPerSale == null ? '—' : usd(t.costPerSale)), num(t.newBuyers || '—'), num(t.costPerNewBuyer == null ? '—' : usd(t.costPerNewBuyer)), num(roasText(t.roas)), num(t.noBuyer || '—'));
-    const head = ['Semana', 'Relojes', 'Joyería y gemas', 'Lingotes comprados', 'Total vendido', ...d.channels.map((c) => `Anuncios: ${CHANNEL_LABEL[c] || c}`), 'Gasto en anuncios', 'Costo por venta', 'Clientes nuevos', 'Costo por cliente nuevo', 'ROAS', 'Sin comprador'];
+    const head = ['Semana', 'Relojes', 'Joyería y gemas', 'Coleccionables', 'Lingotes comprados', 'Total vendido', ...d.channels.map((c) => `Anuncios: ${CHANNEL_LABEL[c] || c}`), 'Gasto en anuncios', 'Costo por venta', 'Clientes nuevos', 'Costo por cliente nuevo', 'ROAS', 'Sin comprador'];
     const table = el('table', { class: 'rep-table' },
       el('caption', { class: 'muted small' }, T.caption),
       el('thead', {}, el('tr', {}, ...head.map((h, i) => el('th', { scope: 'col', class: i ? 'num' : '' }, h)))),

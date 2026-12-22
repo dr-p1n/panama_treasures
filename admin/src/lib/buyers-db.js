@@ -1,6 +1,7 @@
 // Compradores, D1 side: the people who bought, and the automatic step into the VIP list. See migrations/0034_buyers.sql.
 // The sale itself (price, campaign, channel) is item_sales in sales-db.js; here is only who bought it.
 import { AUTO_VIP_NOTE, shouldPromote } from './buyers.js';
+import { INTEREST_KINDS } from './vip.js';
 
 const panamaDay = (ms) => new Date(ms - 5 * 3_600_000).toISOString().slice(0, 10);
 const vipTag = (itemId) => `venta:${itemId}`;
@@ -13,12 +14,13 @@ export const listBuyerRows = async (db) => (await db.prepare(
    FROM buyers b ORDER BY b.id DESC LIMIT 500`,
 ).all()).results;
 
-/** Open sales of a buyer with the piece's own title (watch: brand + model; jewelry/gem: Spanish title). */
+/** Open sales of a buyer with the piece's own title (watch: brand + model; jewelry, gem and collectible: Spanish title).
+ * A collectible is stored as kind 'jewelry' with line 'collectible'; here it is its own kind, so it is not counted as an interest in jewelry. */
 const buyerSales = async (db, buyerId) => (await db.prepare(
-  `SELECT s.item_id, s.sold_at, i.kind,
-          COALESCE(NULLIF(TRIM(COALESCE(w.brand, '') || ' ' || COALESCE(w.model, '')), ''), j.title_es, s.item_id) AS title
+  `SELECT s.item_id, s.sold_at, CASE WHEN i.line = 'collectible' THEN 'collectible' ELSE i.kind END AS kind,
+          COALESCE(NULLIF(TRIM(COALESCE(w.brand, '') || ' ' || COALESCE(w.model, '')), ''), j.title_es, c.title_es, s.item_id) AS title
    FROM item_sales s JOIN items i ON i.id = s.item_id
-   LEFT JOIN watch_specs w ON w.item_id = i.id LEFT JOIN jewelry_specs j ON j.item_id = i.id
+   LEFT JOIN watch_specs w ON w.item_id = i.id LEFT JOIN jewelry_specs j ON j.item_id = i.id LEFT JOIN collectible_specs c ON c.item_id = i.id
    WHERE s.buyer_id = ? AND s.voided_at IS NULL ORDER BY s.sold_at, s.id`,
 ).bind(buyerId).all()).results;
 
@@ -51,7 +53,7 @@ export async function syncVip(db, buyerId, { after, actor, now }) {
     const same = buyer.whatsapp ? await db.prepare(`SELECT id FROM vip_clients WHERE whatsapp = ? ORDER BY id LIMIT 1`).bind(buyer.whatsapp).first() : null;
     if (same) clientId = same.id;
     else {
-      const interests = ['watch', 'jewelry', 'gem'].filter((k) => sales.some((s) => s.kind === k)).join(',');
+      const interests = INTEREST_KINDS.filter((k) => sales.some((s) => s.kind === k)).join(',');
       const res = await db.prepare(
         `INSERT INTO vip_clients (name, whatsapp, interests, notes, consent_note, consent_on, created_by, created_at, updated_by, updated_at)
          VALUES (?, ?, ?, '', ?, NULL, ?, ?, ?, ?)`,

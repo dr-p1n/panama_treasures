@@ -182,10 +182,10 @@ const optional = async (f) => { try { return await f(); } catch (e) { if (noTabl
 /** Rows for buildSalesReport. `since` = unix ms of the first week; `firstWeek` = its Monday ('YYYY-MM-DD'). */
 export async function salesReportRows(db, since, firstWeek) {
   const [sold, newBuyers, ad, lingotes] = await Promise.all([
-    db.prepare(`SELECT ${WEEK_OF('s.sold_at')} AS w, COALESCE(i.kind, 'watch') AS kind, SUM(s.price_usd) AS usd, COUNT(*) AS n,
+    db.prepare(`SELECT ${WEEK_OF('s.sold_at')} AS w, CASE WHEN i.line = 'collectible' THEN 'collectible' ELSE COALESCE(i.kind, 'watch') END AS sold_kind, SUM(s.price_usd) AS usd, COUNT(*) AS n,
                        SUM(s.origin = 'backfill' OR s.confirmed_at IS NULL) AS estimated, SUM(s.buyer_id IS NULL) AS noBuyer
                   FROM item_sales s LEFT JOIN items i ON i.id = s.item_id
-                 WHERE s.voided_at IS NULL AND s.sold_at >= ? GROUP BY w, kind`).bind(since).all(),
+                 WHERE s.voided_at IS NULL AND s.sold_at >= ? GROUP BY w, sold_kind`).bind(since).all(),
     db.prepare(`SELECT ${WEEK_OF('f')} AS w, COUNT(*) AS n FROM (SELECT buyer_id, MIN(sold_at) AS f FROM item_sales WHERE buyer_id IS NOT NULL AND voided_at IS NULL GROUP BY buyer_id) WHERE f >= ? GROUP BY w`).bind(since).all(),
     db.prepare(`SELECT date(spent_on, 'weekday 0', '-6 days') AS w, channel, SUM(amount_cents) / 100.0 AS usd FROM campaign_spend WHERE spent_on >= ? GROUP BY w, channel`).bind(firstWeek).all(),
     optional(() => db.prepare(`SELECT ${WEEK_OF('created_at')} AS w, SUM(amount_cents) AS cents, COUNT(*) AS n FROM gift_cards WHERE source = 'purchase' AND status != 'void' AND created_at >= ? GROUP BY w`).bind(since).all()),
