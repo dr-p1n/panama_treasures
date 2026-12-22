@@ -158,12 +158,14 @@ export function CampaignCountdownBand() {
                 {c && !c.done ? (
                   <>
                     <p className="text-2xs tracking-widest uppercase text-rosegold-light">{label}</p>
-                    <div className="grid grid-cols-4 gap-2" aria-hidden="true">
+                    <div className={`grid grid-cols-4 ${holiday ? 'gap-3 pt-4' : 'gap-2'}`} aria-hidden="true">
                       {cells.map(([n, name], i) => (
-                        <div key={name} className={`rose-cell relative flex w-14 flex-col items-center py-2 sm:w-16${holiday ? ' gift-box' : ''}`}>
+                        <div key={name} className={`rose-cell relative flex flex-col items-center py-2 ${holiday ? 'gift-box w-16 sm:w-20' : 'w-14 sm:w-16'}`}>
                           {holiday ? <GiftBow /> : null}
-                          <span className={`font-display text-2xl sm:text-3xl tabular-nums leading-none${holiday ? '' : ' rose-metal-text'}`}>{holiday ? <GiftNumber value={two(n)} box={i} /> : two(n)}</span>
-                          <span className="mt-1 text-[0.6rem] tracking-widest uppercase text-rosegold">{name}</span>
+                          <div className={holiday ? 'gift-tag flex w-full flex-col items-center' : 'contents'}>
+                            <span className={`font-display text-2xl sm:text-3xl tabular-nums leading-none${holiday ? '' : ' rose-metal-text'}`}>{holiday ? <GiftNumber value={two(n)} box={i} /> : two(n)}</span>
+                            <span className="mt-1 text-[0.6rem] tracking-widest uppercase text-rosegold">{name}</span>
+                          </div>
                         </div>
                       ))}
                     </div>

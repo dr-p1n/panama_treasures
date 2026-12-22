@@ -1185,8 +1185,40 @@ body {
 .gift-champagne { color: #d9b86f; background-image: linear-gradient(90deg, transparent 42%, #c4323b 42% 58%, transparent 58%), repeating-linear-gradient(-45deg, #d9b86f 0 8px, #f6e3b0 8px 14px); }
 .gift-silver { color: #c3cbd8; background-image: linear-gradient(90deg, transparent 42%, #2f7a4d 42% 58%, transparent 58%), radial-gradient(circle, #ffffff 0 2.4px, transparent 3px), linear-gradient(#aab4c4, #dfe5ee); background-size: 100% 100%, 12px 12px, 100% 100%; }
 .gift-number { display: inline-flex; line-height: 1.1; font-size: 1.3em; }
-.gift-box { border-color: rgba(232, 204, 140, 0.7); }
-.gift-box > .gift-bow { top: -0.7rem; width: 2rem; }
+/* Countdown box as a wrapped present: paper with snow dots, a crossed gold ribbon, a lid with snow on it, a bow, and
+   the number on a dark tag so it stays readable on any paper. Red and green take turns. */
+.gift-box {
+  --paper: #a81f2d; --lid: #c22c39;
+  border: 0; border-radius: 0 0 4px 4px; padding: 19px 6px 10px;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, transparent calc(50% - 6px), #a98235 0 calc(50% - 4px), #f6e3b0 50%, #a98235 0 calc(50% + 6px), transparent 0),
+    linear-gradient(180deg, transparent calc(62% - 5px), #a98235 0, #f6e3b0 62%, #a98235 calc(62% + 5px), transparent 0),
+    radial-gradient(circle, rgba(255, 255, 255, 0.75) 0 1.3px, transparent 1.8px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.45) 0 1px, transparent 1.5px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.22), transparent 30% 70%, rgba(0, 0, 0, 0.28));
+  background-size: 100% 100%, 100% 100%, 14px 14px, 14px 14px, 100% 100%;
+  background-position: 0 0, 0 0, 0 0, 7px 7px, 0 0;
+  box-shadow: 0 7px 14px rgba(0, 0, 0, 0.55);
+}
+.gift-box:nth-child(even) { --paper: #1f6b41; --lid: #2a8452; }
+/* The lid, a little wider than the box. */
+.gift-box::before {
+  content: ''; position: absolute; left: -4px; right: -4px; top: 0; height: 14px; border-radius: 3px;
+  background: linear-gradient(90deg, transparent calc(50% - 6px), #a98235 0 calc(50% - 4px), #f6e3b0 50%, #a98235 0 calc(50% + 6px), transparent 0), var(--lid);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+}
+/* Snow settled on the lid. */
+.gift-box::after {
+  content: ''; position: absolute; left: -4px; right: -4px; top: -3px; height: 9px; pointer-events: none;
+  background:
+    linear-gradient(#fff, #fff) top / 100% 4px no-repeat,
+    radial-gradient(circle at 50% 0, #fff 0 5px, transparent 5.6px) 0 2px / 13px 7px repeat-x;
+  border-radius: 4px 4px 0 0;
+}
+.gift-box > .gift-bow { top: -1.25rem; width: 2.9rem; z-index: 2; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); }
+.gift-tag { position: relative; border: 1px solid #e8cc8c; border-radius: 4px; background: #120e0e; padding: 6px 0 5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.gift-tag > :last-child { color: #f6e3b0; }
 .gift-bow { position: absolute; left: 50%; top: -0.08em; width: 0.62em; transform: translateX(-50%) rotate(-6deg); z-index: 1; }
 
 @media (prefers-reduced-motion: reduce) {

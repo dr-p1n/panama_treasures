@@ -21,12 +21,15 @@ export default function Countdown({ target, label, holiday = false }: { target: 
   return (
     <div className="mt-6">
       <p className="text-2xs tracking-widest uppercase text-rosegold mb-3">{label}</p>
-      <div className="mx-auto grid max-w-md grid-cols-4 gap-2 sm:gap-3" aria-hidden="true">
+      <div className={`mx-auto grid max-w-md grid-cols-4 ${holiday ? 'gap-3 pt-4 sm:gap-4' : 'gap-2 sm:gap-3'}`} aria-hidden="true">
         {cells.map(([n, name], i) => (
           <div key={name} className={`relative border border-rosegold/40 bg-navy/60 px-1 py-3${holiday ? ' gift-box' : ''}`}>
             {holiday ? <GiftBow /> : null}
-            <div className="font-display text-3xl sm:text-5xl text-offwhite tabular-nums">{holiday ? <GiftNumber value={String(n).padStart(2, '0')} box={i} /> : String(n).padStart(2, '0')}</div>
-            <div className="mt-1 text-2xs tracking-widest uppercase text-rosegold">{name}</div>
+            {/* In the holiday the box is a wrapped present and the number sits on its tag; otherwise the wrapper adds nothing. */}
+            <div className={holiday ? 'gift-tag' : 'contents'}>
+              <div className="font-display text-3xl sm:text-5xl text-offwhite tabular-nums">{holiday ? <GiftNumber value={String(n).padStart(2, '0')} box={i} /> : String(n).padStart(2, '0')}</div>
+              <div className="mt-1 text-2xs tracking-widest uppercase text-rosegold">{name}</div>
+            </div>
           </div>
         ))}
       </div>
