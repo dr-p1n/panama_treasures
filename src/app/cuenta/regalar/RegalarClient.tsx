@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { isGiftAmount, usd } from '@/lib/loyalty-logic';
-import { fillCopy } from '@/lib/client-copy-logic';
+import { fillCopy, giftWaText } from '@/lib/client-copy-logic';
 import { useShopLimits } from '@/lib/use-gift-limits';
 import ClubShell, { postJson, type Me } from '../ClubShell';
 import { useTopOnChange } from '../use-top-on-change';
@@ -42,16 +42,22 @@ function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boole
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
 
-  const waText = encodeURIComponent(self ? fillCopy(copy.wa_self_text, { monto: usd(amount), nombre: me.name }) : fillCopy(copy.wa_gift_text, { monto: usd(amount), nombre: name || 'un amigo' }));
+  const waText = encodeURIComponent(self ? fillCopy(copy.wa_self_text, { monto: usd(amount), nombre: me.name }) : giftWaText(copy.wa_gift_text, { monto: usd(amount), nombre: name.trim(), correo: email.trim().toLowerCase() }));
   const order = self ? [1, 3, 4] : [1, 2, 3, 4];
   const shown = order.indexOf(step) + 1;
+
+  const recipientProblem = () => (!name.trim() ? FIELD_ERRORS.recipientName : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? FIELD_ERRORS.recipientEmail : '');
+  // With payments closed the WhatsApp message is the whole order, so it must say the amount and, for a gift, who receives it.
+  const orderByWhatsapp = (e: React.MouseEvent) => {
+    const problem = !isGiftAmount(amount, limits) ? amountError : self ? '' : recipientProblem();
+    if (problem) { e.preventDefault(); setError(problem); }
+  };
 
   function next() {
     setError('');
     if (step === 1 && !isGiftAmount(amount, limits)) return setError(amountError);
     if (step === 2) {
-      if (!name.trim()) return setError(FIELD_ERRORS.recipientName);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setError(FIELD_ERRORS.recipientEmail);
+      if (recipientProblem()) return setError(recipientProblem());
       if (wa.trim() && !/^\d{8,15}$/.test(wa.replace(/\D/g, ''))) return setError(FIELD_ERRORS.recipientWhatsapp);
     }
     if (step === 3) return pay();
@@ -76,6 +82,12 @@ function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boole
   const closed = !payments;
 
   const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
+  const recipientFields = (
+    <>
+      <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Para</span><input value={name} onChange={(e) => { setName(e.target.value); setError(''); }} type="text" autoComplete="off" maxLength={60} className="form-input" /></label>
+      <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Correo de quien lo recibe</span><input value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }} type="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} className="form-input" /><span className="mt-1 block text-xs text-offwhite/50">{closed ? 'Con ese correo verá el lingote en su Bóveda.' : 'Ahí le llegará el regalo. Entrará a su Bóveda con ese mismo correo.'}</span></label>
+    </>
+  );
 
   return (
     <div className="space-y-6">
@@ -118,6 +130,7 @@ function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boole
               <span className="mt-1 block text-xs text-offwhite/50">Desde {usd(limits.minCents)} hasta {usd(limits.maxCents)}, en dólares enteros.</span>
             </label>
           ) : null}
+          {closed && !self ? <div className="mt-5 space-y-5">{recipientFields}</div> : null}
           {self ? null : <p className="mt-5 text-sm leading-relaxed text-offwhite/60">¿Prefiere una lista de deseos para que entre varios le regalen? <Link href="/cuenta/listas" className="inline-flex min-h-[44px] items-center text-gold underline">Crear mi lista</Link></p>}
         </div>
       ) : null}
@@ -125,8 +138,7 @@ function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boole
       {step === 2 ? (
         <div className="space-y-5">
           <h2 className="text-sm font-semibold text-offwhite">Personalícelo</h2>
-          <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Para</span><input value={name} onChange={(e) => setName(e.target.value)} type="text" autoComplete="off" maxLength={60} className="form-input" /></label>
-          <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Correo de quien lo recibe</span><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} className="form-input" /><span className="mt-1 block text-xs text-offwhite/50">Ahí le llegará el regalo. Entrará a su Bóveda con ese mismo correo.</span></label>
+          {recipientFields}
           <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">WhatsApp de quien lo recibe (opcional)</span><input value={wa} onChange={(e) => setWa(e.target.value)} type="tel" inputMode="tel" maxLength={24} placeholder="+507 6000-0000" className="form-input" /></label>
           <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={200} rows={3} className="form-input resize-none" placeholder={copy.gift_message_ph} /></label>
         </div>
@@ -163,7 +175,7 @@ function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boole
 
       {closed ? (
         <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer"
-          onClick={(e) => { if (!isGiftAmount(amount, limits)) { e.preventDefault(); setError(amountError); } }}
+          onClick={orderByWhatsapp}
           className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Pedirlo por WhatsApp</a>
       ) : null}
 

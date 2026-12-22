@@ -29,6 +29,8 @@ function Lists() {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState('');
+  const [canShare, setCanShare] = useState(false); // the phone's own share menu
+  const [ready, setReady] = useState(''); // slug of the list just made: shows «Su lista está lista»
   const [kind, setKind] = useState<ListKind>('piece');
   const [occasion, setOccasion] = useState<string>('cumpleanos');
   const [pieceId, setPieceId] = useState('');
@@ -48,18 +50,30 @@ function Lists() {
   const load = () => getJson<{ lists?: MyWishlist[] }>('/api/cuenta/listas')
     .then(({ status, out }) => { if (status === 200 && out.ok && out.lists) setLists(out.lists); else setError(out.error === 'no_session' ? 'Su sesión venció. Vuelva a entrar.' : UNAVAILABLE); })
     .catch(() => setError(UNAVAILABLE));
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); setCanShare(typeof navigator.share === 'function'); }, []);
 
   const link = (slug: string) => `${window.location.origin}/lista?c=${slug}`;
   async function copy(slug: string) {
     try { await navigator.clipboard.writeText(link(slug)); setCopied(slug); setTimeout(() => setCopied(''), 2500); } catch { setError('No pudimos copiar el enlace. Mantenga presionado el enlace para copiarlo.'); }
   }
 
+  async function share(slug: string) {
+    try { await navigator.share({ text: fillCopy(texts.wish_share_text, { enlace: link(slug) }) }); }
+    catch (e) { if ((e as { name?: string }).name !== 'AbortError') await copy(slug); } // closing the menu is not an error
+  }
+  const shareButtons = (slug: string) => (
+    <>
+      {canShare ? <button type="button" onClick={() => share(slug)} className="col-span-2 min-h-[44px] rounded-xl bg-gold text-sm font-semibold text-navy">Compartir</button> : null}
+      <button type="button" onClick={() => copy(slug)} className={`min-h-[44px] rounded-xl border border-gold/30 text-sm text-offwhite ${canShare ? '' : 'col-span-2'}`}>{copied === slug ? 'Enlace copiado' : 'Copiar enlace'}</button>
+      <a href={`https://wa.me/?text=${encodeURIComponent(fillCopy(texts.wish_share_text, { enlace: link(slug) }))}`} target="_blank" rel="noopener noreferrer" className={`flex min-h-[44px] items-center justify-center rounded-xl text-sm ${canShare ? 'border border-gold/30 text-offwhite' : 'col-span-2 bg-gold font-semibold text-navy'}`}>{canShare ? 'WhatsApp' : 'Enviar por WhatsApp'}</a>
+    </>
+  );
+
   async function create(e: React.FormEvent) {
     e.preventDefault(); setError(''); setBusy(true);
     try {
       const { status, out } = await postJson<{ fields?: string[]; slug?: string }>('/api/cuenta/listas', { kind, occasion, pieceId: kind === 'piece' ? pieceId : '', title, goalCents: kind === 'wallet' ? Number(goal.replace(/\D/g, '')) * 100 : 0, message });
-      if (status === 200 && out.ok) { setCreating(false); setTitle(''); setGoal(''); setMessage(''); setPieceId(''); forgetPiece(); await load(); }
+      if (status === 200 && out.ok) { setCreating(false); setTitle(''); setGoal(''); setMessage(''); setPieceId(''); forgetPiece(); await load(); setReady(out.slug ?? ''); }
       else if (status === 400 && out.fields?.length) setError(out.fields[0] === 'goalCents' ? `Escriba una meta entre ${usd(wish.goalMinCents)} y ${usd(wish.goalMaxCents)}, en dólares enteros.` : FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos de la lista.');
       else if (status === 409) setError(tooMany(wish.maxOpen));
       else if (out.error === 'no_session') setError('Su sesión venció. Vuelva a entrar.');
@@ -77,9 +91,25 @@ function Lists() {
   const full = !!lists && lists.filter((l) => l.open).length >= wish.maxOpen;
   const formOpen = !!lists && creating && !full; // while creating, only the form is on screen
   useTopOnChange(formOpen);
+  useTopOnChange(!!ready);
 
   const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
   if (!lists) return error ? <p role="alert" className="text-sm text-gold">{error}</p> : <p role="status" className="text-offwhite/60">Cargando…</p>;
+
+  const made = lists.find((l) => l.slug === ready);
+  if (made) {
+    return (
+      <div className="space-y-4">
+        {error ? <p role="alert" className="text-sm text-gold">{error}</p> : null}
+        <div role="status" className="space-y-1 text-center"><h2 className="font-display text-2xl text-offwhite">Su lista está lista</h2><p className="text-sm leading-relaxed text-offwhite/70">«{made.title}». Compártala para que sus amigos aporten.</p></div>
+        <div className="grid grid-cols-2 gap-2">
+          {shareButtons(made.slug)}
+          <Link href={`/lista?c=${made.slug}`} className="col-span-2 flex min-h-[44px] items-center justify-center rounded-xl border border-gold/30 text-sm text-offwhite">Ver mi lista</Link>
+          <button type="button" onClick={() => { setReady(''); setError(''); }} className="col-span-2 min-h-[44px] text-sm text-offwhite/60 underline hover:text-gold">Volver a mis listas</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -107,11 +137,10 @@ function Lists() {
               <p className="mt-3 text-sm text-offwhite/80"><span className="font-semibold text-gold">{usd(l.raisedCents)}</span> recibidos · {l.count === 1 ? '1 aporte' : `${l.count} aportes`}</p>
             )}
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <Link href={`/lista?c=${l.slug}`} className={`flex min-h-[44px] items-center justify-center rounded-xl border border-gold/30 text-sm text-offwhite ${l.open ? '' : 'col-span-2'}`}>Ver mi lista</Link>
+              <Link href={`/lista?c=${l.slug}`} className="col-span-2 flex min-h-[44px] items-center justify-center rounded-xl border border-gold/30 text-sm text-offwhite">Ver mi lista</Link>
               {l.open ? (
                 <>
-                  <button type="button" onClick={() => copy(l.slug)} className="min-h-[44px] rounded-xl border border-gold/30 text-sm text-offwhite">{copied === l.slug ? 'Enlace copiado' : 'Copiar enlace'}</button>
-                  <a href={`https://wa.me/?text=${encodeURIComponent(fillCopy(texts.wish_share_text, { enlace: link(l.slug) }))}`} target="_blank" rel="noopener noreferrer" className="col-span-2 flex min-h-[44px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Enviar por WhatsApp</a>
+                  {shareButtons(l.slug)}
                   <button type="button" onClick={() => close(l.slug)} className="col-span-2 min-h-[40px] text-sm text-offwhite/60 underline hover:text-gold">Cerrar lista</button>
                 </>
               ) : null}

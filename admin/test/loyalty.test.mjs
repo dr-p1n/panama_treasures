@@ -681,3 +681,15 @@ test('offsite contribution: before migration 0040 nothing is created', async () 
   assert.equal(res.status, 503);
   assert.equal(count(db, 'gift_cards'), 0); assert.equal(count(db, 'gift_card_offsite'), 0);
 });
+
+test('offsite lingote: «Avisar por WhatsApp» writes to whoever receives it, only when a WhatsApp was noted', async () => {
+  const db = fixture();
+  const d = await (await post(db, OWNER)).json();
+  const url = new URL(d.offsite.notifyUrl);
+  assert.equal(url.origin + url.pathname, 'https://wa.me/50760001111');
+  assert.match(url.searchParams.get('text'), /^Hola Caro: tiene un lingote de \$250 .*caro@example\.com: https:\/\/\S+\/cuenta\/billetera$/);
+  const none = await (await post(db, OWNER, { requestId: 'req-0000-0000-0002', recipientWhatsapp: '' })).json();
+  assert.equal(none.offsite.notifyUrl, undefined);
+  const local = await (await post(db, OWNER, { requestId: 'req-0000-0000-0003', recipientWhatsapp: '6000-1111' })).json();
+  assert.match(local.offsite.notifyUrl, /^https:\/\/wa\.me\/50760001111\?/);
+});

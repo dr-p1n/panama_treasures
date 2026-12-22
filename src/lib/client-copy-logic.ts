@@ -3,7 +3,7 @@
 // Rule: a text the shop has not edited (or has cleared) is the DRAFT below, i.e. exactly what the customers see today.
 
 export type CopyId =
-  | 'whatsapp_number' | 'pay_unavailable_gift' | 'pay_unavailable_wish' | 'wa_gift_text' | 'wa_self_text' | 'wa_contribute_text' | 'wish_share_text' | 'pay_note' | 'pay_note_self' | 'self_done_title' | 'self_done_body'
+  | 'whatsapp_number' | 'pay_unavailable_gift' | 'pay_unavailable_wish' | 'wa_gift_text' | 'wa_self_text' | 'wa_contribute_text' | 'wish_share_text' | 'wa_notice_text' | 'pay_note' | 'pay_note_self' | 'self_done_title' | 'self_done_body'
   | 'gift_message_ph' | 'wish_title_ph' | 'wish_message_ph' | 'contribution_message_ph' | 'wish_intro' | 'gift_done_title' | 'gift_done_body'
   | 'wish_reached' | 'wish_thanks' | 'wish_no_contributions' | 'goal_mail_subject' | 'goal_mail_body';
 export interface CopyDef { id: CopyId; group: 'pay' | 'tone'; kind?: 'phone'; label: string; hint: string; def: string; vars: string[]; required: string[] }
@@ -16,10 +16,11 @@ export const CLIENT_COPY: CopyDef[] = [
   { id: 'whatsapp_number', group: 'pay', kind: 'phone', label: 'WhatsApp de la tienda', hint: 'Solo números con el código de país, por ejemplo 50767313004. Es el número al que escriben los clientes cuando el pago en línea no está abierto.', def: '50767313004', vars: [], required: [] },
   { id: 'pay_unavailable_gift', group: 'pay', label: 'Aviso al regalar un lingote cuando el pago no está abierto', hint: 'Sale en «Regale un lingote» junto al botón de WhatsApp.', def: 'El pago en línea todavía no está abierto. Para comprar un lingote hoy, escríbanos por WhatsApp y lo preparamos con usted.', vars: [], required: [] },
   { id: 'pay_unavailable_wish', group: 'pay', label: 'Aviso al aportar a una lista cuando el pago no está abierto', hint: 'Sale en la página pública de la lista junto al botón de WhatsApp.', def: 'El pago en línea todavía no está abierto. Para aportar hoy, escríbanos por WhatsApp y lo coordinamos con usted.', vars: [], required: [] },
-  { id: 'wa_gift_text', group: 'pay', label: 'Mensaje de WhatsApp al regalar un lingote', hint: 'Llega ya escrito a la tienda. Puede usar {monto} y {nombre} (quien recibe el regalo).', def: 'Hola, quiero regalar un lingote de {monto} a {nombre}.', vars: ['monto', 'nombre'], required: [] },
+  { id: 'wa_gift_text', group: 'pay', label: 'Mensaje de WhatsApp al regalar un lingote', hint: 'Llega ya escrito a la tienda. Puede usar {monto}, {nombre} y {correo} (nombre y correo de quien recibe el regalo); si no pone el nombre o el correo, se agregan solos al final.', def: 'Hola, quiero regalar un lingote de {monto} a {nombre} ({correo}).', vars: ['monto', 'nombre', 'correo'], required: [] },
   { id: 'wa_self_text', group: 'pay', label: 'Mensaje de WhatsApp al comprar un lingote para uno mismo', hint: 'Llega ya escrito a la tienda. Puede usar {monto} y {nombre} (quien compra).', def: 'Hola, soy {nombre} y quiero comprar un lingote de {monto} para mí.', vars: ['monto', 'nombre'], required: [] },
   { id: 'wa_contribute_text', group: 'pay', label: 'Mensaje de WhatsApp al aportar a una lista', hint: 'Llega ya escrito a la tienda. Puede usar {monto}, {lista} (nombre de la lista) y {dueno} (quien la creó).', def: 'Hola, quiero aportar {monto} a la lista «{lista}» de {dueno}.', vars: ['monto', 'lista', 'dueno'], required: [] },
   { id: 'wish_share_text', group: 'pay', label: 'Mensaje al compartir una lista por WhatsApp', hint: 'Debe incluir {enlace}: ahí va el enlace de la lista.', def: 'Mire mi lista de deseos en Panama Treasures: {enlace}', vars: ['enlace'], required: ['enlace'] },
+  { id: 'wa_notice_text', group: 'pay', label: 'Mensaje de WhatsApp para avisar a quien recibe un lingote', hint: 'Lo envía la tienda desde el panel, con «Avisar por WhatsApp», después de crear un lingote ya cobrado. Debe incluir {enlace}: ahí va el enlace a su Bóveda. También puede usar {nombre}, {monto} y {correo} (el correo con el que entra).', def: 'Hola {nombre}: tiene un lingote de {monto} de Panama Treasures. Para verlo, entre a su Bóveda con el correo {correo}: {enlace}', vars: ['nombre', 'monto', 'correo', 'enlace'], required: ['enlace'] },
   { id: 'pay_note', group: 'pay', label: 'Nota bajo los métodos de pago', hint: 'Sale en el paso de pago de «Regale un lingote». Puede usar {correo} (el correo de quien compra).', def: 'Pagos en USD. El regalo se envía cuando confirmamos su pago. Le avisaremos en {correo}.', vars: ['correo'], required: [] },
   { id: 'pay_note_self', group: 'pay', label: 'Nota bajo los métodos de pago al comprar para uno mismo', hint: 'Sale en el paso de pago cuando el lingote es para quien compra. Puede usar {correo} (su correo).', def: 'Pagos en USD. El lingote entra a su Bóveda cuando confirmamos su pago. Le avisaremos en {correo}.', vars: ['correo'], required: [] },
 
@@ -81,3 +82,13 @@ export const DEFAULT_COPY: ClientCopy = resolveCopy(null);
 
 /** Puts the values in a text: "Hola {nombre}" + { nombre: 'Ana' } → "Hola Ana". A variable with no value stays empty. */
 export const fillCopy = (text: string, vars: Record<string, string | number>): string => text.replace(/\{([a-z]+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+
+/**
+ * The WhatsApp message that asks the shop for a gift lingote. It always says who receives it: a text the shop edited without {nombre} or {correo}
+ * is kept as written and the missing data goes at the end.
+ */
+export function giftWaText(template: string, v: { monto: string; nombre: string; correo: string }): string {
+  const text = fillCopy(template, v);
+  const missing = [template.includes('{nombre}') ? '' : v.nombre, template.includes('{correo}') ? '' : v.correo].filter(Boolean);
+  return missing.length ? `${text} Lo recibe: ${missing.join(', ')}.` : text;
+}

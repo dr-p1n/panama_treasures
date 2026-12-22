@@ -338,3 +338,11 @@ test('M2 wishlist limits: anything missing or inconsistent falls back to the def
   assert.deepEqual(w(row('wish_goal_min_cents', '20000'), row('wish_goal_max_cents', '300000'), row('wish_max_open', 'x'), row('wish_quick_cap_cents', '10000')),
     { goalMinCents: 20_000, goalMaxCents: 300_000, maxOpen: 5, quickCapCents: 10_000 });
 });
+
+test('link preview: the list name and "Nombre I.", nothing else; a list that does not exist is generic', async () => {
+  const { listPreview } = await import('../src/lib/wishlist-logic.ts');
+  const p = listPreview({ title: 'Mi cumpleaños', ownerName: 'Ana P.', message: 'secreto', raisedCents: 999 });
+  assert.equal(p.title, 'Mi cumpleaños — lista de deseos de Ana P.');
+  assert.equal(p.description, 'Lista de deseos de Ana P. en Panama Treasures. Abra el enlace para verla.');
+  assert.equal(listPreview(null).title, 'Lista de deseos — Panama Treasures');
+});

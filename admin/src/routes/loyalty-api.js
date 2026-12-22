@@ -123,7 +123,19 @@ async function adjust(request, env, user) {
 /** What the Lingotes screen draws for one certificate. How it was charged is money and contact data: owners only. */
 async function cardDetail(env, row, user, now) {
   const [uses, rows, offsite] = await Promise.all([listCardUses(env.DB, row.id), listSettingRows(env.DB), user.role === 'owner' ? getOffsite(env.DB, row.id) : null]);
-  return { card: presentCard(row, now), uses: uses.map(presentUse), partialUse: settingsFrom(rows).giftPartialUse, ...(offsite ? { offsite: presentOffsite(offsite) } : {}) };
+  const card = presentCard(row, now);
+  const notifyUrl = offsite && card.state === 'active' ? noticeLink(rows, row) : '';
+  return { card, uses: uses.map(presentUse), partialUse: settingsFrom(rows).giftPartialUse, ...(offsite ? { offsite: { ...presentOffsite(offsite), ...(notifyUrl ? { notifyUrl } : {}) } } : {}) };
+}
+
+/** «Avisar por WhatsApp»: the message to whoever receives the lingote, already written (Admin → Lealtad → Textos). '' when no WhatsApp was noted. */
+function noticeLink(rows, row) {
+  let phone = String(row.recipient_whatsapp || '').replace(/\D/g, '');
+  if (!phone) return '';
+  if (/^6\d{7}$/.test(phone)) phone = `507${phone}`; // a Panama mobile typed without the country code
+  const vars = { nombre: String(row.recipient_name || '').trim().split(/\s+/)[0], monto: usd(row.amount_cents), correo: row.recipient_email || '', enlace: `${SITE_ORIGIN}/cuenta/billetera` };
+  const text = (copyFrom(rows).wa_notice_text || copyDef('wa_notice_text').def).replace(/\{([a-z]+)\}/g, (_, k) => String(vars[k] ?? ''));
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
 /** A lingote the owner charged outside the site (Yappy, cash, transfer). Same amounts and expiry as online; its points wait for phase 2. */
