@@ -314,7 +314,8 @@ export async function getWalletView(db: Db, customer: { id: number; email: strin
     .bind(customer.id, now, customer.email).run();
   const cards = await prep(db, `
     SELECT g.id, g.code, g.amount_cents, COALESCE((SELECT SUM(u.amount_cents) FROM gift_card_uses u WHERE u.gift_card_id = g.id), 0) AS used_cents,
-           g.source, g.status, g.recipient_name, g.message, g.created_at, g.expires_at, r.title AS reward_title, b.name AS buyer_name
+           g.source, g.status, g.recipient_name, g.message, g.created_at, g.expires_at, r.title AS reward_title,
+           CASE WHEN g.buyer_customer_id = g.owner_customer_id THEN '' ELSE b.name END AS buyer_name -- one bought for oneself says no «De:»
       FROM gift_cards g LEFT JOIN rewards r ON r.id = g.reward_id LEFT JOIN customers b ON b.id = g.buyer_customer_id
      WHERE g.owner_customer_id = ? ORDER BY g.created_at DESC LIMIT 100`).bind(customer.id).all<CardRow>();
   const sent = await prep(db, `SELECT recipient_name, amount_cents, owner_customer_id, created_at FROM gift_cards WHERE buyer_customer_id = ? AND source = 'purchase' AND (owner_customer_id IS NULL OR owner_customer_id != ?) ORDER BY created_at DESC LIMIT 50`)

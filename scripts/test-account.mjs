@@ -274,7 +274,7 @@ test('P  e-mail change: the limit of 3 PINs per address also protects the new ad
 import { safeReturn } from '../src/lib/return-path.ts';
 
 test('Q  after signing in the person goes back only to our own list or account screens', () => {
-  for (const ok of ['/lista?c=abcde23456', '/cuenta/billetera', '/cuenta/puntos', '/cuenta/regalar', '/cuenta/listas', '/cuenta/juego', '/cuenta/juego?g=3']) assert.equal(safeReturn(ok), ok);
+  for (const ok of ['/lista?c=abcde23456', '/cuenta/billetera', '/cuenta/puntos', '/cuenta/regalar', '/cuenta/listas', '/cuenta/listas?pieza=pt-001', '/cuenta/regalar?para=mi', '/cuenta/juego', '/cuenta/juego?g=3']) assert.equal(safeReturn(ok), ok);
   for (const no of ['https://evil.example', '//evil.example', '/\\evil.example', '/lista?c=abc', '/lista?c=abcde23456&x=1', '/cuenta/../admin', '/admin', 'javascript:alert(1)', '/cuenta/billetera\n', '', null, undefined]) {
     assert.equal(safeReturn(no), '', String(no));
   }

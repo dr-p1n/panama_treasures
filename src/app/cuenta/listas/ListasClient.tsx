@@ -7,6 +7,7 @@ import { OCCASIONS, type ListKind, type MyWishlist } from '@/lib/wishlist-logic'
 import { useShopLimits } from '@/lib/use-gift-limits';
 import { availablePieces } from '@/lib/wishlist-catalog';
 import ClubShell, { getJson, postJson } from '../ClubShell';
+import { useTopOnChange } from '../use-top-on-change';
 
 // "Mis listas de deseos": the lists I made (with what each has raised and its public link) and the form to make a new one. A list is a piece of the
 // catalog or a contribution to my Bóveda; friends contribute from the public page (/lista). DRAFT TEXTS (usted): Julio approves them.
@@ -35,6 +36,14 @@ function Lists() {
   const [goal, setGoal] = useState('');
   const [message, setMessage] = useState('');
   const pieces = useMemo(() => availablePieces(), []);
+  const chosen = kind === 'piece' ? pieces.find((p) => p.id === pieceId) : undefined;
+
+  // «Agregar a mi lista» on a watch page arrives as ?pieza=<id>: the new-list form opens with that piece chosen. A piece no longer for sale is ignored.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('pieza');
+    if (id && pieces.some((p) => p.id === id)) { setPieceId(id); setKind('piece'); setCreating(true); }
+  }, [pieces]);
+  const forgetPiece = () => window.history.replaceState(window.history.state, '', '/cuenta/listas'); // so a reload does not open the form again
 
   const load = () => getJson<{ lists?: MyWishlist[] }>('/api/cuenta/listas')
     .then(({ status, out }) => { if (status === 200 && out.ok && out.lists) setLists(out.lists); else setError(out.error === 'no_session' ? 'Su sesión venció. Vuelva a entrar.' : UNAVAILABLE); })
@@ -50,7 +59,7 @@ function Lists() {
     e.preventDefault(); setError(''); setBusy(true);
     try {
       const { status, out } = await postJson<{ fields?: string[]; slug?: string }>('/api/cuenta/listas', { kind, occasion, pieceId: kind === 'piece' ? pieceId : '', title, goalCents: kind === 'wallet' ? Number(goal.replace(/\D/g, '')) * 100 : 0, message });
-      if (status === 200 && out.ok) { setCreating(false); setTitle(''); setGoal(''); setMessage(''); setPieceId(''); await load(); }
+      if (status === 200 && out.ok) { setCreating(false); setTitle(''); setGoal(''); setMessage(''); setPieceId(''); forgetPiece(); await load(); }
       else if (status === 400 && out.fields?.length) setError(out.fields[0] === 'goalCents' ? `Escriba una meta entre ${usd(wish.goalMinCents)} y ${usd(wish.goalMaxCents)}, en dólares enteros.` : FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos de la lista.');
       else if (status === 409) setError(tooMany(wish.maxOpen));
       else if (out.error === 'no_session') setError('Su sesión venció. Vuelva a entrar.');
@@ -65,14 +74,19 @@ function Lists() {
     if (status === 200) await load(); else setError(UNAVAILABLE);
   }
 
+  const full = !!lists && lists.filter((l) => l.open).length >= wish.maxOpen;
+  const formOpen = !!lists && creating && !full; // while creating, only the form is on screen
+  useTopOnChange(formOpen);
+
   const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
   if (!lists) return error ? <p role="alert" className="text-sm text-gold">{error}</p> : <p role="status" className="text-offwhite/60">Cargando…</p>;
 
   return (
     <div className="space-y-8">
+      {formOpen ? null : (<>
       <p className="text-sm leading-relaxed text-offwhite/70">{texts.wish_intro}</p>
 
-      {lists.length === 0 && !creating ? <p className="text-sm text-offwhite/60">Todavía no tiene listas.</p> : null}
+      {lists.length === 0 ? <p className="text-sm text-offwhite/60">Todavía no tiene listas.</p> : null}
 
       <ul className="space-y-3">
         {lists.map((l) => (
@@ -92,18 +106,22 @@ function Lists() {
             ) : (
               <p className="mt-3 text-sm text-offwhite/80"><span className="font-semibold text-gold">{usd(l.raisedCents)}</span> recibidos · {l.count === 1 ? '1 aporte' : `${l.count} aportes`}</p>
             )}
-            {l.open ? (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => copy(l.slug)} className="min-h-[44px] rounded-xl border border-gold/30 text-sm text-offwhite">{copied === l.slug ? 'Enlace copiado' : 'Copiar enlace'}</button>
-                <a href={`https://wa.me/?text=${encodeURIComponent(fillCopy(texts.wish_share_text, { enlace: link(l.slug) }))}`} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Enviar por WhatsApp</a>
-                <button type="button" onClick={() => close(l.slug)} className="col-span-2 min-h-[40px] text-sm text-offwhite/60 underline hover:text-gold">Cerrar lista</button>
-              </div>
-            ) : null}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Link href={`/lista?c=${l.slug}`} className={`flex min-h-[44px] items-center justify-center rounded-xl border border-gold/30 text-sm text-offwhite ${l.open ? '' : 'col-span-2'}`}>Ver mi lista</Link>
+              {l.open ? (
+                <>
+                  <button type="button" onClick={() => copy(l.slug)} className="min-h-[44px] rounded-xl border border-gold/30 text-sm text-offwhite">{copied === l.slug ? 'Enlace copiado' : 'Copiar enlace'}</button>
+                  <a href={`https://wa.me/?text=${encodeURIComponent(fillCopy(texts.wish_share_text, { enlace: link(l.slug) }))}`} target="_blank" rel="noopener noreferrer" className="col-span-2 flex min-h-[44px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Enviar por WhatsApp</a>
+                  <button type="button" onClick={() => close(l.slug)} className="col-span-2 min-h-[40px] text-sm text-offwhite/60 underline hover:text-gold">Cerrar lista</button>
+                </>
+              ) : null}
+            </div>
           </li>
         ))}
       </ul>
+      </>)}
 
-      {creating ? (
+      {formOpen ? (
         <form onSubmit={create} noValidate className="space-y-5 rounded-2xl border border-gold/20 bg-navy-mid p-4">
           <h2 className="text-sm font-semibold text-offwhite">Nueva lista</h2>
           <div className="grid gap-2">
@@ -115,7 +133,14 @@ function Lists() {
             <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Pieza</span>
               <select value={pieceId} onChange={(e) => setPieceId(e.target.value)} className="form-input"><option value="">Elija una pieza</option>{pieces.map((p) => <option key={p.id} value={p.id}>{p.title} — {usd(p.priceCents)}</option>)}</select>
               <span className="mt-1 block text-xs text-offwhite/50">La meta es el precio de la pieza.</span></label>
-          ) : (
+          ) : null}
+          {chosen ? (
+            <div className="flex items-center gap-3 rounded-xl border border-gold/20 bg-navy-light p-3">
+              <img src={chosen.image} alt="" width={80} height={80} className="h-20 w-20 flex-none rounded-lg bg-white object-contain" />
+              <p className="text-sm text-offwhite">{chosen.title}<span className="block font-semibold text-gold">{usd(chosen.priceCents)}</span></p>
+            </div>
+          ) : null}
+          {kind === 'piece' ? null : (
             <>
               <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Nombre de la lista</span><input value={title} onChange={(e) => setTitle(e.target.value)} type="text" maxLength={60} placeholder={texts.wish_title_ph} className="form-input" /></label>
               {kind === 'open' ? <p className="text-xs text-offwhite/50">Cada aporte llega a su Bóveda como un lingote. La lista sigue abierta hasta que usted la cierre.</p> : (
@@ -127,14 +152,14 @@ function Lists() {
           <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={200} rows={3} className="form-input resize-none" placeholder={texts.wish_message_ph} /></label>
           {error ? <p role="alert" className="text-sm text-gold">{error}</p> : null}
           <div className="flex gap-2">
-            <button type="button" onClick={() => { setCreating(false); setError(''); }} className="min-h-[50px] rounded-xl border border-gold/30 px-5 text-sm text-offwhite">Cancelar</button>
+            <button type="button" onClick={() => { setCreating(false); setError(''); setPieceId(''); forgetPiece(); }} className="min-h-[50px] rounded-xl border border-gold/30 px-5 text-sm text-offwhite">Cancelar</button>
             <button type="submit" disabled={busy} className="min-h-[50px] flex-1 rounded-xl bg-gold text-sm font-semibold text-navy">{busy ? 'Un momento…' : 'Crear lista'}</button>
           </div>
         </form>
       ) : (
         <>
           {error ? <p role="alert" className="text-sm text-gold">{error}</p> : null}
-          {lists.filter((l) => l.open).length >= wish.maxOpen
+          {full
             ? <p className="text-center text-sm text-offwhite/60">{tooMany(wish.maxOpen)}</p>
             : <button type="button" onClick={() => { setCreating(true); setError(''); }} className="min-h-[50px] w-full rounded-xl bg-gold text-sm font-semibold text-navy">Crear una lista de deseos</button>}
         </>
@@ -145,5 +170,5 @@ function Lists() {
 }
 
 export default function ListasClient() {
-  return <ClubShell active="regalar" eyebrow="Panama Treasures" title="Mis listas de deseos">{() => <Lists />}</ClubShell>;
+  return <ClubShell active="listas" eyebrow="Panama Treasures" title="Mis listas de deseos">{() => <Lists />}</ClubShell>;
 }

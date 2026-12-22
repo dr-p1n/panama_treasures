@@ -15,6 +15,7 @@ import { signInHref } from '@/lib/return-path';
 // The PUBLIC page of a wishlist (/lista?c=<slug>): anybody with the link sees the list and how much it has raised (names as "Nombre I.", nothing else);
 // while the site cannot take payments, the page says so at once and the button writes to the shop on WhatsApp, with no account needed. Once payments
 // open, contributing requires signing in to Mi Bóveda (and the person comes back to this list afterwards).
+// Its owner sees what friends see, but without the contribution form ("Ver mi lista" in Mis listas).
 // DRAFT TEXTS (usted): Julio approves them.
 
 type Method = 'yappy' | 'paguelofacil';
@@ -119,6 +120,7 @@ function Lista() {
   const [phase, setPhase] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [list, setList] = useState<PublicWishlist | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const [own, setOwn] = useState<boolean | null>(null); // is it mine? null until known: the form never flashes before its owner
   const [thanks, setThanks] = useState(false);
 
   const load = (slug: string) => getJson<{ list?: PublicWishlist }>(`/api/lista?c=${encodeURIComponent(slug)}`)
@@ -132,7 +134,12 @@ function Lista() {
     const slug = new URLSearchParams(window.location.search).get('c') ?? '';
     if (!slug) { setPhase('missing'); return; }
     load(slug);
-    fetch('/api/cuenta/yo').then(async (r) => { const out = await r.json().catch(() => ({})); setSignedIn(r.ok && !!out.ok); }).catch(() => setSignedIn(false));
+    getJson('/api/cuenta/yo').then(async ({ status, out }) => {
+      const inside = status === 200 && !!out.ok;
+      setSignedIn(inside);
+      const mine = inside ? (await getJson<{ lists?: Array<{ slug: string }> }>('/api/cuenta/listas')).out.lists : [];
+      setOwn(!!mine?.some((l) => l.slug === slug));
+    }).catch(() => setOwn(false));
   }, []);
 
   if (phase === 'loading') return <p role="status" className="text-offwhite/60">Cargando…</p>;
@@ -176,7 +183,12 @@ function Lista() {
         </ul>
       ) : <p className="text-sm text-offwhite/60">{copy.wish_no_contributions}</p>}
 
-      {thanks ? (
+      {own === null ? null : own ? (
+        <div className="space-y-3 rounded-2xl border border-gold/20 bg-navy-mid p-4">
+          <p className="text-sm leading-relaxed text-offwhite/80">{list.open ? 'Así ven su lista sus amigos. Ellos encuentran aquí cómo aportar.' : 'Esta lista ya está cerrada.'}</p>
+          <Link href="/cuenta/listas" className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Volver a mis listas</Link>
+        </div>
+      ) : thanks ? (
         <p role="status" className="rounded-2xl border border-gold/30 bg-navy-light p-4 text-sm text-offwhite">{copy.wish_thanks}</p>
       ) : (
         <Contribute list={list} signedIn={signedIn} onDone={() => { setThanks(true); load(list.slug); }} />
