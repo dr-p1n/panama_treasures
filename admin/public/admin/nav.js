@@ -1,4 +1,5 @@
-// The admin menu, as data: five entries, each with the screens (tabs) it holds. Pure, so node --test can import it.
+// The admin menu, as data: seven entries, each with the screens (tabs) it holds. The side list shows only the entries; an area with several screens opens on its
+// board (a bird's-eye view of all of them) and its screens are the row of buttons on top. Pure, so node --test can import it.
 // The tab ids are the ones the API and roles.js already know ("summary", "drafts", "leads"...); only how they are grouped is new.
 // A tab the role does not have is never drawn; a view or entry left with nothing disappears. All texts are DRAFTS until approved.
 
@@ -57,6 +58,16 @@ const ENTRIES = [
   },
   { id: 'content', label: 'Contenido', icon: 'content', views: [{ id: 'content', label: 'Contenido', about: 'Los textos del sitio, en español e inglés.', tabs: ['content'] }] },
 ];
+// The areas that open on a board. Lealtad already opens on its own "Resumen"; Escritorio and Contenido are one screen.
+const BOARDS = {
+  inventory: 'Todo el inventario de un vistazo: cada caja abre su pantalla.',
+  clients: 'Todo lo de sus clientes de un vistazo: cada caja abre su pantalla.',
+  campaigns: 'Sus campañas, sus resultados y lo que viene, de un vistazo.',
+  game: 'Los juegos y sus tablas de un vistazo.',
+};
+const withBoard = (e) => (BOARDS[e.id] && e.views.length > 1
+  ? { ...e, views: [{ id: `${e.id}-board`, label: 'Resumen', title: e.label, about: BOARDS[e.id], tabs: [`board-${e.id}`] }, ...e.views] }
+  : e);
 const RETIRED = new Set(['photos']); // the "Fotos" pointer tab: photos are changed inside Inventario > Editar
 
 /** The menu for the tabs a role has: [{ id, label, icon, views: [{ id, label, tabs }] }]. A tab no entry names lands in "Otros", so nothing is hidden by mistake. */
@@ -68,7 +79,7 @@ export function buildNav(tabs) {
   const nav = ENTRIES.map((e) => ({
     ...e,
     views: e.views.map((v) => ({ ...v, tabs: v.tabs.filter((t) => have.has(t)) })).filter((v) => v.tabs.length),
-  })).filter((e) => e.views.length);
+  })).filter((e) => e.views.length).map(withBoard);
   const other = tabs.filter((t) => !named.has(t) && !RETIRED.has(t));
   if (other.length) nav.push({ id: 'other', label: 'Otros', icon: 'other', views: other.map((t) => ({ id: t, label: TAB_LABEL[t] || t, tabs: [t] })) });
   return nav;

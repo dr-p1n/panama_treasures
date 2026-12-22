@@ -21,6 +21,7 @@ import { renderGameBoards, renderGameLaunches } from './game.js';
 import { codeFromQuery } from './loyalty-format.js';
 import { renderLoyaltyCards, renderLoyaltyPoints, renderLoyaltyPurchases, renderLoyaltyReports, renderLoyaltySettings, renderLoyaltySummary, renderLoyaltyTexts, renderLoyaltyWishlists } from './loyalty.js';
 import { renderSummary } from './summary.js';
+import { renderBoard } from './board.js';
 import { confirmLeave, setDirty } from './guard.js';
 import { startBack, wentTo } from './back.js';
 import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead, phoneNav } from './nav.js';
@@ -47,7 +48,7 @@ function render(me) {
   const fromHash = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   let scanned = codeFromQuery(location.search);   // a QR scanned with the phone camera opens the admin as /?c=DS-XXXX
   let current = scanned && locate(menu, 'loyalty-cards') ? 'loyalty-cards' : (locate(menu, fromHash) ? fromHash : menu[0]?.views[0]?.tabs[0]);
-  const lastTab = {};   // entry id -> the tab last open in it, so coming back lands where you were
+  const lastTab = {};   // entry and view -> the queue filter last open in it, so coming back to the view lands where you were
   let counts = badgeCounts(null);
   nav.append(list, bar);   // both stay in place: moving the bar would drop the keyboard focus on it
 
@@ -57,7 +58,6 @@ function render(me) {
     setDirty(false);
     current = tab;
     const at = locate(menu, tab);
-    if (at) lastTab[at.entry.id] = tab;
     const head = pageHead(menu, tab);
     title.textContent = head.title;
     about.textContent = head.about;
@@ -68,6 +68,7 @@ function render(me) {
     body.scrollTop = 0;
     refreshBadges();
     if (tab === 'summary') return renderSummary(body, me, show);
+    if (tab.startsWith('board-')) return renderBoard(body, at.entry.views.filter((v) => v !== at.view), show);
     if (tab === 'inventory') return renderInventory(body, me);
     if (tab === 'jewelry') return renderJewelry(body, me);
     if (tab === 'collectibles') return renderCollectibles(body, me);
@@ -109,8 +110,8 @@ function render(me) {
     const held = bar.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     const item = (key, attrs, ...children) => el('li', {}, el('button', { class: 'tab', type: 'button', 'data-key': key, ...attrs }, ...children));
     bar.replaceChildren(...phone.bar.map((entry) => item(entry.id, {
-      'data-tab': lastTab[entry.id] || firstTab(entry.views[0]), 'aria-current': at?.entry.id === entry.id ? 'page' : 'false',
-      onclick: () => show(lastTab[entry.id] || firstTab(entry.views[0])),
+      'data-tab': firstTab(entry.views[0]), 'aria-current': at?.entry.id === entry.id ? 'page' : 'false',
+      onclick: () => show(firstTab(entry.views[0])),
     }, icon(entry.icon), el('span', { class: 'nav-text' }, entry.label), badge(counts.entries[entry.id] || 0, 'por atender'))));
     if (phone.more.length) {
       const n = phone.more.reduce((sum, e) => sum + (counts.entries[e.id] || 0), 0);
@@ -120,26 +121,17 @@ function render(me) {
     if (held) bar.querySelector(`[data-key="${held}"]`)?.focus();
   }
 
-  /** The entries (a side list on a wide screen, a bar at the bottom on a phone), the screens of the open entry, and the queue's filter. */
+  /** The entries (a side list on a wide screen, a bar at the bottom on a phone), the screens of the open entry on top, and the queue's filter. */
   function drawMenu() {
     const at = locate(menu, current);
     list.replaceChildren();
     for (const entry of menu) {
       const here = at?.entry.id === entry.id;
       const n = counts.entries[entry.id] || 0;
-      // On a wide screen the screens of every entry sit under it, always drawn (on a phone the chips do that job, see drawBar).
-      const subs = entry.views.length > 1 ? el('ul', { class: 'subs', 'aria-label': entry.label }, ...entry.views.map((v) => {
-        const open = here && v === at.view;
-        const m = v.id === 'approve' ? counts.entries.inventory : 0;
-        return el('li', {}, el('button', {
-          class: 'sub', type: 'button', 'data-tab': lastTab[`${entry.id}:${v.id}`] || firstTab(v), 'aria-current': open ? 'page' : 'false',
-          onclick: () => show(open ? current : lastTab[`${entry.id}:${v.id}`] || firstTab(v)),
-        }, el('span', {}, v.label), m ? el('span', { class: 'sub-n', 'aria-label': `${m} por aprobar` }, String(m)) : null));
-      })) : null;
-      list.append(el('li', { class: here ? 'is-open' : '' }, el('button', {
-        class: 'tab', type: 'button', 'data-tab': lastTab[entry.id] || firstTab(entry.views[0]), 'aria-current': here ? 'page' : 'false',
-        onclick: () => show(lastTab[entry.id] || firstTab(entry.views[0])),
-      }, icon(entry.icon), el('span', { class: 'nav-text' }, entry.label), badge(n, 'por atender')), subs));
+      list.append(el('li', {}, el('button', {
+        class: 'tab', type: 'button', 'data-tab': firstTab(entry.views[0]), 'aria-current': here ? 'page' : 'false',
+        onclick: () => show(firstTab(entry.views[0])),
+      }, icon(entry.icon), el('span', { class: 'nav-text' }, entry.label), badge(n, 'por atender'))));
     }
     drawBar(at);
 
