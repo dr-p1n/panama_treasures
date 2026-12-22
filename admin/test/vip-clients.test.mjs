@@ -165,3 +165,7 @@ test('LEAK: only the VIP files read the VIP tables; no export script, public pag
   for (const d of ['admin/src', 'admin/public', 'src', 'scripts', '.github']) walk(d);
   assert.deepEqual(offenders, []);
 });
+
+test('coleccionables is an interest a client can have', () => {
+  assert.equal(parseClient({ name: 'Ana', whatsapp: '50760000000', interests: ['collectible', 'watch'] }).interests, 'watch,collectible');
+});

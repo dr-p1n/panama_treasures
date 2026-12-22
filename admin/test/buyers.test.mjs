@@ -167,3 +167,17 @@ test('taking a piece back out of Vendido voids its sale and removes its VIP purc
   const list = await (await call(db, SALES, '/admin/api/sales/buyers')).json();
   assert.equal(list.buyers[0].sales, 1); // a voided sale does not count
 });
+
+test('a coin bought counts as an interest in coleccionables (not joyas) and the VIP purchase carries its title, not its number', async () => {
+  const db = fixture();
+  const coin = { category: 'coin', titleEs: 'Balboa 1931', priceUsd: 800, issuerCountry: 'PA', year: '1931', material: 'Plata', weightG: '20,0', fineness: 900, grader: 'none' };
+  const { item } = await (await send(db, OWNER, 'POST', '/admin/api/collectibles', coin)).json();
+  const sold = await send(db, OWNER, 'PATCH', `/admin/api/collectibles/${item.id}`, { status: 'Sold', expectedUpdatedAt: item.updatedAt });
+  assert.equal(sold.status, 200);
+  await buy(db, (await sold.json()).sale, ANA);
+  await buy(db, await sell(db, 'pt-001'), ANA);
+  const vip = db.raw.prepare('SELECT * FROM vip_clients').get();
+  assert.equal(vip.interests, 'watch,collectible');
+  const bought = db.raw.prepare('SELECT description FROM vip_purchases ORDER BY id').all().map((r) => r.description);
+  assert.ok(bought.includes('Balboa 1931'), bought.join(' | '));
+});

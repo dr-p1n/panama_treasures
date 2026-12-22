@@ -7,7 +7,7 @@ import { filterBar } from './list-filter.js';
 
 const BASE = '/admin/api/vip';
 const STATE_LABEL = { active: 'Activa', revoked: 'Revocada', expired: 'Vencida' };
-const INTEREST_LABEL = { watch: 'Relojes', jewelry: 'Joyas', gem: 'Gemas' };
+const INTEREST_LABEL = { watch: 'Relojes', jewelry: 'Joyas', gem: 'Gemas', collectible: 'Coleccionables' };
 const day = (d) => (d ? new Intl.DateTimeFormat('es', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${d}T00:00:00Z`)) : '—');
 // The staff member sends the invitation from their own WhatsApp: this only opens a prefilled chat, nothing is sent from here.
 export const whatsappHref = (phone, name, link) => `https://wa.me/${phone}?text=${encodeURIComponent(`Hola ${name}, le comparto su invitación privada de Panama Treasures: ${link}`)}`;
