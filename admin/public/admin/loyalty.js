@@ -35,6 +35,7 @@ function customerPicker({ onPick, label = 'Cliente' }) {
   const hits = el('ul', { class: 'lo-hits', 'aria-label': 'Clientes encontrados' });
   const msg = el('p', { class: 'hint' }, 'Escriba al menos 2 letras. El cliente ya debe tener su cuenta en Mi Bóveda.');
   let timer = 0; let seq = 0;
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.preventDefault(); }); // inside a form, Enter would send it half filled
   input.addEventListener('input', () => {
     clearTimeout(timer);
     const q = input.value.trim();
