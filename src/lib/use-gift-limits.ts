@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react';
 import { DEFAULT_COPY, resolveCopy, type ClientCopy } from './client-copy-logic';
 import { DEFAULT_GIFT_LIMITS, DEFAULT_WISH_LIMITS, giftLimitsFrom, wishLimitsFrom, type GiftLimits, type WishLimits } from './loyalty-logic';
 
-export interface ShopLimits { gift: GiftLimits; wish: WishLimits; copy: ClientCopy }
-const DEFAULTS: ShopLimits = { gift: DEFAULT_GIFT_LIMITS, wish: DEFAULT_WISH_LIMITS, copy: DEFAULT_COPY };
+export interface ShopLimits { gift: GiftLimits; wish: WishLimits; copy: ClientCopy; payments: boolean | null } // payments: null until the server answers
+// what /api/cuenta/limites answers
+interface Answer { ok?: boolean; limits?: { minCents?: number; maxCents?: number; quickCents?: number[] }; wish?: { goalMinCents?: number; goalMaxCents?: number; maxOpen?: number; quickCapCents?: number }; copy?: Partial<Record<string, unknown>>; payments?: boolean }
+const DEFAULTS: ShopLimits = { gift: DEFAULT_GIFT_LIMITS, wish: DEFAULT_WISH_LIMITS, copy: DEFAULT_COPY, payments: null };
 
 /**
  * The limits the shop set in Admin → Lealtad → Ajustes: what a lingote can be bought for (`gift`) and the wishlist limits (`wish`), plus the texts it
@@ -16,12 +18,14 @@ export function useShopLimits(): ShopLimits {
   useEffect(() => {
     let alive = true;
     fetch('/api/cuenta/limites')
-      .then((r) => r.json())
+      .then((r) => r.json() as Promise<Answer>)
       .then((out) => {
-        const g = out?.limits; const w = out?.wish;
-        if (alive && out?.ok && g) setLimits({ gift: giftLimitsFrom(g.minCents, g.maxCents, g.quickCents), wish: wishLimitsFrom(w?.goalMinCents, w?.goalMaxCents, w?.maxOpen, w?.quickCapCents), copy: resolveCopy(out?.copy) });
+        const g = out?.limits; const w = out?.wish; const open = out?.payments === true;
+        if (!alive) return;
+        if (out?.ok && g) setLimits({ gift: giftLimitsFrom(g.minCents, g.maxCents, g.quickCents), wish: wishLimitsFrom(w?.goalMinCents, w?.goalMaxCents, w?.maxOpen, w?.quickCapCents), copy: resolveCopy(out?.copy), payments: open });
+        else setLimits({ ...DEFAULTS, payments: false });
       })
-      .catch(() => {});
+      .catch(() => { if (alive) setLimits({ ...DEFAULTS, payments: false }); });
     return () => { alive = false; };
   }, []);
   return limits;
