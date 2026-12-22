@@ -1,6 +1,7 @@
 // Inventario: list, one-tap status, price / box / papers, history, and Publicar. Spanish throughout.
 import { askSale } from './sale-prompt.js';
 import { api, el, toast, uploadFile } from './dom.js';
+import { withWhiteBackground } from './white-bg.js';
 import { createPublishBar } from './publish-bar.js';
 import { countUnregisteredBrands, renderBrandNames } from './brands.js';
 import { openPreview, thumb } from './piece-preview.js';
@@ -148,10 +149,12 @@ export async function renderInventory(root, me) {
     file.addEventListener('change', async () => {
       const f = file.files?.[0];
       if (!f) return;
-      status.textContent = 'Subiendo…';
       file.disabled = true;
       try {
-        const fresh = await sendPhoto(item, f, side);
+        const chosen = await withWhiteBackground(f, `${cfg.title}: fondo blanco`);
+        if (!chosen) { file.value = ''; file.disabled = false; return; }
+        status.textContent = 'Subiendo…';
+        const fresh = await sendPhoto(item, chosen, side);
         toast(cfg.saved);
         replaceItem(fresh);
       } catch (err) {
@@ -183,13 +186,22 @@ export async function renderInventory(root, me) {
     const papers = el('input', { type: 'checkbox' });
     const pick = Object.fromEntries(PHOTO_SIDES.map((s) => [s, el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': SIDE[s].pick })]));
     const NAME = { front: 'de frente', back: 'de atrás', side: 'lateral', detail: 'de detalle' };
+    // The white background is offered as each photo is chosen. `chosen` keeps the promise of what will be uploaded, so that
+    // saving waits for a JPG that is still being written.
+    const chosen = {};
+    for (const s of PHOTO_SIDES) {
+      pick[s].addEventListener('change', () => {
+        const x = pick[s].files?.[0];
+        chosen[s] = x ? withWhiteBackground(x, `${SIDE[s].title}: fondo blanco`).then((out) => { if (!out) pick[s].value = ''; return out; }) : null;
+      });
+    }
     const errors = el('p', { class: 'field-error', role: 'alert' });
     const form = el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
       ev.preventDefault();
       errors.textContent = '';
-      const picked = PHOTO_SIDES.map((s) => [pick[s].files?.[0] || null, s, NAME[s]]);
-      if (picked.some(([x]) => x && !/^image\/(jpeg|png)$/.test(x.type))) { errors.textContent = 'La foto de un reloj debe ser JPG o PNG.'; return; }
-      submit.disabled = true;
+      submit.disabled = true; // before waiting, so a second press cannot create the piece twice
+      const picked = await Promise.all(PHOTO_SIDES.map(async (s) => [(await chosen[s]) || pick[s].files?.[0] || null, s, NAME[s]]));
+      if (picked.some(([x]) => x && !/^image\/(jpeg|png)$/.test(x.type))) { errors.textContent = 'La foto de un reloj debe ser JPG o PNG.'; submit.disabled = false; return; }
       try {
         const out = await api('/admin/api/inventory', { method: 'POST', body: {
           brand: f.brand.value, model: f.model.value, reference: f.reference.value,
