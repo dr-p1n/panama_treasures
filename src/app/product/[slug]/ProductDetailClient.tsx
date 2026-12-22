@@ -365,6 +365,17 @@ function ProductDetailContent({ watch, related }: Props) {
               >
                 {t('Ver esta pieza en el cuarto VIP', 'See this piece in the VIP room')}
               </Link>
+              {watch.priceUsd > 0 ? (
+                // Mi Bóveda: opens a new wishlist with this piece already chosen (it asks to sign in first, and comes back).
+                <Link
+                  href={`/cuenta/listas?pieza=${watch.id}`}
+                  rel="nofollow"
+                  prefetch={false}
+                  className="btn-outline w-full text-center block"
+                >
+                  {t('Agregar a mi lista de deseos', 'Add to my wishlist')}
+                </Link>
+              ) : null}
               <div className="flex items-center justify-center gap-6 py-2">
                 <CompareToggle slug={watch.slug} />
                 <Link

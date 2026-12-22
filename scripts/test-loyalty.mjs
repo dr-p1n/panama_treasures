@@ -275,6 +275,13 @@ test('J  wallet from the database: the recipient claims by signing in with the e
   assert.equal(used.cards[0].balanceCents, 15_000); assert.equal(used.certificatesCents, 15_000);
 });
 
+test('J2 a lingote bought for oneself says no «De:» (it would name its own owner)', async () => {
+  const db = newDb();
+  const me = addCustomer(db, 'ana@example.com', 'Ana Prueba');
+  db.raw.prepare(`INSERT INTO gift_cards (code, amount_cents, source, buyer_customer_id, owner_customer_id, created_at) VALUES ('PT-AAAA-CCCC', 10000, 'purchase', ?, ?, ?)`).run(me, me, NOW);
+  assert.equal((await getWalletView(db, { id: me, email: 'ana@example.com' }, NOW + 1)).cards[0].from, '');
+});
+
 test('K  gift order: the configured amounts, e-mail required, WhatsApp optional, text cleaned and capped', () => {
   const L = DEFAULT_GIFT_LIMITS;
   const ok = parseGiftOrder({ amountCents: 25_000, recipientName: '  María \n Pérez ', recipientEmail: ' MARIA@Example.com ', recipientWhatsapp: '+507 6000-0000', message: '¡Feliz Navidad!', method: 'yappy' }, L);
