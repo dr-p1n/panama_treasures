@@ -597,8 +597,93 @@ export function renderLoyaltyTexts(body) {
   load();
 }
 
-// ───────────────────────────── Listas de deseos (solo lectura) ─────────────────────────────
-// What customers made in /cuenta/listas. Nothing is edited here: the customer creates and closes a list and the payment confirms each contribution.
+// ───────────────────────────── Listas de deseos ─────────────────────────────
+// What customers made in /cuenta/listas. A list is not edited here: the customer creates and closes it. The only thing written is a contribution that was
+// charged outside the site (owner), which becomes a lingote in the list owner's Bóveda.
+
+/** What to tell the owner after noting one. */
+function contributionNote(d) {
+  if (!d.created) return 'Ese aporte ya estaba anotado: no se hizo otro.';
+  const reached = d.goalReachedNow ? ' La lista llegó a su meta.' : '';
+  if (d.email === 'sent') return `Aporte anotado. Le enviamos el correo a quien creó la lista.${reached}`;
+  if (d.email === 'failed') return `Aporte anotado, pero el correo no salió. Avísele usted a quien creó la lista.${reached}`;
+  if (d.email === 'skipped') return `Aporte anotado. El correo todavía no está configurado: avísele usted a quien creó la lista.${reached}`;
+  return `Aporte anotado. No se envió correo.${reached}`;
+}
+
+/** The form to note one contribution to `list`. `onDone(answer)` reloads the screen. */
+function contributionForm(list, onDone) {
+  const NOBODY = 'Todavía no eligió quién aporta. Tiene que tener cuenta en Mi Bóveda.';
+  const requestId = globalThis.crypto.randomUUID(); // one per form: a double tap or a retry cannot note it twice
+  let chosen = null; let limits = null;
+
+  const input = (attrs) => el('input', { type: 'text', autocomplete: 'off', ...attrs });
+  const amount = input({ inputmode: 'numeric', maxlength: '9', placeholder: '50' });
+  const message = input({ maxlength: '140' });
+  const method = el('select', {}, el('option', { value: '' }, 'Elija…'), ...Object.entries(OFFSITE_METHOD_LABEL).map(([value, text]) => el('option', { value }, text)));
+  const reference = input({ maxlength: '60' });
+  const mail = el('input', { type: 'checkbox' });
+  const errs = Object.fromEntries(['customerId', 'amountUsd', 'method', 'reference'].map((k) => [k, errLine('')]));
+  const inputs = { amountUsd: amount, method, reference };
+
+  const chosenLine = el('p', { class: 'hint' }, NOBODY);
+  const picker = customerPicker({ label: 'Quién aporta', onPick: (c) => { chosen = c; errs.customerId.textContent = ''; chosenLine.textContent = `Aporta: ${c.name || c.email} · ${c.email}`; } });
+  const quick = el('div', { class: 'row' });
+  const range = el('p', { class: 'hint' });
+  const rangeText = (l) => `En dólares enteros, entre ${usd(l.minCents)} y ${usd(l.maxCents)}.`;
+  const submit = el('button', { type: 'submit', class: 'btn primary' }, 'Revisar y anotar');
+
+  async function create() {
+    const cents = parseUsdToCents(amount.value);
+    const missing = {};
+    if (!chosen) missing.customerId = 1;
+    if (!cents) missing.amountUsd = 1;
+    if (!method.value) missing.method = 1;
+    if (method.value && method.value !== 'cash' && !reference.value.trim()) missing.reference = 1;
+    const refused = cents && limits && !isGiftAmount(cents, limits);
+    if (refused) missing.amountUsd = 1;
+    for (const p of Object.values(errs)) p.textContent = '';
+    for (const i of Object.values(inputs)) i.removeAttribute('aria-invalid');
+    if (Object.keys(missing).length) {
+      showError({ data: { fields: missing } }, errs, inputs);
+      if (refused) errs.amountUsd.textContent = rangeText(limits);
+      if (missing.customerId) picker.input.focus();
+      return;
+    }
+    const ok = await askConfirm({
+      title: 'Anotar aporte',
+      message: [`Aporte de ${usd(cents)} a «${list.title}».`, `Aporta: ${chosen.name || chosen.email} (${chosen.email}).`, `Llega como lingote a la Bóveda de ${list.ownerName || list.ownerEmail}.`,
+        `Pagó por: ${OFFSITE_METHOD_LABEL[method.value]}${reference.value.trim() ? ` · ${reference.value.trim()}` : ''}.`, mail.checked ? 'Se le envía un correo a quien creó la lista.' : 'No se envía correo.',
+        'Confírmelo solo si ya recibió el dinero: es saldo real. Si hay un error, el lingote solo se puede anular (en Lingotes) y el aporte deja de contar.'],
+      confirmLabel: 'Sí, anotar aporte',
+    });
+    if (!ok) return;
+    try {
+      onDone(await api(`${BASE}/wishlists/${list.id}/offsite`, { method: 'POST', body: { requestId, customerId: chosen.id, amountUsd: amount.value, message: message.value, method: method.value, reference: reference.value, sendEmail: mail.checked } }));
+    } catch (e) {
+      if (e.code === 'gift_request_used' || e.code === 'wishlist_closed') { toast(e.message, { tone: 'error' }); onDone(null); return; }
+      showError(e, errs, inputs);
+      if (e.code === 'gift_amount') { errs.amountUsd.textContent = rangeText(e.data); toast(e.message, { tone: 'error' }); }
+    }
+  }
+
+  const field = (label, control, ...after) => el('label', { class: 'field' }, el('span', {}, label), control, ...after);
+  api(`${BASE}/settings`).then((d) => {
+    limits = d.settings.gift;
+    quick.replaceChildren(...limits.quickCents.map((c) => el('button', { type: 'button', class: 'btn sm', onclick: () => { amount.value = String(c / 100); errs.amountUsd.textContent = ''; } }, usd(c))));
+    range.textContent = rangeText(limits);
+  }).catch((e) => { range.textContent = e.message; }); // the server checks the amount anyway
+  return el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => { ev.preventDefault(); if (submit.disabled) return; submit.disabled = true; try { await create(); } finally { submit.disabled = false; } } },
+    el('p', { class: 'muted small' }, 'Para cuando ya le pagaron por Yappy, en efectivo o por transferencia. No anote datos de tarjeta.'),
+    picker.node, chosenLine, errs.customerId,
+    field('Monto (USD)', amount, errs.amountUsd), quick, range,
+    field('Mensaje para la lista (opcional)', message, el('span', { class: 'hint' }, 'Se ve en el enlace público de la lista, junto a su nombre.')),
+    field('Cómo pagó', method, errs.method),
+    field('Referencia (número de transacción o recibo)', reference, errs.reference),
+    el('label', { class: 'check' }, mail, el('span', {}, 'Enviar correo a quien creó la lista')),
+    el('div', { class: 'row' }, submit));
+}
+
 export function renderLoyaltyWishlists(body) {
   const box = el('div', {}, el('p', { class: 'muted' }, 'Cargando…'));
   body.replaceChildren(box);
@@ -622,16 +707,23 @@ export function renderLoyaltyWishlists(body) {
         loaded = true;
         detail.replaceChildren(...(d.contributions.length
           ? d.contributions.map((k) => el('div', { class: 'para' },
-            el('div', { class: 'reg-head' }, el('strong', {}, `${usd(k.amountCents)} · ${k.contributorName || k.contributorEmail}`), el('span', { class: `badge ${k.status === 'confirmed' ? '' : k.status === 'pending' ? 'warn' : 'off'}` }, WISH_CONTRIB_LABEL[k.status] || k.status)),
-            el('p', { class: 'muted small' }, [k.contributorEmail, k.provider === 'yappy' ? 'Yappy' : 'PagueloFacil', when(k.confirmedAt || k.createdAt), k.message ? `«${k.message}»` : ''].filter(Boolean).join(' · '))))
+            el('div', { class: 'reg-head' }, el('strong', {}, `${usd(k.amountCents)} · ${k.contributorName || k.contributorEmail}`), el('span', { class: `badge ${k.status === 'confirmed' ? '' : k.status === 'pending' ? 'warn' : 'off'}` }, k.provider === 'offsite' && k.status === 'failed' ? 'Anulado' : WISH_CONTRIB_LABEL[k.status] || k.status)),
+            el('p', { class: 'muted small' }, [k.contributorEmail, k.provider === 'offsite' ? `Fuera del sitio: ${OFFSITE_METHOD_LABEL[k.method] || k.method}` : k.provider === 'yappy' ? 'Yappy' : 'PagueloFacil', k.reference, when(k.confirmedAt || k.createdAt), k.message ? `«${k.message}»` : ''].filter(Boolean).join(' · '))))
           : [el('p', { class: 'muted' }, 'Todavía no hay aportes.')]));
       } catch (e) { detail.replaceChildren(el('p', { class: 'notice error' }, e.message)); }
     } }, 'Ver aportes');
+    const slot = el('div', { hidden: true });
+    const add = el('button', { type: 'button', class: 'btn sm', 'aria-expanded': 'false', onclick: () => {
+      slot.hidden = !slot.hidden;
+      add.setAttribute('aria-expanded', String(!slot.hidden));
+      add.textContent = slot.hidden ? 'Anotar un aporte' : 'Cancelar';
+      slot.replaceChildren(...(slot.hidden ? [] : [contributionForm(l, (d) => { if (d) toast(contributionNote(d)); load(); })]));
+    } }, 'Anotar un aporte');
     return el('section', { class: 'card' },
       el('div', { class: 'reg-head' }, el('h2', {}, l.title), ...badges),
       el('p', {}, `${usd(l.raisedCents)} reunidos · ${goal} · ${l.confirmedCount} aporte(s)`),
       el('p', { class: 'muted small' }, [`de ${l.ownerName || l.ownerEmail}`, l.ownerName ? l.ownerEmail : '', WISH_OCCASION_LABEL[l.occasion] || l.occasion, WISH_KIND_LABEL[l.kind] || l.kind, l.pieceTitle, `creada ${when(l.createdAt)}`, l.closedAt ? `cerrada ${when(l.closedAt)}` : ''].filter(Boolean).join(' · ')),
-      el('div', { class: 'row' }, toggle), detail);
+      el('div', { class: 'row' }, toggle, ...(l.status === 'open' ? [add] : [])), slot, detail);
   }
 
   async function load() {

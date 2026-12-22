@@ -3,11 +3,11 @@
 // Returns null when the path is not one of its, so api.js keeps matching.
 import {
   adjustPoints, approvePurchase, createReward, getCardByCode, getCustomer, getDiscountByCode, listCustomerDiscounts, listDiscounts, useDiscount, getPurchase, getRewardRow, insertPurchase, listCardUses, listCards, listCustomerCards, listLedger,
-  listPurchases, listRecentUses, createOffsiteCard, getCardByRequest, getOffsite, logGiftCardEvent, getWishlistRow, listWishlistContributions, listWishlists, loyaltyReportRows, reportCustomers, listRewardRows, listSettingRows, loyaltySummary, rejectPurchase, saveSettings, searchCustomers, updateReward, useCard, voidCard,
+  listPurchases, listRecentUses, createOffsiteCard, createOffsiteContribution, getContributionByCard, getCardByRequest, getOffsite, logGiftCardEvent, getWishlistRow, listWishlistContributions, listWishlists, loyaltyReportRows, reportCustomers, listRewardRows, listSettingRows, loyaltySummary, rejectPurchase, saveSettings, searchCustomers, updateReward, useCard, voidCard,
 } from '../lib/loyalty-db.js';
-import { newGiftCode, parseAdjust, parseDecision, parseOffsite, parsePurchase, presentOffsite, parseReward, parseSettings, parseUse, parseUseDiscount, parseVoid, presentCard, presentCustomer, presentDiscount, presentLedger, presentPurchase, presentUse, presentWishContribution, presentWishlist } from '../lib/loyalty.js';
-import { cardState, discountState, earnPoints, isGiftAmount, normCode, normDiscountCode, settingsFrom } from '../../public/admin/loyalty-format.js';
-import { copyFrom } from '../../public/admin/client-copy-format.js';
+import { newGiftCode, parseAdjust, parseDecision, parseOffsite, parseWishOffsite, parsePurchase, presentOffsite, parseReward, parseSettings, parseUse, parseUseDiscount, parseVoid, presentCard, presentCustomer, presentDiscount, presentLedger, presentPurchase, presentUse, presentWishContribution, presentWishlist } from '../lib/loyalty.js';
+import { cardState, discountState, earnPoints, isGiftAmount, normCode, normDiscountCode, settingsFrom, usd } from '../../public/admin/loyalty-format.js';
+import { copyDef, copyFrom } from '../../public/admin/client-copy-format.js';
 import { buildReport, parseOrder, parseWeeks, presentReportCustomer, weekList, weekStartMs } from '../lib/loyalty-reports.js';
 import { giftMail } from '../lib/gift-mail.js';
 import { sendMail } from '../lib/vip-email.js';
@@ -170,6 +170,71 @@ async function cardOffsite(request, env, user) {
   return json({ ...out, created: true, ...(email ? { email } : {}) }, 201);
 }
 
+/** The mail to whoever made the list: the shop's "goal reached" text when this contribution completed it, otherwise the usual "you were given a lingote". */
+function wishMail(rows, list, c) {
+  if (!c.goalReachedNow) return giftMail({ recipientName: list.owner_name || 'Hola', buyerName: c.contributorName, amountCents: c.amountCents, message: c.message, expiresAt: c.expiresAt }, SITE_ORIGIN);
+  const texts = copyFrom(rows);
+  const copy = (id) => texts[id] || copyDef(id).def;
+  const vars = { nombre: (list.owner_name || '').trim().split(/\s+/)[0] || 'Hola', lista: list.title, monto: usd(Number(list.goal_cents)), enlace: `${SITE_ORIGIN}/cuenta/billetera` };
+  const fill = (text) => text.replace(/\{([a-z]+)\}/g, (_, k) => String(vars[k] ?? ''));
+  return { subject: fill(copy('goal_mail_subject')), text: `${fill(copy('goal_mail_body'))}\n\nPanama Treasures · Ciudad de Panamá` };
+}
+
+/** A contribution to a list that the owner of the shop charged outside the site. Same amounts, expiry and pending points as any lingote charged outside. */
+async function wishOffsite(request, env, user, wishlistId) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const o = parseWishOffsite(parsed.body);
+  if (o.err) return bad(o.err);
+  const now = Date.now();
+  // The same form again (a double tap, a retry after a lost answer): what it already made, or a refusal if the form was changed meanwhile.
+  const repeated = async (card) => {
+    const k = await getContributionByCard(env.DB, card.id);
+    return k?.wishlist_id === wishlistId && card.amount_cents === o.amountCents && card.buyer_customer_id === o.customerId
+      ? json({ code: card.code, created: false })
+      : fail(409, 'gift_request_used', { code: card.code });
+  };
+  let before;
+  try { before = await getCardByRequest(env.DB, o.requestId); }
+  catch (e) { if (/no such table/i.test(String(e?.message || e))) return fail(503, 'offsite_not_ready'); throw e; }
+  if (before) return repeated(before);
+
+  const list = await getWishlistRow(env.DB, wishlistId);
+  if (!list || list.owner_anonymized_at) return fail(404, 'not_found');
+  if (list.status !== 'open') return fail(409, 'wishlist_closed');
+  const contributor = await getCustomer(env.DB, o.customerId);
+  if (!contributor || contributor.anonymized_at) return fail(404, 'customer_not_found');
+  if (contributor.id === list.owner_customer_id) return fail(409, 'wishlist_self');
+  const rows = await listSettingRows(env.DB);
+  const s = settingsFrom(rows);
+  if (!isGiftAmount(o.amountCents, s.gift)) return fail(400, 'gift_amount', { fields: { amountUsd: 'invalid' }, minCents: s.gift.minCents, maxCents: s.gift.maxCents });
+  const earn = earnPoints(o.amountCents, s);
+  const expiresAt = s.giftExpiryDays ? now + s.giftExpiryDays * 86_400_000 : null;
+  const row = { ...o, wishlistId, expiresAt, pointsPending: earn.error ? null : earn.points, multiplier: s.multiplier, actor: user.email, now };
+
+  let code; let out;
+  for (let attempt = 0; ; attempt++) {
+    code = newGiftCode();
+    try { out = await createOffsiteContribution(env.DB, { ...row, code }); break; }
+    catch (e) {
+      const text = String(e?.message || e);
+      if (/CHECK constraint failed: provider/i.test(text)) return fail(503, 'offsite_not_ready'); // migration 0040 is not in this D1 yet
+      if (attempt >= 4 || !/UNIQUE constraint failed: gift_cards\.code/i.test(text)) throw e;
+    }
+  }
+  if (!out.made) { // another request got there first, or the list was closed a moment ago
+    const other = await getCardByRequest(env.DB, o.requestId);
+    return other ? repeated(other) : fail(409, 'wishlist_closed');
+  }
+  let email;
+  if (o.sendEmail) {
+    const card = await getCardByCode(env.DB, code);
+    email = await sendMail(env, { to: list.owner_email, ...wishMail(rows, list, { goalReachedNow: out.goalReachedNow, contributorName: contributor.name || '', amountCents: o.amountCents, message: o.message, expiresAt }) });
+    await logGiftCardEvent(env.DB, card.id, `gift_mail_${email}`, user.email, Date.now());
+  }
+  return json({ code, created: true, goalReachedNow: out.goalReachedNow, ...(email ? { email } : {}) }, 201);
+}
+
 async function cardLookup(env, url, user) {
   const now = Date.now();
   const raw = url.searchParams.get('code');
@@ -318,6 +383,8 @@ export async function handleLoyalty(request, env, user, path, url) {
   if (sub === '/cards/void') return POST ? cardVoid(request, env, user) : fail(405, 'method_not_allowed');
   if (sub === '/reports' && GET) return reportsGet(env, url);
   if (sub === '/wishlists' && GET) return wishlistsList(env);
+  const wo = sub.match(/^\/wishlists\/(\d{1,12})\/offsite$/);
+  if (wo) return POST ? wishOffsite(request, env, user, Number(wo[1])) : fail(405, 'method_not_allowed');
   const wl = sub.match(/^\/wishlists\/(\d{1,12})$/);
   if (wl && GET) return wishlistGet(env, Number(wl[1]));
   if (sub === '/settings') return GET ? settingsGet(env) : method === 'PUT' ? settingsPut(request, env, user) : fail(405, 'method_not_allowed');
