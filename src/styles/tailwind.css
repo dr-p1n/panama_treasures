@@ -1224,7 +1224,19 @@ h1 > .holiday-script, h2 > .holiday-script { display: block; font-size: 0.74em; 
 .gift-tag > :last-child { color: #f6e3b0; }
 .gift-bow { position: absolute; left: 50%; top: -0.08em; width: 0.62em; transform: translateX(-50%) rotate(-6deg); z-index: 1; }
 
+/* «Tesoros Navideños» in Christmas lights: dotted letters, each one a colour, glowing and twinkling in turns. */
+.light-words { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.45em; font-size: clamp(2.6rem, 10vw, 5rem); line-height: 1.15; }
+.light-letter { -webkit-text-stroke: 1.6px currentColor; text-shadow: 0 0 6px currentColor, 0 0 16px currentColor; animation: holidayTwinkle 1.8s ease-in-out infinite; }
+.light-red { color: #ff5a5f; }
+.light-gold { color: #ffd36b; animation-delay: -0.45s; }
+.light-green { color: #4fe08a; animation-delay: -0.9s; }
+.light-white { color: #eef4ff; animation-delay: -1.35s; }
+/* The bar as a peppermint stick. */
+.peppermint-bar { background: repeating-linear-gradient(45deg, #c4202f 0 14px, #fff6f2 14px 28px); }
+.peppermint-label { display: flex; align-items: center; gap: 0.75rem; border-radius: 999px; background: #fff8f2; color: #9c1522; padding: 3px 16px; box-shadow: 0 0 0 2px #c4202f, 0 1px 5px rgba(0, 0, 0, 0.35); }
+
 @media (prefers-reduced-motion: reduce) {
+  .light-letter { animation: none; }
   .holiday-snow { display: none; }
   .holiday-shine, .holiday-lights::before, .holiday-lights::after { animation: none; }
 }

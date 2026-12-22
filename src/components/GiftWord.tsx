@@ -1,11 +1,14 @@
 // "Tesoros Navideños" in gift-wrap lettering: a chunky face where every letter is cut from a wrapping paper and tied with
 // a ribbon, with a bow on the first letter of each word. All CSS; screen readers get the plain words.
 import React from 'react';
-import { Dancing_Script, Lilita_One } from 'next/font/google';
+import { Codystar, Dancing_Script, Lilita_One } from 'next/font/google';
 import { useLanguage } from '@/context/LanguageContext';
 
 const face = Lilita_One({ weight: '400', subsets: ['latin'], display: 'swap' });
 const script = Dancing_Script({ weight: '700', subsets: ['latin'], display: 'swap' });
+// A face drawn in dots: every dot is a bulb.
+const bulbs = Codystar({ weight: '400', subsets: ['latin'], display: 'swap' });
+const BULBS = ['light-red', 'light-gold', 'light-green', 'light-white'];
 const PAPERS = ['gift-red', 'gift-green', 'gift-champagne', 'gift-silver'];
 
 function Bow() {
@@ -34,13 +37,28 @@ export function GiftBow() {
   return <Bow />;
 }
 
-/** The holiday campaign's name in handwriting, followed by «Catálogo Navideño». */
-export function HolidayTitle({ title }: { title: string }) {
+/** «Catálogo Navideño» in handwriting: the name the live holiday campaign goes by. */
+export function HolidayTitle() {
   const { t } = useLanguage();
+  return <span className={`holiday-script ${script.className}`}>{t('Catálogo Navideño', 'Christmas Catalogue')}</span>;
+}
+
+/** «Tesoros Navideños» as a string of Christmas lights, for the home page, where the gift lettering would repeat the splash. */
+export function LightsWord() {
+  const { t } = useLanguage();
+  const text = t('Tesoros Navideños', 'Christmas Treasures');
+  let n = 0;
   return (
-    <span className={`holiday-script ${script.className}`}>
-      {title} <span className="inline-block">- {t('Catálogo Navideño', 'Christmas Catalogue')}</span>
-    </span>
+    <p className={`light-words ${bulbs.className}`}>
+      <span className="sr-only">{text}</span>
+      {text.split(' ').map((word) => (
+        <span key={word} className="gift-word" aria-hidden="true">
+          {Array.from(word).map((letter, i) => (
+            <span key={i} className={`light-letter ${BULBS[n++ % BULBS.length]}`}>{letter}</span>
+          ))}
+        </span>
+      ))}
+    </p>
   );
 }
 
