@@ -495,3 +495,105 @@ test('reports (read-only): only an owner; weekly numbers by reason, sales and us
   assert.deepEqual((await (await call(db, OWNER, '/admin/api/loyalty/reports')).json()).customers.map((c) => c.id), [1]); // an erased customer is not listed
   assert.equal((await send(db, OWNER, 'POST', '/admin/api/loyalty/reports', {})).status, 404); // nothing writes here
 });
+
+// ── lingotes charged outside the site ──
+const offsite = (over = {}) => ({ requestId: 'req-0000-0000-0001', customerId: 2, amountUsd: '250', recipientName: 'Caro', recipientEmail: 'Caro@Example.com', recipientWhatsapp: '+507 6000-1111', message: 'Feliz cumpleaños', method: 'cash', reference: '', ...over });
+const post = (db, email, over) => send(db, email, 'POST', '/admin/api/loyalty/cards/offsite', offsite(over));
+const cards = (db) => Number(db.raw.prepare('SELECT COUNT(*) AS n FROM gift_cards').get().n);
+
+test('offsite lingote: only an owner creates it, and only an owner reads how it was charged', async () => {
+  const db = fixture();
+  for (const who of [SALES, EDITOR]) assert.equal((await post(db, who)).status, 403, who);
+  assert.equal(cards(db), 0);
+  assert.equal(can('owner', 'POST', '/admin/api/loyalty/cards/offsite'), true);
+  const res = await post(db, OWNER, { method: 'yappy', reference: 'YP-123' });
+  assert.equal(res.status, 201);
+  const d = await res.json();
+  assert.equal(d.created, true);
+  assert.match(d.card.code, /^PT-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal(d.card.balanceCents, 25_000); assert.equal(d.card.recipientEmail, 'caro@example.com'); assert.equal(d.card.buyerName, 'Beto'); assert.equal(d.card.source, 'purchase'); assert.equal(d.card.claimed, false);
+  assert.deepEqual([d.offsite.method, d.offsite.reference, d.offsite.pointsPending, d.offsite.createdBy], ['yappy', 'YP-123', 2, OWNER]);
+  assert.equal(d.email, undefined); // the box was not ticked
+  const seen = await (await send(db, SALES, 'GET', `/admin/api/loyalty/cards?code=${d.card.code}`)).json();
+  assert.equal(seen.card.balanceCents, 25_000); assert.equal(seen.offsite, undefined);
+  assert.equal((await (await send(db, OWNER, 'GET', `/admin/api/loyalty/cards?code=${d.card.code}`)).json()).offsite.reference, 'YP-123');
+  assert.deepEqual(events(db), [{ entity: 'gift_card', field: 'created_offsite', actor: OWNER }]);
+});
+
+test('offsite lingote: the points are written down for phase 2 and nothing reaches the ledger', async () => {
+  const db = fixture();
+  db.raw.exec(`INSERT INTO loyalty_settings (key, value, updated_by, updated_at) VALUES ('multiplier', '2', 't', 1)`);
+  await post(db, OWNER);
+  assert.deepEqual({ ...db.raw.prepare('SELECT points_pending, multiplier FROM gift_card_offsite').get() }, { points_pending: 4, multiplier: 2 });
+  assert.equal(Number(db.raw.prepare('SELECT COUNT(*) AS n FROM points_ledger').get().n), 0);
+  const unset = fixture({ pointValue: false });
+  const d = await (await post(unset, OWNER)).json();
+  assert.equal(d.offsite.pointsPending, null);
+});
+
+test('offsite lingote: a double tap or a retry never makes a second one; a changed form is refused', async () => {
+  const db = fixture();
+  const first = await (await post(db, OWNER)).json();
+  const again = await post(db, OWNER);
+  assert.equal(again.status, 200);
+  const d = await again.json();
+  assert.equal(d.created, false); assert.equal(d.card.code, first.card.code);
+  assert.equal(cards(db), 1); assert.equal(events(db).length, 1);
+  const changed = await post(db, OWNER, { amountUsd: '500' });
+  assert.equal(changed.status, 409);
+  assert.equal((await changed.json()).code, first.card.code);
+  assert.equal(cards(db), 1);
+  const both = await Promise.all([post(db, OWNER, { requestId: 'req-0000-0000-0002' }), post(db, OWNER, { requestId: 'req-0000-0000-0002' })]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 201]);
+  assert.equal(cards(db), 2);
+});
+
+test('offsite lingote: bad data creates nothing', async () => {
+  const db = fixture();
+  const bad = [
+    { customerId: 99 }, { amountUsd: '10' }, { amountUsd: '2001' }, { amountUsd: '100.50' }, { amountUsd: '-5' },
+    { recipientName: ' ' }, { recipientEmail: 'nope' }, { recipientWhatsapp: '12' }, { method: 'card' }, { method: 'toString' },
+    { method: 'yappy', reference: '' }, { method: 'transfer', reference: '4111 1111 1111 1111' }, { requestId: 'short' }, { sendEmail: 'yes' }, { extra: 1 },
+  ];
+  for (const over of bad) assert.ok([400, 404].includes((await post(db, OWNER, over)).status), JSON.stringify(over));
+  db.raw.exec('UPDATE customers SET anonymized_at = 9 WHERE id = 2');
+  assert.equal((await post(db, OWNER)).status, 404);
+  assert.equal(cards(db), 0); assert.equal(events(db).length, 0);
+});
+
+test('offsite lingote: expiry and amounts follow the settings, the recipient can spend it, and voiding returns the whole screen', async () => {
+  const db = fixture();
+  db.raw.exec(`INSERT INTO loyalty_settings (key, value, updated_by, updated_at) VALUES ('gift_expiry_days', '30', 't', 1)`);
+  const { card } = await (await post(db, OWNER, { amountUsd: '25' })).json();
+  assert.ok(card.expiresAt > Date.now() + 29 * DAY && card.expiresAt <= Date.now() + 30 * DAY);
+  const used = await (await send(db, OWNER, 'POST', '/admin/api/loyalty/cards/use', { code: card.code, amountUsd: '10' })).json();
+  assert.equal(used.card.balanceCents, 1_500); assert.equal(used.offsite.method, 'cash');
+  const voided = await (await send(db, OWNER, 'POST', '/admin/api/loyalty/cards/void', { code: card.code, reason: 'Cobro devuelto' })).json();
+  assert.equal(voided.card.state, 'void'); assert.equal(voided.uses.length, 1);
+});
+
+test('offsite lingote: the e-mail goes only when asked, once, and its result is written down', async () => {
+  const db = fixture();
+  const real = globalThis.fetch;
+  const sent = [];
+  globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return new Response('{}', { status: 200 }); };
+  const env = { DEV_ADMIN_EMAIL: 'owner@localhost', DB: db, RESEND_API_KEY: 'test', VIP_MAIL_FROM: 'PT <x@example.com>' };
+  const go = (e, over) => worker.fetch(new Request('http://localhost:8788/admin/api/loyalty/cards/offsite', { method: 'POST', headers: { 'X-Dev-Email': OWNER, 'X-Requested-With': 'admin', 'Content-Type': 'application/json' }, body: JSON.stringify(offsite(over)) }), e);
+  try {
+    assert.equal((await (await go(env, { sendEmail: true })).json()).email, 'sent');
+    await go(env, { sendEmail: true }); // the same form again
+    assert.equal(sent.length, 1);
+    assert.deepEqual(sent[0].to, ['caro@example.com']); assert.ok(!sent[0].text.includes('PT-'));
+    const skipped = await (await go({ ...env, RESEND_API_KEY: '' }, { sendEmail: true, requestId: 'req-0000-0000-0003' })).json();
+    assert.equal(skipped.email, 'skipped'); assert.equal(skipped.created, true);
+  } finally { globalThis.fetch = real; }
+  assert.deepEqual(events(db).map((e) => e.field), ['created_offsite', 'gift_mail_sent', 'created_offsite', 'gift_mail_skipped']);
+});
+
+test('offsite lingote: before the migration nothing is created and the rest of the screen still works', async () => {
+  const db = fixture();
+  db.raw.exec('DROP TABLE gift_card_offsite'); addCard(db);
+  assert.equal((await post(db, OWNER)).status, 503);
+  assert.equal(cards(db), 1);
+  assert.equal((await send(db, OWNER, 'GET', '/admin/api/loyalty/cards?code=PT-ABCD-EFGH')).status, 200);
+});

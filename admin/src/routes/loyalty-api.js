@@ -3,12 +3,15 @@
 // Returns null when the path is not one of its, so api.js keeps matching.
 import {
   adjustPoints, approvePurchase, createReward, getCardByCode, getCustomer, getDiscountByCode, listCustomerDiscounts, listDiscounts, useDiscount, getPurchase, getRewardRow, insertPurchase, listCardUses, listCards, listCustomerCards, listLedger,
-  listPurchases, listRecentUses, getWishlistRow, listWishlistContributions, listWishlists, loyaltyReportRows, reportCustomers, listRewardRows, listSettingRows, loyaltySummary, rejectPurchase, saveSettings, searchCustomers, updateReward, useCard, voidCard,
+  listPurchases, listRecentUses, createOffsiteCard, getCardByRequest, getOffsite, logGiftCardEvent, getWishlistRow, listWishlistContributions, listWishlists, loyaltyReportRows, reportCustomers, listRewardRows, listSettingRows, loyaltySummary, rejectPurchase, saveSettings, searchCustomers, updateReward, useCard, voidCard,
 } from '../lib/loyalty-db.js';
-import { parseAdjust, parseDecision, parsePurchase, parseReward, parseSettings, parseUse, parseUseDiscount, parseVoid, presentCard, presentCustomer, presentDiscount, presentLedger, presentPurchase, presentUse, presentWishContribution, presentWishlist } from '../lib/loyalty.js';
-import { cardState, discountState, earnPoints, normCode, normDiscountCode, settingsFrom } from '../../public/admin/loyalty-format.js';
+import { newGiftCode, parseAdjust, parseDecision, parseOffsite, parsePurchase, presentOffsite, parseReward, parseSettings, parseUse, parseUseDiscount, parseVoid, presentCard, presentCustomer, presentDiscount, presentLedger, presentPurchase, presentUse, presentWishContribution, presentWishlist } from '../lib/loyalty.js';
+import { cardState, discountState, earnPoints, isGiftAmount, normCode, normDiscountCode, settingsFrom } from '../../public/admin/loyalty-format.js';
 import { copyFrom } from '../../public/admin/client-copy-format.js';
 import { buildReport, parseOrder, parseWeeks, presentReportCustomer, weekList, weekStartMs } from '../lib/loyalty-reports.js';
+import { giftMail } from '../lib/gift-mail.js';
+import { sendMail } from '../lib/vip-email.js';
+import { SITE_ORIGIN } from '../lib/vip.js';
 import { fail, json, readJson } from './api.js';
 
 const bad = (e) => fail(e.status, e.code, { fields: e.fields });
@@ -117,7 +120,57 @@ async function adjust(request, env, user) {
   return json({ customer: presentCustomer(await getCustomer(env.DB, a.customerId)) });
 }
 
-async function cardLookup(env, url) {
+/** What the Lingotes screen draws for one certificate. How it was charged is money and contact data: owners only. */
+async function cardDetail(env, row, user, now) {
+  const [uses, rows, offsite] = await Promise.all([listCardUses(env.DB, row.id), listSettingRows(env.DB), user.role === 'owner' ? getOffsite(env.DB, row.id) : null]);
+  return { card: presentCard(row, now), uses: uses.map(presentUse), partialUse: settingsFrom(rows).giftPartialUse, ...(offsite ? { offsite: presentOffsite(offsite) } : {}) };
+}
+
+/** A lingote the owner charged outside the site (Yappy, cash, transfer). Same amounts and expiry as online; its points wait for phase 2. */
+async function cardOffsite(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const o = parseOffsite(parsed.body);
+  if (o.err) return bad(o.err);
+  const now = Date.now();
+  const detail = async (code) => cardDetail(env, await getCardByCode(env.DB, code), user, now);
+  // The same form again (a double tap, a retry after a lost answer): the card it already made, or a refusal if the form was changed meanwhile.
+  const repeated = async (card) => (card.amount_cents === o.amountCents && card.buyer_customer_id === o.customerId && card.recipient_email === o.recipientEmail
+    ? json({ ...(await detail(card.code)), created: false })
+    : fail(409, 'gift_request_used', { code: card.code }));
+  let before;
+  try { before = await getCardByRequest(env.DB, o.requestId); }
+  catch (e) { if (/no such table/i.test(String(e?.message || e))) return fail(503, 'offsite_not_ready'); throw e; }
+  if (before) return repeated(before);
+
+  const buyer = await getCustomer(env.DB, o.customerId);
+  if (!buyer || buyer.anonymized_at) return fail(404, 'customer_not_found');
+  const s = settingsFrom(await listSettingRows(env.DB));
+  if (!isGiftAmount(o.amountCents, s.gift)) return fail(400, 'gift_amount', { fields: { amountUsd: 'invalid' }, minCents: s.gift.minCents, maxCents: s.gift.maxCents });
+  const earn = earnPoints(o.amountCents, s);
+  const expiresAt = s.giftExpiryDays ? now + s.giftExpiryDays * 86_400_000 : null;
+  const row = { ...o, expiresAt, pointsPending: earn.error ? null : earn.points, multiplier: s.multiplier, actor: user.email, now };
+
+  let code; let made = false;
+  for (let attempt = 0; ; attempt++) {
+    code = newGiftCode();
+    try { made = await createOffsiteCard(env.DB, { ...row, code }); break; }
+    catch (e) { if (attempt >= 4 || !/UNIQUE constraint failed: gift_cards\.code/i.test(String(e?.message || e))) throw e; }
+  }
+  if (!made) { // another request got there first, or the buyer was removed a moment ago
+    const other = await getCardByRequest(env.DB, o.requestId);
+    return other ? repeated(other) : fail(404, 'customer_not_found');
+  }
+  const out = await detail(code);
+  let email;
+  if (o.sendEmail) {
+    email = await sendMail(env, { to: o.recipientEmail, ...giftMail({ recipientName: o.recipientName, buyerName: buyer.name || '', amountCents: o.amountCents, message: o.message, expiresAt }, SITE_ORIGIN) });
+    await logGiftCardEvent(env.DB, out.card.id, `gift_mail_${email}`, user.email, Date.now());
+  }
+  return json({ ...out, created: true, ...(email ? { email } : {}) }, 201);
+}
+
+async function cardLookup(env, url, user) {
   const now = Date.now();
   const raw = url.searchParams.get('code');
   if (raw === null) return json({ cards: (await listCards(env.DB)).map((r) => presentCard(r, now)), recentUses: (await listRecentUses(env.DB)).map((u) => ({ ...presentUse(u), code: u.code })) });
@@ -125,8 +178,7 @@ async function cardLookup(env, url) {
   if (!code) return fail(400, 'invalid', { fields: { code: 'invalid' } });
   const row = await getCardByCode(env.DB, code);
   if (!row) return fail(404, 'card_not_found');
-  const { giftPartialUse } = settingsFrom(await listSettingRows(env.DB));
-  return json({ card: presentCard(row, now), uses: (await listCardUses(env.DB, row.id)).map(presentUse), partialUse: giftPartialUse });
+  return json(await cardDetail(env, row, user, now));
 }
 
 async function cardUse(request, env, user) {
@@ -146,8 +198,7 @@ async function cardUse(request, env, user) {
   if (u.amountCents !== null && u.amountCents !== card.balanceCents && !settingsFrom(await listSettingRows(env.DB)).giftPartialUse) return fail(409, 'partial_use_off', { balanceCents: card.balanceCents });
   // The statement re-checks all of this at the moment of writing (two counters, one balance).
   if (!(await useCard(env.DB, { ...u, note: u.note, actor: user.email, now }))) return fail(409, 'card_insufficient', { balanceCents: card.balanceCents });
-  const after = await getCardByCode(env.DB, u.code);
-  return json({ card: presentCard(after, now), uses: (await listCardUses(env.DB, after.id)).map(presentUse) });
+  return json(await cardDetail(env, await getCardByCode(env.DB, u.code), user, now));
 }
 
 async function discountLookup(env, url) {
@@ -184,7 +235,7 @@ async function cardVoid(request, env, user) {
   const row = await getCardByCode(env.DB, v.code);
   if (!row) return fail(404, 'card_not_found');
   if (!(await voidCard(env.DB, { ...v, actor: user.email, now: Date.now() }))) return fail(409, 'card_void');
-  return json({ card: presentCard(await getCardByCode(env.DB, v.code), Date.now()) });
+  return json(await cardDetail(env, await getCardByCode(env.DB, v.code), user, Date.now()));
 }
 
 async function settingsGet(env) {
@@ -259,7 +310,8 @@ export async function handleLoyalty(request, env, user, path, url) {
   const cu = sub.match(/^\/customers\/(\d{1,12})$/);
   if (cu && GET) return customerGet(env, Number(cu[1]));
   if (sub === '/adjust') return POST ? adjust(request, env, user) : fail(405, 'method_not_allowed');
-  if (sub === '/cards' && GET) return cardLookup(env, url);
+  if (sub === '/cards' && GET) return cardLookup(env, url, user);
+  if (sub === '/cards/offsite') return POST ? cardOffsite(request, env, user) : fail(405, 'method_not_allowed');
   if (sub === '/cards/use') return POST ? cardUse(request, env, user) : fail(405, 'method_not_allowed');
   if (sub === '/discounts' && GET) return discountLookup(env, url);
   if (sub === '/discounts/use') return POST ? discountUse(request, env, user) : fail(405, 'method_not_allowed');

@@ -135,6 +135,38 @@ export async function useCard(db, { code, amountCents, note, actor, now }) {
   return res[0].meta.changes === 1;
 }
 
+// ── lingotes charged outside the site (migration 0039) ──
+const OFFSITE_SELECT = `SELECT method, reference, points_pending, created_by, created_at FROM gift_card_offsite`;
+/** How a certificate was charged, or null (bought on the site, won, or 0039 not applied to this D1 yet). */
+export async function getOffsite(db, cardId) {
+  try { return await db.prepare(`${OFFSITE_SELECT} WHERE gift_card_id = ?`).bind(cardId).first(); }
+  catch (e) { if (noTable(e)) return null; throw e; }
+}
+/** The certificate a form already created, or null. Throws `no such table` before 0039: nothing may be created then. */
+export const getCardByRequest = (db, requestId) =>
+  db.prepare(`SELECT g.id, g.code, g.amount_cents, g.buyer_customer_id, g.recipient_email FROM gift_card_offsite f JOIN gift_cards g ON g.id = f.gift_card_id WHERE f.request_id = ?`).bind(requestId).first();
+
+/**
+ * ONE batch: the certificate, how it was charged, and the audit line, all or nothing. Nothing is written when the buyer is gone or this request id
+ * already made a card. Returns false then. A taken code throws (UNIQUE) and the caller draws another.
+ */
+export async function createOffsiteCard(db, o) {
+  const res = await db.batch([
+    db.prepare(`INSERT INTO gift_cards (code, amount_cents, source, buyer_customer_id, recipient_name, recipient_whatsapp, recipient_email, message, status, created_at, expires_at)
+                SELECT ?, ?, 'purchase', c.id, ?, ?, ?, ?, 'active', ?, ? FROM customers c
+                 WHERE c.id = ? AND c.anonymized_at IS NULL AND NOT EXISTS (SELECT 1 FROM gift_card_offsite WHERE request_id = ?)`)
+      .bind(o.code, o.amountCents, o.recipientName, o.recipientWhatsapp, o.recipientEmail, o.message, o.now, o.expiresAt, o.customerId, o.requestId),
+    db.prepare(`INSERT INTO gift_card_offsite (gift_card_id, request_id, method, reference, points_pending, multiplier, created_by, created_at)
+                SELECT id, ?, ?, ?, ?, ?, ?, ? FROM gift_cards WHERE code = ? AND changes() = 1`)
+      .bind(o.requestId, o.method, o.reference, o.pointsPending, o.multiplier, o.actor, o.now, o.code),
+    db.prepare(`INSERT INTO loyalty_events (entity, entity_id, field, actor, at) SELECT 'gift_card', (SELECT gift_card_id FROM gift_card_offsite WHERE request_id = ?), 'created_offsite', ?, ? WHERE changes() = 1`)
+      .bind(o.requestId, o.actor, o.now),
+  ]);
+  return res[0].meta.changes === 1;
+}
+
+export const logGiftCardEvent = (db, cardId, field, actor, at) => event(db, 'gift_card', cardId, field, actor, at).run();
+
 export async function voidCard(db, { code, reason, actor, now }) {
   const res = await db.batch([
     db.prepare(`UPDATE gift_cards SET status = 'void' WHERE code = ? AND status = 'active'`).bind(code),

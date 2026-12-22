@@ -2,7 +2,7 @@
 // The rules that move money are shared with the customer site (public/admin/loyalty-format.js; parity test in scripts/test-loyalty.mjs).
 import { cleanText } from './validate.js';
 import { COPY_PREFIX, cleanCopy, copyDef } from '../../public/admin/client-copy-format.js';
-import { GIFT_LIMIT_BOUNDS, WISH_LIMIT_BOUNDS, cardBalance, cardState, discountState, normCode, normDiscountCode, parseLevels, parseUsdToCents } from '../../public/admin/loyalty-format.js';
+import { GIFT_LIMIT_BOUNDS, OFFSITE_METHOD_LABEL, WISH_LIMIT_BOUNDS, cardBalance, cardState, discountState, normCode, normDiscountCode, parseLevels, parseUsdToCents } from '../../public/admin/loyalty-format.js';
 
 export { cardBalance, cardState, discountState, normCode, normDiscountCode, parseUsdToCents };
 export const MAX_ADJUST = 100_000;
@@ -19,6 +19,45 @@ const only = (body, allowed) => {
   return unknown.length ? { bad: Object.fromEntries(unknown.map((k) => [k, 'unknown'])) } : {};
 };
 const intIn = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
+
+const EMAIL_RE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,255}\.[^\s@<>"',;]{2,}$/; // same as the customer site: it is what the recipient signs in with
+/** A run of 13 to 19 digits that passes the card checksum: a card number typed by mistake. Never stored. */
+function looksLikeCard(text) {
+  for (const run of String(text).match(/\d(?:[ .-]?\d){12,18}/g) ?? []) {
+    const d = run.replace(/\D/g, '');
+    let sum = 0;
+    for (let i = 0; i < d.length; i++) { let n = Number(d[d.length - 1 - i]); if (i % 2) { n *= 2; if (n > 9) n -= 9; } sum += n; }
+    if (sum % 10 === 0) return true;
+  }
+  return false;
+}
+
+/** POST /loyalty/cards/offsite: a lingote charged outside the site. `requestId` is one per opened form, so a repeat cannot create a second one. */
+export function parseOffsite(body) {
+  const o = only(body, ['requestId', 'customerId', 'amountUsd', 'recipientName', 'recipientEmail', 'recipientWhatsapp', 'message', 'method', 'reference', 'sendEmail']);
+  if (o.bad) return err(o.bad);
+  const fields = {};
+  const requestId = typeof body.requestId === 'string' && /^[A-Za-z0-9-]{16,64}$/.test(body.requestId) ? body.requestId : '';
+  if (!requestId) fields.requestId = 'invalid';
+  const customerId = intIn(body.customerId, 1, 1e12);
+  if (!customerId) fields.customerId = 'invalid';
+  const amountCents = parseUsdToCents(body.amountUsd);
+  if (!amountCents) fields.amountUsd = 'invalid';
+  const recipientName = cleanText(body.recipientName, 60).replace(/\s+/g, ' ');
+  if (!recipientName) fields.recipientName = 'invalid';
+  const recipientEmail = typeof body.recipientEmail === 'string' ? body.recipientEmail.trim().toLowerCase() : '';
+  if (!(recipientEmail.length <= 254 && EMAIL_RE.test(recipientEmail))) fields.recipientEmail = 'invalid';
+  const recipientWhatsapp = typeof body.recipientWhatsapp === 'string' ? body.recipientWhatsapp.replace(/\D/g, '') : '';
+  if (recipientWhatsapp && (recipientWhatsapp.length < 8 || recipientWhatsapp.length > 15)) fields.recipientWhatsapp = 'invalid';
+  const message = cleanText(body.message, 200).replace(/\s+/g, ' ');
+  const method = Object.hasOwn(OFFSITE_METHOD_LABEL, body.method) ? body.method : '';
+  if (!method) fields.method = 'invalid';
+  const reference = cleanText(body.reference, 60);
+  if (looksLikeCard(reference) || (method && method !== 'cash' && !reference)) fields.reference = 'invalid';
+  if (body.sendEmail !== undefined && typeof body.sendEmail !== 'boolean') fields.sendEmail = 'invalid';
+  if (Object.keys(fields).length) return err(fields);
+  return { requestId, customerId, amountCents, recipientName, recipientEmail, recipientWhatsapp, message, method, reference, sendEmail: body.sendEmail === true };
+}
 
 /** { customerId, amountCents, note } from POST /loyalty/purchases, or { err }. */
 export function parsePurchase(body) {
@@ -234,4 +273,5 @@ export const presentWishContribution = (r) => ({
   id: r.id, amountCents: r.amount_cents, provider: r.provider, status: r.status, message: r.message || '', createdAt: r.created_at, confirmedAt: r.confirmed_at ?? null,
   contributorName: r.contributor_name || '', contributorEmail: r.contributor_email || '',
 });
+export const presentOffsite = (r) => ({ method: r.method, reference: r.reference || '', pointsPending: r.points_pending ?? null, createdBy: r.created_by, createdAt: r.created_at });
 export const presentUse = (r) => ({ id: r.id, amountCents: r.amount_cents, appliedBy: r.applied_by, note: r.note || '', at: r.at });

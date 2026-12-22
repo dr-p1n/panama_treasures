@@ -5,7 +5,8 @@ import { api, columnsToggle, el, fold, openFolds, reopen, reveal, toast } from '
 import { box } from './charts.js';
 import { formatWhen } from './format.js';
 import { CLIENT_COPY, COPY_GROUPS, COPY_MAX, cleanCopy } from './client-copy-format.js';
-import { CARD_SOURCE_LABEL, CARD_STATE_LABEL, DISCOUNT_STATE_LABEL, PURCHASE_STATUS_LABEL, REASON_LABEL, WISH_CONTRIB_LABEL, WISH_KIND_LABEL, WISH_OCCASION_LABEL, loyaltyFieldErrors, normDiscountCode, parseUsdToCents, usd } from './loyalty-format.js';
+import { askConfirm } from './confirm-dialog.js';
+import { CARD_SOURCE_LABEL, CARD_STATE_LABEL, DISCOUNT_STATE_LABEL, OFFSITE_METHOD_LABEL, PURCHASE_STATUS_LABEL, REASON_LABEL, WISH_CONTRIB_LABEL, WISH_KIND_LABEL, WISH_OCCASION_LABEL, isGiftAmount, loyaltyFieldErrors, normDiscountCode, parseUsdToCents, usd } from './loyalty-format.js';
 
 const BASE = '/admin/api/loyalty';
 const when = (ms) => formatWhen(ms);
@@ -213,6 +214,112 @@ function discountsSection(list) {
 }
 
 // ───────────────────────────── Lingotes ─────────────────────────────
+/** What to tell the owner after creating one (the card itself is drawn under it). */
+function createdNote(d) {
+  if (!d.created) return 'Ese lingote ya estaba creado: no se hizo otro.';
+  if (d.email === 'sent') return 'Lingote creado. Le enviamos el correo a quien lo recibe.';
+  if (d.email === 'failed') return 'Lingote creado, pero el correo no salió. Avísele usted a quien lo recibe.';
+  if (d.email === 'skipped') return 'Lingote creado. El correo todavía no está configurado: avísele usted a quien lo recibe.';
+  return 'Lingote creado. No se envió correo: avísele usted a quien lo recibe.';
+}
+
+/** Owner: a lingote charged outside the site (Yappy, cash, transfer). Shut until asked. `onDone(answer)` draws the card the server answered. */
+function offsiteSection(onDone) {
+  const NOBODY = 'Todavía no eligió al comprador.';
+  const newId = () => globalThis.crypto.randomUUID(); // one per form: a double tap or a retry cannot create a second lingote
+  let requestId = newId(); let chosen = null; let limits = null;
+
+  const input = (attrs) => el('input', { type: 'text', autocomplete: 'off', ...attrs });
+  const amount = input({ inputmode: 'numeric', maxlength: '9', placeholder: '250' });
+  const name = input({ maxlength: '60' });
+  const email = input({ type: 'email', maxlength: '254', autocapitalize: 'none', spellcheck: 'false' });
+  const wa = input({ type: 'tel', inputmode: 'tel', maxlength: '24', placeholder: '+507 6000-0000' });
+  const message = input({ maxlength: '200' });
+  const method = el('select', {}, el('option', { value: '' }, 'Elija…'), ...Object.entries(OFFSITE_METHOD_LABEL).map(([value, text]) => el('option', { value }, text)));
+  const reference = input({ maxlength: '60' });
+  const mail = el('input', { type: 'checkbox' });
+  const errs = Object.fromEntries(['customerId', 'amountUsd', 'recipientName', 'recipientEmail', 'recipientWhatsapp', 'method', 'reference'].map((k) => [k, errLine('')]));
+  const inputs = { amountUsd: amount, recipientName: name, recipientEmail: email, recipientWhatsapp: wa, method, reference };
+
+  const chosenLine = el('p', { class: 'hint' }, NOBODY);
+  const same = el('button', { type: 'button', class: 'btn sm', hidden: true, onclick: () => { name.value = chosen.name; email.value = chosen.email; wa.value = chosen.whatsapp ? `+${chosen.whatsapp}` : ''; } }, 'Es para el mismo comprador');
+  const picker = customerPicker({ label: 'Comprador', onPick: (c) => { chosen = c; same.hidden = false; errs.customerId.textContent = ''; chosenLine.textContent = `Comprador: ${c.name || c.email} · ${c.email}`; } });
+  const quick = el('div', { class: 'row' });
+  const range = el('p', { class: 'hint' });
+  const rangeText = (l) => `En dólares enteros, entre ${usd(l.minCents)} y ${usd(l.maxCents)}.`;
+  const submit = el('button', { type: 'submit', class: 'btn primary' }, 'Revisar y crear');
+
+  function reset() {
+    for (const i of [amount, name, email, wa, message, method, reference]) i.value = '';
+    for (const i of Object.values(inputs)) i.removeAttribute('aria-invalid');
+    for (const p of Object.values(errs)) p.textContent = '';
+    mail.checked = false; chosen = null; same.hidden = true; chosenLine.textContent = NOBODY; requestId = newId();
+  }
+
+  async function create() {
+    const cents = parseUsdToCents(amount.value);
+    const missing = {};
+    if (!chosen) missing.customerId = 1;
+    if (!cents) missing.amountUsd = 1;
+    if (!name.value.trim()) missing.recipientName = 1;
+    if (!email.value.trim()) missing.recipientEmail = 1;
+    if (!method.value) missing.method = 1;
+    if (method.value && method.value !== 'cash' && !reference.value.trim()) missing.reference = 1;
+    const refused = cents && limits && !isGiftAmount(cents, limits);
+    for (const p of Object.values(errs)) p.textContent = '';
+    for (const i of Object.values(inputs)) i.removeAttribute('aria-invalid');
+    if (refused) missing.amountUsd = 1;
+    if (Object.keys(missing).length) { // only with something to mark: an empty list would raise an empty notice
+      showError({ data: { fields: missing } }, errs, inputs);
+      if (refused) errs.amountUsd.textContent = rangeText(limits);
+      if (missing.customerId) picker.input.focus();
+      return;
+    }
+    const ok = await askConfirm({
+      title: 'Crear lingote',
+      message: [`Lingote de ${usd(cents)}.`, `Comprador: ${chosen.name || chosen.email} (${chosen.email}).`, `Lo recibe: ${name.value.trim()} (${email.value.trim().toLowerCase()}).`,
+        `Pagó por: ${OFFSITE_METHOD_LABEL[method.value]}${reference.value.trim() ? ` · ${reference.value.trim()}` : ''}.`, mail.checked ? 'Se le envía un correo a quien lo recibe.' : 'No se envía correo.',
+        'Confírmelo solo si ya recibió el dinero: es saldo real. Si hay un error, el lingote solo se puede anular.'],
+      confirmLabel: 'Sí, crear lingote',
+    });
+    if (!ok) return;
+    try {
+      const d = await api(`${BASE}/cards/offsite`, { method: 'POST', body: { requestId, customerId: chosen.id, amountUsd: amount.value, recipientName: name.value, recipientEmail: email.value, recipientWhatsapp: wa.value, message: message.value, method: method.value, reference: reference.value, sendEmail: mail.checked } });
+      reset(); node.open = false; onDone(d);
+    } catch (e) {
+      if (e.code === 'gift_request_used') { const code = e.data.code; reset(); node.open = false; toast(e.message, { tone: 'error' }); onDone({ code }); return; }
+      showError(e, errs, inputs);
+      if (e.code === 'gift_amount') { errs.amountUsd.textContent = rangeText(e.data); toast(e.message, { tone: 'error' }); }
+    }
+  }
+
+  const field = (label, control, ...after) => el('label', { class: 'field' }, el('span', {}, label), control, ...after);
+  const node = fold('offsite', 'Crear un lingote ya cobrado', 'add',
+    el('p', { class: 'muted small' }, 'Para cuando ya le pagaron por Yappy, en efectivo o por transferencia. No anote datos de tarjeta.'),
+    el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => { ev.preventDefault(); if (submit.disabled) return; submit.disabled = true; try { await create(); } finally { submit.disabled = false; } } },
+      picker.node, chosenLine, errs.customerId,
+      field('Monto (USD)', amount, errs.amountUsd), quick, range,
+      el('div', { class: 'row' }, same),
+      field('Nombre de quien lo recibe', name, errs.recipientName),
+      field('Correo de quien lo recibe', email, errs.recipientEmail, el('span', { class: 'hint' }, 'Con este correo verá el lingote en su Bóveda.')),
+      field('WhatsApp de quien lo recibe (opcional)', wa, errs.recipientWhatsapp),
+      field('Mensaje (opcional)', message),
+      field('Cómo pagó', method, errs.method),
+      field('Referencia (número de transacción o recibo)', reference, errs.reference),
+      el('label', { class: 'check' }, mail, el('span', {}, 'Enviar correo a quien lo recibe')),
+      el('div', { class: 'row' }, submit)));
+
+  node.addEventListener('toggle', async () => {
+    if (!node.open || limits) return;
+    try {
+      limits = (await api(`${BASE}/settings`)).settings.gift;
+      quick.replaceChildren(...limits.quickCents.map((c) => el('button', { type: 'button', class: 'btn sm', onclick: () => { amount.value = String(c / 100); errs.amountUsd.textContent = ''; } }, usd(c))));
+      range.textContent = rangeText(limits);
+    } catch (e) { range.textContent = e.message; } // the server checks the amount anyway
+  });
+  return el('section', { class: 'card' }, node);
+}
+
 export function renderLoyaltyCards(body, me, initialCode = '') {
   const owner = me.role === 'owner';
   const code = el('input', { type: 'text', maxlength: '20', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'PT-XXXX-XXXX o DS-XXXX', 'aria-label': 'Código del lingote o del descuento' });
@@ -223,6 +330,12 @@ export function renderLoyaltyCards(body, me, initialCode = '') {
       el('p', { class: 'muted small' }, 'Escanee el QR con el lector (escribe el código solo) o escriba el código que le muestra el cliente: PT-… es un lingote y DS-… es un descuento en tienda.'),
       el('form', { class: 'panel', novalidate: true, onsubmit: (ev) => { ev.preventDefault(); lookup(code.value); } },
         el('label', { class: 'field' }, el('span', {}, 'Código'), code, codeErr), el('div', { class: 'row' }, find))),
+    ...(owner ? [offsiteSection(async (d) => {
+      codeErr.textContent = ''; code.value = '';
+      if (!d.card) await lookup(d.code); // the form was already used: show the card it made
+      else { show(d); result.prepend(el('p', { class: 'notice', role: 'status' }, createdNote(d))); }
+      result.scrollIntoView?.({ block: 'start' }); loadRecent();
+    })] : []),
     result, recent);
   code.focus();
 
@@ -253,6 +366,8 @@ export function renderLoyaltyCards(body, me, initialCode = '') {
       el('div', { class: 'stats' }, el('div', { class: 'stat' }, el('strong', {}, usd(k.balanceCents)), el('span', {}, 'saldo disponible')), el('div', { class: 'stat' }, el('strong', {}, usd(k.amountCents)), el('span', {}, 'valor original'))),
       el('p', { class: 'muted small' }, [CARD_SOURCE_LABEL[k.source], k.recipientName ? `para ${k.recipientName}` : '', k.buyerName ? `de ${k.buyerName}` : '', k.claimed ? `en la billetera de ${k.ownerEmail || k.ownerName}` : 'aún sin reclamar', k.expiresAt ? `vence ${day(k.expiresAt)}` : 'sin vencimiento'].filter(Boolean).join(' · ')),
       k.message ? el('p', { class: 'small' }, `«${k.message}»`) : null,
+      d.offsite ? el('p', { class: 'muted small' }, [`Cobrado fuera del sitio: ${OFFSITE_METHOD_LABEL[d.offsite.method]}`, d.offsite.reference, `creado por ${d.offsite.createdBy}`, when(d.offsite.createdAt),
+        d.offsite.pointsPending === null ? 'puntos sin calcular (falta el valor del punto)' : d.offsite.pointsPending === 1 ? '1 punto guardado para la fase 2' : `${pts(d.offsite.pointsPending)} guardados para la fase 2`].filter(Boolean).join(' · ')) : null,
       usable ? el('div', { class: 'panel' }, ...(d.partialUse === false ? [el('p', { class: 'muted small' }, 'El uso parcial está apagado: este lingote se usa completo, por todo su saldo.'), err] : [el('label', { class: 'field' }, el('span', {}, 'Monto a usar (USD)'), amount, err)]), el('label', { class: 'field' }, el('span', {}, 'Nota (opcional)'), note),
         el('div', { class: 'row' }, ...(d.partialUse === false ? [] : [el('button', { type: 'button', class: 'btn primary', onclick: () => use(false) }, 'Usar este monto')]), el('button', { type: 'button', class: d.partialUse === false ? 'btn primary' : 'btn', onclick: () => use(true) }, 'Usar todo el saldo')))
         : el('p', { class: 'notice error' }, k.state === 'expired' ? 'Este lingote ya venció.' : k.state === 'used' ? 'Este lingote ya se usó por completo.' : 'Este lingote está anulado.'),
