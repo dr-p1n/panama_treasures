@@ -89,7 +89,7 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
         {holiday ? <HolidaySnow /> : null}
         <div className="relative max-w-4xl mx-auto text-center">
           {holiday ? <div className="mb-6"><GiftWord /></div> : <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>}
-          <h1 className={`font-display text-4xl md:text-6xl text-offwhite leading-tight${holiday ? ' holiday-shine' : ''}`}>{holiday ? <HolidayTitle title={title} /> : title}</h1>
+          <h1 className={`font-display text-4xl md:text-6xl text-offwhite leading-tight${holiday ? ' holiday-shine' : ''}`}>{holiday ? <HolidayTitle /> : title}</h1>
           {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
 
           {phase === 'upcoming' && campaign.startsAt != null ? (

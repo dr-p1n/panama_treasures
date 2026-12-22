@@ -40,10 +40,12 @@ function usePromo(): Promo | null {
 function copyFor(promo: Promo | null, t: (es: string, en: string) => string, lang: string) {
   const pick = (es: string, en: string) => (lang === 'es' ? es || en : en || es);
   const ctx = promo ? campaignContext(promo.slug) : null;
+  // The live Christmas campaign goes by one name only, with no line above it.
+  const holiday = promo?.phase === 'live' && isHolidayCampaign(promo.slug);
   return {
-    title: promo ? pick(promo.titleEs, promo.titleEn) : '',
+    title: holiday ? t('Catálogo Navideño', 'Christmas Catalogue') : promo ? pick(promo.titleEs, promo.titleEn) : '',
     // What the campaign is, so nobody has to guess: the shop's own subtitle if it typed one, else the site's default for this campaign.
-    kicker: ctx ? pick(ctx.kickerEs, ctx.kickerEn) : '',
+    kicker: ctx && !holiday ? pick(ctx.kickerEs, ctx.kickerEn) : '',
     subtitle: promo ? pick(promo.subtitleEs, promo.subtitleEn) || (ctx ? pick(ctx.subtitleEs, ctx.subtitleEn) : '') : '',
     label: promo?.phase === 'upcoming' ? t('Comienza en', 'Starts in') : t('Termina en', 'Ends in'),
   };
@@ -148,10 +150,12 @@ export function CampaignCountdownBand() {
             >
               {holiday ? <HolidaySnow /> : null}
               <div className="min-w-0">
-                <p className="text-2xs tracking-widest uppercase text-rosegold">
-                  {kicker || (promo.phase === 'live' ? t('Campaña en curso', 'Campaign live now') : t('Próximamente', 'Coming soon'))}
-                </p>
-                <p className={`mt-1 font-display text-2xl md:text-3xl ${holiday ? 'holiday-shine' : 'rose-metal-text'}`}>{holiday ? <HolidayTitle title={title} /> : title}</p>
+                {holiday ? null : (
+                  <p className="text-2xs tracking-widest uppercase text-rosegold">
+                    {kicker || (promo.phase === 'live' ? t('Campaña en curso', 'Campaign live now') : t('Próximamente', 'Coming soon'))}
+                  </p>
+                )}
+                <p className={`mt-1 font-display text-2xl md:text-3xl ${holiday ? 'holiday-shine' : 'rose-metal-text'}`}>{holiday ? <HolidayTitle /> : title}</p>
                 {subtitle ? <p className="mt-1 text-sm text-offwhite/70">{subtitle}</p> : null}
               </div>
               <div className="flex flex-col items-center gap-2 md:items-end">
@@ -228,7 +232,7 @@ export function CampaignSplash() {
       {promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <HolidaySnow /> : null}
       <div className="relative my-auto h-fit w-full max-w-2xl text-center">
         {promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <div className="mb-6"><GiftWord /></div> : <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>}
-        <h2 className={`font-display text-5xl md:text-7xl text-offwhite leading-tight${promo.phase === 'live' && isHolidayCampaign(promo.slug) ? ' holiday-shine' : ''}`}>{promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <HolidayTitle title={title} /> : title}</h2>
+        <h2 className={`font-display text-5xl md:text-7xl text-offwhite leading-tight${promo.phase === 'live' && isHolidayCampaign(promo.slug) ? ' holiday-shine' : ''}`}>{promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <HolidayTitle /> : title}</h2>
         {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
         {promo.target != null ? <Countdown target={promo.target} label={label} holiday={promo.phase === 'live' && isHolidayCampaign(promo.slug)} /> : null}
         <div className="mt-10 flex flex-wrap justify-center gap-4">

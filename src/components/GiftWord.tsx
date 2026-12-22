@@ -34,14 +34,10 @@ export function GiftBow() {
   return <Bow />;
 }
 
-/** The holiday campaign's name in handwriting, followed by «Catálogo Navideño». */
-export function HolidayTitle({ title }: { title: string }) {
+/** «Catálogo Navideño» in handwriting: the name the live holiday campaign goes by. */
+export function HolidayTitle() {
   const { t } = useLanguage();
-  return (
-    <span className={`holiday-script ${script.className}`}>
-      {title} <span className="inline-block">- {t('Catálogo Navideño', 'Christmas Catalogue')}</span>
-    </span>
-  );
+  return <span className={`holiday-script ${script.className}`}>{t('Catálogo Navideño', 'Christmas Catalogue')}</span>;
 }
 
 export default function GiftWord() {
