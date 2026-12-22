@@ -214,8 +214,8 @@ export interface Promo extends PromoSource {
   target: number | null;
 }
 
-/** A live campaign wins (the one ending first); otherwise the upcoming one that starts first. Ended ones never show. */
-export function activePromo(list: PromoSource[], now: number): Promo | null {
+/** Every campaign that is on or about to start: the live ones first (the one ending first), then the upcoming ones (the one starting first). Ended ones never show. */
+export function activePromos(list: PromoSource[], now: number): Promo[] {
   const live: Promo[] = [];
   const upcoming: Promo[] = [];
   for (const c of list) {
@@ -225,7 +225,12 @@ export function activePromo(list: PromoSource[], now: number): Promo | null {
   }
   live.sort((a, b) => (a.endsAt ?? Infinity) - (b.endsAt ?? Infinity));
   upcoming.sort((a, b) => (a.startsAt ?? Infinity) - (b.startsAt ?? Infinity));
-  return live[0] ?? upcoming[0] ?? null;
+  return [...live, ...upcoming];
+}
+
+/** The one campaign the entry screen promotes: a live campaign wins (the one ending first); otherwise the upcoming one that starts first. */
+export function activePromo(list: PromoSource[], now: number): Promo | null {
+  return activePromos(list, now)[0] ?? null;
 }
 
 /** Visitors coming from a search engine skip the entry screen: a full-page screen on arrival from search is what the engines penalize. */

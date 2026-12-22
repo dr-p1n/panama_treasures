@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, liveOffer, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, fromSearch, campaignContext, priceView,
+  CONSENT_TEXT, CONSENT_VERSION, RATE_PER_MINUTE, bodyTooLarge, handleRegistration, originalPrice, liveOffer, parseRegistration, percentOff, phaseAt, countdownParts, activePromo, activePromos, fromSearch, campaignContext, priceView,
 } from '../src/lib/campaign-logic.ts';
 
 const T = 1_800_000_000_000;
@@ -181,6 +181,16 @@ test('H: the site promotes the live campaign, else the next upcoming one, and ne
   const live = activePromo([c('soon', now + 6 * H, now + 100 * H), c('b', now - H, now + 20 * H), c('a', now - H, now + 10 * H)], now);
   assert.deepEqual([live.slug, live.phase, live.target], ['a', 'live', now + 10 * H]);
   assert.equal(activePromo([c('open', now - H, null)], now).target, null);
+});
+
+test('H: the bar and the countdown block list every campaign that is on or about to start: live first, then upcoming, none ended', () => {
+  const c = (slug, startsAt, endsAt) => ({ slug, titleEs: slug, titleEn: slug, subtitleEs: '', subtitleEn: '', heroImage: '', startsAt, endsAt });
+  const H = 3600000, now = Date.UTC(2026, 10, 26, 18, 0, 0);
+  assert.deepEqual(activePromos([], now), []);
+  assert.deepEqual(activePromos([c('old', now - 9 * H, now - H)], now), []);
+  const all = activePromos([c('later', now + 30 * H, now + 90 * H), c('old', now - 9 * H, now - H), c('b', now - H, now + 20 * H), c('soon', now + 6 * H, now + 100 * H), c('a', now - H, now + 10 * H)], now);
+  assert.deepEqual(all.map((p) => [p.slug, p.phase]), [['a', 'live'], ['b', 'live'], ['soon', 'upcoming'], ['later', 'upcoming']]);
+  assert.deepEqual(all.map((p) => p.target), [now + 10 * H, now + 20 * H, now + 6 * H, now + 30 * H]);
 });
 
 test('H: a visitor arriving from a search engine skips the entry screen; others and bad values do not', () => {
