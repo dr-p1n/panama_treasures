@@ -144,7 +144,7 @@ export function CampaignCountdownBand() {
             <Link
               key={promo.slug}
               href={`/campaigns/${promo.slug}`}
-              className="rose-band group relative flex flex-col items-center gap-4 px-5 py-4 text-center transition hover:brightness-110 md:flex-row md:justify-between md:text-left"
+              className={`${holiday ? '' : 'rose-band '}group relative flex flex-col items-center gap-4 px-5 py-4 text-center transition hover:brightness-110 md:flex-row md:justify-between md:text-left`}
             >
               {holiday ? <HolidaySnow /> : null}
               <div className="min-w-0">
