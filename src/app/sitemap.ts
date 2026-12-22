@@ -5,6 +5,7 @@ import { campaigns } from '@/data/campaigns';
 import { phaseAt } from '@/lib/campaign-logic';
 import { soldWatches } from '@/lib/sold';
 import { listedJewelry } from '@/data/jewelry';
+import { listedCollectibles } from '@/data/collectibles';
 
 function brandToSlug(brand: string): string {
   return brand
@@ -56,6 +57,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
         { url: `${base}/jewelry`, lastModified: new Date(), changeFrequency: 'daily' as const, priority: 0.85 },
         ...listedJewelry.map(p => ({
           url: `${base}/jewelry/${p.slug}`,
+          lastModified: new Date(),
+          changeFrequency: 'weekly' as const,
+          priority: 0.8,
+        })),
+      ]
+    : [];
+
+  // Collectibles (the third catalog): the same rule as jewelry.
+  const collectibleEntries = listedCollectibles.length
+    ? [
+        { url: `${base}/collectibles`, lastModified: new Date(), changeFrequency: 'daily' as const, priority: 0.85 },
+        ...listedCollectibles.map(p => ({
+          url: `${base}/collectibles/${p.slug}`,
           lastModified: new Date(),
           changeFrequency: 'weekly' as const,
           priority: 0.8,
@@ -168,6 +182,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...brandEntries,
     ...watchEntries,
     ...jewelryEntries,
+    ...collectibleEntries,
     {
       url: `${base}/privacy-policy`,
       lastModified: new Date(),

@@ -77,6 +77,8 @@ jobs:
           node --test scripts/test-campaigns-export.mjs
           node --test scripts/test-jewelry-export.mjs
           node --test scripts/test-jewelry-catalog.mjs
+          node --test scripts/test-collectibles-export.mjs
+          node --test scripts/test-collectible-catalog.mjs
           node --test scripts/test-watch-photos.mjs
           node --test scripts/test-brand-names.mjs
           node --test scripts/test-sold-pieces.mjs
@@ -126,6 +128,15 @@ jobs:
         # piece loaded in the admin cannot stop Publicar. Staging always exports (it is where the second catalog is tried).
         run: node scripts/export-jewelry-from-d1.mjs ${{ github.ref_name == 'main' && '--respect-release-gate' || '' }}
 
+      # Coins, banknotes and medals (the third catalog): src/data/collectibles.json and the photos in public/images/collectibles. Only pieces
+      # with a photo are exported; there is no release gate. Needs migration 0035 applied; without it the step changes nothing and succeeds.
+      - name: Export collectibles from D1
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ github.ref_name == 'main' && '33dbf148af67da679f786bb131f21914' || vars.STAGING_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ github.ref_name == 'main' && secrets.CLOUDFLARE_API_TOKEN || secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+          D1_DATABASE_ID: ${{ github.ref_name == 'main' && vars.D1_DATABASE_ID || vars.STAGING_D1_DATABASE_ID }}
+        run: node scripts/export-collectibles-from-d1.mjs
+
       # Production only: Publicar commits to main without a pull request, so a campaign that is not approved in
       # .github/release-allowed-campaigns.txt must stop here, before anything is committed or deployed.
       - name: Campaigns check (production only)
@@ -145,7 +156,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          SITE_FILES="public/images/watches/catalog src/data/watches.ts src/data/watches.json public/_redirects next.config.mjs src/data/faqs.ts src/data/about.ts src/data/precious-metals.ts src/data/articles.ts src/data/campaigns.json public/images/jewelry src/data/jewelry.json src/data/jewelry-count.json"
+          SITE_FILES="public/images/watches/catalog src/data/watches.ts src/data/watches.json public/_redirects next.config.mjs src/data/faqs.ts src/data/about.ts src/data/precious-metals.ts src/data/articles.ts src/data/campaigns.json public/images/jewelry src/data/jewelry.json src/data/jewelry-count.json public/images/collectibles src/data/collectibles.json"
           ALL_FILES="$SITE_FILES scripts/_status-overrides.json scripts/_brand-names.json"
           if [ -z "$(git status --porcelain -- $ALL_FILES)" ]; then
             echo "Snapshot unchanged; nothing to publish."

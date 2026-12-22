@@ -252,6 +252,7 @@ export async function renderCollectibles(root, me) {
             el('h3', { class: 'item-title' }, collectibleTitle(item)),
             el('p', { class: 'muted small' }, collectibleDetail(item)))),
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
+      item.status === 'Available' && !item.photo ? el('p', { class: 'hint' }, 'Sin foto: no sale en el sitio.') : null,
       statusButtons,
       item.status === 'Sold' && buyerOpts.canBuyer ? el('div', {}, el('button', { type: 'button', class: 'link', onclick: () => openBuyer(item.id) }, 'Anotar o cambiar el comprador')) : null,
       el('button', { type: 'button', class: 'btn', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar pieza'));
@@ -356,7 +357,7 @@ export async function renderCollectibles(root, me) {
   }
 
   const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva moneda, billete o medalla')) : null;
-  root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Tercer catálogo, aparte de los relojes y las joyas. Cada fila es una pieza física con su propia foto. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list));
+  root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Tercer catálogo, aparte de los relojes y las joyas. Cada fila es una pieza física con su propia foto. Al publicar salen en el sitio las piezas disponibles que tengan foto.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list));
   try {
     const data = await api('/admin/api/collectibles');
     state.items = data.items;
