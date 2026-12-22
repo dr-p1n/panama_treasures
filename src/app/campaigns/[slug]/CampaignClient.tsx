@@ -10,6 +10,7 @@ import AppImage from '@/components/ui/AppImage';
 import { formatPrice } from '@/data/watches';
 import type { Campaign } from '@/data/campaigns';
 import HolidaySnow from '@/components/HolidaySnow';
+import HolidayScene from '@/components/HolidayScene';
 import { CONSENT_TEXT, campaignContext, isHolidayCampaign, originalPrice, priceView, phaseAt, type Phase } from '@/lib/campaign-logic';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
@@ -122,6 +123,7 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
           <p className="mt-6">
             <Link href="/" className="text-xs tracking-widest uppercase text-offwhite/70 hover:text-rosegold transition-colors">{t('Entrar a la tienda →', 'Enter the store →')}</Link>
           </p>
+          {holiday ? <HolidayScene /> : null}
         </div>
       </section>
 
