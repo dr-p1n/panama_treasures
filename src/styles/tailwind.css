@@ -1136,3 +1136,47 @@ body {
 .theme-rose .form-input:focus {
   border-color: var(--rose);
 }
+
+/* ── Christmas campaign (live only): gold snow, a shine across the title, warm lights around its pieces. ── */
+.holiday-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+.holiday-snow span {
+  position: absolute; top: -8px; border-radius: 9999px;
+  background: #f1d9a6; box-shadow: 0 0 6px 1px rgba(241, 217, 166, 0.55);
+  animation: holidayFall linear infinite;
+}
+@keyframes holidayFall {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  10% { opacity: 0.85; }
+  85% { opacity: 0.6; }
+  100% { transform: translate3d(var(--drift), 105cqh, 0); opacity: 0; }
+}
+.holiday-shine {
+  background: linear-gradient(105deg, #f3d9b0 0%, #f3d9b0 42%, #fffaf0 50%, #f3d9b0 58%, #f3d9b0 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: #f3d9b0;
+  animation: holidayShine 4.5s ease-in-out infinite;
+}
+@keyframes holidayShine { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0% 0; } }
+
+/* Two strings of bulbs on the four edges, offset from each other, that take turns lighting up. */
+.holiday-lights { position: relative; }
+.holiday-lights::before, .holiday-lights::after {
+  content: ''; position: absolute; inset: -5px; z-index: 2; pointer-events: none;
+  background-image:
+    radial-gradient(circle, var(--bulb) 0 2.5px, rgba(255, 214, 140, 0.35) 3.5px, transparent 5px),
+    radial-gradient(circle, var(--bulb) 0 2.5px, rgba(255, 214, 140, 0.35) 3.5px, transparent 5px),
+    radial-gradient(circle, var(--bulb) 0 2.5px, rgba(255, 214, 140, 0.35) 3.5px, transparent 5px),
+    radial-gradient(circle, var(--bulb) 0 2.5px, rgba(255, 214, 140, 0.35) 3.5px, transparent 5px);
+  background-size: 36px 10px, 36px 10px, 10px 36px, 10px 36px;
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  animation: holidayTwinkle 1.8s ease-in-out infinite;
+}
+.holiday-lights::before { --bulb: #ffe2a3; background-position: 0 0, 0 100%, 0 0, 100% 0; }
+.holiday-lights::after { --bulb: #f2b4a2; background-position: 18px 0, 18px 100%, 0 18px, 100% 18px; animation-delay: -0.9s; }
+@keyframes holidayTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-snow { display: none; }
+  .holiday-shine, .holiday-lights::before, .holiday-lights::after { animation: none; }
+}
