@@ -943,3 +943,11 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .banner.slim.warn > span:first-child { color: var(--gold); }
 /* A fold that is the whole card (Arcade: the gold bar for the winner) needs no rule above its title. */
 .card > .fold.sect:only-child { border-top: 0; }
+
+/* ── Watch photo: before and after the white background (white-bg.js) ── */
+.wb-dlg { width: min(640px, calc(100vw - 24px)); max-width: none; }
+.wb-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wb-compare.one { grid-template-columns: 1fr; }
+.wb-compare figure { margin: 0; min-width: 0; text-align: center; }
+.wb-compare canvas { display: block; width: 100%; height: auto; max-height: 55vh; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; }
+@media (max-width: 480px) { .wb-dlg .dlg-actions { flex-direction: column-reverse; } .wb-dlg .dlg-actions .btn { flex: none; width: 100%; } }

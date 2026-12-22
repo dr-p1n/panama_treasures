@@ -3,6 +3,7 @@
 // decision to each one with its own ids. Importing a file stays in Relojes / Joyas / Gemas, where the template for each kind is.
 // Texts are Spanish DRAFTS until approved.
 import { api, el, toast, uploadFile } from './dom.js';
+import { withWhiteBackground } from './white-bg.js';
 import { createPublishBar } from './publish-bar.js';
 import { draftThumb } from './piece-preview.js';
 import { photoImg } from './piece-preview.js';
@@ -86,7 +87,10 @@ export async function renderDraftsAll(root, me) {
     if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('La foto debe ser JPG o PNG.', { tone: 'error' });
     if (file.size > PHOTO_MAX) return toast('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.', { tone: 'error' });
     try {
-      await uploadFile(photoPath(card, side), file);
+      // Watches only: jewelry and gems keep the photo as it was taken.
+      const chosen = d.type === 'watch' ? await withWhiteBackground(file) : file;
+      if (!chosen) return;
+      await uploadFile(photoPath(card, side), chosen);
       const which = { back: 'Foto de atrás', side: 'Foto lateral', detail: 'Foto de detalle' }[side] ?? (d.type === 'watch' ? 'Foto de frente' : 'Foto');
       toast(card.state === 'pending' ? `${which} guardada. Se adjunta a la pieza cuando se apruebe.` : `${which} guardada. Saldrá en el sitio con el próximo Publicar.`);
       await load();
