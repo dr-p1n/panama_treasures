@@ -74,6 +74,15 @@ export function buildNav(tabs) {
   return nav;
 }
 
+// Phone (under 960 px): the bottom bar holds the four sections Julio named, in his order, and every other one opens from "Menú" (☰).
+// A role without one of the four gets a shorter bar: nothing else is moved up into its place.
+const PHONE_BAR = ['summary', 'campaigns', 'inventory', 'clients'];
+
+/** The same entries as the side menu, split for the phone: { bar, more }. */
+export function phoneNav(nav) {
+  return { bar: PHONE_BAR.map((id) => nav.find((e) => e.id === id)).filter(Boolean), more: nav.filter((e) => !PHONE_BAR.includes(e.id)) };
+}
+
 /** Where a tab lives: { entry, view } or null. */
 export function locate(nav, tab) {
   for (const entry of nav) for (const view of entry.views) if (view.tabs.includes(tab)) return { entry, view };
