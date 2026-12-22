@@ -1,8 +1,6 @@
 // Where a piece is kept, for the three inventories: the list of places (owner and editor edit it), the block of an open piece
-// (location, shop code, its label) and the "where" line of a card. Texts are Spanish DRAFTS.
+// (location, shop code) and the "where" line of a card. Texts are Spanish DRAFTS.
 import { api, el, toast } from './dom.js';
-import { labelOf } from './labels-format.js';
-import { printLabels } from './print-labels.js';
 
 /** The places a screen works with. A failed read leaves the list empty; the rest of the screen still works. */
 export function createPlaces() {
@@ -96,7 +94,6 @@ export function storageBlock(item, { places, kind, canEdit, onSaved, onPlacesCha
       code ? el('label', { class: 'field' }, el('span', {}, 'Código de la tienda'), code) : null),
     el('p', { class: 'hint' }, 'Se guarda solo, sin pulsar Guardar. No cambia el sitio.'),
     el('div', { class: 'row' },
-      el('button', { type: 'button', class: 'btn', onclick: () => printLabels([labelOf(kind, item)]) }, 'Imprimir su etiqueta'),
       canEdit ? el('button', { type: 'button', class: 'link', onclick: () => editPlaces(places, onPlacesChanged) }, 'Editar ubicaciones') : null));
   node.refresh = fill;
   fill();

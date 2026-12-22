@@ -79,7 +79,7 @@ test('OWNER_EMAILS bootstraps an owner with no database row (and works without a
     assert.equal(res.status, 200);
     const me = await res.json();
     assert.deepEqual([me.email, me.role, me.roleLabel], ['julio@example.com', 'owner', 'Propietario']);
-    assert.deepEqual(me.tabs, ['summary', 'inventory', 'jewelry', 'collectibles', 'labels', 'sales-report', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'campaign-log', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'private-menu', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']);
+    assert.deepEqual(me.tabs, ['summary', 'inventory', 'jewelry', 'collectibles', 'sales-report', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'campaign-log', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'private-menu', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']);
   } finally { s.restore(); }
 });
 

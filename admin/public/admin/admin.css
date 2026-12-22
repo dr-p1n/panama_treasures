@@ -897,7 +897,7 @@ ul.att-list { padding: 0; list-style: none; }
 @media (max-width: 959px) { .nav .tabs.tabs-wide { display: none; } }
 @media (min-width: 960px) { .nav .tabs.tabs-phone, .more-menu { display: none; } }
 
-/* ── Where a piece is kept, and labels (all widths) ── */
+/* ── Where a piece is kept (all widths) ── */
 .item-where { margin: 2px 0 0; color: var(--text); }
 .storage { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); min-width: 0; }
 .storage h4 { margin: 0; font-size: 0.9rem; color: var(--accent); }
@@ -910,31 +910,3 @@ ul.att-list { padding: 0; list-style: none; }
 .place-row input { flex: 1 1 9rem; min-width: 0; }
 .place-add { display: flex; gap: 8px; }
 .place-add input { flex: 1; min-width: 0; }
-
-.label-filters { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); max-width: 48rem; }
-.label-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 720px) { .label-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.label-row { display: flex; align-items: center; gap: 12px; height: 100%; min-height: 44px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
-.label-row input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
-.label-row > span { display: grid; min-width: 0; }
-.label-name { overflow-wrap: anywhere; }
-.label-bar { position: sticky; bottom: 8px; z-index: 2; display: flex; gap: 8px; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
-.label-bar .btn.primary { flex: 1; }
-@media (max-width: 959px) { .label-bar { bottom: calc(68px + env(safe-area-inset-bottom)); } }
-
-/* The printed sheet: 3 labels across (63 × 30 mm), dashed lines to cut along, black on white. Letter or A4. Only the printer sees it. */
-#print-sheet { display: none; }
-@page { margin: 9mm; }
-@media print {
-  html:has(body.printing-labels) { background: #fff; color-scheme: light; }
-  body.printing-labels { background: #fff; color: #000; min-height: 0; padding: 0; margin: 0; }
-  body.printing-labels > :not(#print-sheet) { display: none !important; }
-  body.printing-labels #print-sheet { display: grid; grid-template-columns: repeat(3, 63mm); grid-auto-rows: 30mm; justify-content: center; }
-  .label { display: flex; align-items: center; gap: 1.5mm; padding: 1.5mm; overflow: hidden; border: 0.2mm dashed #999; break-inside: avoid; color: #000; }
-  .label-qr { flex: none; width: 25mm; height: 25mm; }
-  .label-text { min-width: 0; }
-  .label-text p { margin: 0; }
-  .label-no { font: 700 12pt ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .label-code { font-size: 9pt; font-weight: 700; overflow-wrap: anywhere; }
-  .label-title { font-size: 7.5pt; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow-wrap: anywhere; }
-}

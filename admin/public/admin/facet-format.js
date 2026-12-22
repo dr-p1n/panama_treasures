@@ -1,4 +1,4 @@
-// The filters by what a piece is: watch mechanism, metal, coin grade, certificate. Pure (no DOM), so node --test can import it.
+// The filters by what a piece is: watch brand and mechanism, metal, coin grade, certificate. Pure (no DOM), so node --test can import it.
 // Every value comes from what the piece already has written down; nothing new is stored.
 import { MOVEMENT_LABEL } from './format.js';
 
@@ -28,7 +28,20 @@ const METAL_ORDER = [...METALS.map(([name]) => name), OTHER, UNKNOWN];
 const metal = present('metal', 'Metal', (i) => metalsOf(i.material), (a, b) => METAL_ORDER.indexOf(a) - METAL_ORDER.indexOf(b));
 const grade = present('grade', 'Grado', (i) => [i.grade || NO_GRADE], (a, b) => (a === NO_GRADE) - (b === NO_GRADE) || a.localeCompare(b, 'es', { numeric: true }));
 
+const brandName = (i) => String(i.brand || '').trim().replace(/\s+/g, ' ') || 'Sin marca';
+/** One entry per brand however it was typed, under the first spelling found, in alphabetical order. */
+const brand = {
+  id: 'brand', label: 'Marca',
+  values: (i) => [brandName(i).toUpperCase()],
+  options: (items) => {
+    const names = new Map();
+    for (const i of items) if (!names.has(brandName(i).toUpperCase())) names.set(brandName(i).toUpperCase(), brandName(i));
+    return [...names].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'es'));
+  },
+};
+
 export const WATCH_FACETS = [
+  brand,
   { id: 'movement', label: 'Mecanismo', values: (i) => [i.movement], options: () => choices(Object.entries(MOVEMENT_LABEL)) },
   metal,
   yesNo('certificate', 'Certificado', 'Con papeles', 'Sin papeles', (i) => i.hasPapers), // a watch's certificate is its "papeles"

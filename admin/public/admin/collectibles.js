@@ -8,7 +8,6 @@ import { facetBar } from './facets.js';
 import { createPlaces, forgetPlaces, redrawWhere, storageBlock, whereLine } from './storage.js';
 import { COLLECTIBLE_FACETS, locationFacet } from './facet-format.js';
 import { openPreview, thumb } from './piece-preview.js';
-import { openFocused } from './focus.js';
 import { STATUS_LABEL, STATUSES, formatMoney } from './format.js';
 import {
   CATEGORY_LABEL, CATEGORY_PLURAL, GRADER_LABEL, FILTERS, filterCollectibles, collectibleDetail, collectibleEventLine, collectibleFieldErrors, collectibleNo, collectibleTitle, finenessLabel,
@@ -16,7 +15,7 @@ import {
 
 const PHOTO_MAX = 6 * 1024 * 1024;
 
-export async function renderCollectibles(root, me, { focus } = {}) {
+export async function renderCollectibles(root, me) {
   const canEditSpecs = me.role === 'owner' || me.role === 'editor';
   const buyerOpts = { canBuyer: me.role === 'owner' || me.role === 'sales', role: me.role }; // who bought is personal data: the owner and sales record it
   const isOwner = me.role === 'owner';
@@ -376,7 +375,7 @@ export async function renderCollectibles(root, me, { focus } = {}) {
     state.items = data.items;
     state.lists = { grades: data.grades || [], gradeEndings: data.gradeEndings || {}, finenesses: data.finenesses || [], graders: data.graders || state.lists.graders };
     drawChips();
-    openFocused(focus, state, list, drawList);
+    drawList();
   } catch (err) {
     root.replaceChildren(el('p', { class: 'notice error' }, err.message));
   }

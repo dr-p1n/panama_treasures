@@ -17,8 +17,6 @@ export function facetBar({ facets, onChange }) {
     toggle.setAttribute('aria-expanded', String(node.classList.toggle('is-open')));
   } }, 'Filtros');
   const node = el('div', { class: 'facets' }, el('div', { class: 'facet-head' }, count, toggle), box);
-  box.hidden = true;
-  toggle.hidden = true;
 
   /** Call on every draw of the list: the choices and their counts follow the pieces as they are now. */
   function update(items, shown) {
@@ -32,7 +30,6 @@ export function facetBar({ facets, onChange }) {
       return { id: f.id, options };
     });
     toggle.textContent = filtersLabel(groups, picks);
-    box.hidden = toggle.hidden = !items.length;
     count.textContent = `${shown} de ${items.length} piezas`;
   }
 

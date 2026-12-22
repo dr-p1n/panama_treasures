@@ -10,7 +10,7 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(shape(nav), [
     ['Escritorio', ['Escritorio']],
-    ['Inventario', ['Relojes', 'Joyas y gemas', 'Coleccionables', 'Por aprobar', 'Etiquetas', 'Ventas', 'Menú privado']],
+    ['Inventario', ['Relojes', 'Joyas y gemas', 'Coleccionables', 'Por aprobar', 'Ventas', 'Menú privado']],
     ['Clientes', ['Por responder', 'Citas', 'Consultas', 'VIP']],
     ['Campañas', ['Campañas', 'Resultados', 'Próximamente']],
     ['Lealtad', ['Resumen', 'Compras', 'Clientes y puntos', 'Lingotes', 'Listas', 'Reportes', 'Ajustes', 'Textos']],
@@ -22,7 +22,7 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
 });
 
 test('a tab a role does not have is never drawn: sales sees Escritorio, Inventario (no queue) and Clientes (Citas and Consultas, no VIP)', () => {
-  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Escritorio', ['Escritorio']], ['Inventario', ['Relojes', 'Joyas y gemas', 'Coleccionables', 'Etiquetas']], ['Clientes', ['Por responder', 'Citas', 'Consultas']], ['Lealtad', ['Compras', 'Clientes y puntos', 'Lingotes']], ['Arcade', ['Tablas por campaña']]]);
+  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Escritorio', ['Escritorio']], ['Inventario', ['Relojes', 'Joyas y gemas', 'Coleccionables']], ['Clientes', ['Por responder', 'Citas', 'Consultas']], ['Lealtad', ['Compras', 'Clientes y puntos', 'Lingotes']], ['Arcade', ['Tablas por campaña']]]);
 });
 
 test('editor: no Citas, so Clientes holds Por responder and VIP; an empty entry disappears; no role gets an empty menu', () => {
@@ -79,9 +79,9 @@ test('the sub-screens a sidebar draws are the views of the entry: a role never g
   assert.deepEqual(clients('sales'), ['todo', 'leads', 'consultas']);
   assert.deepEqual(clients('editor'), ['todo', 'vip']);
   const inventory = (role) => buildNav(tabsFor(role)).find((e) => e.id === 'inventory').views.map((v) => v.id);
-  assert.deepEqual(inventory('owner'), ['inventory', 'jewelry', 'collectibles', 'approve', 'labels', 'sales-report', 'private-menu']);
-  assert.deepEqual(inventory('editor'), ['inventory', 'jewelry', 'collectibles', 'approve', 'labels', 'private-menu']);
-  assert.deepEqual(inventory('sales'), ['inventory', 'jewelry', 'collectibles', 'labels']); // sales never sees the private menu
+  assert.deepEqual(inventory('owner'), ['inventory', 'jewelry', 'collectibles', 'approve', 'sales-report', 'private-menu']);
+  assert.deepEqual(inventory('editor'), ['inventory', 'jewelry', 'collectibles', 'approve', 'private-menu']);
+  assert.deepEqual(inventory('sales'), ['inventory', 'jewelry', 'collectibles']); // sales never sees the private menu
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(nav.filter((e) => e.views.length > 1).map((e) => e.id), ['inventory', 'clients', 'campaigns', 'loyalty', 'game']);
 });
