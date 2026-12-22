@@ -16,12 +16,13 @@ import { renderGameBoards, renderGameLaunches } from './game.js';
 import { codeFromQuery } from './loyalty-format.js';
 import { renderLoyaltyCards, renderLoyaltyPoints, renderLoyaltyPurchases, renderLoyaltyReports, renderLoyaltySettings, renderLoyaltySummary, renderLoyaltyTexts, renderLoyaltyWishlists } from './loyalty.js';
 import { renderSalesReport } from './sales-report.js';
+import { renderPrivateMenu } from './private-menu.js';
 import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
 import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead } from './nav.js';
 import { icon } from './icons.js';
 
-const BUILT = new Set(['summary', 'inventory', 'jewelry', 'sales-report', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'todo', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'jewelry', 'sales-report', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'content', 'campaigns', 'pipeline', 'leads', 'consultas', 'vip', 'private-menu', 'todo', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -79,6 +80,7 @@ function render(me) {
     if (tab === 'loyalty-texts') return renderLoyaltyTexts(body);
     if (tab === 'game-launches') return renderGameLaunches(body);
     if (tab === 'game-boards') return renderGameBoards(body, me);
+    if (tab === 'private-menu') return renderPrivateMenu(body);
     if (PREVIEW[tab]) return PREVIEW[tab](body, me); // only the static demo registers any (see admin/demo)
     body.replaceChildren(el('section', { class: 'card' },
       el('h2', {}, 'En construcción'),

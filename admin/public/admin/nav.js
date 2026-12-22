@@ -4,7 +4,7 @@
 
 export const TAB_LABEL = {
   summary: 'Escritorio', inventory: 'Relojes', jewelry: 'Joyas y gemas', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
-  content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', todo: 'Por responder',
+  content: 'Contenido', campaigns: 'Campañas', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', 'private-menu': 'Menú privado', todo: 'Por responder',
   'loyalty-summary': 'Resumen', 'loyalty-purchases': 'Compras', 'loyalty-points': 'Clientes y puntos', 'loyalty-cards': 'Lingotes', 'loyalty-wishlists': 'Listas de deseos', 'loyalty-reports': 'Reportes', 'sales-report': 'Ventas', 'loyalty-settings': 'Ajustes', 'loyalty-texts': 'Textos',
   'game-launches': 'Juegos', 'game-boards': 'Tablas por campaña',
 };
@@ -18,6 +18,7 @@ const ENTRIES = [
       { id: 'jewelry', label: 'Joyas y gemas', about: 'Joyas y gemas sueltas del inventario.', tabs: ['jewelry'] },
       { id: 'approve', label: 'Por aprobar', about: 'Altas importadas que esperan su revisión antes de entrar al catálogo.', tabs: ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts'] }, // one queue: "Todas" first, then filtered by kind
       { id: 'sales-report', label: 'Ventas', about: 'Lo vendido semana por semana, el gasto en anuncios, el costo por venta y el ROAS.', tabs: ['sales-report'] },
+      { id: 'private-menu', label: 'Menú privado', about: 'Las piezas y ofertas reservadas que solo ven los clientes invitados.', tabs: ['private-menu'] },
     ],
   },
   {
@@ -25,7 +26,7 @@ const ENTRIES = [
       { id: 'todo', label: 'Por responder', about: 'Lo que espera una respuesta: citas, consultas y registros de campaña.', tabs: ['todo'] },
       { id: 'leads', label: 'Citas', about: 'Solicitudes de cita por confirmar y próximas visitas.', tabs: ['leads'] },
       { id: 'consultas', label: 'Consultas', about: 'Lo que los clientes enviaron desde «Comparte tu pieza».', tabs: ['consultas'] },
-      { id: 'vip', label: 'VIP', about: 'Lista de clientes VIP, sus invitaciones y el menú privado.', tabs: ['vip'] },
+      { id: 'vip', label: 'VIP', about: 'Lista de clientes VIP y sus invitaciones.', tabs: ['vip'] },
     ],
   },
   {
