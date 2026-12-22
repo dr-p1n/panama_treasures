@@ -1,0 +1,146 @@
+'use client';
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
+import CookieBanner from '@/components/CookieBanner';
+import { CONSENT_TEXT, EMAIL_CONSENT_TEXT, INTERESTS } from '@/lib/vip-signup-logic';
+import { trackedWhatsAppHref } from '@/lib/tracking';
+
+type FormState = 'idle' | 'sending' | 'done' | 'error';
+
+function InscripcionContent() {
+  const { t, lang } = useLanguage();
+  const [state, setState] = useState<FormState>('idle');
+  const [problem, setProblem] = useState('');
+  const [fields, setFields] = useState<Record<string, string>>({});
+
+  const label: Record<(typeof INTERESTS)[number], string> = {
+    watch: t('Relojes', 'Watches'),
+    jewelry: t('Joyas', 'Jewellery'),
+    gem: t('Gemas', 'Gems'),
+    collectible: t('Coleccionables', 'Collectibles'),
+  };
+  const wa = trackedWhatsAppHref({ channel: 'sell-to-us', message: t('Hola, quisiera entrar a la lista VIP.', 'Hello, I would like to join the VIP list.') });
+  const err = (k: string) =>
+    fields[k] ? <p className="mt-1 text-xs text-gold" role="alert">{k === 'consent' ? t('Debe aceptar para continuar.', 'You must accept to continue.') : t('Revise este campo.', 'Please check this field.')}</p> : null;
+
+  async function submit(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    if (state === 'sending') return;
+    const data = new FormData(ev.currentTarget);
+    setState('sending'); setProblem(''); setFields({});
+    try {
+      const res = await fetch('/api/vip/signup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: data.get('name'), whatsapp: data.get('whatsapp'), email: data.get('email') ?? '', interests: data.getAll('interests'),
+          consent: data.get('consent') === 'on', emailConsent: data.get('emailConsent') === 'on', website: data.get('website') ?? '', lang,
+        }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (res.ok && out.ok) { setState('done'); return; }
+      setState('error');
+      setFields(out.fields ?? {});
+      setProblem(
+        res.status === 400
+          ? t('Revise los campos marcados.', 'Please check the marked fields.')
+          : res.status === 429
+            ? t('Hay muchas solicitudes en este momento. Intente en un minuto o escríbanos por WhatsApp.', 'There are many requests right now. Try again in a minute or message us on WhatsApp.')
+            : t('No pudimos enviar su solicitud. Intente de nuevo o escríbanos por WhatsApp.', 'We could not send your request. Try again or message us on WhatsApp.')
+      );
+    } catch {
+      setState('error');
+      setProblem(t('Sin conexión. Intente de nuevo.', 'No connection. Please try again.'));
+    }
+  }
+
+  const check = 'flex items-start gap-3 text-sm text-offwhite/80 leading-relaxed cursor-pointer';
+  const box = 'mt-1 h-5 w-5 flex-none accent-gold';
+  const caption = 'text-xs uppercase tracking-widest text-offwhite/60';
+
+  return (
+    <div className="page-enter min-h-screen bg-navy">
+      <Header />
+      <section className="pt-32 pb-16 px-6">
+        <div className="max-w-xl mx-auto">
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">{t('Círculo VIP', 'VIP circle')}</p>
+          <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight mb-4">{t('Únase a la lista VIP', 'Join the VIP list')}</h1>
+          <p className="text-offwhite/60 leading-relaxed mb-8">
+            {t('Déjenos sus datos. Esto es una solicitud: cuando la tienda la apruebe, le enviará su invitación por WhatsApp.', 'Leave your details. This is a request: once the shop approves it, it will send your invitation on WhatsApp.')}
+          </p>
+
+          {state === 'done' ? (
+            <div role="status" className="border border-gold/40 p-6">
+              <p className="text-offwhite">{t('Solicitud recibida. La tienda la revisará y le escribirá por WhatsApp.', 'Request received. The shop will review it and message you on WhatsApp.')}</p>
+              <a href={wa} rel="nofollow" className="btn-primary inline-block mt-5 px-6 py-3 text-sm tracking-wide">{t('Escribir por WhatsApp', 'Message us on WhatsApp')}</a>
+            </div>
+          ) : (
+            <form onSubmit={submit} noValidate className="space-y-6">
+              <label className="block">
+                <span className={caption}>{t('Nombre', 'Name')}</span>
+                <input name="name" type="text" required autoComplete="name" maxLength={100} className="form-input" />
+                {err('name')}
+              </label>
+              <label className="block">
+                <span className={caption}>WhatsApp</span>
+                <input name="whatsapp" type="tel" required autoComplete="tel" inputMode="tel" maxLength={30} placeholder="+507 6000 0000" className="form-input" />
+                {err('whatsapp')}
+              </label>
+              <label className="block">
+                <span className={caption}>{t('Correo (opcional)', 'E-mail (optional)')}</span>
+                <input name="email" type="email" autoComplete="email" maxLength={254} className="form-input" />
+                {err('email')}
+              </label>
+              <fieldset>
+                <legend className={`${caption} mb-2`}>{t('¿Qué le interesa?', 'What are you interested in?')}</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  {INTERESTS.map((k) => (
+                    <label key={k} className={check}><input name="interests" type="checkbox" value={k} className={box} /><span>{label[k]}</span></label>
+                  ))}
+                </div>
+                {err('interests')}
+              </fieldset>
+
+              <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <label>Website<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className={check}><input name="consent" type="checkbox" required className={box} /><span>{CONSENT_TEXT[lang]}</span></label>
+                  {err('consent')}
+                </div>
+                <label className={check}>
+                  <input name="emailConsent" type="checkbox" className={box} />
+                  <span>{EMAIL_CONSENT_TEXT[lang]} <span className="text-offwhite/50">{t('(Opcional)', '(Optional)')}</span></span>
+                </label>
+                <p className="ml-8 text-xs text-offwhite/50">
+                  <Link href="/privacy-policy" className="underline hover:text-gold">{t('Política de privacidad', 'Privacy policy')}</Link>{' · '}
+                  <Link href="/arco-rights" className="underline hover:text-gold">{t('Derechos ARCO', 'ARCO rights')}</Link>
+                </p>
+              </div>
+
+              {state === 'error' ? <p role="alert" className="text-sm text-gold">{problem}{' '}<a href={wa} rel="nofollow" className="underline underline-offset-4">WhatsApp</a></p> : null}
+              <button type="submit" disabled={state === 'sending'} className="btn-primary w-full">
+                {state === 'sending' ? t('Enviando…', 'Sending…') : t('Enviar solicitud', 'Send request')}
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
+      <Footer />
+      <CookieBanner />
+    </div>
+  );
+}
+
+export default function InscripcionClient() {
+  return (
+    <LanguageProvider>
+      <InscripcionContent />
+    </LanguageProvider>
+  );
+}

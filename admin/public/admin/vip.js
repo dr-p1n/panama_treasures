@@ -42,9 +42,18 @@ export function renderVip(body) {
   const newInvite = fold('new-invite', '+ Crear invitación', 'add',
     el('div', { class: 'row' }, label, days, el('button', { type: 'button', class: 'btn primary', onclick: createInvite }, 'Crear invitación')));
 
+  const joinBox = el('div');
+  const requestsBox = el('div', { class: 'collections' }, el('p', { class: 'muted small' }, 'Cargando…'));
+  const approved = el('div'); // the invitation of the request just approved, next to the queue
+  const requestsTitle = el('h3', {}, 'Solicitudes de inscripción');
+
   body.replaceChildren(
     el('section', { class: 'card' },
       el('p', { class: 'muted small' }, 'Los clientes invitados al espacio privado. Cada cliente recibe su propio enlace; usted puede revocarlo en cualquier momento. Las piezas que ven están en Inventario > Menú privado.')),
+    el('section', { class: 'card' },
+      requestsTitle,
+      el('p', { class: 'muted small' }, 'Quien se inscribe con el enlace o el QR queda aquí por aprobar. No está en la lista ni ve el menú privado hasta que usted lo apruebe.'),
+      joinBox, approved, requestsBox),
     el('section', { class: 'card' },
       el('h3', {}, 'Clientes VIP'),
       el('p', { class: 'muted small' }, 'La lista de la tienda. Son datos personales: solo se ven aquí y se borran a solicitud del cliente. Las invitaciones se crean desde cada cliente.'),
@@ -62,9 +71,13 @@ export function renderVip(body) {
       invitesBox.replaceChildren(...(out.invites.length ? out.invites.map(inviteRow) : [el('p', { class: 'muted small' }, 'Todavía no hay invitaciones.')]));
       clients = out.clients;
       drawClients();
+      if (!joinBox.firstChild) joinBox.replaceChildren(joinCard(out.join));
+      requestsTitle.textContent = `Solicitudes de inscripción${out.requests.length ? ` (${out.requests.length})` : ''}`;
+      requestsBox.replaceChildren(...(out.requests.length ? out.requests.map(requestRow) : [el('p', { class: 'muted small' }, 'No hay solicitudes por aprobar.')]));
       newClientBox.replaceChildren(fold('new-client', '+ Nuevo cliente', 'add', clientForm(null)));
     } catch (err) {
       invitesBox.replaceChildren(el('p', { class: 'notice error' }, err.message));
+      requestsBox.replaceChildren();
     }
   }
 
@@ -91,18 +104,76 @@ export function renderVip(body) {
     } catch (err) { toast(err.message, { tone: 'error' }); }
   }
 
+  async function copyText(text, field, done) {
+    try { await navigator.clipboard.writeText(text); toast(done); } catch { field.select(); toast('Seleccione y copie el enlace.'); }
+  }
+
+  // The link to share and its QR to print for the shop. The QR is black on white with its quiet zone, or a phone cannot read it.
+  function joinCard(join) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    const { d, side } = join.qr;
+    for (const [k, v] of [['xmlns', NS], ['viewBox', `0 0 ${side} ${side}`], ['width', '200'], ['height', '200'], ['role', 'img'], ['aria-label', 'Código QR del enlace de inscripción'], ['shape-rendering', 'crispEdges']]) svg.setAttribute(k, v);
+    const back = document.createElementNS(NS, 'rect');
+    back.setAttribute('width', String(side)); back.setAttribute('height', String(side)); back.setAttribute('fill', '#fff');
+    const dots = document.createElementNS(NS, 'path');
+    dots.setAttribute('d', d); dots.setAttribute('fill', '#000');
+    svg.append(back, dots);
+    const link = el('input', { type: 'text', readonly: true, value: join.link, 'aria-label': 'Enlace de inscripción' });
+    const download = () => {
+      const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
+      const a = el('a', { href: url, download: 'qr-lista-vip.svg' });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    return fold('join', 'Enlace y QR de inscripción', 'sect', link,
+      el('div', { class: 'row' },
+        el('button', { type: 'button', class: 'btn', onclick: () => copyText(join.link, link, 'Enlace copiado.') }, 'Copiar enlace'),
+        el('button', { type: 'button', class: 'btn', onclick: download }, 'Descargar QR')),
+      svg);
+  }
+
+  function requestRow(r) {
+    const days = el('input', { type: 'number', min: '1', max: '365', step: '1', inputmode: 'numeric', placeholder: 'Días (vacío = no vence)', 'aria-label': 'Días de vigencia' });
+    const dup = r.duplicates.map((d) => d.name).join(', ');
+    const act = async (approve) => {
+      const question = approve
+        ? (dup ? `Ya hay un cliente VIP con ese WhatsApp (${dup}). ¿Aprobar de todos modos y crear otro cliente?` : null)
+        : `¿Rechazar la solicitud de ${r.name}? Sus datos se borran. No se puede deshacer.`;
+      if (question && !globalThis.confirm(question)) return;
+      buttons.forEach((b) => { b.disabled = true; });
+      try {
+        const out = await api(`${BASE}/requests/${r.id}/${approve ? 'approve' : 'reject'}`, { method: 'POST', body: approve ? { days: days.value } : {} });
+        if (approve) showFresh(out, out.client, approved); else toast('Solicitud rechazada.');
+      } catch (err) { toast(err.message, { tone: 'error' }); }
+      await load();
+    };
+    const buttons = [
+      el('button', { type: 'button', class: 'btn primary', onclick: () => act(true) }, 'Aprobar e invitar'),
+      el('button', { type: 'button', class: 'btn danger', onclick: () => act(false) }, 'Rechazar'),
+    ];
+    return el('div', { class: 'para' },
+      el('div', { class: 'reg-head' }, el('strong', {}, r.name), dup ? el('span', { class: 'badge warn' }, 'Posible duplicado') : null),
+      el('p', { class: 'muted small' }, `WhatsApp +${r.whatsapp}${r.email ? ` · ${r.email}` : ''}`),
+      el('p', { class: 'muted small' }, `Interés: ${r.interests.map((i) => INTEREST_LABEL[i]).join(', ') || '—'}`),
+      el('p', { class: 'muted small' }, `Se inscribió ${stamp(r.createdAt)} · aceptó el texto ${r.consentVersion} · e-mail: ${r.emailConsent ? 'sí' : 'no'}`),
+      dup ? el('p', { class: 'small' }, `Mismo WhatsApp que el cliente VIP: ${dup}.`) : null,
+      el('div', { class: 'row' }, days, ...buttons));
+  }
+
   // The one place a code is shown. With a client, a WhatsApp button opens a prefilled chat from the staff member's own phone.
-  function showFresh(out, client) {
+  function showFresh(out, client, box = fresh) {
     {
       const link = el('input', { type: 'text', readonly: true, value: out.link, 'aria-label': 'Enlace de la invitación' });
       const copy = el('button', { type: 'button', class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(out.link); toast('Enlace copiado.'); } catch { link.select(); toast('Seleccione y copie el enlace.'); } } }, 'Copiar enlace');
-      fresh.replaceChildren(el('div', { class: 'notice' },
+      box.replaceChildren(el('div', { class: 'notice' },
         el('p', {}, el('strong', {}, 'Invitación creada. Cópiela ahora: no se volverá a mostrar.')),
         el('p', { class: 'small' }, `Código ${out.code}${out.expiresAt ? ` · vence ${stamp(out.expiresAt)}` : ' · no vence'}`),
         out.email && out.email !== 'not_requested' ? el('p', { class: 'small' }, EMAIL_RESULT[out.email]) : null,
         link, el('div', { class: 'row' }, copy,
           client?.whatsapp ? el('a', { class: 'btn primary', href: whatsappHref(client.whatsapp, client.name, out.link), target: '_blank', rel: 'noopener' }, 'Enviar por WhatsApp') : null)));
-      globalThis.scrollTo?.({ top: 0, behavior: 'smooth' });
+      if (box === fresh) globalThis.scrollTo?.({ top: 0, behavior: 'smooth' });
+      else box.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     }
   }
 

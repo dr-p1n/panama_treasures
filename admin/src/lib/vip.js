@@ -13,6 +13,8 @@ export const newCode = () => {
 };
 export const formatCode = (code) => code.replace(/(.{4})(?=.)/g, '$1-');
 export const inviteLink = (code) => `${SITE_ORIGIN}/vip#t=${code}`;
+/** The public sign-up page (src/app/vip/inscripcion): the link the shop shares and prints as a QR. */
+export const JOIN_LINK = `${SITE_ORIGIN}/vip/inscripcion`;
 
 export async function hashCode(code) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`pt-vip:${code}`));
@@ -213,4 +215,11 @@ export const presentClient = (r, purchases = [], invites = []) => ({
   emailable: Boolean(r.email && r.email_consent_on && r.email_token && r.email_optout_at == null), createdBy: r.created_by, createdAt: r.created_at, updatedBy: r.updated_by, updatedAt: r.updated_at,
   purchases: purchases.map((p) => ({ id: p.id, description: p.description, boughtOn: p.bought_on ?? null, notes: p.notes, createdBy: p.created_by, createdAt: p.created_at })),
   invites,
+});
+
+/** A pending sign-up as the admin shows it. `matches` are VIP clients with the same WhatsApp: a warning, nothing is merged. */
+export const presentRequest = (r, matches = []) => ({
+  id: r.id, name: r.name, whatsapp: r.whatsapp, email: r.email, interests: r.interests ? r.interests.split(',') : [], lang: r.lang,
+  consentAt: r.consent_at, consentVersion: r.consent_version, emailConsent: r.email_consent_at != null, createdAt: r.created_at,
+  duplicates: matches.map((c) => ({ id: c.id, name: c.name })),
 });

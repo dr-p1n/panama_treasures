@@ -1,0 +1,189 @@
+// VIP self sign-up (public rules + approval in the admin) and Clientes > Perfiles (who receives what).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../src/index.js';
+import { CONSENT_VERSION, MAX_PENDING, RATE_PER_MINUTE, handleSignup, phoneDigits } from '../../src/lib/vip-signup-logic.ts';
+import { related, withMatches } from '../src/lib/people.js';
+import { memoryDb } from './helpers.mjs';
+
+const call = (db, email, path, init = {}) => worker.fetch(
+  new Request(`http://localhost:8788${path}`, { ...init, headers: { 'X-Dev-Email': email, 'X-Requested-With': 'admin', ...(init.headers || {}) } }),
+  { DEV_ADMIN_EMAIL: 'owner@localhost', DB: db },
+);
+const post = (db, email, path, body = {}) => call(db, email, path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const get = async (db, email, path) => (await call(db, email, path)).json();
+const fixture = () => {
+  const db = memoryDb();
+  db.raw.exec(`INSERT INTO admin_users (email, role) VALUES ('sales@x.com','sales'), ('ed@x.com','editor'), ('boss@x.com','owner')`);
+  return db;
+};
+const NOW = Date.parse('2026-12-22T15:00:00Z');
+const form = (over = {}) => ({ name: 'Ana Pérez', whatsapp: '6000-0000', email: 'Ana@Correo.com', interests: ['watch'], consent: true, emailConsent: true, ...over });
+const signup = (db, over, now = NOW) => handleSignup({ db, now, body: form(over) });
+const count = (db, table) => db.raw.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+
+test('phoneDigits: a Panama number typed without the country code gets it; junk is refused', () => {
+  assert.equal(phoneDigits('6000-0000'), '50760000000');
+  assert.equal(phoneDigits('+507 6000 0000'), '50760000000');
+  assert.equal(phoneDigits('00 1 305 555 0100'), '13055550100');
+  for (const bad of ['123', '', null, 'x'.repeat(40)]) assert.equal(phoneDigits(bad), '', String(bad));
+});
+
+test('sign-up: stored pending with consent date and version, never in the VIP list; e-mail consent is its own box', async () => {
+  const db = fixture();
+  assert.deepEqual(await signup(db), { status: 200, body: { ok: true } });
+  const r = db.raw.prepare('SELECT * FROM vip_requests').get();
+  assert.deepEqual([r.name, r.whatsapp, r.email, r.status, r.consent_at, r.consent_version, r.email_consent_at], ['Ana Pérez', '50760000000', 'ana@correo.com', 'pending', NOW, CONSENT_VERSION, NOW]);
+  assert.equal(count(db, 'vip_clients'), 0);
+  assert.equal(count(db, 'vip_invites'), 0);
+  await signup(db, { whatsapp: '6111-1111', emailConsent: false });
+  assert.equal(db.raw.prepare('SELECT email_consent_at FROM vip_requests ORDER BY id DESC').get().email_consent_at, null);
+});
+
+test('sign-up validation: consent is required, e-mail consent needs an address, unknown interests are refused', async () => {
+  const db = fixture();
+  assert.equal((await signup(db, { consent: false })).body.fields.consent, 'required');
+  assert.equal((await signup(db, { email: '' })).body.fields.email, 'required');
+  assert.equal((await signup(db, { interests: ['boats'] })).body.fields.interests, 'invalid');
+  assert.equal((await signup(db, { name: 'A', whatsapp: '1' })).status, 400);
+  assert.equal(count(db, 'vip_requests'), 0);
+});
+
+test('sign-up: repeats, bots and numbers already in the list all get the same answer; a flood is capped for everyone', async () => {
+  const db = fixture();
+  db.raw.exec(`INSERT INTO vip_clients (name, whatsapp, created_by, created_at, updated_by, updated_at) VALUES ('Ya está', '50760000000', 'x', 0, 'x', 0)`);
+  const first = await signup(db);
+  assert.deepEqual(await signup(db, { name: 'Otro nombre' }), first);
+  assert.deepEqual(await signup(db, { website: 'http://spam' , whatsapp: '6222-2222' }), first);
+  assert.equal(count(db, 'vip_requests'), 1);
+  assert.equal(db.raw.prepare('SELECT name FROM vip_requests').get().name, 'Ana Pérez');
+  for (let i = 1; i < RATE_PER_MINUTE; i++) await signup(db, { whatsapp: `6300-${1000 + i}` });
+  assert.equal((await signup(db, { whatsapp: '6400-0000' })).status, 429);
+  assert.equal((await signup(db)).status, 429, 'a known number is told the same');
+  assert.equal((await signup(db, { whatsapp: '6400-0000' }, NOW + 61_000)).status, 200);
+  const insert = db.raw.prepare(`INSERT INTO vip_requests (whatsapp, consent_at, consent_version, created_at) VALUES (?, 0, 'web-v1', 0)`);
+  for (let i = count(db, 'vip_requests'); i < MAX_PENDING; i++) insert.run(`5076${String(i).padStart(7, '0')}`);
+  assert.equal((await signup(db, { whatsapp: '6999-9999' }, NOW + 3_600_000)).status, 429);
+  assert.equal((await handleSignup({ db: undefined, now: NOW, body: form() })).status, 503);
+});
+
+test('requests are seen and decided by owner and editor only, with a duplicate warning and the link with its QR', async () => {
+  const db = fixture();
+  db.raw.exec(`INSERT INTO vip_clients (name, whatsapp, created_by, created_at, updated_by, updated_at) VALUES ('Ana antigua', '60000000', 'x', 0, 'x', 0)`);
+  await signup(db);
+  assert.equal((await call(db, 'sales@x.com', '/admin/api/vip')).status, 403);
+  assert.equal((await post(db, 'sales@x.com', '/admin/api/vip/requests/1/approve')).status, 403);
+  assert.equal((await post(db, 'sales@x.com', '/admin/api/vip/requests/1/reject')).status, 403);
+  const out = await get(db, 'ed@x.com', '/admin/api/vip');
+  assert.equal(out.requests.length, 1);
+  assert.deepEqual(out.requests[0].duplicates, [{ id: 1, name: 'Ana antigua' }]);
+  assert.equal(out.clients.length, 1, 'a pending request is not a client');
+  assert.equal(out.join.link, 'https://panamatreasures.com/vip/inscripcion');
+  assert.ok(out.join.qr.d.startsWith('M') && out.join.qr.side > 20);
+});
+
+test('approve: client with the web consent, one invitation, request wiped; a second tap makes nothing', async () => {
+  const db = fixture();
+  await signup(db);
+  const res = await post(db, 'ed@x.com', '/admin/api/vip/requests/1/approve', { days: 30 });
+  assert.equal(res.status, 201);
+  const out = await res.json();
+  assert.match(out.link, /\/vip#t=[0-9A-Z]{12}$/);
+  assert.equal(out.client.whatsapp, '50760000000');
+  assert.equal(out.client.consentOn, '2026-12-22');
+  assert.ok(out.client.consentNote.includes(CONSENT_VERSION));
+  assert.equal(out.client.emailable, true);
+  assert.equal(out.client.emailConsentVersion, CONSENT_VERSION);
+  assert.equal(count(db, 'vip_invites'), 1);
+  assert.equal(db.raw.prepare('SELECT client_id FROM vip_invites').get().client_id, out.client.id);
+  const r = db.raw.prepare('SELECT * FROM vip_requests').get();
+  assert.deepEqual([r.status, r.client_id, r.name, r.whatsapp, r.email, r.decided_by], ['approved', out.client.id, '', '', '', 'ed@x.com']);
+  assert.equal((await post(db, 'ed@x.com', '/admin/api/vip/requests/1/approve')).status, 409);
+  assert.equal(count(db, 'vip_clients'), 1);
+  assert.equal(count(db, 'vip_invites'), 1);
+});
+
+test('reject: the personal data is erased and nothing else is made; the number may ask again', async () => {
+  const db = fixture();
+  await signup(db);
+  assert.equal((await post(db, 'boss@x.com', '/admin/api/vip/requests/1/reject')).status, 200);
+  assert.equal((await post(db, 'boss@x.com', '/admin/api/vip/requests/1/reject')).status, 409);
+  const r = db.raw.prepare('SELECT * FROM vip_requests').get();
+  assert.deepEqual([r.status, r.name, r.whatsapp, r.email, r.interests], ['rejected', '', '', '', '']);
+  assert.equal(count(db, 'vip_clients') + count(db, 'vip_invites'), 0);
+  await signup(db, {}, NOW + 100_000);
+  assert.equal(count(db, 'vip_requests'), 2);
+});
+
+// ── Perfiles ──
+const people = () => {
+  const db = fixture();
+  db.raw.exec(`
+    INSERT INTO customers (id, email, name, whatsapp, consent_on, consent_version, created_at) VALUES (1, 'ana@correo.com', 'Ana Cuenta', '', 0, 'v1', 0), (2, 'otra@correo.com', 'Otra', '50769999999', 0, 'v1', 0);
+    INSERT INTO points_ledger (customer_id, delta, reason, note, created_by, created_at) VALUES (1, 50, 'adjustment', 'x', 'x', 0);
+    INSERT INTO wishlists (id, owner_customer_id, slug, title, occasion, kind, goal_cents, created_at) VALUES (1, 1, 'abcdefghij', 'Cumple', 'cumpleanos', 'wallet', 10000, 0);
+    INSERT INTO vip_clients (id, name, whatsapp, email, created_by, created_at, updated_by, updated_at) VALUES (1, 'Ana VIP', '50760000000', 'ana@correo.com', 'x', 0, 'x', 0);
+    INSERT INTO buyers (id, name, whatsapp, created_by, created_at) VALUES (1, 'Ana Compra', '60000000', 'x', 0);
+    INSERT INTO appointments (kind, slot_start, name, whatsapp, consent_at, consent_version, created_at) VALUES ('view', 1, 'Ana', '50760000000', 0, 'v1', 0);
+    INSERT INTO consulta_shares (product, name, contact, consent_at, consent_version, created_at) VALUES ('buril', 'Ana', '+507 6000-0000', 0, 'v1', 0);
+  `);
+  return db;
+};
+
+test('matching is direct only and proposed; a recorded link says so', () => {
+  const vip = { source: 'vip', id: 1, whatsapp: '50760000000', email: 'a@b.co' };
+  const buyer = { source: 'comprador', id: 1, whatsapp: '6000-0000' };
+  const account = { source: 'cuenta', id: 1, whatsapp: '', email: 'A@B.CO' };
+  assert.deepEqual(related(vip, [vip, buyer, account]).map((r) => r.via), ['whatsapp', 'correo']);
+  assert.deepEqual(related(buyer, [vip, buyer, account]).map((r) => r.source), ['vip'], 'the account is not chained through the VIP record');
+  assert.equal(related(vip, [{ source: 'comprador', id: 2, whatsapp: '', vipClientId: 1 }])[0].via, 'vinculado');
+  assert.deepEqual(withMatches([vip, buyer, account]).map((p) => p.matches), [2, 1, 1]);
+});
+
+test('profiles by role: each role receives only the lists and blocks it may already open', async () => {
+  const db = people();
+  const list = async (who) => (await get(db, who, '/admin/api/people')).sources;
+  assert.deepEqual(await list('boss@x.com'), ['cuenta', 'vip', 'comprador']);
+  assert.deepEqual(await list('ed@x.com'), ['cuenta', 'vip']);
+  assert.deepEqual(await list('sales@x.com'), ['cuenta', 'comprador']);
+
+  const owner = await get(db, 'boss@x.com', '/admin/api/people/cuenta/1');
+  assert.deepEqual(owner.records.map((r) => [r.source, r.via]), [['cuenta', ''], ['vip', 'correo']]);
+  assert.equal(owner.accounts[0].balance, 50);
+  assert.equal(owner.accounts[0].wishlists.length, 1);
+
+  const ownerVip = await get(db, 'boss@x.com', '/admin/api/people/vip/1');
+  assert.deepEqual(ownerVip.records.map((r) => r.source).sort(), ['comprador', 'cuenta', 'vip']);
+  assert.equal(ownerVip.appointments.length, 1);
+  assert.equal(ownerVip.consultas.length, 1);
+
+  const editor = await get(db, 'ed@x.com', '/admin/api/people/vip/1');
+  assert.deepEqual(editor.records.map((r) => r.source).sort(), ['cuenta', 'vip']);
+  assert.deepEqual(editor.buyers, []);
+  assert.equal(editor.appointments, undefined);
+  assert.equal(editor.consultas, undefined);
+  assert.equal(editor.accounts[0].wishlists, undefined);
+  assert.equal(editor.accounts[0].contributions, undefined);
+  assert.equal(JSON.stringify(editor).includes('Ana Compra'), false);
+
+  const sales = await get(db, 'sales@x.com', '/admin/api/people/comprador/1');
+  assert.deepEqual(sales.records.map((r) => r.source), ['comprador']);
+  assert.deepEqual(sales.vip, []);
+  assert.equal(sales.appointments.length, 1);
+  assert.equal(JSON.stringify(sales).includes('Ana VIP'), false);
+  const salesAccount = await get(db, 'sales@x.com', '/admin/api/people/cuenta/1');
+  assert.equal(salesAccount.accounts[0].wishlists, undefined);
+  assert.equal(JSON.stringify(salesAccount).includes('Cumple'), false);
+
+  assert.equal((await call(db, 'sales@x.com', '/admin/api/people/vip/1')).status, 403);
+  assert.equal((await call(db, 'ed@x.com', '/admin/api/people/comprador/1')).status, 403);
+  assert.equal((await call(db, 'nadie@x.com', '/admin/api/people')).status, 403);
+});
+
+test('profiles are read-only: no write method, and opening them links nothing', async () => {
+  const db = people();
+  assert.equal((await post(db, 'boss@x.com', '/admin/api/people/vip/1')).status, 405);
+  await get(db, 'boss@x.com', '/admin/api/people/cuenta/1');
+  assert.equal(db.raw.prepare('SELECT vip_client_id FROM customers WHERE id = 1').get().vip_client_id, null);
+  assert.equal((await call(db, 'boss@x.com', '/admin/api/people/vip/99')).status, 404);
+});

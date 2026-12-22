@@ -148,6 +148,7 @@ test('LEAK: only the VIP files read the VIP tables; no export script, public pag
   const allowed = new Set([
     'admin/src/lib/admin-db.js', 'admin/src/lib/buyers-db.js', 'admin/src/lib/sales-db.js', 'admin/src/lib/vip.js', 'admin/src/routes/api.js', 'src/lib/vip-logic.ts', 'src/app/api/vip/menu/route.ts', 'scripts/test-vip.mjs',
     'src/lib/vip-email-logic.ts', 'scripts/test-vip-email.mjs', // the opt-out reads vip_clients by its token and nothing else
+    'admin/src/lib/people-db.js', // Clientes > Perfiles: SELECT only, sent per role (admin/test/vip-requests.test.mjs); admin, never public
   ]);
   const offenders = [];
   const walk = (dir) => {

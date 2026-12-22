@@ -5,12 +5,15 @@ import {
   approveDraft, closeDraft, countPendingJewelDrafts, countPendingCollectibleDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, listUpcomingAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
+import { approveRequest, getRequestRow, listPendingRequestRows, rejectRequest } from '../lib/admin-db.js';
+import { qrPath } from '../../../src/lib/qr.ts';
+import { phoneDigits } from '../../../src/lib/vip-signup-logic.ts';
 import { copyJewelsToVip, listJewelRows, vipJewelRefs } from '../lib/admin-db.js';
 import { deleteBrandName, disabledBrandKeys, listBrandNames, listBrandUses, setBrandName } from '../lib/admin-db.js';
 import { brandKey, brandList, COUNTRIES, parseBrandName, presentBrand } from '../lib/brands.js';
 import { toJewel } from '../lib/jewelry.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, WATCH_PHOTO_SIDES, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
-import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
+import { JOIN_LINK, presentRequest, formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
 import { EMAIL_CONSENT_TEXT, MAX_PER_SEND, announcementMail, inviteMail, isEmailable, maskEmail, parseAnnouncement, sendMail } from '../lib/vip-email.js';
 import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, parseNewAppointment, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
@@ -34,6 +37,7 @@ import { weekList, weekStartMs } from '../lib/loyalty-reports.js';
 import { handleLoyalty } from './loyalty-api.js';
 import { handleGame } from './game-api.js';
 import { handleStorage } from './storage-api.js';
+import { handlePeople } from './people-api.js';
 
 const MAX_BODY = 16 * 1024;
 const ITEM_ID_RE = /^[a-z0-9-]{3,24}$/;
@@ -711,12 +715,37 @@ async function removeAppointment(request, env, id, user) {
 async function listVip(request, env) {
   const now = Date.now();
   const [invites, entries, clients, purchases] = await Promise.all([listInviteRows(env.DB), listEntryRows(env.DB), listClientRows(env.DB), listPurchaseRows(env.DB)]);
+  const requests = await listPendingRequestRows(env.DB);
   const presented = invites.map((r) => presentInvite(r, now));
   const byClient = (id) => presented.filter((i) => i.clientId === id).map(({ id: iid, state, createdAt, expiresAt, uses, lastSeenAt }) => ({ id: iid, state, createdAt, expiresAt, uses, lastSeenAt }));
   return json({
     invites: presented, entries: entries.map(presentEntry), now, emailConsentText: EMAIL_CONSENT_TEXT,
+    requests: requests.map((r) => presentRequest(r, clients.filter((c) => c.whatsapp && phoneDigits(c.whatsapp) === r.whatsapp))),
+    join: { link: JOIN_LINK, qr: qrPath(JOIN_LINK) },
     clients: clients.map((c) => presentClient(c, purchases.filter((p) => p.client_id === c.id), byClient(c.id))),
   });
+}
+
+/** Approve a sign-up: it becomes a VIP client and gets its invitation in the same step. The code is shown once, as with any invitation. */
+async function approveSignup(request, env, id, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const now = Date.now();
+  const p = parseInvite({ label: 'web', days: parsed.body?.days }, now);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const row = await getRequestRow(env.DB, id);
+  if (!row) return fail(404, 'not_found');
+  if (row.status !== 'pending') return fail(409, 'request_not_pending');
+  const clientId = await approveRequest(env.DB, { row, actor: user.email, now });
+  if (!clientId) return fail(409, 'request_not_pending');
+  const client = await getClientRow(env.DB, clientId);
+  const code = newCode();
+  await createInvite(env.DB, { codeHash: await hashCode(code), label: client.name, clientId, expiresAt: p.expiresAt, actor: user.email, now });
+  return json({ client: presentClient(client), code: formatCode(code), link: inviteLink(code), expiresAt: p.expiresAt, email: 'not_requested' }, 201);
+}
+
+async function rejectSignup(request, env, id, user) {
+  return (await rejectRequest(env.DB, { id, actor: user.email, now: Date.now() })) ? json({ ok: true }) : fail(409, 'request_not_pending');
 }
 
 async function postClient(request, env, user) {
@@ -1059,6 +1088,9 @@ export async function handleApi(request, env, user, url) {
   // Lealtad (3.0): points, in-store purchases, certificates, settings. Its own routes, its own file.
   const loyalty = await handleLoyalty(request, env, user, path, url);
   if (loyalty) return loyalty;
+  // Clientes > Perfiles: read-only, filtered by role in the handler.
+  const people = await handlePeople(request, env, user, path);
+  if (people) return people;
   // La carrera de Nugget (3.0): skins, the weekly table, the weekly award, the rules of the game.
   const game = await handleGame(request, env, user, path, url);
   if (game) return game;
@@ -1127,6 +1159,8 @@ export async function handleApi(request, env, user, url) {
   const vi = path.match(/^\/admin\/api\/vip\/invites\/(\d{1,12})\/revoke$/);
   if (vi) return method === 'POST' ? revoke(request, env, Number(vi[1]), user) : fail(405, 'method_not_allowed');
   if (path === '/admin/api/vip/announcements' && method === 'POST') return postAnnouncement(request, env, user);
+  const vq = path.match(/^\/admin\/api\/vip\/requests\/(\d{1,12})\/(approve|reject)$/);
+  if (vq) return method !== 'POST' ? fail(405, 'method_not_allowed') : vq[2] === 'approve' ? approveSignup(request, env, Number(vq[1]), user) : rejectSignup(request, env, Number(vq[1]), user);
   if (path === '/admin/api/vip/clients' && method === 'POST') return postClient(request, env, user);
   const vc = path.match(/^\/admin\/api\/vip\/clients\/(\d{1,12})$/);
   if (vc) {

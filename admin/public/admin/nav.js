@@ -5,7 +5,7 @@
 
 export const TAB_LABEL = {
   summary: 'Escritorio', inventory: 'Relojes', jewelry: 'Joyas y gemas', collectibles: 'Coleccionables', 'collectible-drafts': 'Coleccionables', drafts: 'Relojes', 'jewelry-drafts': 'Joyas', 'gem-drafts': 'Gemas', 'approve-all': 'Todas',
-  content: 'Contenido', campaigns: 'Campañas', 'campaign-log': 'Resultados', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', 'private-menu': 'Menú privado', 'sales-report': 'Ventas', todo: 'Por responder',
+  content: 'Contenido', campaigns: 'Campañas', 'campaign-log': 'Resultados', pipeline: 'Próximamente', leads: 'Citas', consultas: 'Consultas', vip: 'VIP', people: 'Perfiles', 'private-menu': 'Menú privado', 'sales-report': 'Ventas', todo: 'Por responder',
   'loyalty-summary': 'Resumen', 'loyalty-purchases': 'Compras', 'loyalty-points': 'Clientes y puntos', 'loyalty-cards': 'Lingotes', 'loyalty-wishlists': 'Listas de deseos', 'loyalty-reports': 'Reportes', 'loyalty-settings': 'Ajustes', 'loyalty-texts': 'Textos',
   'game-launches': 'Juegos', 'game-boards': 'Tablas por campaña',
 };
@@ -28,6 +28,7 @@ const ENTRIES = [
       { id: 'todo', label: 'Por responder', about: 'Lo que espera una respuesta: citas, consultas y registros de campaña.', tabs: ['todo'] },
       { id: 'leads', label: 'Citas', about: 'Solicitudes de cita por confirmar y próximas visitas.', tabs: ['leads'] },
       { id: 'consultas', label: 'Consultas', about: 'Lo que los clientes enviaron desde «Comparte tu pieza».', tabs: ['consultas'] },
+      { id: 'people', label: 'Perfiles', about: 'Todos sus clientes en una lista y lo que hay de cada uno. Solo lectura.', tabs: ['people'] },
       { id: 'vip', label: 'VIP', about: 'Lista de clientes VIP y sus invitaciones.', tabs: ['vip'] },
     ],
   },

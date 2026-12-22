@@ -45,6 +45,7 @@ export const BOXES = {
   },
   leads: { url: 'leads/appointments', read: (d) => ({ rows: [['Por confirmar', n(d.counts?.requested)], ['Confirmadas', n(d.counts?.confirmed)], ['Realizadas', n(d.counts?.done)]] }) },
   consultas: { url: 'consultas', read: (d) => ({ rows: [['Nuevas', n(d.counts?.new)], ['Contactadas', n(d.counts?.contacted)], ['Cerradas', n(d.counts?.closed)]] }) },
+  people: { url: 'people', read: (d) => ({ rows: [['Registros', list(d.people).length]] }) },
   vip: {
     url: 'vip',
     read: (d) => ({ rows: [['Clientes', list(d.clients).length], ['Invitaciones activas', list(d.invites).filter((i) => i.state === 'active').length]] }),
