@@ -11,6 +11,7 @@ import { campaigns } from '@/data/campaigns';
 import { activePromos, campaignContext, countdownParts, fromSearch, isHolidayCampaign, type Promo } from '@/lib/campaign-logic';
 import Countdown from '@/components/CampaignCountdown';
 import HolidaySnow from '@/components/HolidaySnow';
+import GiftWord from '@/components/GiftWord';
 
 const SEEN_KEY = 'pt-promo-seen:';
 const BAR_HEIGHT = '36px';
@@ -223,7 +224,7 @@ export function CampaignSplash() {
       <div className="absolute inset-0 bg-gradient-to-b from-navy/60 via-navy/70 to-navy" aria-hidden="true" />
       {promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <HolidaySnow /> : null}
       <div className="relative w-full max-w-2xl text-center">
-        <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>
+        {promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <div className="mb-6"><GiftWord /></div> : <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>}
         <h2 className={`font-display text-5xl md:text-7xl text-offwhite leading-tight${promo.phase === 'live' && isHolidayCampaign(promo.slug) ? ' holiday-shine' : ''}`}>{title}</h2>
         {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
         {promo.target != null ? <Countdown target={promo.target} label={label} /> : null}
