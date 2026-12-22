@@ -4,6 +4,8 @@
 import { askSale } from './sale-prompt.js';
 import { api, el, toast, uploadFile } from './dom.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { facetBar } from './facets.js';
+import { COLLECTIBLE_FACETS } from './facet-format.js';
 import { openPreview, thumb } from './piece-preview.js';
 import { STATUS_LABEL, STATUSES, formatMoney } from './format.js';
 import {
@@ -19,7 +21,8 @@ export async function renderCollectibles(root, me) {
   const state = { items: [], q: '', status: 'all', category: 'all', open: new Set(), lists: { grades: [], gradeEndings: {}, finenesses: [], graders: ['none', 'PCGS', 'NGC', 'PMG', 'other'] } };
 
   const list = el('div', { class: 'list' });
-  const count = el('p', { class: 'muted count' });
+  const facets = facetBar({ facets: COLLECTIBLE_FACETS, onChange: () => drawList() });   // by what the piece is
+  const visible = () => facets.apply(filterCollectibles(state.items, state));
   const newBox = el('div', {});
 
   function field(label, input, error) {
@@ -193,6 +196,7 @@ export async function renderCollectibles(root, me) {
         state.open.add(item.id);
         state.q = ''; state.status = 'all'; state.category = 'all';
         search.value = '';
+        facets.clear();
         drawChips();
         setDirty(false);
         newBox.replaceChildren();
@@ -335,10 +339,10 @@ export async function renderCollectibles(root, me) {
 
   // ── list and filters ──
   function drawCount() {
-    count.textContent = `${filterCollectibles(state.items, state).length} de ${state.items.length} piezas`;
+    facets.update(state.items, visible().length);
   }
   function drawList() {
-    const shown = filterCollectibles(state.items, state);
+    const shown = visible();
     const empty = state.items.length
       ? 'No hay piezas con ese filtro.'
       : 'Todavía no hay monedas, billetes ni medallas en el inventario.' + (isOwner ? ' Use «Nueva moneda, billete o medalla» para agregar la primera.' : canEditSpecs ? ' Use «Nueva moneda, billete o medalla»: un propietario la aprueba.' : ' Un propietario las agrega.');
@@ -357,7 +361,7 @@ export async function renderCollectibles(root, me) {
   }
 
   const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva moneda, billete o medalla')) : null;
-  root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Tercer catálogo, aparte de los relojes y las joyas. Cada fila es una pieza física con su propia foto. Al publicar salen en el sitio las piezas disponibles que tengan foto.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list));
+  root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Tercer catálogo, aparte de los relojes y las joyas. Cada fila es una pieza física con su propia foto. Al publicar salen en el sitio las piezas disponibles que tengan foto.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, facets.node, list));
   try {
     const data = await api('/admin/api/collectibles');
     state.items = data.items;
