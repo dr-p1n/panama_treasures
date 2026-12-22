@@ -10,7 +10,7 @@ const refPath = (r) => `/admin/api/content/${encodeURIComponent(r.file)}/${encod
 
 export async function renderContent(root) {
   subClosed(); // the list, also when drawn again after "← Volver a la lista"
-  const bar = createPublishBar();
+  const bar = createPublishBar({ slim: true });
   const list = el('div', { class: 'collections' });
   root.replaceChildren(bar.node, list);
 

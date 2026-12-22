@@ -555,10 +555,9 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
    Relojes: the first piece and its status buttons show without scrolling. Citas: the first appointment does. */
 .only-phone, .fbar-toggle { display: none; }
 @media (max-width: 719px) {
-  .only-wide, .banner.is-compact .banner-more, .page-about[data-tab="inventory"], .page-about[data-tab="leads"] { display: none; }
+  .only-wide, .page-about[data-tab="inventory"], .page-about[data-tab="leads"] { display: none; }
   .only-phone { display: block; }
   .only-phone summary { padding-block: 12px; cursor: pointer; }
-  .banner.is-compact > span:first-child { flex-basis: 7rem; }
   .new-row { flex-wrap: nowrap; }
   .new-row .btn { min-width: 0; padding: 0 12px; }
   .new-row .btn.primary { flex: none; }
@@ -928,3 +927,19 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .pick-grid .chip:disabled { opacity: 0.35; cursor: default; }
 .pick-grid .chip:not(:disabled) { color: var(--text); }
 .pick-grid .chip[aria-pressed="true"] { background: var(--white); border-color: var(--white); color: var(--on-accent); font-weight: 700; }
+
+/* ── Wide report tables: the main columns first; "Ver todas las columnas" shows the rest (they scroll sideways) ── */
+.rep-scroll:not(.all) .c-x { display: none; }
+@media (max-width: 719px) {
+  .rep-scroll:not(.all) .c-wide { display: none; }
+  .rep-scroll:not(.all) .rep-table th, .rep-scroll:not(.all) .rep-table td { padding-inline: 6px; white-space: normal; }
+  .rep-scroll:not(.all) .rep-table td { white-space: nowrap; }
+}
+.rep-more { margin-bottom: 12px; }
+
+/* ── The publish notice over a list: one quiet line, not a box ── */
+.banner.slim { margin: 8px 0 12px; padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; justify-content: flex-end; }
+.banner.slim > span:first-child { flex-basis: 8rem; color: var(--muted); }
+.banner.slim.warn > span:first-child { color: var(--gold); }
+/* A fold that is the whole card (Arcade: the gold bar for the winner) needs no rule above its title. */
+.card > .fold.sect:only-child { border-top: 0; }

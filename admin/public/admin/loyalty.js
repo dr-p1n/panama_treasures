@@ -1,7 +1,8 @@
 // Lealtad: the five screens of the 3.0 loyalty program, a wallet with gold bars (lingotes) and in-store discounts (Resumen, Compras, Clientes y puntos, Lingotes, Ajustes).
 // The server decides everything that moves money or points (roles, balance, expiry, double use); these screens guide the person and show what the
 // server answered. Texts are Spanish DRAFTS until Julio approves them. Customer data (name, e-mail) is drawn with textContent only.
-import { api, el, fold, openFolds, reopen, reveal, toast } from './dom.js';
+import { api, columnsToggle, el, fold, openFolds, reopen, reveal, toast } from './dom.js';
+import { box } from './charts.js';
 import { formatWhen } from './format.js';
 import { CLIENT_COPY, COPY_GROUPS, COPY_MAX, cleanCopy } from './client-copy-format.js';
 import { CARD_SOURCE_LABEL, CARD_STATE_LABEL, DISCOUNT_STATE_LABEL, PURCHASE_STATUS_LABEL, REASON_LABEL, WISH_CONTRIB_LABEL, WISH_KIND_LABEL, WISH_OCCASION_LABEL, loyaltyFieldErrors, normDiscountCode, parseUsdToCents, usd } from './loyalty-format.js';
@@ -53,37 +54,43 @@ function customerPicker({ onPick, label = 'Cliente' }) {
 
 // ───────────────────────────── Resumen ─────────────────────────────
 export function renderLoyaltySummary(body, me, show) {
-  const box = el('div', {}, el('p', { class: 'muted' }, 'Cargando…'));
-  body.replaceChildren(box);
+  const grid = el('div', { class: 'bd' }, el('p', { class: 'muted' }, 'Cargando…'));
+  body.replaceChildren(grid);
   async function toggleMultiplier(next) {
     try { await api(`${BASE}/settings`, { method: 'PUT', body: { multiplier: next } }); toast(next === 2 ? 'Multiplicador x2 activado.' : 'Multiplicador x2 desactivado.'); load(); } catch (e) { toast(e.message, { tone: 'error' }); }
   }
   async function load() {
     try {
       const d = await api(`${BASE}/summary`);
-      const stat = (label, value, sub) => el('div', { class: 'stat' }, el('strong', {}, value), el('span', {}, label), sub ? el('span', { class: 'muted small' }, sub) : null);
       const owner = me.role === 'owner';
-      put(box,
-        d.settings.pointValueCents === null ? el('div', { class: 'notice error' }, 'Falta definir cuánto vale un punto. Hasta entonces no se pueden aprobar compras. ',
-          owner ? el('button', { type: 'button', class: 'btn sm', onclick: () => show('loyalty-settings') }, 'Definirlo ahora') : 'Pídaselo a un propietario.') : null,
-        el('section', { class: 'card' }, el('h2', {}, 'Puntos'),
-          el('div', { class: 'stats' }, stat('en circulación', d.points.circulating.toLocaleString('en-US'), `${d.customers} clientes con cuenta`), stat('emitidos, últimos 30 días', d.points.issued30.toLocaleString('en-US')), stat('canjeados, últimos 30 días', d.points.redeemed30.toLocaleString('en-US')))),
-        el('section', { class: 'card' }, el('h2', {}, 'Lingotes'),
-          el('div', { class: 'stats' }, stat('vigentes', String(d.cards.active), `saldo por usar ${usd(d.cards.outstandingCents)}`), stat('vendidos', usd(d.cards.soldCents)), stat('usados', usd(d.cards.usedCents), `de ${usd(d.cards.issuedCents)} emitidos`)),
-          el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => show('loyalty-cards') }, 'Validar o usar un lingote'))),
-        el('section', { class: 'card' }, el('h2', {}, 'Descuentos en tienda'),
-          el('div', { class: 'stats' }, stat('canjeados', String(d.discounts.redeemed), 'por clientes con sus puntos'), stat('usados', String(d.discounts.used), usd(d.discounts.usedCents)), stat('por usar', String(d.discounts.ready), `${usd(d.discounts.readyCents)} en descuentos`)),
-          el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => show('loyalty-cards') }, 'Validar o usar un descuento'))),
-        el('section', { class: 'card' }, el('h2', {}, 'Compras por aprobar'),
+      const rows = (...list) => el('ul', { class: 'bd-rows' }, ...list.map(([label, value]) => el('li', {}, el('span', {}, label), el('span', { class: 'muted' }, String(value)))));
+      const more = (tab, title) => el('button', { type: 'button', class: 'bd-link', 'aria-label': `Ver todo: ${title}`, onclick: () => show(tab) }, 'Ver todo →');
+      const act = (label, onclick) => el('button', { type: 'button', class: 'btn', onclick }, label);
+      const noValue = d.settings.pointValueCents === null
+        ? el('div', { class: 'notice error bd-wide' }, 'Falta definir cuánto vale un punto. Hasta entonces no se pueden aprobar compras. ',
+          owner ? el('button', { type: 'button', class: 'btn sm', onclick: () => show('loyalty-settings') }, 'Definirlo ahora') : 'Pídaselo a un propietario.')
+        : null;
+      put(grid, noValue,
+        // what waits for someone first
+        box('Compras por aprobar', d.pendingPurchases ? el('span', { class: 'badge count' }, String(d.pendingPurchases)) : null,
           el('p', {}, d.pendingPurchases ? `${d.pendingPurchases} compra(s) en tienda esperan a un propietario.` : 'No hay compras esperando.'),
-          el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => { purchaseAsked = !(d.pendingPurchases && owner); show('loyalty-purchases'); } }, d.pendingPurchases && owner ? 'Revisar compras' : 'Registrar una compra'))),
-        el('section', { class: 'card' }, el('h2', {}, 'Multiplicador de campaña'),
+          act(d.pendingPurchases && owner ? 'Revisar compras' : 'Registrar una compra', () => { purchaseAsked = !(d.pendingPurchases && owner); show('loyalty-purchases'); })),
+        box('Lingotes', more('loyalty-cards', 'Lingotes'),
+          rows(['Vigentes', d.cards.active], ['Saldo por usar', usd(d.cards.outstandingCents)], ['Vendidos', usd(d.cards.soldCents)], ['Usados', `${usd(d.cards.usedCents)} de ${usd(d.cards.issuedCents)}`]),
+          act('Validar o usar un lingote', () => show('loyalty-cards'))),
+        box('Descuentos en tienda', more('loyalty-cards', 'Descuentos en tienda'),
+          rows(['Canjeados por clientes', d.discounts.redeemed], ['Usados', `${d.discounts.used} · ${usd(d.discounts.usedCents)}`], ['Por usar', `${d.discounts.ready} · ${usd(d.discounts.readyCents)}`]),
+          act('Validar o usar un descuento', () => show('loyalty-cards'))),
+        box('Puntos', more('loyalty-points', 'Puntos'),
+          rows(['En circulación', d.points.circulating.toLocaleString('en-US')], ['Clientes con cuenta', d.customers], ['Emitidos, 30 días', d.points.issued30.toLocaleString('en-US')], ['Canjeados, 30 días', d.points.redeemed30.toLocaleString('en-US')])),
+        box('Multiplicador de campaña', null,
           el('p', {}, d.settings.multiplier === 2 ? 'x2 ACTIVO: las compras que se aprueben ahora suman el doble de puntos.' : 'Desactivado: cada compra suma puntos normales.'),
-          owner ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => toggleMultiplier(d.settings.multiplier === 2 ? 1 : 2) }, d.settings.multiplier === 2 ? 'Desactivar x2' : 'Activar x2'))
+          owner ? act(d.settings.multiplier === 2 ? 'Desactivar x2' : 'Activar x2', () => toggleMultiplier(d.settings.multiplier === 2 ? 1 : 2))
             : el('p', { class: 'muted small' }, 'Solo un propietario lo activa.')),
-        d.recentUses.length ? el('section', { class: 'card' }, el('h2', {}, 'Últimos usos de lingotes'),
-          el('ul', { class: 'sum-list' }, ...d.recentUses.map((u) => el('li', {}, el('span', {}, `${u.code} · ${usd(u.amountCents)}`), el('span', { class: 'muted small' }, `${u.appliedBy} · ${when(u.at)}`))))) : null);
-    } catch (e) { box.replaceChildren(el('p', { class: 'notice error' }, e.message)); }
+        box('Últimos usos de lingotes', null,
+          d.recentUses.length ? el('ul', { class: 'bd-rows' }, ...d.recentUses.map((u) => el('li', {}, el('span', {}, `${u.code} · ${usd(u.amountCents)}`), el('span', { class: 'muted small' }, `${u.appliedBy} · ${when(u.at)}`))))
+            : el('p', { class: 'muted' }, 'Todavía no se ha usado ninguno.')));
+    } catch (e) { grid.replaceChildren(el('p', { class: 'notice error bd-wide' }, e.message)); }
   }
   load();
 }
@@ -542,41 +549,44 @@ export function renderLoyaltyReports(body) {
   const box = el('div', {}, el('p', { class: 'muted' }, 'Cargando…'));
   body.replaceChildren(box);
   let weeks = 12; let order = 'cold';
+  const open = { weeks: false, people: false }; // which tables show all their columns
 
   const cell = (v, cls) => el('td', { class: cls || 'num' }, v);
-  const weekRow = (t, label, strong) => {
-    const row = el('tr', strong ? { class: 'rep-total' } : {},
-      el('th', { scope: 'row' }, label),
-      cell(n0(t.issued.total)), cell(n0(t.issued.purchase)), cell(n0(t.issued.game)), cell(n0(t.issued.gift)), cell(n0(t.issued.other)), cell(n0(t.redeemed)),
-      cell(t.soldCount ? `${usd(t.soldCents)} (${t.soldCount})` : '—'), cell(t.usedCents ? usd(t.usedCents) : '—'),
-      cell(t.contribCents == null ? 'n/d' : t.contribCents ? usd(t.contribCents) : '—'), cell(t.players == null ? 'n/d' : n0(t.players)));
-    return row;
-  };
+  // [heading, what it reads, how it shows]: '' always, 'c-wide' not on a phone, 'c-x' only with all the columns
+  const cols = [
+    ['Puntos emitidos', (t) => n0(t.issued.total), ''], ['por compra', (t) => n0(t.issued.purchase), 'c-x'], ['por juego', (t) => n0(t.issued.game), 'c-x'], ['por regalo', (t) => n0(t.issued.gift), 'c-x'], ['otros', (t) => n0(t.issued.other), 'c-x'],
+    ['Puntos canjeados', (t) => n0(t.redeemed), ''],
+    ['Lingotes vendidos', (t) => (t.soldCount ? `${usd(t.soldCents)} (${t.soldCount})` : '—'), 'c-wide'], ['Lingotes usados', (t) => (t.usedCents ? usd(t.usedCents) : '—'), 'c-wide'],
+    ['Aportes a listas', (t) => (t.contribCents == null ? 'n/d' : t.contribCents ? usd(t.contribCents) : '—'), 'c-wide'], ['Jugadores activos', (t) => (t.players == null ? 'n/d' : n0(t.players)), 'c-wide'],
+  ];
+  const weekRow = (t, label, strong) => el('tr', strong ? { class: 'rep-total' } : {},
+    el('th', { scope: 'row' }, label), ...cols.map(([, read, cls]) => cell(read(t), `num ${cls}`)));
 
   function draw(d) {
-    const head = ['Semana', 'Puntos emitidos', 'por compra', 'por juego', 'por regalo', 'otros', 'Puntos canjeados', 'Lingotes vendidos', 'Lingotes usados', 'Aportes a listas', 'Jugadores activos'];
     const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Periodo' }, ...REPORT_PERIODS.map(([n, label]) =>
       el('button', { type: 'button', class: 'chip', 'aria-pressed': String(n === d.period), onclick: () => { weeks = n; load(); } }, label)));
     const table = el('table', { class: 'rep-table' },
       el('caption', { class: 'muted small' }, 'Una fila por semana, de lunes a domingo (hora de Panamá). La más reciente arriba.'),
-      el('thead', {}, el('tr', {}, ...head.map((h, i) => el('th', { scope: 'col', class: i ? 'num' : '' }, h)))),
+      el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Semana'), ...cols.map(([h, , cls]) => el('th', { scope: 'col', class: `num ${cls}` }, h)))),
       el('tbody', {}, weekRow(d.totals, `Total de ${d.period} semanas`, true), ...d.weeks.map((t, i) => weekRow(t, i === 0 ? `${weekLabel(t.weekStart)} (esta)` : weekLabel(t.weekStart)))));
     const orderChips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Orden de los clientes' }, ...[['cold', 'Más tiempo sin recibir'], ['recent', 'Recibieron hace poco']].map(([k, label]) =>
       el('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === d.order), onclick: () => { order = k; load(); } }, label)));
     const custTable = d.customers.length
       ? el('table', { class: 'rep-table' },
-        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Cliente'), el('th', { scope: 'col', class: 'num' }, 'Primera vez'), el('th', { scope: 'col', class: 'num' }, 'Última vez'), el('th', { scope: 'col', class: 'num' }, 'Sin recibir hace'), el('th', { scope: 'col', class: 'num' }, 'Puntos recibidos'))),
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Cliente'), el('th', { scope: 'col', class: 'num c-wide' }, 'Primera vez'), el('th', { scope: 'col', class: 'num c-wide' }, 'Última vez'), el('th', { scope: 'col', class: 'num' }, 'Sin recibir hace'), el('th', { scope: 'col', class: 'num' }, 'Puntos recibidos'))),
         el('tbody', {}, ...d.customers.map((c) => el('tr', {},
           el('th', { scope: 'row' }, el('span', {}, c.name || c.email), c.name ? el('span', { class: 'muted small rep-sub' }, c.email) : null),
-          cell(day(c.firstAt)), cell(day(c.lastAt)), cell(sinceText(d.now, c.lastAt)), cell(n0(c.receivedPoints))))))
+          cell(day(c.firstAt), 'num c-wide'), cell(day(c.lastAt), 'num c-wide'), cell(sinceText(d.now, c.lastAt)), cell(n0(c.receivedPoints))))))
       : el('p', { class: 'muted' }, 'Todavía ningún cliente ha recibido puntos.');
+    const weekScroll = el('div', { class: 'rep-scroll', tabindex: '0', role: 'region', 'aria-label': 'Tabla semanal (se desliza de lado)' }, table);
+    const peopleScroll = el('div', { class: 'rep-scroll', tabindex: '0', role: 'region', 'aria-label': 'Tabla de clientes (se desliza de lado)' }, custTable);
     put(box,
       el('section', { class: 'card' }, el('h2', {}, 'Semana por semana'), chips,
-        el('div', { class: 'rep-scroll', tabindex: '0', role: 'region', 'aria-label': 'Tabla semanal (se desliza de lado)' }, table),
+        weekScroll, columnsToggle(weekScroll, open.weeks, (on) => { open.weeks = on; }),
         el('p', { class: 'muted small' }, 'Los puntos emitidos son los que se dieron; no incluye los que el equipo quitó con ajustes. «Otros» son onzas y ajustes a favor. Jugadores activos = clientes distintos con al menos una partida válida (el total es de todo el periodo, no la suma de las semanas).'),
         el('p', { class: 'muted small' }, 'Lingotes vendidos y aportes a listas salen en «—» hasta que entren los pagos. «n/d»: esa parte todavía no está activada en esta base de datos.')),
       el('section', { class: 'card' }, el('h2', {}, 'Clientes: cuándo recibieron puntos'), orderChips,
-        el('div', { class: 'rep-scroll', tabindex: '0', role: 'region', 'aria-label': 'Tabla de clientes (se desliza de lado)' }, custTable),
+        peopleScroll, d.customers.length ? el('div', { class: 'only-phone' }, columnsToggle(peopleScroll, open.people, (on) => { open.people = on; })) : null,
         d.customersTotal > d.customers.length ? el('p', { class: 'muted small' }, `Se muestran ${d.customers.length} de ${d.customersTotal} clientes.`) : null));
   }
 

@@ -39,6 +39,9 @@ export function renderVip(body) {
   const label = el('input', { type: 'text', maxlength: '100', placeholder: 'Para quién es (nota interna, p. ej. Sr. Pérez)', 'aria-label': 'Nombre o nota de la invitación' });
   const days = el('input', { type: 'number', min: '1', max: '365', step: '1', inputmode: 'numeric', placeholder: 'Días de vigencia (vacío = no vence)', 'aria-label': 'Días de vigencia' });
 
+  const newInvite = fold('new-invite', '+ Crear invitación', 'add',
+    el('div', { class: 'row' }, label, days, el('button', { type: 'button', class: 'btn primary', onclick: createInvite }, 'Crear invitación')));
+
   body.replaceChildren(
     el('section', { class: 'card' },
       el('p', { class: 'muted small' }, 'Los clientes invitados al espacio privado. Cada cliente recibe su propio enlace; usted puede revocarlo en cualquier momento. Las piezas que ven están en Inventario > Menú privado.')),
@@ -49,8 +52,7 @@ export function renderVip(body) {
     el('section', { class: 'card' },
       el('h3', {}, 'Invitaciones'),
       el('p', { class: 'muted small' }, 'El enlace se muestra una sola vez, al crearlo: cópielo y envíelo por WhatsApp. No se puede volver a ver (solo se guarda una huella).'),
-      el('div', { class: 'row' }, label, days, el('button', { type: 'button', class: 'btn primary', onclick: createInvite }, 'Crear invitación')),
-      fresh, invitesBox),
+      newInvite, fresh, invitesBox),
     announceCard());
 
   async function load() {
@@ -83,6 +85,7 @@ export function renderVip(body) {
     try {
       const out = await api(`${BASE}/invites`, { method: 'POST', body: { label: label.value, days: days.value } });
       label.value = ''; days.value = '';
+      newInvite.open = false;
       showFresh(out, null);
       await load();
     } catch (err) { toast(err.message, { tone: 'error' }); }

@@ -24,7 +24,7 @@ export async function renderDraftsAll(root, me) {
   const isOwner = me.role === 'owner';
   const canVip = me.tabs.includes('vip'); // the private (invite-only) menu: owner and editor
   const has = { watch: me.tabs.includes('drafts'), jewel: me.tabs.includes('jewelry-drafts') };
-  const bar = createPublishBar();
+  const bar = createPublishBar({ slim: true });
   const state = { pending: [], decided: [], selected: new Set(), items: new Map(), view: readView(), missingOnly: false,
     jewelItems: [], vipRefs: new Set(), vipKnown: false, vipSel: new Set(), addToVip: true };
   const queueBox = el('div', {});

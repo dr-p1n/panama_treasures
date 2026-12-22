@@ -26,6 +26,15 @@ export function reopen(root, ids) {
   for (const d of root.querySelectorAll('details[data-fold]')) if (ids.includes(d.dataset.fold)) d.open = true;
 }
 
+/** A wide table (`.rep-scroll`) opens with its main columns; this button shows the rest (class "all"). `open` and `onChange` keep the choice across redraws. */
+export function columnsToggle(wrap, open, onChange) {
+  const btn = el('button', { type: 'button', class: 'btn sm rep-more' });
+  const paint = (on) => { wrap.classList.toggle('all', on); btn.textContent = on ? 'Ver menos columnas' : 'Ver todas las columnas'; btn.setAttribute('aria-expanded', String(on)); };
+  btn.addEventListener('click', () => { open = !open; paint(open); onChange?.(open); });
+  paint(open);
+  return btn;
+}
+
 /** Every call carries the header the Worker requires on writes; errors carry the Spanish message the server sent. */
 export async function api(path, { method = 'GET', body } = {}) {
   const headers = { Accept: 'application/json', 'X-Requested-With': 'admin' };

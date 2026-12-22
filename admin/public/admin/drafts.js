@@ -15,7 +15,7 @@ const chunks = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (
 
 export async function renderDrafts(root, me) {
   const isOwner = me.role === 'owner';
-  const bar = createPublishBar();
+  const bar = createPublishBar({ slim: true });
   const state = { pending: [], decided: [], selected: new Set() };
   const importBox = el('section', { class: 'card' });
   const queueBox = el('div', {});
