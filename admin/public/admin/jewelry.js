@@ -3,6 +3,8 @@
 import { askSale } from './sale-prompt.js';
 import { api, el, toast, uploadFile } from './dom.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { facetBar } from './facets.js';
+import { JEWEL_FACETS } from './facet-format.js';
 import { openPreview, thumb } from './piece-preview.js';
 import { STATUS_LABEL, STATUSES, formatMoney } from './format.js';
 import { CATEGORY_LABEL, CATEGORY_PLURAL, FILTERS, filterJewels, jewelDetail, jewelEventLine, jewelFieldErrors, jewelNo, jewelTitle } from './jewelry-format.js';
@@ -16,7 +18,8 @@ export async function renderJewelry(root, me) {
   const state = { items: [], q: '', status: 'all', category: 'all', open: new Set() };
 
   const list = el('div', { class: 'list' });
-  const count = el('p', { class: 'muted count' });
+  const facets = facetBar({ facets: JEWEL_FACETS, onChange: () => drawList() });   // by what the piece is
+  const visible = () => facets.apply(filterJewels(state.items, state));
   const newBox = el('div', {});
 
   function field(label, input, error) {
@@ -133,6 +136,7 @@ export async function renderJewelry(root, me) {
         state.open.add(item.id);
         state.q = ''; state.status = 'all'; state.category = 'all';
         search.value = '';
+        facets.clear();
         drawChips();
         setDirty(false);
         newBox.replaceChildren();
@@ -295,10 +299,10 @@ export async function renderJewelry(root, me) {
 
   // ── list and filters ──
   function drawCount() {
-    count.textContent = `${filterJewels(state.items, state).length} de ${state.items.length} piezas`;
+    facets.update(state.items, visible().length);
   }
   function drawList() {
-    const shown = filterJewels(state.items, state);
+    const shown = visible();
     const empty = state.items.length
       ? 'No hay piezas con ese filtro.'
       : 'Todavía no hay joyas ni gemas en el inventario.' + (isOwner ? ' Use «Nueva joya o gema» para agregar la primera.' : canEditSpecs ? ' Use «Nueva joya o gema»: un propietario la aprueba.' : ' Un propietario las agrega.');
@@ -317,7 +321,7 @@ export async function renderJewelry(root, me) {
   }
 
   const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva joya o gema')) : null;
-  root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Segundo catálogo, aparte de los relojes. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list));
+  root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Segundo catálogo, aparte de los relojes. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, facets.node, list));
   try {
     state.items = (await api('/admin/api/jewelry')).items;
     drawChips();

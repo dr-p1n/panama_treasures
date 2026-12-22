@@ -6,6 +6,7 @@ import { fieldErrors, formatWhen } from './format.js';
 import { PHASE_TONE } from './campaigns-format.js';
 import { askConfirm } from './confirm-dialog.js';
 import { askSale } from './sale-prompt.js';
+import { subClosed, subOpened } from './back.js';
 import {
   CHANNELS, CHANNEL_LABEL, LOG_TEXT as T, amountFromText, dayText, moneyEventText, pendingText, phaseText, roasMeaning, roasText, salesText, todayPanama, usd, windowText,
 } from './campaign-log-format.js';
@@ -18,6 +19,7 @@ export async function renderCampaignLog(root) {
   root.replaceChildren(body);
 
   async function showList() {
+    subClosed();
     body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     let data;
     try { data = await api('/admin/api/campaign-results'); } catch (err) { body.replaceChildren(el('p', { class: 'notice error' }, err.message)); return; }
@@ -49,6 +51,7 @@ export async function renderCampaignLog(root) {
 
   async function showOne(id, { keepScroll = false } = {}) {
     const y = keepScroll ? window.scrollY : 0;
+    if (body.isConnected) subOpened(showList);
     body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     let d;
     try { d = await api(`/admin/api/campaign-results/${encodeURIComponent(id)}`); } catch (err) { body.replaceChildren(el('p', { class: 'notice error' }, err.message)); return; }

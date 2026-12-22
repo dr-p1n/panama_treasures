@@ -34,6 +34,7 @@ export function renderAppointments(body) {
     label: 'Buscar citas', placeholder: 'Buscar: nombre, WhatsApp o pieza',
     groups: [{ id: 'status', label: 'Estado', options: asOptions(STATUS_LABEL) }, { id: 'kind', label: 'Tipo', options: asOptions(KIND_LABEL) }],
     onChange: () => { if (last) sections.replaceChildren(...draw(last)); },
+    fold: true,
   });
   bar.node.hidden = true;
   const viewBtn = (id, label) => el('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => { view = id; paintView(); if (last) sections.replaceChildren(...draw(last)); } }, label);
@@ -43,8 +44,10 @@ export function renderAppointments(body) {
   views.hidden = true;
   function paintView() { nextBtn.setAttribute('aria-pressed', String(view === 'next')); allBtn.setAttribute('aria-pressed', String(view === 'all')); }
   paintView();
+  const explain = () => el('p', { class: 'muted small' }, 'Los clientes solicitan una cita desde el sitio; usted la confirma por WhatsApp y tiene la última palabra. Cada horario admite 2 citas confirmadas como máximo.');
   body.replaceChildren(el('section', { class: 'card' },
-    el('p', { class: 'muted small' }, 'Los clientes solicitan una cita desde el sitio; usted la confirma por WhatsApp y tiene la última palabra. Cada horario admite 2 citas confirmadas como máximo.'),
+    el('div', { class: 'only-wide' }, explain()),
+    el('details', { class: 'only-phone' }, el('summary', { class: 'muted small' }, 'Cómo funcionan las citas'), explain()),
     summary, views, bar.node),
   sections);
 

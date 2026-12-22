@@ -83,6 +83,16 @@ input[type="datetime-local"] { padding-right: 8px; }
 .chip[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
 .count { margin: 0 0 8px; font-size: 0.85rem; }
 
+/* The three inventories: "Filtros" by mechanism, metal, grade and certificate, with the count of pieces. */
+.facets { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
+.facet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.facet-head .count { margin: 0; white-space: nowrap; }
+.facet-head .btn { min-width: 0; }
+.facet-box { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); max-width: 48rem; }
+.facet-box[hidden] { display: none; }
+.facet { display: grid; gap: 2px; min-width: 0; }
+@media (min-width: 720px) { .facet-box { order: -1; } }
+
 .list { display: grid; gap: 12px; grid-template-columns: 1fr; }
 @media (min-width: 720px) { .list { grid-template-columns: 1fr 1fr; } }
 .item { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: var(--gutter); min-width: 0; }
@@ -546,6 +556,24 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 @media (min-width: 960px) {
   .fbar-group { grid-template-columns: 5.5rem 1fr; align-items: center; }
   .fbar .chips { flex-wrap: wrap; overflow: visible; }
+}
+
+/* ── Phone: what you came for first (Julio, 22 Dec). Only order and folding, no new colours. ──
+   Relojes: the first piece and its status buttons show without scrolling. Citas: the first appointment does. */
+.only-phone, .fbar-toggle { display: none; }
+@media (max-width: 719px) {
+  .only-wide, .banner.is-compact .banner-more, .page-about[data-tab="inventory"], .page-about[data-tab="leads"] { display: none; }
+  .only-phone { display: block; }
+  .only-phone summary { padding-block: 12px; cursor: pointer; }
+  .banner.is-compact > span:first-child { flex-basis: 7rem; }
+  .new-row { flex-wrap: nowrap; }
+  .new-row .btn { min-width: 0; padding: 0 12px; }
+  .new-row .btn.primary { flex: none; }
+  .fbar-toggle { display: block; justify-self: start; }
+  .fbar-fold:not(.is-open) .fbar-groups { display: none; }
+  .facets:not(.is-open) .facet-box { display: none; }
+  .facet:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .fbar-toggle[hidden] { display: none; }
 }
 
 /* ── Touch targets: 44 px on a phone or any touch screen ──

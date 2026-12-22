@@ -5,10 +5,11 @@ import { createPublishBar } from './publish-bar.js';
 import { countUnregisteredBrands, renderBrandNames } from './brands.js';
 import { openPreview, thumb } from './piece-preview.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { facetBar } from './facets.js';
+import { WATCH_FACETS } from './facet-format.js';
 import {
   fieldErrors, MOVEMENT_LABEL, STATUS_LABEL, STATUSES, eventLine, filterItems, formatMoney, itemNo, itemTitle,
-  onSiteBadge, warningText,
-} from './format.js';
+  onSiteBadge, warningText, soldLast } from './format.js';
 
 const FILTERS = [['all', 'Todas'], ['Available', 'Disponibles'], ['Reserved', 'Reservadas'], ['Sold', 'Vendidas'], ['off', 'Fuera del sitio'], ['noback', 'Sin foto de atrás']];
 
@@ -20,7 +21,8 @@ export async function renderInventory(root, me) {
 
   const bar = createPublishBar();
   const list = el('div', { class: 'list' });
-  const count = el('p', { class: 'muted count' });
+  const facets = facetBar({ facets: WATCH_FACETS, onChange: () => drawList() });   // by what the piece is
+  const visible = () => facets.apply(filterItems(state.items, state));
 
   // ── saving ──
   function replaceItem(item) {
@@ -215,6 +217,7 @@ export async function renderInventory(root, me) {
         state.q = '';
         state.status = 'all';
         search.value = '';
+        facets.clear();
         for (const c of chips.children) c.setAttribute('aria-pressed', String(c.dataset.v === 'all'));
         setDirty(false);
         newBox.replaceChildren();
@@ -383,11 +386,10 @@ export async function renderInventory(root, me) {
 
   // ── list ──
   function drawCount() {
-    const shown = filterItems(state.items, state);
-    count.textContent = `${shown.length} de ${state.items.length} piezas`;
+    facets.update(state.items, visible().length);
   }
   function drawList() {
-    const shown = filterItems(state.items, state);
+    const shown = soldLast(visible());   // what can still be sold comes first
     list.replaceChildren(...(shown.length ? shown.map(card) : [el('p', { class: 'muted' }, 'No hay piezas con ese filtro.')]));
     drawCount();
   }
@@ -408,10 +410,11 @@ export async function renderInventory(root, me) {
     try { const n = await countUnregisteredBrands(); brandsButton.textContent = n ? `Nombres de marcas · ${n} ${n === 1 ? 'nueva' : 'nuevas'}` : 'Nombres de marcas'; } catch { /* the button keeps its plain name */ }
   };
   const showBrands = () => renderBrandNames(brandsBox, { onChanged: () => { bar.markChanged(); refreshBrandsButton(); }, onClose: () => { brandsBox.replaceChildren(); refreshBrandsButton(); } });
-  const newButton = canEditSpecs ? el('div', { class: 'row' },
+  const newButton = canEditSpecs ? el('div', { class: 'row new-row' },
     el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva pieza'),
     brandsButton) : null;
-  root.replaceChildren(bar.node, ...(newButton ? [newButton] : []), newBox, brandsBox, search, chips, count, list);
+  bar.compact();   // on a phone the first piece has to fit under the notice
+  root.replaceChildren(bar.node, ...(newButton ? [newButton] : []), newBox, brandsBox, search, chips, facets.node, list);
   try {
     const data = await api('/admin/api/inventory');
     state.items = data.items;
