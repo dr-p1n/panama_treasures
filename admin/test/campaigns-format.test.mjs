@@ -56,12 +56,12 @@ test('dates read day first, in Spanish, never month/day/year', () => {
   assert.equal(longWhenPanama(null), 'Sin fecha');
 });
 
-import { nextStep, STEP_LABELS } from '../public/admin/campaigns-format.js';
+import { nextStep, publishBlocker, STEP_LABELS } from '../public/admin/campaigns-format.js';
 test('nextStep: a draft is told the one thing it lacks, in order: pieces, dates, then "Lista"', () => {
   assert.deepEqual(STEP_LABELS, ['Borrador', 'Lista', 'En vivo']);
   assert.match(nextStep({ startsAt: null, endsAt: null }, 0, 'draft').text, /añada las piezas/);
   assert.match(nextStep({ startsAt: null, endsAt: 5 }, 3, 'draft').text, /fecha de inicio y de cierre/);
-  assert.match(nextStep({ startsAt: 1, endsAt: 5 }, 3, 'draft').text, /«Lista para publicar»/);
+  assert.match(nextStep({ startsAt: 1, endsAt: 5 }, 3, 'draft').text, /«Publicar campaña»/);
   assert.equal(nextStep({ startsAt: 1, endsAt: 5 }, 3, 'draft').current, 0);
 });
 test('nextStep: ready and upcoming point at Publicar, live is step 3, ended and archived have nothing left', () => {
@@ -70,4 +70,13 @@ test('nextStep: ready and upcoming point at Publicar, live is step 3, ended and 
   assert.deepEqual([nextStep({}, 1, 'live').current, nextStep({}, 1, 'live').done], [2, false]);
   assert.equal(nextStep({}, 1, 'ended').done, true);
   assert.deepEqual([nextStep({}, 1, 'archived').current, nextStep({}, 1, 'archived').done], [-1, true]);
+});
+
+test('publishBlocker: pieces, both dates, in order and not over', () => {
+  const now = 1_000;
+  assert.match(publishBlocker({ startsAt: 1, endsAt: 2_000 }, 0, now), /piezas/);
+  assert.match(publishBlocker({ startsAt: null, endsAt: 2_000 }, 1, now), /fecha de inicio/);
+  assert.match(publishBlocker({ startsAt: 3_000, endsAt: 2_000 }, 1, now), /posterior/);
+  assert.match(publishBlocker({ startsAt: 1, endsAt: 500 }, 1, now), /ya pasó/);
+  assert.equal(publishBlocker({ startsAt: 1, endsAt: 2_000 }, 1, now), null);
 });
