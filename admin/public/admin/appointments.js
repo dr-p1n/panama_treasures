@@ -1,6 +1,8 @@
 // Citas: the appointments people request on the public site (to see a piece, or to bring one to sell). The visitor only asks;
 // the shop confirms by WhatsApp and has the last word. A horario holds at most 2 confirmed appointments, enforced by the server.
 import { api, el, toast } from './dom.js';
+import { openAddAppointment } from './appointment-add.js';
+import { isStaffConsent, staffConsentLabel } from './appointment-slots.js';
 import { countBy, filterItems } from './filter-format.js';
 import { filterBar } from './list-filter.js';
 import { UPCOMING_TEXT as UP, WINDOW_DAYS, upcomingByDay } from './upcoming-format.js';
@@ -34,6 +36,7 @@ export function renderAppointments(body) {
     label: 'Buscar citas', placeholder: 'Buscar: nombre, WhatsApp o pieza',
     groups: [{ id: 'status', label: 'Estado', options: asOptions(STATUS_LABEL) }, { id: 'kind', label: 'Tipo', options: asOptions(KIND_LABEL) }],
     onChange: () => { if (last) sections.replaceChildren(...draw(last)); },
+    fold: true,
   });
   bar.node.hidden = true;
   const viewBtn = (id, label) => el('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => { view = id; paintView(); if (last) sections.replaceChildren(...draw(last)); } }, label);
@@ -43,17 +46,29 @@ export function renderAppointments(body) {
   views.hidden = true;
   function paintView() { nextBtn.setAttribute('aria-pressed', String(view === 'next')); allBtn.setAttribute('aria-pressed', String(view === 'all')); }
   paintView();
+  const explain = () => el('p', { class: 'muted small' }, 'Los clientes solicitan una cita desde el sitio; usted la confirma por WhatsApp y tiene la última palabra. También puede anotar aquí las que acuerde en el local, por teléfono o por WhatsApp. Cada horario admite 2 citas confirmadas como máximo.');
+  // Shut until the list is in: the dialog needs it to show which hours are already taken.
+  const add = el('button', { type: 'button', class: 'btn primary', disabled: true, onclick: () => openAddAppointment({
+    appointments: last.appointments,
+    onAdded: (a) => {
+      // One further ahead than the 4-week view would not be on screen: show them all.
+      if (!upcomingByDay([a], { now: Date.now(), days: WINDOW_DAYS.citas }).length) { view = 'all'; paintView(); }
+      load();
+    },
+  }) }, '+ Anotar cita');
   body.replaceChildren(el('section', { class: 'card' },
-    el('p', { class: 'muted small' }, 'Los clientes solicitan una cita desde el sitio; usted la confirma por WhatsApp y tiene la última palabra. Cada horario admite 2 citas confirmadas como máximo.'),
-    summary, views, bar.node),
+    el('div', { class: 'only-wide' }, explain()),
+    el('details', { class: 'only-phone' }, el('summary', { class: 'muted small' }, 'Cómo funcionan las citas'), explain()),
+    el('div', { class: 'row' }, add), summary, views, bar.node),
   sections);
 
   async function load() {
     try {
       const out = await api(BASE);
       const n = out.counts;
-      summary.textContent = n.total ? `${n.requested} por confirmar · ${n.confirmed} confirmada(s) · ${n.total} en total.` : 'Todavía no hay citas solicitadas.';
+      summary.textContent = n.total ? `${n.requested} por confirmar · ${n.confirmed} confirmada(s) · ${n.total} en total.` : 'Todavía no hay citas.';
       last = out;
+      add.disabled = false;
       sections.replaceChildren(...draw(out));
     } catch (err) {
       sections.replaceChildren(el('p', { class: 'notice error' }, err.message));
@@ -106,9 +121,11 @@ export function renderAppointments(body) {
     }
     if (a.status === 'declined' || a.status === 'cancelled') buttons.push(el('button', { type: 'button', class: 'btn', onclick: () => patch(a, { status: 'requested' }, 'Cita reabierta.') }, 'Reabrir'));
     buttons.push(el('button', { type: 'button', class: 'btn danger', onclick: () => remove(a) }, 'Eliminar'));
-    const place = a.kind === 'view'
+    const byTeam = isStaffConsent(a.consentVersion); // written down here: the piece is free text, not a page of the site
+    const place = a.kind === 'view' && !byTeam
       ? (a.piece ? el('p', { class: 'small' }, 'Pieza: ', el('a', { href: `https://panamatreasures.com/product/${encodeURIComponent(a.piece)}`, target: '_blank', rel: 'noopener noreferrer' }, a.piece)) : el('p', { class: 'muted small' }, 'Sin pieza indicada.'))
-      : el('p', { class: 'small' }, `Trae: ${a.piece || 'no indicó la pieza'}`);
+      : a.kind === 'view' ? el('p', { class: a.piece ? 'small' : 'muted small' }, a.piece ? `Pieza: ${a.piece}` : 'Sin pieza indicada.')
+        : el('p', { class: 'small' }, `Trae: ${a.piece || 'no indicó la pieza'}`);
     return el('div', { class: 'para' },
       el('div', { class: 'reg-head' }, el('strong', {}, when(a.slotStart)), el('span', { class: `badge ${open ? 'warn' : ''}` }, STATUS_LABEL[a.status])),
       a.invite ? el('p', { class: 'small' }, el('span', { class: 'badge' }, 'Invitación VIP'), ` ${a.invite.label}`) : null,
@@ -119,7 +136,7 @@ export function renderAppointments(body) {
       place,
       a.email ? el('p', { class: 'small' }, a.email) : null,
       a.message ? el('p', { class: 'small' }, a.message) : null,
-      el('p', { class: 'muted small' }, `Solicitada ${stamp(a.createdAt)} · ${a.lang === 'en' ? 'inglés' : 'español'}${a.handledBy ? ` · atendida por ${a.handledBy}` : ''} · texto de consentimiento ${a.consentVersion}`),
+      el('p', { class: 'muted small' }, `${byTeam ? 'Anotada por el equipo' : 'Solicitada'} ${stamp(a.createdAt)} · ${a.lang === 'en' ? 'inglés' : 'español'}${a.handledBy ? ` · atendida por ${a.handledBy}` : ''} · ${byTeam ? `aceptó ${staffConsentLabel(a.consentVersion).toLowerCase()}` : `texto de consentimiento ${a.consentVersion}`}`),
       a.kind === 'sell' ? quoteForm(a) : null,
       el('div', { class: 'row' }, ...buttons));
   }

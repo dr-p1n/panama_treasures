@@ -9,7 +9,9 @@ import Countdown from '@/components/CampaignCountdown';
 import AppImage from '@/components/ui/AppImage';
 import { formatPrice } from '@/data/watches';
 import type { Campaign } from '@/data/campaigns';
-import { CONSENT_TEXT, campaignContext, originalPrice, priceView, phaseAt, type Phase } from '@/lib/campaign-logic';
+import HolidaySnow from '@/components/HolidaySnow';
+import GiftWord, { HolidayTitle } from '@/components/GiftWord';
+import { CONSENT_TEXT, campaignContext, campaignTitles, isHolidayCampaign, originalPrice, priceView, phaseAt, type Phase } from '@/lib/campaign-logic';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
 export interface CampaignPieceView {
@@ -52,7 +54,9 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
   }, []);
   const phase: Phase | null = now == null ? null : phaseAt(campaign, now);
 
-  const title = pick(campaign.titleEs, campaign.titleEn);
+  const names = campaignTitles(campaign);
+  const title = pick(names.es, names.en);
+  const holiday = phase === 'live' && isHolidayCampaign(campaign.slug);
   const ctx = campaignContext(campaign.slug);
   const kicker = ctx ? pick(ctx.kickerEs, ctx.kickerEn) : '';
   // The shop's own subtitle wins; otherwise the site says what this campaign is.
@@ -60,7 +64,9 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
   const intro = paras(campaign.introEs, campaign.introEn);
   const terms = paras(campaign.termsEs, campaign.termsEn);
   const ctaLabel = pick(campaign.ctaLabelEs, campaign.ctaLabelEn) || t('Escríbanos por WhatsApp', 'Message us on WhatsApp');
-  const ctaMessage = pick(campaign.ctaMessageEs, campaign.ctaMessageEn) || t(`Hola, quisiera información sobre ${title}.`, `Hello, I would like information about ${title}.`);
+  const ctaMessage = pick(campaign.ctaMessageEs, campaign.ctaMessageEn) || (isHolidayCampaign(campaign.slug)
+    ? t(`Hola, quisiera información sobre los ${title}.`, `Hello, I would like information about the ${title}.`)
+    : t(`Hola, quisiera información sobre ${title}.`, `Hello, I would like information about ${title}.`));
   const waHref = trackedWhatsAppHref({ channel: 'campaign', message: ctaMessage, campaignId: campaign.id });
   const hero = campaign.heroImage;
   const formOpen = campaign.form != null && phase !== 'ended';
@@ -83,9 +89,10 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
           <img src={hero} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-b from-navy/60 via-navy/70 to-navy" aria-hidden="true" />
+        {holiday ? <HolidaySnow /> : null}
         <div className="relative max-w-4xl mx-auto text-center">
-          <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>
-          <h1 className="font-display text-4xl md:text-6xl text-offwhite leading-tight">{title}</h1>
+          {holiday ? <div className="mb-6"><GiftWord /></div> : <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>}
+          <h1 className={`font-display text-4xl md:text-6xl text-offwhite leading-tight${holiday ? ' holiday-shine' : ''}`}>{holiday ? <HolidayTitle /> : title}</h1>
           {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
 
           {phase === 'upcoming' && campaign.startsAt != null ? (
@@ -99,7 +106,7 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
             </p>
           ) : null}
           {phase === 'upcoming' && campaign.startsAt != null ? <Countdown target={campaign.startsAt} label={t('Comienza en', 'Starts in')} /> : null}
-          {phase === 'live' && campaign.endsAt != null ? <Countdown target={campaign.endsAt} label={t('Termina en', 'Ends in')} /> : null}
+          {phase === 'live' && campaign.endsAt != null ? <Countdown target={campaign.endsAt} label={t('Termina en', 'Ends in')} holiday={holiday} /> : null}
           {phase === 'ended' ? (
             <p className="mt-6 inline-block border border-offwhite/30 px-4 py-2 text-sm text-offwhite/80">
               {t('Esta campaña ha finalizado. Los precios mostrados son los del catálogo.', 'This campaign has ended. Prices shown are the regular catalog prices.')}
@@ -199,8 +206,8 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
   const eyebrow = p.jewelry ? (lang === 'es' ? p.jewelry.typeEs : p.jewelry.typeEn) : p.brand;
 
   return (
-    <li className="panel-glass flex flex-col">
-      <div className="relative aspect-square bg-navy-light">
+    <li className={`panel-glass flex flex-col${phase === 'live' && isHolidayCampaign(campaign.slug) ? ' holiday-lights' : ''}`}>
+      <div className={`relative aspect-square ${p.jewelry ? 'bg-navy-light' : 'bg-white'}`}>
         {p.image ? <AppImage src={p.image} alt={p.jewelry ? heading : `${p.brand} ${p.model} ${p.reference}`} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-contain p-4" /> : null}
         {!available ? (
           <span className="absolute top-3 left-3 bg-navy/90 border border-offwhite/30 px-3 py-1 text-2xs uppercase tracking-widest text-offwhite/80">

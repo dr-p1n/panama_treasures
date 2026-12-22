@@ -3,6 +3,9 @@
 import { askSale } from './sale-prompt.js';
 import { api, el, toast, uploadFile } from './dom.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { facetBar } from './facets.js';
+import { createPlaces, forgetPlaces, redrawWhere, storageBlock, whereLine } from './storage.js';
+import { JEWEL_FACETS, locationFacet } from './facet-format.js';
 import { openPreview, thumb } from './piece-preview.js';
 import { STATUS_LABEL, STATUSES, formatMoney } from './format.js';
 import { CATEGORY_LABEL, CATEGORY_PLURAL, FILTERS, filterJewels, jewelDetail, jewelEventLine, jewelFieldErrors, jewelNo, jewelTitle } from './jewelry-format.js';
@@ -16,7 +19,9 @@ export async function renderJewelry(root, me) {
   const state = { items: [], q: '', status: 'all', category: 'all', open: new Set() };
 
   const list = el('div', { class: 'list' });
-  const count = el('p', { class: 'muted count' });
+  const places = createPlaces();
+  const facets = facetBar({ facets: [...JEWEL_FACETS, locationFacet(() => places.list)], onChange: () => drawList() });   // by what the piece is
+  const visible = () => facets.apply(filterJewels(state.items, state));
   const newBox = el('div', {});
 
   function field(label, input, error) {
@@ -133,6 +138,7 @@ export async function renderJewelry(root, me) {
         state.open.add(item.id);
         state.q = ''; state.status = 'all'; state.category = 'all';
         search.value = '';
+        facets.clear();
         drawChips();
         setDirty(false);
         newBox.replaceChildren();
@@ -183,6 +189,12 @@ export async function renderJewelry(root, me) {
     } catch (e) { toast(e.message, { tone: 'error' }); }
   }
 
+  // ── where it is kept ──
+  const redrawPlaces = () => { redrawWhere(list, places, state.items); drawCount(); };
+  const placesChanged = () => { forgetPlaces(places, state.items); if (facets.prune(state.items)) drawList(); else redrawPlaces(); };
+  const storage = (item) => storageBlock(item, { places, kind: 'jewel', canEdit: canEditSpecs, onSaved: redrawPlaces, onPlacesChanged: placesChanged });
+
+  // ── one card ──
   function card(item) {
     const open = state.open.has(item.id);
     const statusButtons = el('div', { class: 'seg', role: 'group', 'aria-label': 'Estado' },
@@ -194,12 +206,13 @@ export async function renderJewelry(root, me) {
           el('div', {},
             el('p', { class: 'item-no' }, `N.º ${jewelNo(item)} · ${CATEGORY_LABEL[item.category] || item.category}`),
             el('h3', { class: 'item-title' }, jewelTitle(item)),
-            el('p', { class: 'muted small' }, jewelDetail(item)))),
+            el('p', { class: 'muted small' }, jewelDetail(item)),
+            whereLine(places, item))),
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
       statusButtons,
       item.status === 'Sold' && buyerOpts.canBuyer ? el('div', {}, el('button', { type: 'button', class: 'link', onclick: () => openBuyer(item.id) }, 'Anotar o cambiar el comprador')) : null,
       el('button', { type: 'button', class: 'btn', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar pieza'));
-    if (open) node.append(editPanel(item));
+    if (open) node.append(storage(item), editPanel(item));
     return node;
   }
 
@@ -295,10 +308,10 @@ export async function renderJewelry(root, me) {
 
   // ── list and filters ──
   function drawCount() {
-    count.textContent = `${filterJewels(state.items, state).length} de ${state.items.length} piezas`;
+    facets.update(state.items, visible().length);
   }
   function drawList() {
-    const shown = filterJewels(state.items, state);
+    const shown = visible();
     const empty = state.items.length
       ? 'No hay piezas con ese filtro.'
       : 'Todavía no hay joyas ni gemas en el inventario.' + (isOwner ? ' Use «Nueva joya o gema» para agregar la primera.' : canEditSpecs ? ' Use «Nueva joya o gema»: un propietario la aprueba.' : ' Un propietario las agrega.');
@@ -306,7 +319,7 @@ export async function renderJewelry(root, me) {
     drawCount();
   }
 
-  const search = el('input', { type: 'search', class: 'search', placeholder: 'Buscar número, título, material o piedras', 'aria-label': 'Buscar', oninput: (e) => { state.q = e.target.value; drawList(); } });
+  const search = el('input', { type: 'search', class: 'search', placeholder: 'Buscar número, título, material, piedras o código', 'aria-label': 'Buscar', oninput: (e) => { state.q = e.target.value; drawList(); } });
   const statusChips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar por estado' });
   const categoryChips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar por tipo' });
   function drawChips() {
@@ -317,9 +330,10 @@ export async function renderJewelry(root, me) {
   }
 
   const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva joya o gema')) : null;
-  root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Segundo catálogo, aparte de los relojes. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, count, list));
+  root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Segundo catálogo, aparte de los relojes. Todavía no tiene página pública ni publicación.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, facets.node, list));
   try {
-    state.items = (await api('/admin/api/jewelry')).items;
+    const [data] = await Promise.all([api('/admin/api/jewelry'), places.load()]);
+    state.items = data.items;
     drawChips();
     drawList();
   } catch (err) {

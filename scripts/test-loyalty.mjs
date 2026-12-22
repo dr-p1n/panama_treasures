@@ -10,12 +10,14 @@ import { REPO } from './content-modules.mjs';
 import { qrModules } from '../src/lib/qr.ts';
 import {
   buildGiftMail, buildPointsView, buildWalletView, cardBalance, cardState, createGiftCardFromPayment, earnForPurchase, formatDate, getPointsView, getWalletView,
-  discountScanUrl, discountState, levelFor, loadSettings, newDiscountCode, newGiftCode, normCode, normDiscountCode, parseGiftOrder, parseLevels, redeemDiscount, settingsFrom, usd, DAY_MS, DEFAULT_GIFT_LIMITS,
+  discountScanUrl, discountState, levelFor, loadSettings, newDiscountCode, newGiftCode, normCode, normDiscountCode, isGiftAmount, parseGiftOrder, parseLevels, redeemDiscount, settingsFrom, usd, DAY_MS, DEFAULT_GIFT_LIMITS,
 } from '../src/lib/loyalty-logic.ts';
 
 import * as adminFmt from '../admin/public/admin/loyalty-format.js';
 import * as adminCopy from '../admin/public/admin/client-copy-format.js';
 import * as siteCopy from '../src/lib/client-copy-logic.ts';
+import { giftMail } from '../admin/src/lib/gift-mail.js';
+import { createOffsiteCard } from '../admin/src/lib/loyalty-db.js';
 
 const NOW = 1_800_000_000_000;
 
@@ -275,6 +277,13 @@ test('J  wallet from the database: the recipient claims by signing in with the e
   assert.equal(used.cards[0].balanceCents, 15_000); assert.equal(used.certificatesCents, 15_000);
 });
 
+test('J2 a lingote bought for oneself says no «De:» (it would name its own owner)', async () => {
+  const db = newDb();
+  const me = addCustomer(db, 'ana@example.com', 'Ana Prueba');
+  db.raw.prepare(`INSERT INTO gift_cards (code, amount_cents, source, buyer_customer_id, owner_customer_id, created_at) VALUES ('PT-AAAA-CCCC', 10000, 'purchase', ?, ?, ?)`).run(me, me, NOW);
+  assert.equal((await getWalletView(db, { id: me, email: 'ana@example.com' }, NOW + 1)).cards[0].from, '');
+});
+
 test('K  gift order: the configured amounts, e-mail required, WhatsApp optional, text cleaned and capped', () => {
   const L = DEFAULT_GIFT_LIMITS;
   const ok = parseGiftOrder({ amountCents: 25_000, recipientName: '  María \n Pérez ', recipientEmail: ' MARIA@Example.com ', recipientWhatsapp: '+507 6000-0000', message: '¡Feliz Navidad!', method: 'yappy' }, L);
@@ -411,6 +420,22 @@ test('N  the gift e-mail names the amount and the sender, escapes what people ty
   assert.match(m.text, /https:\/\/panamatreasures\.com\/cuenta\/billetera/);
   assert.ok(!m.html.includes('<b>')); assert.ok(m.html.includes('&lt;b&gt;'));
   assert.ok(!m.text.includes('PT-')); // the code itself is never e-mailed: the recipient sees it signed in
+});
+
+test('N2 the admin sends the same gift e-mail as the site, and sells the same amounts', () => {
+  const c = { recipientName: 'María <b>', buyerName: 'Daniela', amountCents: 25_000, message: '¡Feliz "Navidad"!', expiresAt: NOW };
+  for (const x of [c, { ...c, buyerName: '', message: '', expiresAt: null }]) assert.deepEqual(giftMail(x, 'https://panamatreasures.com'), buildGiftMail(x, 'https://panamatreasures.com'));
+  for (const cents of [0, 2_400, 2_500, 2_550, 25_000, 200_000, 200_100]) assert.equal(adminFmt.isGiftAmount(cents, DEFAULT_GIFT_LIMITS), isGiftAmount(cents, DEFAULT_GIFT_LIMITS), String(cents));
+});
+
+test('N3 a lingote created in the admin lands in the Bóveda of the person who receives it', async () => {
+  const db = newDb();
+  const c = db.raw.prepare(`INSERT INTO customers (email, name, whatsapp, consent_on, consent_version, created_at) VALUES (?,?,'',1,'v',1)`);
+  c.run('beto@example.com', 'Beto'); c.run('caro@example.com', 'Caro');
+  assert.equal(await createOffsiteCard(db, { code: 'PT-ABCD-EFGH', amountCents: 25_000, recipientName: 'Caro', recipientWhatsapp: '', recipientEmail: 'caro@example.com', message: '', now: NOW, expiresAt: null, customerId: 1, requestId: 'req-0000-0000-0001', method: 'cash', reference: '', pointsPending: 2, multiplier: 1, actor: 'duena@x.com' }), true);
+  const w = await getWalletView(db, { id: 2, email: 'caro@example.com' }, NOW + 1);
+  assert.equal(w.claimedNow, 1); assert.equal(w.certificatesCents, 25_000); assert.equal(w.points, 0);
+  assert.equal((await getWalletView(db, { id: 1, email: 'beto@example.com' }, NOW + 2)).sent.length, 1);
 });
 
 test('O  formatting: dollars without cents when whole, Panama dates (UTC-5)', () => {

@@ -2,11 +2,12 @@
 // An appointment is personal data: nothing here logs a name, number or e-mail anywhere but the board the signed-in staff member
 // opened. The visitor only REQUESTS; the shop confirms (by WhatsApp) and has the last word.
 import { panamaToMs } from '../../public/admin/dates.js';
+import { CONSENT_WAYS, SLOT_CAPACITY, isStaffSlot, staffConsent } from '../../public/admin/appointment-slots.js';
 
 export const APPT_STATUSES = ['requested', 'confirmed', 'declined', 'cancelled', 'done'];
 export const APPT_STATUS_LABEL = { requested: 'Por confirmar', confirmed: 'Confirmada', declined: 'Rechazada', cancelled: 'Cancelada', done: 'Realizada' };
 export const KIND_LABEL = { view: 'Ver una pieza', sell: 'Vender una pieza' };
-export const CAPACITY = 2; // confirmed appointments per slot; the same number the public page uses (src/lib/appointment-logic.ts)
+export const CAPACITY = SLOT_CAPACITY; // confirmed appointments per slot; the same number the public page uses
 
 /** From -> allowed next statuses. A declined or cancelled one can be reopened (an undo); a done one is final. */
 export const TRANSITIONS = {
@@ -69,4 +70,33 @@ export function parseAppointmentPatch(body) {
   }
   if (!Object.keys(out).length) return bad({ body: 'empty' });
   return out;
+}
+
+const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[^\s@<>"',;]{2,}$/;
+const oneLine = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/ +/g, ' ').trim().slice(0, max) : '');
+
+/**
+ * An appointment the team writes down (the person asked at the shop, by phone or by WhatsApp). { value } or { err }.
+ * `consent` says how they agreed to leave their details: it is required (Ley 81 de 2019) and is stored as the consent version.
+ */
+export function parseNewAppointment(body, now) {
+  const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+  const fields = {};
+  const kind = b.kind === 'view' || b.kind === 'sell' ? b.kind : null;
+  if (!kind) fields.kind = 'invalid';
+  if (!isStaffSlot(b.slot, now)) fields.slot = 'invalid';
+  const name = oneLine(b.name, 100);
+  if (name.length < 2) fields.name = 'invalid';
+  const whatsapp = typeof b.whatsapp === 'string' ? b.whatsapp.replace(/[\s().-]/g, '').replace(/^\+/, '') : '';
+  if (!/^\d{8,15}$/.test(whatsapp)) fields.whatsapp = 'invalid';
+  const email = oneLine(b.email, 254);
+  if (email && !EMAIL.test(email)) fields.email = 'invalid';
+  if (!Object.hasOwn(CONSENT_WAYS, b.consent)) fields.consent = 'required';
+  if (Object.keys(fields).length) return bad(fields);
+  return {
+    value: {
+      kind, slot: b.slot, name, whatsapp, email, piece: oneLine(b.piece, 200), message: oneLine(b.message, 1000),
+      lang: b.lang === 'en' ? 'en' : 'es', consentVersion: staffConsent(b.consent),
+    },
+  };
 }

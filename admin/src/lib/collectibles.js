@@ -136,6 +136,7 @@ export const toCollectible = (r) => ({
   year: r.year_text || '', yearNum: r.year_num ?? null, mintMark: r.mint_mark || '', catalogRef: r.catalog_ref || '', material: r.material || '',
   fineness: r.fineness ?? null, weightG: r.weight_g, diameterMm: r.diameter_mm || 0, grader: r.grader || 'none', grade: r.grade || '',
   certNumber: r.cert_number || '', internalCode: r.internal_code ?? null,
+  locationId: r.location_id ?? null, shopCode: r.internal_code || '',   // a collectible's shop code is its internal code
   photo: r.photo_key ? { key: r.photo_key, url: `${MEDIA_BASE}/${r.photo_key}`, uploadedAt: r.photo_at } : null,
 });
 

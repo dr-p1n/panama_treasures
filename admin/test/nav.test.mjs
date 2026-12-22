@@ -10,24 +10,24 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(shape(nav), [
     ['Escritorio', ['Escritorio']],
-    ['Inventario', ['Relojes', 'Joyas y gemas', 'Coleccionables', 'Por aprobar', 'Ventas', 'Menú privado']],
-    ['Clientes', ['Por responder', 'Citas', 'Consultas', 'VIP']],
-    ['Campañas', ['Campañas', 'Resultados', 'Próximamente']],
+    ['Inventario', ['Resumen', 'Relojes', 'Joyas y gemas', 'Coleccionables', 'Por aprobar', 'Ventas', 'Menú privado']],
+    ['Clientes', ['Resumen', 'Por responder', 'Citas', 'Consultas', 'VIP']],
+    ['Campañas', ['Resumen', 'Campañas', 'Resultados', 'Próximamente']],
     ['Lealtad', ['Resumen', 'Compras', 'Clientes y puntos', 'Lingotes', 'Listas', 'Reportes', 'Ajustes', 'Textos']],
-    ['Arcade', ['Juegos', 'Tablas por campaña']],
+    ['Arcade', ['Resumen', 'Juegos', 'Tablas por campaña']],
     ['Contenido', ['Contenido']],
   ]);
-  assert.deepEqual(nav[1].views[3].tabs, ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts']);
+  assert.deepEqual(nav[1].views[4].tabs, ['approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts']);
   assert.equal(nav.some((e) => e.label === 'Otros'), false);
 });
 
 test('a tab a role does not have is never drawn: sales sees Escritorio, Inventario (no queue) and Clientes (Citas and Consultas, no VIP)', () => {
-  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Escritorio', ['Escritorio']], ['Inventario', ['Relojes', 'Joyas y gemas', 'Coleccionables']], ['Clientes', ['Por responder', 'Citas', 'Consultas']], ['Lealtad', ['Compras', 'Clientes y puntos', 'Lingotes']], ['Arcade', ['Tablas por campaña']]]);
+  assert.deepEqual(shape(buildNav(tabsFor('sales'))), [['Escritorio', ['Escritorio']], ['Inventario', ['Resumen', 'Relojes', 'Joyas y gemas', 'Coleccionables']], ['Clientes', ['Resumen', 'Por responder', 'Citas', 'Consultas']], ['Lealtad', ['Compras', 'Clientes y puntos', 'Lingotes']], ['Arcade', ['Tablas por campaña']]]);
 });
 
 test('editor: no Citas, so Clientes holds Por responder and VIP; an empty entry disappears; no role gets an empty menu', () => {
   const nav = buildNav(tabsFor('editor'));
-  assert.deepEqual(nav.find((e) => e.id === 'clients').views.map((v) => v.label), ['Por responder', 'VIP']);
+  assert.deepEqual(nav.find((e) => e.id === 'clients').views.map((v) => v.label), ['Resumen', 'Por responder', 'VIP']);
   assert.deepEqual(buildNav([]), []);
   assert.deepEqual(buildNav(['content']).map((e) => e.id), ['content']);
 });
@@ -75,15 +75,23 @@ test('pageHead: every screen of every role has a title and a one-line context; a
 
 test('the sub-screens a sidebar draws are the views of the entry: a role never gets one it lacks, and a single-view entry has none', () => {
   const clients = (role) => buildNav(tabsFor(role)).find((e) => e.id === 'clients').views.map((v) => v.id);
-  assert.deepEqual(clients('owner'), ['todo', 'leads', 'consultas', 'vip']);
-  assert.deepEqual(clients('sales'), ['todo', 'leads', 'consultas']);
-  assert.deepEqual(clients('editor'), ['todo', 'vip']);
+  assert.deepEqual(clients('owner'), ['clients-board', 'todo', 'leads', 'consultas', 'vip']);
+  assert.deepEqual(clients('sales'), ['clients-board', 'todo', 'leads', 'consultas']);
+  assert.deepEqual(clients('editor'), ['clients-board', 'todo', 'vip']);
   const inventory = (role) => buildNav(tabsFor(role)).find((e) => e.id === 'inventory').views.map((v) => v.id);
-  assert.deepEqual(inventory('owner'), ['inventory', 'jewelry', 'collectibles', 'approve', 'sales-report', 'private-menu']);
-  assert.deepEqual(inventory('editor'), ['inventory', 'jewelry', 'collectibles', 'approve', 'private-menu']);
-  assert.deepEqual(inventory('sales'), ['inventory', 'jewelry', 'collectibles']); // sales never sees the private menu
+  assert.deepEqual(inventory('owner'), ['inventory-board', 'inventory', 'jewelry', 'collectibles', 'approve', 'sales-report', 'private-menu']);
+  assert.deepEqual(inventory('editor'), ['inventory-board', 'inventory', 'jewelry', 'collectibles', 'approve', 'private-menu']);
+  assert.deepEqual(inventory('sales'), ['inventory-board', 'inventory', 'jewelry', 'collectibles']); // sales never sees the private menu
   const nav = buildNav(tabsFor('owner'));
   assert.deepEqual(nav.filter((e) => e.views.length > 1).map((e) => e.id), ['inventory', 'clients', 'campaigns', 'loyalty', 'game']);
+});
+
+test('an area with several screens opens on its board; Lealtad keeps its own Resumen; one screen alone gets none', () => {
+  const nav = buildNav(tabsFor('owner'));
+  for (const id of ['inventory', 'clients', 'campaigns', 'game']) assert.equal(firstTab(nav.find((e) => e.id === id).views[0]), `board-${id}`);
+  assert.equal(firstTab(nav.find((e) => e.id === 'loyalty').views[0]), 'loyalty-summary');
+  assert.equal(pageHead(nav, 'board-clients').title, 'Clientes');
+  assert.equal(locate(buildNav(tabsFor('sales')), 'board-game'), null); // sales has only the boards in Arcade
 });
 
 test('"Todas" (Por aprobar) is first and exists only for a role that has at least two of the queues', () => {

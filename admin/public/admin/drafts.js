@@ -2,6 +2,7 @@
 // A piece enters the catalog in two steps: it is submitted here (or from "Nueva pieza" by an editor), and an owner approves it.
 // Until then it is not in Inventario, not on the site and not in any export. Spanish throughout.
 import { api, el, toast, uploadFile } from './dom.js';
+import { withWhiteBackground } from './white-bg.js';
 import { createPublishBar } from './publish-bar.js';
 import { draftThumb } from './piece-preview.js';
 import { DRAFT_STATUS_LABEL, MOVEMENT_LABEL, approvalFailure, formatMoney, formatWhen, itemTitle, reasonLabel, rowProblem } from './format.js';
@@ -15,7 +16,7 @@ const chunks = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (
 
 export async function renderDrafts(root, me) {
   const isOwner = me.role === 'owner';
-  const bar = createPublishBar();
+  const bar = createPublishBar({ slim: true });
   const state = { pending: [], decided: [], selected: new Set() };
   const importBox = el('section', { class: 'card' });
   const queueBox = el('div', {});
@@ -55,7 +56,9 @@ export async function renderDrafts(root, me) {
     if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('La foto de un reloj debe ser JPG o PNG.', { tone: 'error' });
     if (file.size > PHOTO_MAX) return toast('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.', { tone: 'error' });
     try {
-      await uploadFile(`/admin/api/drafts/${draft.id}/photo${side === 'front' ? '' : `?side=${side}`}`, file);
+      const chosen = await withWhiteBackground(file);
+      if (!chosen) return;
+      await uploadFile(`/admin/api/drafts/${draft.id}/photo${side === 'front' ? '' : `?side=${side}`}`, chosen);
       toast(`Foto ${{ front: 'de frente', back: 'de atrás', side: 'lateral', detail: 'de detalle' }[side]} guardada. Se adjunta a la pieza cuando se apruebe.`);
       await load();
     } catch (err) {
@@ -72,7 +75,7 @@ export async function renderDrafts(root, me) {
   const canTouch = (d) => isOwner || d.submittedBy === me.email;
 
   function draftRow(d) {
-    const spec = [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
+    const spec = [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.material || null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
     const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de frente de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, 'front'); } });
     const more = [['back', 'de atrás', d.photoBack], ['side', 'lateral (opcional)', d.photoSide], ['detail', 'de detalle (opcional)', d.photoDetail]].map(([side, name, have]) => {
       const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto ${name} de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, side); } });
@@ -230,7 +233,7 @@ export async function renderDrafts(root, me) {
     el('p', { class: 'muted' }, isOwner
       ? 'Suba una hoja de Excel (.xlsx) o un CSV con una pieza por fila. Primero se revisa; luego las piezas esperan aquí hasta que usted las apruebe.'
       : 'Suba una hoja de Excel (.xlsx) o un CSV con una pieza por fila. Primero se revisa; luego las piezas esperan aquí hasta que un propietario las apruebe.'),
-    el('p', { class: 'hint' }, 'Columnas: Marca, Modelo, Referencia, Precio (obligatorias: marca, modelo y precio), y opcionales Movimiento, Tamaño (mm), Caja, Papeles, Estado. Hasta 5 MB.'),
+    el('p', { class: 'hint' }, 'Columnas: Marca, Modelo, Referencia, Precio (obligatorias: marca, modelo y precio), y opcionales Movimiento, Tamaño (mm), Metal, Caja, Papeles, Estado. Hasta 5 MB.'),
     el('div', { class: 'row' }, fileInput,
       el('button', { type: 'button', class: 'btn', onclick: () => download('plantilla-catalogo.csv', TEMPLATE_CSV, 'text/csv;charset=utf-8') }, 'Descargar plantilla (CSV)')),
     preview);

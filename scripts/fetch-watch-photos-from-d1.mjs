@@ -14,6 +14,8 @@
 // matches the object's name is not downloaded again, so an unchanged D1 changes nothing on disk.
 // The back, the side view and the detail are the next pictures of the piece's page; the importer adds them to `images` after the front, in that order.
 // Without migration 0019 / 0023 those photos are skipped and the fronts are copied as always.
+// scripts/photo-overrides/<hash>.<ext> is the retouched copy (white background) of the upload whose key carries that hash: it is
+// published instead of the upload. A new photo of the piece has a new hash, so it is published as it was uploaded.
 // Safe by construction: a failed download, a bad type or a missing table (migration 0010 not applied yet) skips that piece and
 // never deletes anything, so a bucket outage cannot empty the catalog. Needs Node 22.18+.
 import { createHash } from 'node:crypto';
@@ -94,6 +96,14 @@ for (const [side, rows] of [['front', fronts], ['back', others.back], ['side', o
     if (!m || m[1] !== r.slug || m[3] !== r.ext || !SLUG_RE.test(r.slug)) { console.error(`Skipped ${r.slug}: unexpected photo key ${r.key}`); skipped++; continue; }
     const target = `${DIR}/${name(r.slug, r.ext)}`;
     const other = `${DIR}/${name(r.slug, r.ext === 'png' ? 'jpg' : 'png')}`;
+    const override = `${root}/scripts/photo-overrides/${m[2]}.${r.ext}`;
+    if (existsSync(override)) {
+      const retouched = readFileSync(override);
+      if (existsSync(target) && retouched.equals(readFileSync(target))) same++;
+      else { writeFileSync(target, retouched); wrote++; }
+      if (existsSync(other)) rmSync(other);
+      continue;
+    }
     if (existsSync(target) && createHash('sha256').update(readFileSync(target)).digest('hex').startsWith(m[2])) {
       if (existsSync(other)) rmSync(other); // the uploaded photo wins over a leftover of the other type
       same++;

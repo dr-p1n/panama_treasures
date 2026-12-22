@@ -55,7 +55,7 @@ export const presentDraft = (r, excluded) => {
   return {
     id: r.id, status: r.status, source: r.source, batch: r.batch, batchLabel: r.batch_label, slug: r.slug,
     brand: r.brand, model: r.model, reference: r.reference || '', movement: r.movement, caseSizeMm: r.case_size_mm,
-    hasBox: Boolean(r.has_box), hasPapers: Boolean(r.has_papers), priceUsd: r.price_usd, itemStatus: r.item_status,
+    hasBox: Boolean(r.has_box), hasPapers: Boolean(r.has_papers), material: r.material || '', priceUsd: r.price_usd, itemStatus: r.item_status,
     photo: r.photo_key ? { key: r.photo_key, url: `${MEDIA_BASE}/${r.photo_key}` } : null,
     photoBack: r.photo_back_key ? { key: r.photo_back_key, url: `${MEDIA_BASE}/${r.photo_back_key}` } : null,
     photoSide: r.photo_side_key ? { key: r.photo_side_key, url: `${MEDIA_BASE}/${r.photo_side_key}` } : null,
@@ -70,7 +70,7 @@ export const presentDraft = (r, excluded) => {
 /** A draft row as the validated piece fields `createWatch` takes. */
 export const draftToPiece = (r) => ({
   slug: r.slug, brand: r.brand, model: r.model, reference: r.reference || '', movement: r.movement, caseSizeMm: r.case_size_mm,
-  hasBox: Boolean(r.has_box), hasPapers: Boolean(r.has_papers), priceUsd: r.price_usd, status: r.item_status,
+  hasBox: Boolean(r.has_box), hasPapers: Boolean(r.has_papers), material: r.material || '', priceUsd: r.price_usd, status: r.item_status,
 });
 
 /** The ids of a decide request ({ ids: [1, 2] }), or null when it is not a list of 1..MAX_APPROVE positive integers. */

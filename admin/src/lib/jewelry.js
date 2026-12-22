@@ -68,6 +68,7 @@ export const toJewel = (r) => ({
   updatedAt: r.updated_at, createdAt: r.created_at ?? null, soldAt: r.sold_at ?? null,
   category: r.category, titleEs: r.title_es, titleEn: r.title_en || '', reference: r.reference || '', material: r.material || '',
   weightG: r.weight_g, stones: r.stones || '', hasCertificate: Boolean(r.has_certificate), hasBox: Boolean(r.has_box),
+  locationId: r.location_id ?? null, shopCode: r.shop_code || '',
   photo: r.photo_key ? { key: r.photo_key, url: `${MEDIA_BASE}/${r.photo_key}`, uploadedAt: r.photo_at } : null,
 });
 

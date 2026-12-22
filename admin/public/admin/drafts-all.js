@@ -3,6 +3,7 @@
 // decision to each one with its own ids. Importing a file stays in Relojes / Joyas / Gemas, where the template for each kind is.
 // Texts are Spanish DRAFTS until approved.
 import { api, el, toast, uploadFile } from './dom.js';
+import { withWhiteBackground } from './white-bg.js';
 import { createPublishBar } from './publish-bar.js';
 import { draftThumb } from './piece-preview.js';
 import { photoImg } from './piece-preview.js';
@@ -24,7 +25,7 @@ export async function renderDraftsAll(root, me) {
   const isOwner = me.role === 'owner';
   const canVip = me.tabs.includes('vip'); // the private (invite-only) menu: owner and editor
   const has = { watch: me.tabs.includes('drafts'), jewel: me.tabs.includes('jewelry-drafts') };
-  const bar = createPublishBar();
+  const bar = createPublishBar({ slim: true });
   const state = { pending: [], decided: [], selected: new Set(), items: new Map(), view: readView(), missingOnly: false,
     jewelItems: [], vipRefs: new Set(), vipKnown: false, vipSel: new Set(), addToVip: true };
   const queueBox = el('div', {});
@@ -86,7 +87,10 @@ export async function renderDraftsAll(root, me) {
     if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('La foto debe ser JPG o PNG.', { tone: 'error' });
     if (file.size > PHOTO_MAX) return toast('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.', { tone: 'error' });
     try {
-      await uploadFile(photoPath(card, side), file);
+      // Watches only: jewelry and gems keep the photo as it was taken.
+      const chosen = d.type === 'watch' ? await withWhiteBackground(file) : file;
+      if (!chosen) return;
+      await uploadFile(photoPath(card, side), chosen);
       const which = { back: 'Foto de atrás', side: 'Foto lateral', detail: 'Foto de detalle' }[side] ?? (d.type === 'watch' ? 'Foto de frente' : 'Foto');
       toast(card.state === 'pending' ? `${which} guardada. Se adjunta a la pieza cuando se apruebe.` : `${which} guardada. Saldrá en el sitio con el próximo Publicar.`);
       await load();
@@ -124,7 +128,7 @@ export async function renderDraftsAll(root, me) {
 
   function row(d) {
     const detail = d.type === 'watch'
-      ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ')
+      ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.material || null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ')
       : jewelDetail(d);
     const isWatch = d.type === 'watch'; // a watch has a front and a back; jewelry and gems keep their single photo
     const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `${isWatch ? 'Foto de frente' : 'Foto'} de ${title(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f); } });
@@ -168,7 +172,7 @@ export async function renderDraftsAll(root, me) {
 
   // ── Catálogo view: cards three to a row, like the public catalog ──
   const cardDetail = (d) => (d.type === 'watch'
-    ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null]
+    ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.material || null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null]
     : [jewelDetail(d)]).filter(Boolean).join(' · ');
   const cardFile = (c, label, after) => {
     const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `${label} de ${title(c.draft)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) { after?.(); sendPhoto(c.draft, f, c); } } });

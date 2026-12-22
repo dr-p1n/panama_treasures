@@ -6,7 +6,8 @@
 //   E  the back of a watch (item_photos_back) is copied to catalog/<slug>.back.<ext>, next to the front, never over it;
 //   F  without migration 0019 the backs are skipped and the fronts are copied as always;
 //   G  the side view and the detail (item_photos_side / _detail, migration 0023) are copied to <slug>.side.<ext> / <slug>.detail.<ext>;
-//   H  without migration 0023 the front and the back are still copied.
+//   H  without migration 0023 the front and the back are still copied;
+//   I  a retouched copy in scripts/photo-overrides is published instead of the upload it is named after.
 //
 //   node --test scripts/test-watch-photos.mjs        # npm run test:watch-photos
 import test from 'node:test';
@@ -203,4 +204,16 @@ test('H: no side/detail tables (migration 0023 not applied) skips them and still
     assert.match(r.stderr, /migration 0023 not applied/);
     assert.deepEqual(readdirSync(f.dir).sort(), ['a-1.back.png', 'a-1.jpg']);
   } finally { await m.close(); }
+});
+
+test('I: a retouched copy named after the upload hash is published instead of the upload, without downloading it', async () => {
+  const key = `watches/a-1/${h12(JPG_A)}.jpg`;
+  const f = fixture('i', [['pt-001', 'a-1', 'jpg', key]]);
+  mkdirSync(join(f.root, 'scripts', 'photo-overrides'), { recursive: true });
+  writeFileSync(join(f.root, 'scripts', 'photo-overrides', `${h12(JPG_A)}.jpg`), JPG_B);
+  writeFileSync(join(f.dir, 'a-1.jpg'), JPG_A);
+  const first = await run(f, 'http://127.0.0.1:9');
+  assert.equal(first.code, 0, first.stderr);
+  assert.deepEqual(readFileSync(join(f.dir, 'a-1.jpg')), JPG_B);
+  assert.match((await run(f, 'http://127.0.0.1:9')).stderr, /0 copied, 1 already current/);
 });

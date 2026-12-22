@@ -137,13 +137,7 @@ jobs:
           D1_DATABASE_ID: ${{ github.ref_name == 'main' && vars.D1_DATABASE_ID || vars.STAGING_D1_DATABASE_ID }}
         run: node scripts/export-collectibles-from-d1.mjs
 
-      # Production only: Publicar commits to main without a pull request, so a campaign that is not approved in
-      # .github/release-allowed-campaigns.txt must stop here, before anything is committed or deployed.
-      - name: Campaigns check (production only)
-        if: github.ref_name == 'main'
-        run: node scripts/check-release-campaigns.mjs
-
-      # Same idea for the second catalog: no jewelry piece reaches main until .github/release-allowed-jewelry.txt says `public`.
+      # Production only: no jewelry piece reaches main until .github/release-allowed-jewelry.txt says `public`.
       - name: Jewelry check (production only)
         if: github.ref_name == 'main'
         run: node scripts/check-release-jewelry.mjs

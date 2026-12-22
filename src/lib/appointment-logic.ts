@@ -12,6 +12,8 @@ export const HOURS: Record<number, [number, number] | null> = {
   1: [10, 17], 2: [10, 17], 3: [10, 17], 4: [10, 17], 5: [10, 17],
   6: [10, 15],
 };
+/** Days of the year with no appointments whatever the weekday, as Panama "MM-DD". The same list is in admin/public/admin/appointment-slots.js. */
+export const CLOSED_DAYS: readonly string[] = ['12-25'];
 export const SLOT_MINUTES = 60;
 export const CAPACITY = 2; // confirmed appointments per slot
 export const LEAD_HOURS = 12; // the earliest a visitor may ask for: now + 12 h
@@ -43,8 +45,9 @@ export function gridSlots(fromMs: number, toMs: number): number[] {
   const first = panamaParts(fromMs);
   let dayStart = Date.UTC(first.y, first.m, first.day) + PANAMA_OFFSET_MS; // that Panama day's 00:00 as a UTC instant
   for (; dayStart < toMs; dayStart += 24 * HOUR_MS) {
-    const hours = HOURS[panamaParts(dayStart).dow];
-    if (!hours) continue;
+    const { m, day, dow } = panamaParts(dayStart);
+    const hours = HOURS[dow];
+    if (!hours || CLOSED_DAYS.includes(`${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`)) continue;
     for (let h = hours[0]; h + SLOT_MINUTES / 60 <= hours[1]; h++) {
       const start = dayStart + h * HOUR_MS;
       if (start >= fromMs && start < toMs) out.push(start);

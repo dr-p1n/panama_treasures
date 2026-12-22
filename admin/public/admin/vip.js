@@ -1,7 +1,7 @@
 // VIP (Clientes): the shop's own list with purchase history, the Invitaciones (one code per client, shown once, revocable) and the catalog
 // announcement. The Menú privado (the pieces and offers invited clients see) is a screen of Inventario: see private-menu.js.
 // Nothing here is on the public site or in the catalog. Client data is personal: it never leaves the admin.
-import { api, el, toast } from './dom.js';
+import { api, el, fold, toast } from './dom.js';
 import { countBy, filterItems } from './filter-format.js';
 import { filterBar } from './list-filter.js';
 
@@ -39,18 +39,20 @@ export function renderVip(body) {
   const label = el('input', { type: 'text', maxlength: '100', placeholder: 'Para quién es (nota interna, p. ej. Sr. Pérez)', 'aria-label': 'Nombre o nota de la invitación' });
   const days = el('input', { type: 'number', min: '1', max: '365', step: '1', inputmode: 'numeric', placeholder: 'Días de vigencia (vacío = no vence)', 'aria-label': 'Días de vigencia' });
 
+  const newInvite = fold('new-invite', '+ Crear invitación', 'add',
+    el('div', { class: 'row' }, label, days, el('button', { type: 'button', class: 'btn primary', onclick: createInvite }, 'Crear invitación')));
+
   body.replaceChildren(
     el('section', { class: 'card' },
       el('p', { class: 'muted small' }, 'Los clientes invitados al espacio privado. Cada cliente recibe su propio enlace; usted puede revocarlo en cualquier momento. Las piezas que ven están en Inventario > Menú privado.')),
     el('section', { class: 'card' },
       el('h3', {}, 'Clientes VIP'),
       el('p', { class: 'muted small' }, 'La lista de la tienda. Son datos personales: solo se ven aquí y se borran a solicitud del cliente. Las invitaciones se crean desde cada cliente.'),
-      bar.node, clientsBox, newClientBox),
+      newClientBox, bar.node, clientsBox),
     el('section', { class: 'card' },
       el('h3', {}, 'Invitaciones'),
       el('p', { class: 'muted small' }, 'El enlace se muestra una sola vez, al crearlo: cópielo y envíelo por WhatsApp. No se puede volver a ver (solo se guarda una huella).'),
-      el('div', { class: 'row' }, label, days, el('button', { type: 'button', class: 'btn primary', onclick: createInvite }, 'Crear invitación')),
-      fresh, invitesBox),
+      newInvite, fresh, invitesBox),
     announceCard());
 
   async function load() {
@@ -60,7 +62,7 @@ export function renderVip(body) {
       invitesBox.replaceChildren(...(out.invites.length ? out.invites.map(inviteRow) : [el('p', { class: 'muted small' }, 'Todavía no hay invitaciones.')]));
       clients = out.clients;
       drawClients();
-      newClientBox.replaceChildren(clientForm(null));
+      newClientBox.replaceChildren(fold('new-client', '+ Nuevo cliente', 'add', clientForm(null)));
     } catch (err) {
       invitesBox.replaceChildren(el('p', { class: 'notice error' }, err.message));
     }
@@ -74,7 +76,7 @@ export function renderVip(body) {
       text: (c) => [c.name, c.whatsapp, c.notes, c.consentNote, ...c.interests.map((i) => INTEREST_LABEL[i]), ...c.purchases.map((p) => p.description)],
       checks: [(c) => !picks.interest || c.interests.includes(picks.interest), (c) => !picks.invite || hasInvite(c) === picks.invite],
     });
-    clientsBox.replaceChildren(...rows.map(clientCard));
+    clientsBox.replaceChildren(...(clients.length ? rows.map(clientCard) : [el('p', { class: 'muted small' }, 'Todavía no hay clientes en la lista.')]));
     bar.node.hidden = !clients.length;
     bar.update({ countsByGroup: { interest: countBy(clients, (c) => c.interests), invite: countBy(clients, hasInvite) }, shown: rows.length, total: clients.length });
   }
@@ -83,6 +85,7 @@ export function renderVip(body) {
     try {
       const out = await api(`${BASE}/invites`, { method: 'POST', body: { label: label.value, days: days.value } });
       label.value = ''; days.value = '';
+      newInvite.open = false;
       showFresh(out, null);
       await load();
     } catch (err) { toast(err.message, { tone: 'error' }); }
@@ -224,8 +227,8 @@ export function renderVip(body) {
     }
 
     const fresh = el('button', { type: 'button', class: 'btn', onclick: () => { batch = newBatch(); lock(false); result.replaceChildren(); } }, 'Nuevo aviso');
-    return el('section', { class: 'card' },
-      el('h3', {}, 'Aviso de catálogo por e-mail'),
+    return el('details', { class: 'card' },
+      el('summary', {}, 'Aviso de catálogo por e-mail'),
       el('p', { class: 'muted small' }, 'Se envía solo a los clientes con e-mail y consentimiento de e-mail vigente; quien se dio de baja no recibe nada. Cada e-mail trae su enlace para darse de baja. Revise la lista antes de enviar.'),
       el('label', {}, 'Asunto ', subject), el('label', {}, 'Mensaje (español) ', bodyEs), el('label', {}, 'Mensaje (inglés, opcional) ', bodyEn), el('label', {}, 'Enlace (debe ser de panamatreasures.com) ', link),
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: preview }, 'Ver destinatarios'), fresh),

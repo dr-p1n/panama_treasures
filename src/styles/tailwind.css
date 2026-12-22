@@ -1136,3 +1136,107 @@ body {
 .theme-rose .form-input:focus {
   border-color: var(--rose);
 }
+
+/* ── Christmas campaign (live only): gold snow, a shine across the title, warm lights around its pieces. ── */
+.holiday-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+.holiday-snow span {
+  position: absolute; top: -8px; border-radius: 9999px;
+  background: #f1d9a6; box-shadow: 0 0 6px 1px rgba(241, 217, 166, 0.55);
+  animation: holidayFall linear infinite;
+}
+@keyframes holidayFall {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  10% { opacity: 0.85; }
+  85% { opacity: 0.6; }
+  100% { transform: translate3d(var(--drift), 105cqh, 0); opacity: 0; }
+}
+.holiday-shine {
+  background: linear-gradient(105deg, #f3d9b0 0%, #f3d9b0 42%, #fffaf0 50%, #f3d9b0 58%, #f3d9b0 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: #f3d9b0;
+  animation: holidayShine 4.5s ease-in-out infinite;
+}
+@keyframes holidayShine { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0% 0; } }
+
+/* A string of glass bulbs around the four edges (a border image, so the corners stay clean): two layers, half a tile
+   apart, so neighbouring bulbs take turns lighting up. */
+.holiday-lights { position: relative; }
+.holiday-lights::before, .holiday-lights::after {
+  content: ''; position: absolute; inset: -8px; z-index: 2; pointer-events: none;
+  border: 22px solid transparent;
+  animation: holidayTwinkle 1.8s ease-in-out infinite;
+}
+.holiday-lights::before { border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='92' viewBox='0 0 92 92'%3E%3Cg transform='translate%2822 0%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%280 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23dfe5ee' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23dfe5ee' stroke='%235f6b7c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2870 92%29 rotate%28180%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%280 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23dfe5ee' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23dfe5ee' stroke='%235f6b7c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2822 22%29 rotate%2890%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%280 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23dfe5ee' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23dfe5ee' stroke='%235f6b7c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2870 70%29 rotate%28-90%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%280 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23dfe5ee' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23dfe5ee' stroke='%235f6b7c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 22 round; }
+.holiday-lights::after { border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='92' viewBox='0 0 92 92'%3E%3Cg transform='translate%2822 0%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%2824 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23e8cc8c' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23e8cc8c' stroke='%238a6a2c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2870 92%29 rotate%28180%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%2824 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23e8cc8c' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23e8cc8c' stroke='%238a6a2c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2822 22%29 rotate%2890%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%2824 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23e8cc8c' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23e8cc8c' stroke='%238a6a2c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2870 70%29 rotate%28-90%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%2824 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23e8cc8c' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23e8cc8c' stroke='%238a6a2c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 22 round; animation-delay: -0.9s; }
+@keyframes holidayTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+/* Gift-wrap lettering. Each paper is a ribbon (first layer, down the middle of the letter) over its print. */
+.gift-words { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.45em; font-size: clamp(3.5rem, 15.5vw, 8rem); line-height: 1.12; }
+.holiday-script { line-height: 1.25; }
+/* Under the big gift lettering the handwriting steps down, so the name fits on one line on a phone. */
+h1 > .holiday-script, h2 > .holiday-script { display: block; font-size: 0.74em; }
+.gift-word { display: inline-flex; white-space: nowrap; }
+.gift-letter { position: relative; display: inline-block; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55)); }
+.gift-paper {
+  display: inline-block; padding: 0 0.015em;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.5px #f6e3b0;
+}
+.gift-red { color: #c4323b; background-image: linear-gradient(90deg, transparent 42%, #e8cc8c 42% 58%, transparent 58%), repeating-linear-gradient(45deg, #c4323b 0 7px, #f7f1e8 7px 11px); }
+.gift-green { color: #2f7a4d; background-image: linear-gradient(90deg, transparent 42%, #c4323b 42% 58%, transparent 58%), radial-gradient(circle, #f6e3b0 0 2px, transparent 2.6px), linear-gradient(#2f7a4d, #2f7a4d); background-size: 100% 100%, 11px 11px, 100% 100%; }
+.gift-champagne { color: #d9b86f; background-image: linear-gradient(90deg, transparent 42%, #c4323b 42% 58%, transparent 58%), repeating-linear-gradient(-45deg, #d9b86f 0 8px, #f6e3b0 8px 14px); }
+.gift-silver { color: #c3cbd8; background-image: linear-gradient(90deg, transparent 42%, #2f7a4d 42% 58%, transparent 58%), radial-gradient(circle, #ffffff 0 2.4px, transparent 3px), linear-gradient(#aab4c4, #dfe5ee); background-size: 100% 100%, 12px 12px, 100% 100%; }
+.gift-number { display: inline-flex; line-height: 1.1; font-size: 1.3em; }
+/* Countdown box as a wrapped present: paper with snow dots, a crossed gold ribbon, a lid with snow on it, a bow, and
+   the number on a dark tag so it stays readable on any paper. Red and green take turns. */
+.gift-box {
+  --paper: #a81f2d; --lid: #c22c39;
+  border: 0; border-radius: 0 0 4px 4px; padding: 19px 6px 10px;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, transparent calc(50% - 6px), #a98235 0 calc(50% - 4px), #f6e3b0 50%, #a98235 0 calc(50% + 6px), transparent 0),
+    linear-gradient(180deg, transparent calc(62% - 5px), #a98235 0, #f6e3b0 62%, #a98235 calc(62% + 5px), transparent 0),
+    radial-gradient(circle, rgba(255, 255, 255, 0.75) 0 1.3px, transparent 1.8px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.45) 0 1px, transparent 1.5px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.22), transparent 30% 70%, rgba(0, 0, 0, 0.28));
+  background-size: 100% 100%, 100% 100%, 14px 14px, 14px 14px, 100% 100%;
+  background-position: 0 0, 0 0, 0 0, 7px 7px, 0 0;
+  box-shadow: 0 7px 14px rgba(0, 0, 0, 0.55);
+}
+.gift-box:nth-child(even) { --paper: #1f6b41; --lid: #2a8452; }
+/* The lid, a little wider than the box. */
+.gift-box::before {
+  content: ''; position: absolute; left: -4px; right: -4px; top: 0; height: 14px; border-radius: 3px;
+  background: linear-gradient(90deg, transparent calc(50% - 6px), #a98235 0 calc(50% - 4px), #f6e3b0 50%, #a98235 0 calc(50% + 6px), transparent 0), var(--lid);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+}
+/* Snow settled on the lid. */
+.gift-box::after {
+  content: ''; position: absolute; left: -4px; right: -4px; top: -3px; height: 9px; pointer-events: none;
+  background:
+    linear-gradient(#fff, #fff) top / 100% 4px no-repeat,
+    radial-gradient(circle at 50% 0, #fff 0 5px, transparent 5.6px) 0 2px / 13px 7px repeat-x;
+  border-radius: 4px 4px 0 0;
+}
+.gift-box > .gift-bow { top: -1.25rem; width: 2.9rem; z-index: 2; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); }
+.gift-tag { position: relative; border: 1px solid #e8cc8c; border-radius: 4px; background: #120e0e; padding: 6px 0 5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.gift-tag > :last-child { color: #f6e3b0; }
+.gift-bow { position: absolute; left: 50%; top: -0.08em; width: 0.62em; transform: translateX(-50%) rotate(-6deg); z-index: 1; }
+
+/* «Tesoros Navideños» in Christmas lights: dotted letters, each one a colour, glowing and twinkling in turns. */
+.light-words { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.45em; font-size: clamp(2.6rem, 10vw, 5rem); line-height: 1.15; }
+.light-letter { -webkit-text-stroke: 1.6px currentColor; text-shadow: 0 0 6px currentColor, 0 0 16px currentColor; animation: holidayTwinkle 1.8s ease-in-out infinite; }
+.light-red { color: #ff5a5f; }
+.light-gold { color: #ffd36b; animation-delay: -0.45s; }
+.light-green { color: #4fe08a; animation-delay: -0.9s; }
+.light-white { color: #eef4ff; animation-delay: -1.35s; }
+/* The bar as a peppermint stick. */
+.peppermint-bar { background: repeating-linear-gradient(45deg, #c4202f 0 14px, #fff6f2 14px 28px); }
+.peppermint-label { display: flex; align-items: center; gap: 0.75rem; border-radius: 999px; background: #fff8f2; color: #9c1522; padding: 3px 16px; box-shadow: 0 0 0 2px #c4202f, 0 1px 5px rgba(0, 0, 0, 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .light-letter { animation: none; }
+  .holiday-snow { display: none; }
+  .holiday-shine, .holiday-lights::before, .holiday-lights::after { animation: none; }
+}

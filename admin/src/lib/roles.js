@@ -23,6 +23,8 @@ const AREAS = [
   ['inventory', ALL],   // Sold/Reserved from a phone is the point; field-level limits arrive with the editor
   ['jewelry', ALL],     // the second catalog: same split as inventory (sales: status, price, box, certificate; owner and editor: the rest)
   ['publish', ALL],
+  ['storage', ALL],     // where a piece is kept and its shop code, any inventory (the handler limits the code to owner and editor)
+  ['locations', ALL],   // the list of places: everyone reads it; changing it is owner and editor (below)
   ['content', ['owner', 'editor']],
   // Campaign measurement: spend, income and ROAS are money, so owner only. The editor builds the campaign pages and never sees them.
   ['campaign-results', ['owner']],
@@ -52,6 +54,7 @@ const AREAS = [
   ['loyalty/purchases/reject', ['owner']],
   ['loyalty/adjust', ['owner']],
   ['loyalty/cards/void', ['owner']],
+  ['loyalty/cards/offsite', ['owner']], // a lingote charged outside the site is money created by hand
   ['loyalty/reports', ['owner']], // numbers per week and the customers who received points (names and e-mails): read-only, owner
   ['loyalty/wishlists', ['owner']], // the lists customers made (their names and contributions): read-only, owner
   ['loyalty/settings', ['owner']],
@@ -74,6 +77,7 @@ export function allowedRoles(method, path) {
   if (p.includes('..') || p.includes('//')) return ['owner']; // never a real route
   if (p === '/admin/api/me') return ALL;
   if (method === 'DELETE' && /^\/admin\/api\/(inventory|jewelry|collectibles)\/[^/]+$/.test(p)) return ['owner']; // deleting a piece that never reached the site: owners only
+  if (method !== 'GET' && method !== 'HEAD' && /^\/admin\/api\/locations(\/|$)/.test(p)) return ['owner', 'editor'];
   for (const [area, roles] of AREAS) {
     const base = `/admin/api/${area}`;
     if (p === base || p.startsWith(`${base}/`)) return roles;

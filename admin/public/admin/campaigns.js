@@ -2,12 +2,14 @@
 // and English side by side, its pieces with optional campaign prices. Saving never blocks on a warning.
 import { api, el, toast, uploadFile } from './dom.js';
 import { fieldErrors, formatMoney, formatWhen, itemNo, STATUS_LABEL } from './format.js';
-import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, STEP_LABELS, nextStep, PHASE_TONE, REG_STATUS_LABEL, campaignEventText, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
+import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, STEP_LABELS, nextStep, publishBlocker, PHASE_TONE, REG_STATUS_LABEL, campaignEventText, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { subClosed, subOpened } from './back.js';
 import { askConfirm } from './confirm-dialog.js';
 import { lintPair } from './lint.js';
 import { msToPanama, panamaToMs } from './dates.js';
 import { createPublishBar } from './publish-bar.js';
+import { askCampaignPublish } from './campaign-publish.js';
 import { browserStore, clearDraft, clearPart, listDrafts, loadDraft, sameData, saveDraft, usefulDraft } from './campaign-autosave.js';
 import { BIG_CHANGE_PCT, applyPlan, clearPrices, discountedPrice, inventoryRows, parsePercent, percentOff, planDiscount } from './campaign-pricing.js';
 
@@ -17,7 +19,7 @@ const MAX_PIECES = 200;
 const path = (id) => `/admin/api/campaigns/${encodeURIComponent(id)}`;
 
 export async function renderCampaigns(root) {
-  const bar = createPublishBar();
+  const bar = createPublishBar({ slim: true });
   const store = browserStore(); // emergency copy of unsaved work; null when the browser blocks storage
   const body = el('div', {});
   root.replaceChildren(bar.node, body);
@@ -25,6 +27,7 @@ export async function renderCampaigns(root) {
   async function showList(force = false) {
     if (!force && !confirmLeave()) return;
     setDirty(false);
+    subClosed();
     body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     try {
       const data = await api('/admin/api/campaigns');
@@ -46,11 +49,12 @@ export async function renderCampaigns(root) {
 
   function showNew() {
     setDirty(false);
+    if (body.isConnected) subOpened(() => showList(true));   // a save can finish after the person left
     const slug = el('input', { type: 'text', name: 'slug', maxlength: '60', placeholder: 'black-friday-2026', autocomplete: 'off', autocapitalize: 'none' });
     const es = el('input', { type: 'text', maxlength: '300', placeholder: 'Black Friday' });
     const en = el('input', { type: 'text', maxlength: '300', placeholder: 'Black Friday' });
     const errors = el('p', { class: 'field-error', role: 'alert' });
-    body.replaceChildren(el('form', { class: 'editor', novalidate: true, onsubmit: async (ev) => {
+    const form = el('form', { class: 'editor', novalidate: true, onsubmit: async (ev) => {
       ev.preventDefault();
       errors.textContent = '';
       try {
@@ -68,13 +72,16 @@ export async function renderCampaigns(root) {
     el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Dirección (después de /campaigns/)'), slug),
     el('div', { class: 'cols' }, el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Título en español'), es), el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Title in English'), en)),
     errors,
-    el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Crear borrador'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Cancelar'))));
+    el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Crear borrador'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Cancelar')));
+    trackForm(form);
+    body.replaceChildren(form);
   }
 
   /** `keepScroll`: after a save the screen is drawn again; put the person back where they were. */
   async function showOne(id, { keepScroll = false } = {}) {
     const y = keepScroll ? window.scrollY : 0;
     setDirty(false);
+    if (body.isConnected) subOpened(() => showList(true));   // a save can finish after the person left
     body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     try {
       const out = await api(path(id));
@@ -158,27 +165,66 @@ export async function renderCampaigns(root) {
     const schedule = () => { clearTimeout(auto.timer); auto.timer = setTimeout(flush, 1000); };
     auto.setPieces = (rows) => { auto.pieces = rows; schedule(); };
 
-    async function save(ev) {
-      ev.preventDefault();
-      const next = readForm();
+    /** Saves what changed in the form. Returns the server's answer ({ warnings: [] } when nothing changed) or null when it failed. */
+    async function persist(next) {
       const patch = { expectedUpdatedAt: c.updatedAt };
       const same = { status: c.status, startsAt: msToPanama(c.startsAt) || null, endsAt: msToPanama(c.endsAt) || null, heroImage: c.heroImage };
       for (const [k, v] of Object.entries(next)) {
         const before = k in same ? same[k] : c[k];
         if (JSON.stringify(v) !== JSON.stringify(before)) patch[k] = v;
       }
-      if (Object.keys(patch).length === 1) { errors.textContent = 'No hay cambios que guardar.'; return; }
       errors.textContent = '';
+      if (Object.keys(patch).length === 1) return { warnings: [], unchanged: true };
       try {
         const res = await api(path(c.id), { method: 'PATCH', body: patch });
         clearTimeout(auto.timer); auto.dead = true; clearPart(store, c.id, 'form');
         bar.markChanged();
-        toast(res.warnings.length ? `Guardado, con ${res.warnings.length} aviso(s).` : 'Guardado.', { tone: res.warnings.length ? 'warn' : 'ok' });
-        showOne(c.id, { keepScroll: true });
+        return res;
       } catch (err) {
-        if (err.code === 'conflict') { toast(err.message, { tone: 'error' }); return showOne(c.id); }
+        if (err.code === 'conflict') { toast(err.message, { tone: 'error' }); showOne(c.id); return null; }
         errors.textContent = err.data?.fields ? fieldErrors(err.data.fields) : err.message;
+        return null;
       }
+    }
+
+    const saved = (res) => toast(res.warnings.length ? `Guardado, con ${res.warnings.length} aviso(s).` : 'Guardado.', { tone: res.warnings.length ? 'warn' : 'ok' });
+
+    async function save(ev) {
+      ev.preventDefault();
+      const res = await persist(readForm());
+      if (!res) return;
+      if (res.unchanged) { errors.textContent = 'No hay cambios que guardar.'; return; }
+      saved(res);
+      showOne(c.id, { keepScroll: true });
+    }
+
+    async function publishCampaign() {
+      if (auto.pieces) { errors.textContent = 'Hay piezas o precios sin guardar. Pulse «Guardar piezas» y vuelva a intentar.'; return; }
+      errors.textContent = '';
+      const next = readForm();
+      const alreadyReady = c.status === 'ready';
+      const choice = await askCampaignPublish({
+        name: next.titleEs || next.titleEn || c.slug,
+        alreadyReady,
+        blocker: publishBlocker({ startsAt: panamaToMs(next.startsAt), endsAt: panamaToMs(next.endsAt) }, items.length),
+        warnings,
+      });
+      if (!choice) return;
+      if (choice === 'live') next.status = 'ready';
+      else if (!alreadyReady) next.status = 'draft';
+      const res = await persist(next);
+      if (!res) return;
+      if (choice === 'draft') {
+        saved(res);
+      } else {
+        try {
+          await api('/admin/api/publish', { method: 'POST' });
+          toast('Publicación solicitada. Tarda unos minutos en verse en el sitio.');
+        } catch (err) {
+          toast(`La campaña quedó «Lista», pero no se envió a producción: ${err.message}`, { tone: 'error' });
+        }
+      }
+      showOne(c.id, { keepScroll: true });
     }
 
     const form = el('form', { class: 'editor', novalidate: true, onsubmit: save },
@@ -197,7 +243,9 @@ export async function renderCampaigns(root) {
       el('p', { class: 'muted small' }, 'Párrafos: separe con una línea en blanco.'),
       formBlock,
       errors,
-      el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Guardar campaña'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Volver')));
+      el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn' }, 'Guardar campaña'),
+        c.status === 'archived' ? null : el('button', { type: 'button', class: 'btn primary', onclick: publishCampaign }, 'Publicar campaña'),
+        el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Volver')));
 
     savedForm = readForm();
     form.addEventListener('input', schedule); form.addEventListener('change', schedule);

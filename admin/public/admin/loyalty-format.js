@@ -11,6 +11,8 @@ export const CARD_SOURCE_LABEL = { purchase: 'Compra', reward: 'Canje de puntos'
 export const WISH_OCCASION_LABEL = { cumpleanos: 'Cumpleaños', aniversario: 'Aniversario', boda: 'Boda', navidad: 'Navidad', evento: 'Evento especial', otra: 'Otra ocasión' };
 export const WISH_KIND_LABEL = { piece: 'Una pieza', wallet: 'Aporte a su Bóveda', open: 'Regalos sin meta' };
 export const WISH_CONTRIB_LABEL = { pending: 'Pendiente', confirmed: 'Confirmado', failed: 'Fallido', expired: 'Vencido' };
+// Lingotes charged outside the site (Admin → Lealtad → Lingotes, owner). How the money came in; never card data.
+export const OFFSITE_METHOD_LABEL = { yappy: 'Yappy', cash: 'Efectivo', transfer: 'Transferencia', other: 'Otro' };
 export const DISCOUNT_STATE_LABEL = { ready: 'Por usar', used: 'Usado', expired: 'Vencido' };
 
 /** 25000 → "$250"; 1250 → "$12.50". */
@@ -106,6 +108,12 @@ export function giftLimitsFrom(minRaw, maxRaw, quickRaw) {
   return { quickCents: fitting.length ? fitting : [...new Set([min, max])], minCents: min, maxCents: max };
 }
 
+/** Is this a lingote amount the shop sells? Same rule as isGiftAmount in src/lib/loyalty-logic.ts. */
+export function isGiftAmount(cents, limits) {
+  if (!isWholeDollars(cents)) return false;
+  return limits.quickCents.includes(cents) || (cents >= limits.minCents && cents <= limits.maxCents);
+}
+
 // Wishlist limits. Plain-JS copy of wishLimitsFrom in src/lib/loyalty-logic.ts (parity test in scripts/test-loyalty.mjs).
 export const DEFAULT_WISH_LIMITS = { goalMinCents: 10_000, goalMaxCents: 1_000_000, maxOpen: 5, quickCapCents: 50_000 };
 export const WISH_LIMIT_BOUNDS = { minCents: 100, maxCents: 5_000_000, maxOpen: 50 };
@@ -178,5 +186,10 @@ export const LOYALTY_FIELD_ERROR = {
   vipAfterPurchases: 'Escriba cuántas compras hacen falta para entrar a la lista VIP: un número entero de 1 a 20.',
   discountExpiryDays: 'Los días de vigencia son un número entero, o déjelo vacío para que no venzan.',
   levels: 'Cada nivel necesita un nombre y los puntos desde los que empieza.',
+  recipientName: 'Escriba el nombre de quien recibe el lingote.',
+  recipientEmail: 'Escriba el correo de quien lo recibe: con él entra a su Bóveda.',
+  recipientWhatsapp: 'Revise el WhatsApp (con código de país) o déjelo en blanco.',
+  method: 'Elija cómo pagó.',
+  reference: 'Escriba el número de transacción o de recibo (solo en efectivo puede quedar vacío). Nunca un número de tarjeta.',
 };
 export const loyaltyFieldErrors = (fields) => Object.fromEntries(Object.keys(fields || {}).map((k) => [k, LOYALTY_FIELD_ERROR[k] || 'Revise este campo.']));

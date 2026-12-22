@@ -41,20 +41,23 @@ export function filterItems(items, { q = '', status = 'all' } = {}) {
   return items.filter((i) => {
     if (status === 'noback') { if (i.photoBack || i.status === 'Sold') return false; }
     else if (status === 'off' ? i.onSite?.state !== 'off' : status !== 'all' && i.status !== status) return false;
-    const hay = `${i.id} ${i.brand} ${i.model} ${i.reference} ${i.slug}`.toLowerCase();
+    const hay = `${i.id} ${i.brand} ${i.model} ${i.reference} ${i.material || ''} ${i.shopCode || ''} ${i.slug}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
 }
+
+/** The same pieces in the same order, with the sold ones after the rest. Nothing is left out. */
+export const soldLast = (items) => [...items.filter((i) => i.status !== 'Sold'), ...items.filter((i) => i.status === 'Sold')];
 
 export const itemTitle = (i) => [i.brand, i.model, i.reference].filter(Boolean).join(' ');
 
 const FIELD_LABEL = {
   created: 'Alta', submitted_by: 'Propuesta', photo: 'Foto', status: 'Estado', price_usd: 'Precio', has_box: 'Caja', has_papers: 'Papeles',
-  brand: 'Marca', model: 'Modelo', reference: 'Referencia', movement: 'Movimiento', case_size_mm: 'Tamaño (mm)',
+  brand: 'Marca', model: 'Modelo', reference: 'Referencia', movement: 'Movimiento', case_size_mm: 'Tamaño (mm)', material: 'Metal', location: 'Ubicación', shop_code: 'Código de la tienda',
 };
 const yesNo = (v) => (v === '1' ? 'Sí' : 'No');
 function eventValue(field, v) {
-  if (v == null) return '—';
+  if (v == null || v === '') return '—';
   if (field === 'status') return STATUS_LABEL[v] || v;
   if (field === 'price_usd') return formatMoney(v);
   if (field === 'has_box' || field === 'has_papers') return yesNo(v);
@@ -116,7 +119,7 @@ export const FIELD_ERROR = {
 /** Request field names as the shop owner knows them. */
 export const FIELD_NAME = {
   status: 'Estado', priceUsd: 'Precio', hasBox: 'Caja', hasPapers: 'Papeles', brand: 'Marca', model: 'Modelo',
-  reference: 'Referencia', movement: 'Movimiento', caseSizeMm: 'Tamaño de caja', body: 'Solicitud', expectedUpdatedAt: 'Versión',
+  reference: 'Referencia', movement: 'Movimiento', caseSizeMm: 'Tamaño de caja', material: 'Metal', body: 'Solicitud', expectedUpdatedAt: 'Versión',
   slug: 'Dirección', titleEs: 'Título (español)', titleEn: 'Título (inglés)', heroImage: 'Imagen principal', startsAt: 'Inicio', endsAt: 'Cierre',
   introEs: 'Introducción (español)', introEn: 'Introducción (inglés)', termsEs: 'Términos (español)', termsEn: 'Términos (inglés)', items: 'Piezas',
   kind: 'Tipo', title: 'Título', notes: 'Nota', link: 'Enlace (debe empezar con https://)', dueOn: 'Fecha',
