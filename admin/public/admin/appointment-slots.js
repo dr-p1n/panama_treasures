@@ -7,6 +7,7 @@ const DAY = 24 * HOUR;
 const PANAMA_OFFSET = 5 * HOUR; // UTC-5, no daylight saving
 
 export const SHOP_HOURS = { 0: null, 1: [10, 17], 2: [10, 17], 3: [10, 17], 4: [10, 17], 5: [10, 17], 6: [10, 15] }; // 0 = Sunday
+export const CLOSED_DAYS = ['12-25']; // "MM-DD": no appointments that day, like the public page
 export const SLOT_CAPACITY = 2; // confirmed appointments per slot
 export const STAFF_HORIZON_DAYS = 90;
 
@@ -19,8 +20,9 @@ export const staffConsentLabel = (version) => (isStaffConsent(version) ? CONSENT
 
 /** The slot starts (unix ms) of one Panama day (`key` as panamaDay counts) that are still ahead and inside the horizon. */
 export function daySlots(key, { now }) {
-  const hours = SHOP_HOURS[new Date(key * DAY).getUTCDay()];
-  if (!hours) return [];
+  const date = new Date(key * DAY);
+  const hours = SHOP_HOURS[date.getUTCDay()];
+  if (!hours || CLOSED_DAYS.includes(date.toISOString().slice(5, 10))) return [];
   const out = [];
   for (let h = hours[0]; h < hours[1]; h++) {
     const start = key * DAY + PANAMA_OFFSET + h * HOUR;

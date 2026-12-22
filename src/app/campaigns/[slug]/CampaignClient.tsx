@@ -11,7 +11,7 @@ import { formatPrice } from '@/data/watches';
 import type { Campaign } from '@/data/campaigns';
 import HolidaySnow from '@/components/HolidaySnow';
 import GiftWord, { HolidayTitle } from '@/components/GiftWord';
-import { CONSENT_TEXT, campaignContext, isHolidayCampaign, originalPrice, priceView, phaseAt, type Phase } from '@/lib/campaign-logic';
+import { CONSENT_TEXT, campaignContext, campaignTitles, isHolidayCampaign, originalPrice, priceView, phaseAt, type Phase } from '@/lib/campaign-logic';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
 export interface CampaignPieceView {
@@ -54,7 +54,8 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
   }, []);
   const phase: Phase | null = now == null ? null : phaseAt(campaign, now);
 
-  const title = pick(campaign.titleEs, campaign.titleEn);
+  const names = campaignTitles(campaign);
+  const title = pick(names.es, names.en);
   const holiday = phase === 'live' && isHolidayCampaign(campaign.slug);
   const ctx = campaignContext(campaign.slug);
   const kicker = ctx ? pick(ctx.kickerEs, ctx.kickerEn) : '';
@@ -63,7 +64,9 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
   const intro = paras(campaign.introEs, campaign.introEn);
   const terms = paras(campaign.termsEs, campaign.termsEn);
   const ctaLabel = pick(campaign.ctaLabelEs, campaign.ctaLabelEn) || t('Escríbanos por WhatsApp', 'Message us on WhatsApp');
-  const ctaMessage = pick(campaign.ctaMessageEs, campaign.ctaMessageEn) || t(`Hola, quisiera información sobre ${title}.`, `Hello, I would like information about ${title}.`);
+  const ctaMessage = pick(campaign.ctaMessageEs, campaign.ctaMessageEn) || (isHolidayCampaign(campaign.slug)
+    ? t(`Hola, quisiera información sobre los ${title}.`, `Hello, I would like information about the ${title}.`)
+    : t(`Hola, quisiera información sobre ${title}.`, `Hello, I would like information about ${title}.`));
   const waHref = trackedWhatsAppHref({ channel: 'campaign', message: ctaMessage, campaignId: campaign.id });
   const hero = campaign.heroImage;
   const formOpen = campaign.form != null && phase !== 'ended';

@@ -114,6 +114,9 @@ test('the hours the team can pick are the same as the public page, and only ahea
   for (let d = 0; d < 7; d++) mine.push(...daySlots(panamaDay(monday) + d, { now }));
   assert.deepEqual(mine, gridSlots(monday, monday + 7 * 24 * HOUR));
   assert.equal(SLOT_CAPACITY, SITE_CAPACITY);
+  const xmas = Date.UTC(2026, 11, 25, 5); // Friday 25 December, 00:00 Panama: closed for both
+  assert.deepEqual(daySlots(panamaDay(xmas), { now: xmas - 3 * 24 * HOUR }), []);
+  assert.deepEqual(gridSlots(xmas, xmas + 24 * HOUR), []);
   assert.equal(daySlots(panamaDay(monday), { now: monday + 12 * HOUR }).length, 4); // 13:00 to 16:00 are still ahead at noon
   const slot = monday + 10 * HOUR;
   const taken = [{ slotStart: slot, status: 'confirmed' }, { slotStart: slot, status: 'confirmed' }, { slotStart: slot + HOUR, status: 'requested' }];
