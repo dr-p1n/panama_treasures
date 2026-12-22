@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { badgeCounts, buildNav, firstTab, locate, pageHead } from '../public/admin/nav.js';
+import { readFileSync } from 'node:fs';
+import { badgeCounts, buildNav, firstTab, locate, pageHead, phoneNav } from '../public/admin/nav.js';
 import { tabsFor } from '../src/lib/roles.js';
 
 const shape = (nav) => nav.map((e) => [e.label, e.views.map((v) => v.label)]);
@@ -108,4 +109,36 @@ test('collectible-drafts: its own count, added to the Inventario badge but not t
   assert.equal(c.approve['collectible-drafts'], 4);
   assert.equal(c.approve['approve-all'], 1);
   assert.equal(c.entries.inventory, 5);
+});
+
+test('phone: the bottom bar is Escritorio, Campañas, Inventario, Clientes, in that order, and the rest goes under "Menú"', () => {
+  const { bar, more } = phoneNav(buildNav(tabsFor('owner')));
+  assert.deepEqual(bar.map((e) => e.label), ['Escritorio', 'Campañas', 'Inventario', 'Clientes']);
+  assert.deepEqual(more.map((e) => e.label), ['Lealtad', 'Arcade', 'Contenido']);
+});
+
+test('phone: a role only gets what it may open; a missing one of the four leaves a shorter bar', () => {
+  const labels = (role) => Object.fromEntries(Object.entries(phoneNav(buildNav(tabsFor(role)))).map(([k, v]) => [k, v.map((e) => e.label)]));
+  assert.deepEqual(labels('sales'), { bar: ['Escritorio', 'Inventario', 'Clientes'], more: ['Lealtad', 'Arcade'] });
+  assert.deepEqual(labels('editor').bar, ['Escritorio', 'Campañas', 'Inventario', 'Clientes']);
+  assert.equal(labels('editor').more.includes('Contenido'), true);
+  assert.deepEqual(phoneNav(buildNav([])), { bar: [], more: [] });
+  assert.deepEqual(phoneNav(buildNav(['summary', 'inventory'])).more, []); // nothing left over: no "Menú" button
+});
+
+test('phone: between the bar and "Menú" every screen of every role is reachable exactly once, "Otros" included', () => {
+  for (const tabs of [tabsFor('owner'), tabsFor('editor'), tabsFor('sales'), [...tabsFor('owner'), 'catalog']]) {
+    const nav = buildNav(tabs);
+    const { bar, more } = phoneNav(nav);
+    const screens = (entries) => entries.flatMap((e) => e.views.map((v) => v.id)).sort();
+    assert.deepEqual(screens([...bar, ...more]), screens(nav));
+  }
+  assert.deepEqual(phoneNav(buildNav(['summary', 'catalog'])).more.map((e) => e.label), ['Otros']);
+});
+
+test('phone menu CSS: under 960 px only the phone list shows, over it only the side list, and the sheet buttons are 48 px', () => {
+  const css = readFileSync(new URL('../public/admin/admin.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(max-width: 959px\) \{ \.nav \.tabs\.tabs-wide \{ display: none; \} \}/);
+  assert.match(css, /@media \(min-width: 960px\) \{ \.nav \.tabs\.tabs-phone, \.more-menu \{ display: none; \} \}/);
+  assert.match(css, /\.more-item \{[^}]*min-height: 48px;/);
 });

@@ -22,8 +22,9 @@ import { codeFromQuery } from './loyalty-format.js';
 import { renderLoyaltyCards, renderLoyaltyPoints, renderLoyaltyPurchases, renderLoyaltyReports, renderLoyaltySettings, renderLoyaltySummary, renderLoyaltyTexts, renderLoyaltyWishlists } from './loyalty.js';
 import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
-import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead } from './nav.js';
+import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead, phoneNav } from './nav.js';
 import { icon } from './icons.js';
+import { createMoreMenu } from './more-menu.js';
 
 const BUILT = new Set(['summary', 'inventory', 'jewelry', 'collectibles', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'campaign-log', 'sales-report', 'pipeline', 'leads', 'consultas', 'vip', 'private-menu', 'todo', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']); // every other tab says "en construcción" instead of pretending
 
@@ -38,11 +39,16 @@ function render(me) {
   const subnav = el('div', { class: 'subnav', 'aria-label': 'Pantallas de la sección' });
   const filters = el('div', { class: 'subnav filters', 'aria-label': 'Filtrar por tipo' });
   const menu = buildNav(me.tabs);
+  const phone = phoneNav(menu);
+  const list = el('ul', { class: 'tabs tabs-wide' });   // the side list of the wide screen
+  const bar = el('ul', { class: 'tabs tabs-phone' });   // under 960 px: four sections and "Menú"; the side list is hidden there
+  const moreMenu = createMoreMenu({ entries: phone.more, onPick: (tab) => show(tab), opener: () => bar.querySelector('[data-key="more"]') });
   const fromHash = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   let scanned = codeFromQuery(location.search);   // a QR scanned with the phone camera opens the admin as /?c=DS-XXXX
   let current = scanned && locate(menu, 'loyalty-cards') ? 'loyalty-cards' : locate(menu, fromHash) ? fromHash : menu[0]?.views[0]?.tabs[0];
   const lastTab = {};   // entry id -> the tab last open in it, so coming back lands where you were
   let counts = badgeCounts(null);
+  nav.append(list, bar);   // both stay in place: moving the bar would drop the keyboard focus on it
 
   function show(tab) {
     if (tab !== current && !confirmLeave()) return;
@@ -95,14 +101,30 @@ function render(me) {
 
   const badge = (n, what) => (n ? el('span', { class: 'nav-n', 'aria-label': `${n} ${what}` }, String(n)) : null);
 
-  /** The five entries (a side list on a wide screen, a fixed bar at the bottom on a phone), the screens of the open entry, and the queue's filter. */
+  /** The phone bar, redrawn with the side list; a button that had the keyboard focus keeps it. */
+  function drawBar(at) {
+    const held = bar.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    const item = (key, attrs, ...children) => el('li', {}, el('button', { class: 'tab', type: 'button', 'data-key': key, ...attrs }, ...children));
+    bar.replaceChildren(...phone.bar.map((entry) => item(entry.id, {
+      'data-tab': lastTab[entry.id] || firstTab(entry.views[0]), 'aria-current': at?.entry.id === entry.id ? 'page' : 'false',
+      onclick: () => show(lastTab[entry.id] || firstTab(entry.views[0])),
+    }, icon(entry.icon), el('span', { class: 'nav-text' }, entry.label), badge(counts.entries[entry.id] || 0, 'por atender'))));
+    if (phone.more.length) {
+      const n = phone.more.reduce((sum, e) => sum + (counts.entries[e.id] || 0), 0);
+      bar.append(item('more', { 'aria-haspopup': 'dialog', 'aria-current': phone.more.includes(at?.entry) ? 'page' : 'false', onclick: () => moreMenu.open(current) },
+        icon('menu'), el('span', { class: 'nav-text' }, 'Menú'), badge(n, 'por atender')));
+    }
+    if (held) bar.querySelector(`[data-key="${held}"]`)?.focus();
+  }
+
+  /** The entries (a side list on a wide screen, a bar at the bottom on a phone), the screens of the open entry, and the queue's filter. */
   function drawMenu() {
     const at = locate(menu, current);
-    const list = el('ul', { class: 'tabs' });
+    list.replaceChildren();
     for (const entry of menu) {
       const here = at?.entry.id === entry.id;
       const n = counts.entries[entry.id] || 0;
-      // On a wide screen the screens of every entry sit under it, always drawn (CSS hides them on a phone, where the chips do that job).
+      // On a wide screen the screens of every entry sit under it, always drawn (on a phone the chips do that job, see drawBar).
       const subs = entry.views.length > 1 ? el('ul', { class: 'subs', 'aria-label': entry.label }, ...entry.views.map((v) => {
         const open = here && v === at.view;
         const m = v.id === 'approve' ? counts.entries.inventory : 0;
@@ -116,7 +138,7 @@ function render(me) {
         onclick: () => show(lastTab[entry.id] || firstTab(entry.views[0])),
       }, icon(entry.icon), el('span', { class: 'nav-text' }, entry.label), badge(n, 'por atender')), subs));
     }
-    nav.replaceChildren(list);
+    drawBar(at);
 
     const views = at && at.entry.views.length > 1 ? at.entry.views : [];
     subnav.replaceChildren(...views.map((v) => {
@@ -155,6 +177,7 @@ function render(me) {
     el('main', { class: 'main' },
       el('header', { class: 'page-head' }, el('div', {}, title, about), me.dev ? el('span', { class: 'badge' }, 'Modo local') : null),
       subnav, filters, body),
+    moreMenu.node,
   ].filter(Boolean));
   if (current) show(current);
 }
