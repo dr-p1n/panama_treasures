@@ -1,7 +1,7 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
-  confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
+  confirmedInSlot, createAppointment, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, countPendingCollectibleDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, listUpcomingAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
@@ -12,7 +12,7 @@ import { toJewel } from '../lib/jewelry.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, WATCH_PHOTO_SIDES, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
 import { EMAIL_CONSENT_TEXT, MAX_PER_SEND, announcementMail, inviteMail, isEmailable, maskEmail, parseAnnouncement, sendMail } from '../lib/vip-email.js';
-import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
+import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, parseNewAppointment, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
 import { appointmentsCsv, clientsCsv } from '../lib/lists.js';
 import { consultasCsv, countConsultas, parseConsultaPatch, presentConsulta } from '../lib/consultas.js';
@@ -663,6 +663,17 @@ async function listAppointments(request, env) {
   return json({ appointments: rows.map(presentAppointment), counts: countApptStatus(rows), capacity: CAPACITY, now: Date.now() });
 }
 
+async function postAppointment(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const now = Date.now();
+  const p = parseNewAppointment(parsed.body, now);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const id = await createAppointment(env.DB, { a: p.value, actor: user.email, now, capacity: CAPACITY });
+  if (id == null) return fail(409, (await confirmedInSlot(env.DB, p.value.slot)) >= CAPACITY ? 'slot_taken' : 'appointment_repeat');
+  return json({ appointment: presentAppointment(await getAppointmentRow(env.DB, id)) }, 201);
+}
+
 async function patchAppointment(request, env, id, user) {
   const parsed = await readJson(request);
   if (parsed.err) return parsed.err;
@@ -1148,7 +1159,7 @@ export async function handleApi(request, env, user, url) {
   }
   const ap = path.match(/^\/admin\/api\/leads\/appointments(?:\/(\d{1,12}))?$/);
   if (ap) {
-    if (!ap[1]) return GET ? listAppointments(request, env) : fail(405, 'method_not_allowed');
+    if (!ap[1]) return GET ? listAppointments(request, env) : method === 'POST' ? postAppointment(request, env, user) : fail(405, 'method_not_allowed');
     if (method === 'PATCH') return patchAppointment(request, env, Number(ap[1]), user);
     if (method === 'DELETE') return removeAppointment(request, env, Number(ap[1]), user);
     return fail(405, 'method_not_allowed');

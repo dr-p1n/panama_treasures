@@ -916,3 +916,15 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .fold.add > summary::-webkit-details-marker { display: none; }
 .fold.add[open] > summary { background: var(--raised); border-color: var(--line-strong); color: var(--text); }
 .fold-body { display: grid; gap: 12px; padding: 12px 0; }
+
+/* ── Anotar cita: the day picker reuses the Escritorio calendar; closed, past and full days are dimmed ── */
+.cal.pick .cal-c { height: 44px; }
+.cal.pick .cal-day:disabled { opacity: 0.3; cursor: default; background: transparent; }
+.cal.pick .cal-c.sel .cal-day { background: var(--white); color: var(--on-accent); font-weight: 700; outline: 0; }
+.cal.pick .cal-c.sel .cal-n { background: transparent; color: inherit; }
+.pick-hours { min-height: 5rem; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 8px; }
+.pick-grid .chip { padding: 0 6px; }
+.pick-grid .chip:disabled { opacity: 0.35; cursor: default; }
+.pick-grid .chip:not(:disabled) { color: var(--text); }
+.pick-grid .chip[aria-pressed="true"] { background: var(--white); border-color: var(--white); color: var(--on-accent); font-weight: 700; }

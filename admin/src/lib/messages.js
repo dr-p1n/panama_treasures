@@ -21,6 +21,8 @@ export const MESSAGES = {
   forbidden_field: 'Su rol no permite cambiar ese campo.',
   conflict: 'Otra persona modificó este elemento. Se cargó la versión más reciente; revise y vuelva a intentar.',
   invalid_transition: 'Ese cambio de estado no es posible desde el estado actual.',
+  slot_taken: 'Ese horario ya tiene 2 citas confirmadas. Elija otra hora.',
+  appointment_repeat: 'Esa persona ya tiene una cita a esa hora.',
   slot_full: 'Ese horario ya tiene 2 citas confirmadas. Rechace o cancele esta cita y propóngale otro horario por WhatsApp.',
   slot_past: 'Ese horario ya pasó; no se puede confirmar.',
   bad_json: 'No se pudo leer la solicitud.',
