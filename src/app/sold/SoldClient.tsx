@@ -41,7 +41,7 @@ function SoldContent({ watches }: { watches: Watch[] }) {
                 return (
                   <li key={w.id}>
                     <Link href={`/product/${w.slug}`} className="group block">
-                      <div className="relative overflow-hidden aspect-square bg-navy-light mb-3">
+                      <div className="relative overflow-hidden aspect-square bg-white mb-3">
                         <AppImage
                           src={w.images[0]}
                           alt={`${w.brand} ${w.model} ${w.reference}`}

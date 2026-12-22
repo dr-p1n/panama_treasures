@@ -207,7 +207,7 @@ function PieceCard({ p, phase, campaign, title }: { p: CampaignPieceView; phase:
 
   return (
     <li className={`panel-glass flex flex-col${phase === 'live' && isHolidayCampaign(campaign.slug) ? ' holiday-lights' : ''}`}>
-      <div className="relative aspect-square bg-navy-light">
+      <div className={`relative aspect-square ${p.jewelry ? 'bg-navy-light' : 'bg-white'}`}>
         {p.image ? <AppImage src={p.image} alt={p.jewelry ? heading : `${p.brand} ${p.model} ${p.reference}`} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-contain p-4" /> : null}
         {!available ? (
           <span className="absolute top-3 left-3 bg-navy/90 border border-offwhite/30 px-3 py-1 text-2xs uppercase tracking-widest text-offwhite/80">

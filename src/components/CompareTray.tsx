@@ -196,7 +196,7 @@ export default function CompareTray() {
                   <span
                     aria-current="page"
                     title={t(`Viendo ${label}`, `Viewing ${label}`)}
-                    className="block relative w-12 h-12 border-2 border-gold bg-navy-light"
+                    className="block relative w-12 h-12 border-2 border-gold bg-white"
                   >
                     <AppImage
                       src={w.images[0]}
@@ -211,7 +211,7 @@ export default function CompareTray() {
                     href={`/product/${w.slug}`}
                     title={t(`Ver ${label}`, `View ${label}`)}
                     aria-label={t(`Ver ${label}`, `View ${label}`)}
-                    className="block relative w-12 h-12 border border-gold/20 bg-navy-light hover:border-gold focus-visible:border-gold transition-colors"
+                    className="block relative w-12 h-12 border border-gold/20 bg-white hover:border-gold focus-visible:border-gold transition-colors"
                   >
                     <AppImage
                       src={w.images[0]}
