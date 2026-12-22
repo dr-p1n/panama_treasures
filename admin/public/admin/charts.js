@@ -69,20 +69,15 @@ export function salesChart(sold) {
   const graph = el('div', { class: 'ch-graph', 'aria-hidden': 'true' },
     el('p', { class: 'ch-ytitle' }, 'Piezas vendidas por día'), yAxis, plot, el('span', {}), daysRow, el('span', {}), el('p', { class: 'ch-month-name' }, month));
 
-  // The side of the box, like the attention box: one row per day that had sales (a big count and a line), the month total last. The rows are a real list.
-  const sales = salesDays(sold).slice(-7); // the last days that had sales: the graph has the rest
+  // Under the graph, the last three days that had sales, one short line each.
+  const sales = salesDays(sold).slice(-3);
   const month3 = shortDay(sold.monthStart).split(' ')[1];
-  const row = (n, text) => el('li', { class: 'att-row' }, el('p', { class: 't' }, el('b', {}, String(n)), text));
-  const side = sales.length
-    ? el('div', { class: 'ag-att' }, el('h3', { class: 'att-h' }, 'Últimos días con ventas'),
-      el('ul', { class: 'att att-list' }, ...sales.map((d) => row(d.n, `${d.n === 1 ? 'pieza' : 'piezas'} · ${d.day} ${month3}${d.day === sold.today + 1 ? ' (hoy)' : ''}`)),
-        row(f.month, `${f.month === 1 ? 'pieza' : 'piezas'} · total del mes`)))
-    : el('p', { class: 'muted' }, 'Ninguna venta marcada este mes.');
+  const days3 = sales.length
+    ? el('ul', { class: 'bd-rows' }, sales.map((d) => el('li', {}, el('span', {}, `${d.day} ${month3}${d.day === sold.today + 1 ? ' (hoy)' : ''}`), el('span', { class: 'muted' }, `${d.n} ${d.n === 1 ? 'pieza' : 'piezas'}`))))
+    : null;
 
   return box(`Ventas de ${month}`, el('span', { class: 'badge count' }, `${f.month} ${f.month === 1 ? 'pieza' : 'piezas'}`),
-    el('div', { class: 'ag has-cal' },
-      el('div', { class: 'ag-att' }, el('p', { class: 'muted small' }, salesSummary(sold)), graph, legend([{ kind: 'available', label: 'Días anteriores' }, { kind: 'hatch', label: 'Hoy' }])),
-      side));
+    el('p', { class: 'muted small' }, salesSummary(sold)), graph, legend([{ kind: 'available', label: 'Días anteriores' }, { kind: 'hatch', label: 'Hoy' }]), days3);
 }
 
 /** The Escritorio inventory as ONE table with a bar in each row: every watch brand, then the extra rows (jewelry and gems, when there are any), each bar split
