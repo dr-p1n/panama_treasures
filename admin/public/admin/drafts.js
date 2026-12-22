@@ -2,6 +2,7 @@
 // A piece enters the catalog in two steps: it is submitted here (or from "Nueva pieza" by an editor), and an owner approves it.
 // Until then it is not in Inventario, not on the site and not in any export. Spanish throughout.
 import { api, el, toast, uploadFile } from './dom.js';
+import { withWhiteBackground } from './white-bg.js';
 import { createPublishBar } from './publish-bar.js';
 import { draftThumb } from './piece-preview.js';
 import { DRAFT_STATUS_LABEL, MOVEMENT_LABEL, approvalFailure, formatMoney, formatWhen, itemTitle, reasonLabel, rowProblem } from './format.js';
@@ -55,7 +56,9 @@ export async function renderDrafts(root, me) {
     if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('La foto de un reloj debe ser JPG o PNG.', { tone: 'error' });
     if (file.size > PHOTO_MAX) return toast('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.', { tone: 'error' });
     try {
-      await uploadFile(`/admin/api/drafts/${draft.id}/photo${side === 'front' ? '' : `?side=${side}`}`, file);
+      const chosen = await withWhiteBackground(file);
+      if (!chosen) return;
+      await uploadFile(`/admin/api/drafts/${draft.id}/photo${side === 'front' ? '' : `?side=${side}`}`, chosen);
       toast(`Foto ${{ front: 'de frente', back: 'de atrás', side: 'lateral', detail: 'de detalle' }[side]} guardada. Se adjunta a la pieza cuando se apruebe.`);
       await load();
     } catch (err) {
