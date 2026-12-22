@@ -4,7 +4,6 @@ import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
 import { countUnregisteredBrands, renderBrandNames } from './brands.js';
 import { openPreview, thumb } from './piece-preview.js';
-import { openFocused } from './focus.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { facetBar } from './facets.js';
 import { createPlaces, forgetPlaces, redrawWhere, storageBlock, whereLine } from './storage.js';
@@ -15,7 +14,7 @@ import {
 
 const FILTERS = [['all', 'Todas'], ['Available', 'Disponibles'], ['Reserved', 'Reservadas'], ['Sold', 'Vendidas'], ['off', 'Fuera del sitio'], ['noback', 'Sin foto de atrás']];
 
-export async function renderInventory(root, me, { focus } = {}) {
+export async function renderInventory(root, me) {
   const canEditSpecs = me.role === 'owner' || me.role === 'editor';
   const isOwner = me.role === 'owner';
   const buyerOpts = { canBuyer: isOwner || me.role === 'sales', role: me.role }; // who bought is personal data: the owner and sales record it
@@ -435,7 +434,7 @@ export async function renderInventory(root, me, { focus } = {}) {
     const [data] = await Promise.all([api('/admin/api/inventory'), places.load()]);
     state.items = data.items;
     bar.set(data.publish);
-    openFocused(focus, state, list, drawList);
+    drawList();
     if (canEditSpecs) refreshBrandsButton();
   } catch (err) {
     root.replaceChildren(el('p', { class: 'notice error' }, err.message));

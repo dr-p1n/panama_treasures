@@ -1,7 +1,8 @@
 // The "Filtros" of the three inventories: mechanism, metal, grade, certificate.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLLECTIBLE_FACETS, JEWEL_FACETS, WATCH_FACETS, applyFacets, facetCounts, metalsOf } from '../public/admin/facet-format.js';
+import { COLLECTIBLE_FACETS, JEWEL_FACETS, WATCH_FACETS, applyFacets, facetCounts, locationFacet, metalsOf } from '../public/admin/facet-format.js';
+import { importPlan, TEMPLATE_CSV, parseCsv } from '../public/admin/import-parse.js';
 
 const by = (facets, id) => facets.find((f) => f.id === id);
 
@@ -40,4 +41,24 @@ test('jewelry: metal and certificate', () => {
   const items = [{ material: 'Oro 14k', hasCertificate: true }, { material: 'Plata 925', hasCertificate: false }];
   assert.equal(applyFacets(items, JEWEL_FACETS, { metal: 'Oro', certificate: 'yes' }).length, 1);
   assert.equal(applyFacets(items, JEWEL_FACETS, { metal: 'Plata', certificate: 'yes' }).length, 0);
+});
+
+test('watches: brand lists each one once, alphabetically, however it was typed', () => {
+  const items = [{ brand: 'Rolex' }, { brand: 'Omega' }, { brand: ' OMEGA ' }, { brand: '' }];
+  const brand = by(WATCH_FACETS, 'brand');
+  assert.deepEqual(brand.options(items).map((o) => o.label), ['Omega', 'Rolex', 'Sin marca']);
+  assert.equal(facetCounts(items, brand).OMEGA, 2);
+  assert.equal(applyFacets(items, WATCH_FACETS, { brand: 'OMEGA' }).length, 2);
+});
+
+test('the location filter: each place by its id, and the pieces with none (or a deleted one)', () => {
+  const facet = locationFacet(() => [{ id: 1, name: 'Vitrina' }]);
+  assert.deepEqual([{ locationId: 1 }, { locationId: null }, { locationId: 9 }].map((i) => facet.values(i)[0]), ['1', 'none', 'none']);
+  assert.deepEqual(facet.options([]).map((o) => o.label), ['Vitrina', 'Sin ubicación']);
+});
+
+test('the import file takes a Metal column, and the template has one', () => {
+  const plan = importPlan(parseCsv(TEMPLATE_CSV));
+  assert.equal(plan.rows[0].piece.material, 'Acero');
+  assert.deepEqual(plan.ignored, []);
 });

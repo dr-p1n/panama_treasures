@@ -57,9 +57,9 @@ test('prefix matching is by path segment: "/admin/api/users-x" is not "/admin/ap
 });
 
 test('tabs follow the same rules', () => {
-  assert.deepEqual(tabsFor('sales'), ['summary', 'inventory', 'jewelry', 'collectibles', 'labels', 'todo', 'leads', 'consultas', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards']);
-  assert.deepEqual(tabsFor('editor'), ['summary', 'inventory', 'jewelry', 'collectibles', 'labels', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip', 'private-menu', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards']);
-  assert.deepEqual(tabsFor('owner'), ['summary', 'inventory', 'jewelry', 'collectibles', 'labels', 'sales-report', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'campaign-log', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'private-menu', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']);
+  assert.deepEqual(tabsFor('sales'), ['summary', 'inventory', 'jewelry', 'collectibles', 'todo', 'leads', 'consultas', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards']);
+  assert.deepEqual(tabsFor('editor'), ['summary', 'inventory', 'jewelry', 'collectibles', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'pipeline', 'todo', 'vip', 'private-menu', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'game-boards']);
+  assert.deepEqual(tabsFor('owner'), ['summary', 'inventory', 'jewelry', 'collectibles', 'sales-report', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'campaign-log', 'pipeline', 'todo', 'leads', 'consultas', 'vip', 'private-menu', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']);
   assert.deepEqual(tabsFor('nobody'), []);
 });
 
