@@ -7,8 +7,7 @@ import { openPreview, thumb } from './piece-preview.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import {
   fieldErrors, MOVEMENT_LABEL, STATUS_LABEL, STATUSES, eventLine, filterItems, formatMoney, itemNo, itemTitle,
-  onSiteBadge, warningText,
-} from './format.js';
+  onSiteBadge, warningText, soldLast } from './format.js';
 
 const FILTERS = [['all', 'Todas'], ['Available', 'Disponibles'], ['Reserved', 'Reservadas'], ['Sold', 'Vendidas'], ['off', 'Fuera del sitio'], ['noback', 'Sin foto de atrás']];
 
@@ -387,7 +386,7 @@ export async function renderInventory(root, me) {
     count.textContent = `${shown.length} de ${state.items.length} piezas`;
   }
   function drawList() {
-    const shown = filterItems(state.items, state);
+    const shown = soldLast(filterItems(state.items, state));   // what can still be sold comes first
     list.replaceChildren(...(shown.length ? shown.map(card) : [el('p', { class: 'muted' }, 'No hay piezas con ese filtro.')]));
     drawCount();
   }
@@ -408,9 +407,10 @@ export async function renderInventory(root, me) {
     try { const n = await countUnregisteredBrands(); brandsButton.textContent = n ? `Nombres de marcas · ${n} ${n === 1 ? 'nueva' : 'nuevas'}` : 'Nombres de marcas'; } catch { /* the button keeps its plain name */ }
   };
   const showBrands = () => renderBrandNames(brandsBox, { onChanged: () => { bar.markChanged(); refreshBrandsButton(); }, onClose: () => { brandsBox.replaceChildren(); refreshBrandsButton(); } });
-  const newButton = canEditSpecs ? el('div', { class: 'row' },
+  const newButton = canEditSpecs ? el('div', { class: 'row new-row' },
     el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva pieza'),
     brandsButton) : null;
+  bar.compact();   // on a phone the first piece has to fit under the notice
   root.replaceChildren(bar.node, ...(newButton ? [newButton] : []), newBox, brandsBox, search, chips, count, list);
   try {
     const data = await api('/admin/api/inventory');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countBy, filterItems, norm, shownLine, textMatch } from '../public/admin/filter-format.js';
+import { countBy, filterItems, filtersLabel, norm, shownLine, textMatch } from '../public/admin/filter-format.js';
 
 test('norm: case, accents and spaces do not matter', () => {
   assert.equal(norm('  Ana   PÉREZ '), 'ana perez');
@@ -44,4 +44,11 @@ test('shownLine: total, filtered, empty result, and nothing at all', () => {
   assert.equal(shownLine(2, 5, true), 'Mostrando 2 de 5.');
   assert.match(shownLine(0, 5, true), /Ninguno coincide/);
   assert.equal(shownLine(0, 0, false), '');
+});
+
+test('filtersLabel: the folded button names what is chosen, and only that', () => {
+  const groups = [{ id: 'status', options: [{ value: 'requested', label: 'Por confirmar' }] }, { id: 'kind', options: [{ value: 'sell', label: 'Vender una pieza' }] }];
+  assert.equal(filtersLabel(groups, { status: '', kind: '' }), 'Filtros');
+  assert.equal(filtersLabel(groups, { status: 'requested', kind: '' }), 'Filtros · Por confirmar');
+  assert.equal(filtersLabel(groups, { status: 'requested', kind: 'sell' }), 'Filtros · Por confirmar, Vender una pieza');
 });

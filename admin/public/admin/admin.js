@@ -22,6 +22,7 @@ import { codeFromQuery } from './loyalty-format.js';
 import { renderLoyaltyCards, renderLoyaltyPoints, renderLoyaltyPurchases, renderLoyaltyReports, renderLoyaltySettings, renderLoyaltySummary, renderLoyaltyTexts, renderLoyaltyWishlists } from './loyalty.js';
 import { renderSummary } from './summary.js';
 import { confirmLeave, setDirty } from './guard.js';
+import { startBack, wentTo } from './back.js';
 import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead, phoneNav } from './nav.js';
 import { icon } from './icons.js';
 import { createMoreMenu } from './more-menu.js';
@@ -50,8 +51,9 @@ function render(me) {
   let counts = badgeCounts(null);
   nav.append(list, bar);   // both stay in place: moving the bar would drop the keyboard focus on it
 
-  function show(tab) {
+  function show(tab, fromBack = false) {
     if (tab !== current && !confirmLeave()) return;
+    const isNew = tab !== current;   // the first screen and a redraw of the open one add no history entry
     setDirty(false);
     current = tab;
     const at = locate(menu, tab);
@@ -60,8 +62,9 @@ function render(me) {
     title.textContent = head.title;
     about.textContent = head.about;
     about.hidden = !head.about;
+    about.dataset.tab = tab;   // admin.css hides this sentence on a phone where the screen needs the room
     drawMenu();
-    try { const u = new URL(location.href); u.searchParams.delete('c'); u.hash = `#/${tab}`; history.replaceState(null, '', u); } catch { /* the preview iframe may forbid it */ }
+    if (!fromBack) { const u = new URL(location.href); u.searchParams.delete('c'); u.hash = `#/${tab}`; wentTo(u, isNew); }
     body.scrollTop = 0;
     refreshBadges();
     if (tab === 'summary') return renderSummary(body, me, show);
@@ -179,6 +182,7 @@ function render(me) {
       subnav, filters, body),
     moreMenu.node,
   ].filter(Boolean));
+  startBack({ current: () => current, knows: (t) => Boolean(locate(menu, t)), open: (t) => { show(t, true); window.scrollTo(0, 0); } });
   if (current) show(current);
 }
 

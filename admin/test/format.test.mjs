@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { itemNo, formatMoney, onSiteBadge, warningText, filterItems, eventLine, publishBanner, itemTitle, reasonLabel, fieldErrors } from '../public/admin/format.js';
+import { itemNo, formatMoney, onSiteBadge, warningText, filterItems, eventLine, publishBanner, itemTitle, reasonLabel, fieldErrors, soldLast } from '../public/admin/format.js';
 
 const items = [
   { id: 'a', status: 'Available', brand: 'Rolex', model: 'Datejust', reference: '116200', slug: 'rolex-datejust-116200', onSite: { state: 'live' } },
@@ -53,6 +53,13 @@ test('filter: "Sin foto de atrás" lists the pieces not sold yet that have no ba
   ];
   assert.deepEqual(filterItems(rows, { status: 'noback' }).map((i) => i.id), ['a', 'b']);
   assert.deepEqual(filterItems(rows, { status: 'noback', q: 'a' }).map((i) => i.id), ['a']);
+});
+
+test('sold pieces go to the end; the order inside each half is kept and none is dropped', () => {
+  const rows = [['a', 'Sold'], ['b', 'Available'], ['c', 'Sold'], ['d', 'Reserved'], ['e', 'Available']].map(([id, status]) => ({ id, status }));
+  assert.deepEqual(soldLast(rows).map((r) => r.id), ['b', 'd', 'e', 'a', 'c']);
+  assert.deepEqual(rows.map((r) => r.id), ['a', 'b', 'c', 'd', 'e']); // the list it was given is not reordered
+  assert.deepEqual(soldLast([]), []);
 });
 
 test('history lines are Spanish, show who and what changed, and use Panama time', () => {

@@ -4,10 +4,12 @@ import { contentEventLine, contentFieldLabel, contentPairs, fieldErrors, structu
 import { lintPair } from './lint.js';
 import { createPublishBar } from './publish-bar.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { subClosed, subOpened } from './back.js';
 
 const refPath = (r) => `/admin/api/content/${encodeURIComponent(r.file)}/${encodeURIComponent(r.name)}/${encodeURIComponent(r.key)}`;
 
 export async function renderContent(root) {
+  subClosed(); // the list, also when drawn again after "← Volver a la lista"
   const bar = createPublishBar();
   const list = el('div', { class: 'collections' });
   root.replaceChildren(bar.node, list);
@@ -34,6 +36,7 @@ export async function renderContent(root) {
   }
 
   async function edit(ref, c) {
+    subOpened(() => renderContent(root));
     root.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     try {
       const { record, events } = await api(refPath(ref));

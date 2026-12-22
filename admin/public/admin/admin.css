@@ -548,6 +548,21 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
   .fbar .chips { flex-wrap: wrap; overflow: visible; }
 }
 
+/* ── Phone: what you came for first (Julio, 22 Dec). Only order and folding, no new colours. ──
+   Relojes: the first piece and its status buttons show without scrolling. Citas: the first appointment does. */
+.only-phone, .fbar-toggle { display: none; }
+@media (max-width: 719px) {
+  .only-wide, .banner.is-compact .banner-more, .page-about[data-tab="inventory"], .page-about[data-tab="leads"] { display: none; }
+  .only-phone { display: block; }
+  .only-phone summary { padding-block: 12px; cursor: pointer; }
+  .banner.is-compact > span:first-child { flex-basis: 7rem; }
+  .new-row { flex-wrap: nowrap; }
+  .new-row .btn { min-width: 0; padding: 0 12px; }
+  .new-row .btn.primary { flex: none; }
+  .fbar-toggle { display: block; justify-self: start; }
+  .fbar-fold:not(.is-open) .fbar-groups { display: none; }
+}
+
 /* ── Touch targets: 44 px on a phone or any touch screen ──
    The small buttons (.btn.sm, 36 px for a mouse), the file picker, the plain text links in a list (WhatsApp, e-mail, the piece), the folding
    headers and the tick box that picks a piece in Por aprobar were 18 to 41 px tall. On a wide screen with a mouse nothing changes.

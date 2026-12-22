@@ -6,6 +6,7 @@ import { PUBLISH_TEXT as T, previewSections, publishButton } from './publish-for
 export function createPublishBar() {
   const node = el('div', { class: 'banner' });
   let state = null;
+  let compact = false;
 
   /** Ask the server to publish. Called only from the confirmation dialog. */
   async function publish(btn) {
@@ -56,7 +57,8 @@ export function createPublishBar() {
   function draw() {
     const b = publishBanner(state);
     if (!b) return node.replaceChildren();
-    const parts = [el('span', {}, b.text)];
+    const cut = b.tone === 'warn' ? b.text.indexOf('. ') + 1 : 0;   // the notice after its first sentence can be left out on a phone
+    const parts = [el('span', {}, ...(cut ? [b.text.slice(0, cut), el('span', { class: 'banner-more' }, b.text.slice(cut))] : [b.text]))];
     const spec = publishButton(state);
     if (spec) {
       const btn = el('button', { type: 'button', class: spec.primary ? 'btn primary' : 'btn', onclick: (ev) => review(ev.currentTarget) }, spec.label);
@@ -66,12 +68,14 @@ export function createPublishBar() {
         parts.push(el('span', { class: 'muted small' }, 'Publicar todavía no está configurado.'));
       }
     }
-    node.className = `banner ${b.tone}`;
+    node.className = `banner ${b.tone}${compact ? ' is-compact' : ''}`;
     node.replaceChildren(...parts);
   }
 
   return {
     node,
+    /** A screen that needs the room on a phone shows only the first sentence there. */
+    compact() { compact = true; draw(); },
     set(next) { state = next; draw(); },
     /** After a save: something is now newer than the last publish. */
     markChanged() { state = { ...(state || {}), unpublished: true }; draw(); },

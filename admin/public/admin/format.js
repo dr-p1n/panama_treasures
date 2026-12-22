@@ -46,6 +46,9 @@ export function filterItems(items, { q = '', status = 'all' } = {}) {
   });
 }
 
+/** The same pieces in the same order, with the sold ones after the rest. Nothing is left out. */
+export const soldLast = (items) => [...items.filter((i) => i.status !== 'Sold'), ...items.filter((i) => i.status === 'Sold')];
+
 export const itemTitle = (i) => [i.brand, i.model, i.reference].filter(Boolean).join(' ');
 
 const FIELD_LABEL = {

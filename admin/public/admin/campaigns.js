@@ -4,6 +4,7 @@ import { api, el, toast, uploadFile } from './dom.js';
 import { fieldErrors, formatMoney, formatWhen, itemNo, STATUS_LABEL } from './format.js';
 import { CAMPAIGN_STATUS_LABEL, PHASE_LABEL, STEP_LABELS, nextStep, PHASE_TONE, REG_STATUS_LABEL, campaignEventText, campaignPath, longWhenPanama, paragraphsToText, priceFromText, sameItems, textToParagraphs, whenPanama } from './campaigns-format.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
+import { subClosed, subOpened } from './back.js';
 import { askConfirm } from './confirm-dialog.js';
 import { lintPair } from './lint.js';
 import { msToPanama, panamaToMs } from './dates.js';
@@ -25,6 +26,7 @@ export async function renderCampaigns(root) {
   async function showList(force = false) {
     if (!force && !confirmLeave()) return;
     setDirty(false);
+    subClosed();
     body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     try {
       const data = await api('/admin/api/campaigns');
@@ -46,11 +48,12 @@ export async function renderCampaigns(root) {
 
   function showNew() {
     setDirty(false);
+    if (body.isConnected) subOpened(() => showList(true));   // a save can finish after the person left
     const slug = el('input', { type: 'text', name: 'slug', maxlength: '60', placeholder: 'black-friday-2026', autocomplete: 'off', autocapitalize: 'none' });
     const es = el('input', { type: 'text', maxlength: '300', placeholder: 'Black Friday' });
     const en = el('input', { type: 'text', maxlength: '300', placeholder: 'Black Friday' });
     const errors = el('p', { class: 'field-error', role: 'alert' });
-    body.replaceChildren(el('form', { class: 'editor', novalidate: true, onsubmit: async (ev) => {
+    const form = el('form', { class: 'editor', novalidate: true, onsubmit: async (ev) => {
       ev.preventDefault();
       errors.textContent = '';
       try {
@@ -68,13 +71,16 @@ export async function renderCampaigns(root) {
     el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Dirección (después de /campaigns/)'), slug),
     el('div', { class: 'cols' }, el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Título en español'), es), el('label', { class: 'col' }, el('span', { class: 'lang' }, 'Title in English'), en)),
     errors,
-    el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Crear borrador'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Cancelar'))));
+    el('div', { class: 'row' }, el('button', { type: 'submit', class: 'btn primary' }, 'Crear borrador'), el('button', { type: 'button', class: 'btn', onclick: () => showList() }, 'Cancelar')));
+    trackForm(form);
+    body.replaceChildren(form);
   }
 
   /** `keepScroll`: after a save the screen is drawn again; put the person back where they were. */
   async function showOne(id, { keepScroll = false } = {}) {
     const y = keepScroll ? window.scrollY : 0;
     setDirty(false);
+    if (body.isConnected) subOpened(() => showList(true));   // a save can finish after the person left
     body.replaceChildren(el('p', { class: 'muted' }, 'Cargando…'));
     try {
       const out = await api(path(id));
