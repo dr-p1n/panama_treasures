@@ -1095,6 +1095,27 @@ body {
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
+/* The countdown block above the home content: the same brushed rose gold as the bar, on the dark page. A hairline of metal above and
+   below (it fades at the ends), a faint rose wash behind, and the digits and the title filled with the metal itself. Static, no animation. */
+.rose-band {
+  background: linear-gradient(180deg, rgba(243, 210, 198, 0.07), rgba(183, 110, 121, 0.05));
+  border-top: 1px solid;
+  border-bottom: 1px solid;
+  border-image: linear-gradient(90deg, rgba(196, 128, 124, 0) 0%, #e9b3a3 22%, #f8d9cc 50%, #e9b3a3 78%, rgba(196, 128, 124, 0) 100%) 1;
+}
+.rose-cell {
+  border: 1px solid rgba(227, 169, 153, 0.35);
+  background: linear-gradient(180deg, rgba(243, 210, 198, 0.1), rgba(183, 110, 121, 0.06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+.rose-metal-text {
+  background: linear-gradient(100deg, #e9b3a3 0%, #f8d9cc 30%, #e2a396 55%, #f9dccf 78%, #daa093 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #f3d2c6; /* fallback where background-clip: text is missing */
+}
+
 /* The rose gold button of the special announcements, the same shape as .btn-primary. */
 .btn-rose {
   background: var(--rose);
