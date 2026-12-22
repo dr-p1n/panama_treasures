@@ -13,13 +13,24 @@ export function nextStep(c, pieces, phase) {
   if (phase === 'archived') return { current: -1, done: true, text: 'Archivada: ya no sale en el sitio después de publicar. Si la necesita otra vez, cambie el estado a «Borrador».' };
   if (phase === 'ended') return { current: 2, done: true, text: 'Terminó. Cuando quiera, archívela para que salga del sitio en la próxima publicación.' };
   if (phase === 'draft') {
-    let text = 'Siguiente: cambie el estado a «Lista para publicar» y guarde.';
+    let text = 'Siguiente: pulse «Publicar campaña».';
     if (!pieces) text = 'Siguiente: añada las piezas de la campaña.';
     else if (c.startsAt == null || c.endsAt == null) text = 'Siguiente: ponga la fecha de inicio y de cierre.';
     return { current: 0, done: false, text };
   }
   if (phase === 'upcoming') return { current: 1, done: false, text: 'Siguiente: pulse «Revisar y publicar». La página se abre sola en la fecha de inicio.' };
   return { current: 2, done: false, text: 'En vivo. Si cambió algo, pulse «Revisar y publicar» para que llegue al sitio.' };
+}
+
+/**
+ * Why a campaign cannot go to production yet, or null. `startsAt` / `endsAt` are unix ms or null, `pieces` how many it lists.
+ */
+export function publishBlocker({ startsAt, endsAt }, pieces, now = Date.now()) {
+  if (!pieces) return 'Añada las piezas de la campaña y guárdelas.';
+  if (startsAt == null || endsAt == null) return 'Ponga la fecha de inicio y de cierre.';
+  if (endsAt <= startsAt) return 'La fecha de cierre debe ser posterior al inicio.';
+  if (endsAt <= now) return 'La fecha de cierre ya pasó.';
+  return null;
 }
 
 /** One textarea holds the paragraphs, separated by a blank line. */
