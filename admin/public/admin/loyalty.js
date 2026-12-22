@@ -1,7 +1,7 @@
 // Lealtad: the five screens of the 3.0 loyalty program, a wallet with gold bars (lingotes) and in-store discounts (Resumen, Compras, Clientes y puntos, Lingotes, Ajustes).
 // The server decides everything that moves money or points (roles, balance, expiry, double use); these screens guide the person and show what the
 // server answered. Texts are Spanish DRAFTS until Julio approves them. Customer data (name, e-mail) is drawn with textContent only.
-import { api, el, toast } from './dom.js';
+import { api, el, fold, openFolds, reopen, reveal, toast } from './dom.js';
 import { formatWhen } from './format.js';
 import { CLIENT_COPY, COPY_GROUPS, COPY_MAX, cleanCopy } from './client-copy-format.js';
 import { CARD_SOURCE_LABEL, CARD_STATE_LABEL, DISCOUNT_STATE_LABEL, PURCHASE_STATUS_LABEL, REASON_LABEL, WISH_CONTRIB_LABEL, WISH_KIND_LABEL, WISH_OCCASION_LABEL, loyaltyFieldErrors, normDiscountCode, parseUsdToCents, usd } from './loyalty-format.js';
@@ -21,7 +21,7 @@ function showError(e, slots, inputs = {}) {
   for (const i of Object.values(inputs)) i?.removeAttribute('aria-invalid');
   if (e.data?.fields) {
     const msgs = loyaltyFieldErrors(e.data.fields);
-    for (const [k, m] of Object.entries(msgs)) { if (slots[k]) slots[k].textContent = m; inputs[k]?.setAttribute('aria-invalid', 'true'); }
+    for (const [k, m] of Object.entries(msgs)) { if (slots[k]) { slots[k].textContent = m; reveal(slots[k]); } inputs[k]?.setAttribute('aria-invalid', 'true'); reveal(inputs[k]); }
     Object.keys(msgs).map((k) => inputs[k]).find(Boolean)?.focus();
     if (!Object.keys(msgs).some((k) => slots[k])) toast(e.message, { tone: 'error' });
   } else toast(e.message, { tone: 'error' });
@@ -76,7 +76,7 @@ export function renderLoyaltySummary(body, me, show) {
           el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => show('loyalty-cards') }, 'Validar o usar un descuento'))),
         el('section', { class: 'card' }, el('h2', {}, 'Compras por aprobar'),
           el('p', {}, d.pendingPurchases ? `${d.pendingPurchases} compra(s) en tienda esperan a un propietario.` : 'No hay compras esperando.'),
-          el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => show('loyalty-purchases') }, d.pendingPurchases && owner ? 'Revisar compras' : 'Registrar una compra'))),
+          el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => { purchaseAsked = !(d.pendingPurchases && owner); show('loyalty-purchases'); } }, d.pendingPurchases && owner ? 'Revisar compras' : 'Registrar una compra'))),
         el('section', { class: 'card' }, el('h2', {}, 'Multiplicador de campaña'),
           el('p', {}, d.settings.multiplier === 2 ? 'x2 ACTIVO: las compras que se aprueben ahora suman el doble de puntos.' : 'Desactivado: cada compra suma puntos normales.'),
           owner ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => toggleMultiplier(d.settings.multiplier === 2 ? 1 : 2) }, d.settings.multiplier === 2 ? 'Desactivar x2' : 'Activar x2'))
@@ -89,6 +89,7 @@ export function renderLoyaltySummary(body, me, show) {
 }
 
 // ───────────────────────────── Compras en tienda ─────────────────────────────
+let purchaseAsked = false; // the Resumen button «Registrar una compra» was pressed: show the form already open
 export function renderLoyaltyPurchases(body, me) {
   const owner = me.role === 'owner';
   let chosen = null;
@@ -117,9 +118,13 @@ export function renderLoyaltyPurchases(body, me) {
   el('label', { class: 'field' }, el('span', {}, 'Qué compró (opcional)'), note),
   el('div', { class: 'row' }, submit));
 
+  const entry = fold('purchase', '+ Registrar una compra', 'add', el('section', { class: 'card' },
+    el('p', { class: 'muted small' }, 'El cliente suma puntos cuando un propietario aprueba la compra. No escriba datos de pago.'), form));
+  entry.open = purchaseAsked;
+  purchaseAsked = false;
+
   body.replaceChildren(
-    el('section', { class: 'card' }, el('h2', {}, 'Registrar una compra en tienda'),
-      el('p', { class: 'muted small' }, 'El cliente suma puntos cuando un propietario aprueba la compra. No escriba datos de pago.'), form),
+    entry,
     el('section', { class: 'card' }, el('h2', {}, 'Por aprobar'), pending),
     el('section', { class: 'card' }, el('h2', {}, 'Decididas recientemente'), recent));
 
@@ -312,7 +317,7 @@ function levelsEditor(levels) {
   };
   levels.forEach(add);
   const addBtn = el('button', { type: 'button', class: 'btn', onclick: () => add() }, 'Agregar un nivel');
-  return { node: el('div', { class: 'field' }, el('span', {}, 'Niveles del club'), list, el('div', { class: 'row' }, addBtn)), value: () => levelsFromRows(rows.map((r) => ({ name: r.name.value, min: r.min.value, benefits: r.ben.value }))) };
+  return { node: el('div', { class: 'field' }, list, el('div', { class: 'row' }, addBtn)), value: () => levelsFromRows(rows.map((r) => ({ name: r.name.value, min: r.min.value, benefits: r.ben.value }))) };
 }
 
 export function renderLoyaltySettings(body) {
@@ -348,28 +353,35 @@ export function renderLoyaltySettings(body) {
           toast('Ajustes guardados.'); load();
         } catch (e) { showError(e, errs, { pointValueUsd: pv, earnPercent: pct, multiplier: mult, giftExpiryDays: exp, discountExpiryDays: dexp, vipAfterPurchases: vipn, giftPartialUse: part, giftCustomMinUsd: gmin, giftCustomMaxUsd: gmax, giftQuickAmountsUsd: gquick, wishGoalMinUsd: wmin, wishGoalMaxUsd: wmax, wishMaxOpen: wopen, wishQuickCapUsd: wcap }); } finally { save.disabled = false; }
       } },
-      el('label', { class: 'field' }, el('span', {}, 'Cuánto vale un punto (USD)'), pv, el('p', { class: 'hint' }, 'Con esto se calculan los puntos de cada compra. Sin este dato no se pueden aprobar compras.'), errs.pointValueUsd),
-      el('label', { class: 'field' }, el('span', {}, 'Porcentaje de cada compra que vuelve en puntos'), pct, errs.earnPercent),
-      el('label', { class: 'field' }, el('span', {}, 'Multiplicador de campaña'), mult, errs.multiplier),
-      el('label', { class: 'field' }, el('span', {}, 'Días que dura un lingote nuevo'), exp, el('p', { class: 'hint' }, 'Solo afecta a los lingotes que se creen después de guardar.'), errs.giftExpiryDays),
-      el('label', { class: 'check' }, part, el('span', {}, 'Permitir usar solo una parte del saldo de un lingote')), el('p', { class: 'hint' }, 'Encendido: en el mostrador se puede usar un monto o todo el saldo. Apagado: cada lingote se usa completo, por todo su saldo.'), errs.giftPartialUse,
-      el('div', { class: 'row' },
-        el('label', { class: 'field' }, el('span', {}, 'Lingote a medida: mínimo (USD)'), gmin, errs.giftCustomMinUsd),
-        el('label', { class: 'field' }, el('span', {}, 'Lingote a medida: máximo (USD)'), gmax, errs.giftCustomMaxUsd)),
-      el('label', { class: 'field' }, el('span', {}, 'Montos rápidos de un lingote (USD)'), gquick, el('p', { class: 'hint' }, 'De 1 a 6 montos en dólares enteros, separados por comas, dentro del mínimo y el máximo. Son los botones que ve el cliente al regalar un lingote y al aportar a una lista (en las listas solo salen los que no pasan del tope de abajo). Si vacía los tres campos, vuelven los montos de antes: $25 a $2,000 y $100, $250, $500, $1,000. Cambiarlos no afecta a los lingotes ya creados.'), errs.giftQuickAmountsUsd),
-      el('div', { class: 'row' },
-        el('label', { class: 'field' }, el('span', {}, 'Lista de deseos: meta mínima (USD)'), wmin, errs.wishGoalMinUsd),
-        el('label', { class: 'field' }, el('span', {}, 'Lista de deseos: meta máxima (USD)'), wmax, errs.wishGoalMaxUsd)),
-      el('div', { class: 'row' },
-        el('label', { class: 'field' }, el('span', {}, 'Listas abiertas a la vez por cliente'), wopen, errs.wishMaxOpen),
-        el('label', { class: 'field' }, el('span', {}, 'Tope de los botones rápidos de un aporte (USD)'), wcap, errs.wishQuickCapUsd)),
-      el('p', { class: 'hint' }, 'Límites de las listas de deseos: el rango de la meta que el cliente puede escribir, cuántas listas puede tener abiertas a la vez y hasta qué monto salen los botones rápidos al aportar (son los montos rápidos de arriba que no pasan de este tope). Los cuatro campos van juntos; si los vacía todos, vuelven los de antes: meta de $100 a $10,000, 5 listas y tope de $500. Cambiarlos no afecta a las listas ya creadas ni a los aportes ya pagados.'),
-      el('label', { class: 'field' }, el('span', {}, 'Días que dura un descuento nuevo'), dexp, el('p', { class: 'hint' }, 'Solo afecta a los descuentos que se canjeen después de guardar. Vacío = no vencen.'), errs.discountExpiryDays),
-      el('label', { class: 'field' }, el('span', {}, 'Compras para entrar a la lista VIP'), vipn, el('p', { class: 'hint' }, 'Quien compra esta cantidad de piezas pasa solo a la lista VIP (Clientes → VIP), con la nota «permiso por confirmar». Empieza en 2.'), errs.vipAfterPurchases),
-      lv.node, el('p', { class: 'hint' }, 'Los niveles se miden con los puntos ganados en total. Si no hay ninguno, los clientes no ven nivel.'), errs.levels,
+      fold('points', 'Puntos', 'sect',
+        el('label', { class: 'field' }, el('span', {}, 'Cuánto vale un punto (USD)'), pv, el('p', { class: 'hint' }, 'Con esto se calculan los puntos de cada compra. Sin este dato no se pueden aprobar compras.'), errs.pointValueUsd),
+        el('label', { class: 'field' }, el('span', {}, 'Porcentaje de cada compra que vuelve en puntos'), pct, errs.earnPercent),
+        el('label', { class: 'field' }, el('span', {}, 'Multiplicador de campaña'), mult, errs.multiplier)),
+      fold('cards', 'Lingotes', 'sect',
+        el('label', { class: 'field' }, el('span', {}, 'Días que dura un lingote nuevo'), exp, el('p', { class: 'hint' }, 'Solo afecta a los lingotes que se creen después de guardar.'), errs.giftExpiryDays),
+        el('label', { class: 'check' }, part, el('span', {}, 'Permitir usar solo una parte del saldo de un lingote')), el('p', { class: 'hint' }, 'Encendido: en el mostrador se puede usar un monto o todo el saldo. Apagado: cada lingote se usa completo, por todo su saldo.'), errs.giftPartialUse,
+        el('div', { class: 'row' },
+          el('label', { class: 'field' }, el('span', {}, 'Lingote a medida: mínimo (USD)'), gmin, errs.giftCustomMinUsd),
+          el('label', { class: 'field' }, el('span', {}, 'Lingote a medida: máximo (USD)'), gmax, errs.giftCustomMaxUsd)),
+        el('label', { class: 'field' }, el('span', {}, 'Montos rápidos de un lingote (USD)'), gquick, el('p', { class: 'hint' }, 'De 1 a 6 montos en dólares enteros, separados por comas, dentro del mínimo y el máximo. Son los botones que ve el cliente al regalar un lingote y al aportar a una lista (en las listas solo salen los que no pasan del tope de abajo). Si vacía los tres campos, vuelven los montos de antes: $25 a $2,000 y $100, $250, $500, $1,000. Cambiarlos no afecta a los lingotes ya creados.'), errs.giftQuickAmountsUsd)),
+      fold('wish', 'Listas de deseos', 'sect',
+        el('div', { class: 'row' },
+          el('label', { class: 'field' }, el('span', {}, 'Lista de deseos: meta mínima (USD)'), wmin, errs.wishGoalMinUsd),
+          el('label', { class: 'field' }, el('span', {}, 'Lista de deseos: meta máxima (USD)'), wmax, errs.wishGoalMaxUsd)),
+        el('div', { class: 'row' },
+          el('label', { class: 'field' }, el('span', {}, 'Listas abiertas a la vez por cliente'), wopen, errs.wishMaxOpen),
+          el('label', { class: 'field' }, el('span', {}, 'Tope de los botones rápidos de un aporte (USD)'), wcap, errs.wishQuickCapUsd)),
+        el('p', { class: 'hint' }, 'Límites de las listas de deseos: el rango de la meta que el cliente puede escribir, cuántas listas puede tener abiertas a la vez y hasta qué monto salen los botones rápidos al aportar (son los montos rápidos de arriba que no pasan de este tope). Los cuatro campos van juntos; si los vacía todos, vuelven los de antes: meta de $100 a $10,000, 5 listas y tope de $500. Cambiarlos no afecta a las listas ya creadas ni a los aportes ya pagados.')),
+      fold('extra', 'Descuentos y lista VIP', 'sect',
+        el('label', { class: 'field' }, el('span', {}, 'Días que dura un descuento nuevo'), dexp, el('p', { class: 'hint' }, 'Solo afecta a los descuentos que se canjeen después de guardar. Vacío = no vencen.'), errs.discountExpiryDays),
+        el('label', { class: 'field' }, el('span', {}, 'Compras para entrar a la lista VIP'), vipn, el('p', { class: 'hint' }, 'Quien compra esta cantidad de piezas pasa solo a la lista VIP (Clientes → VIP), con la nota «permiso por confirmar». Empieza en 2.'), errs.vipAfterPurchases)),
+      fold('levels', 'Niveles del club', 'sect',
+        lv.node, el('p', { class: 'hint' }, 'Los niveles se miden con los puntos ganados en total. Si no hay ninguno, los clientes no ven nivel.'), errs.levels),
       el('div', { class: 'row' }, save));
 
+      const open = openFolds(box);
       box.replaceChildren(el('section', { class: 'card' }, el('h2', {}, 'Reglas del programa'), form), discountsCard(d.rewards, load));
+      reopen(box, s.pointValueCents ? open : [...open, 'points']); // without the value of a point nothing can be approved: show it
     } catch (e) { box.replaceChildren(el('p', { class: 'notice error' }, e.message)); }
   }
   load();
@@ -383,7 +395,7 @@ function discountsCard(rewards, reload) {
     const amt = el('input', { type: 'text', inputmode: 'decimal', maxlength: '10', value: String(r.amountCents / 100), 'aria-label': 'Descuento en tienda (USD)' });
     const active = el('input', { type: 'checkbox', checked: r.active, 'aria-label': 'Activo' });
     const err = errLine('');
-    return el('div', { class: 'para' }, el('label', { class: 'field' }, el('span', {}, 'Nombre'), title), el('div', { class: 'row' }, el('label', { class: 'field' }, el('span', {}, 'Puntos'), cost), el('label', { class: 'field' }, el('span', {}, 'Descuento (USD)'), amt)),
+    return fold(`reward-${r.id}`, `${r.title} · ${pts(r.pointsCost)} · ${usd(r.amountCents)}${r.active ? '' : ' · apagado'}`, 'sect', el('label', { class: 'field' }, el('span', {}, 'Nombre'), title), el('div', { class: 'row' }, el('label', { class: 'field' }, el('span', {}, 'Puntos'), cost), el('label', { class: 'field' }, el('span', {}, 'Descuento (USD)'), amt)),
       el('label', { class: 'check' }, active, el('span', {}, 'Activo (los clientes pueden canjearlo)')), err,
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: async () => {
         try { await api(`${BASE}/rewards/${r.id}`, { method: 'PATCH', body: { title: title.value, pointsCost: Number(cost.value), amountUsd: amt.value, active: active.checked } }); toast('Descuento guardado.'); reload(); }
@@ -397,12 +409,11 @@ function discountsCard(rewards, reload) {
   return el('section', { class: 'card' }, el('h2', {}, 'Descuentos canjeables'),
     el('p', { class: 'muted small' }, 'Cada canje descuenta puntos y le da al cliente un código DS-XXXX para usar en la tienda por los dólares que indique aquí.'),
     ...(rewards.length ? rewards.map(rowFor) : [el('p', { class: 'muted' }, 'Todavía no hay descuentos: los clientes ven «Muy pronto».')]),
-    el('h3', {}, 'Agregar un descuento'),
-    el('div', { class: 'panel' }, el('label', { class: 'field' }, el('span', {}, 'Nombre'), nTitle), el('div', { class: 'row' }, el('label', { class: 'field' }, el('span', {}, 'Puntos'), nCost), el('label', { class: 'field' }, el('span', {}, 'Descuento (USD)'), nAmt)), nErr,
+    fold('new-reward', '+ Agregar un descuento', 'add', el('div', { class: 'panel' }, el('label', { class: 'field' }, el('span', {}, 'Nombre'), nTitle), el('div', { class: 'row' }, el('label', { class: 'field' }, el('span', {}, 'Puntos'), nCost), el('label', { class: 'field' }, el('span', {}, 'Descuento (USD)'), nAmt)), nErr,
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: async () => {
         try { await api(`${BASE}/rewards`, { method: 'POST', body: { title: nTitle.value, pointsCost: Number(nCost.value), amountUsd: nAmt.value } }); toast('Descuento agregado.'); reload(); }
         catch (e) { nErr.textContent = e.data?.fields ? Object.values(loyaltyFieldErrors(e.data.fields)).join(' ') : e.message; }
-      } }, 'Agregar'))));
+      } }, 'Agregar')))));
 }
 
 // ── Textos: what the customers read on the lingote-gift and wishlist screens (and the shop's WhatsApp). An empty field = the draft customers see today. ──
@@ -440,7 +451,7 @@ export function renderLoyaltyTexts(body) {
         for (const r of rows) { r.slot.textContent = ''; r.input.removeAttribute('aria-invalid'); }
         const changed = rows.filter((r) => r.input.value.trim() !== r.initial);
         const bad = changed.map((r) => ({ r, why: copyProblem(r.def, r.input.value) })).filter((x) => x.why);
-        for (const { r, why } of bad) { r.slot.textContent = why; r.input.setAttribute('aria-invalid', 'true'); }
+        for (const { r, why } of bad) { r.slot.textContent = why; r.input.setAttribute('aria-invalid', 'true'); reveal(r.input); }
         if (bad.length) { bad[0].r.input.focus(); return; }
         if (!changed.length) { toast('No hay cambios que guardar.'); return; }
         save.disabled = true;
@@ -448,14 +459,16 @@ export function renderLoyaltyTexts(body) {
           await api(`${BASE}/settings`, { method: 'PUT', body: { copy: Object.fromEntries(changed.map((r) => [r.def.id, r.input.value.trim()])) } });
           toast('Textos guardados.'); load();
         } catch (e) {
-          for (const r of rows) { if (e.data?.fields?.[`copy_${r.def.id}`]) { r.slot.textContent = 'Revise este texto.'; r.input.setAttribute('aria-invalid', 'true'); } }
+          for (const r of rows) { if (e.data?.fields?.[`copy_${r.def.id}`]) { r.slot.textContent = 'Revise este texto.'; r.input.setAttribute('aria-invalid', 'true'); reveal(r.input); } }
           toast(e.message, { tone: 'error' });
         } finally { save.disabled = false; }
       } },
-      ...COPY_GROUPS.flatMap((g) => [el('h3', {}, g.label), el('p', { class: 'hint' }, g.about), ...rows.filter((r) => r.def.group === g.id).map((r) => r.node)]),
+      ...COPY_GROUPS.map((g) => fold(`copy-${g.id}`, g.label, 'sect', el('p', { class: 'hint' }, g.about), ...rows.filter((r) => r.def.group === g.id).map((r) => r.node))),
       el('div', { class: 'row' }, save));
+      const open = openFolds(box);
       box.replaceChildren(el('section', { class: 'card' }, el('h2', {}, 'Textos de los clientes'),
         el('p', { class: 'hint' }, 'Aquí se cambian los textos que ven los clientes al regalar un lingote y en las listas de deseos. Deje un campo vacío para usar el texto de siempre. Los cambios se ven en la tienda al recargar la página. Las palabras entre llaves, como {nombre}, se reemplazan solas.'), form));
+      reopen(box, open);
     } catch (e) { box.replaceChildren(el('p', { class: 'notice error' }, e.message)); }
   }
   load();

@@ -907,3 +907,12 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .bd-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; width: 100%; min-height: 48px; padding: 8px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .bd-line:hover { color: var(--gold); }
 .bd-fold > .bd { margin-top: 8px; }
+
+/* ── Forms and sections kept shut until asked for ── */
+.fold > summary { cursor: pointer; font-weight: 600; }
+.fold.sect { border-top: 1px solid var(--line); }
+.fold.sect > summary { padding: 12px 0; line-height: 20px; }
+.fold.add > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); list-style: none; }
+.fold.add > summary::-webkit-details-marker { display: none; }
+.fold.add[open] > summary { background: var(--raised); border-color: var(--line-strong); color: var(--text); }
+.fold-body { display: grid; gap: 12px; padding: 12px 0; }

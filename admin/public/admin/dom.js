@@ -12,6 +12,20 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+/** A form or section kept shut behind its title until the person asks for it. `kind`: 'add' looks like a button, 'sect' like a list line (not 'row': that class is a flex row). */
+export function fold(id, title, kind, ...content) {
+  return el('details', { class: `fold ${kind}`, 'data-fold': id }, el('summary', {}, title), el('div', { class: 'fold-body' }, ...content));
+}
+/** Opens every fold around `node`, so an error message or the cursor is never left inside a shut one. */
+export function reveal(node) {
+  for (let d = node?.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+}
+/** The folds that are open inside `root`, and opening them again after the screen is drawn anew (after a save). */
+export const openFolds = (root) => [...root.querySelectorAll('details[data-fold][open]')].map((d) => d.dataset.fold);
+export function reopen(root, ids) {
+  for (const d of root.querySelectorAll('details[data-fold]')) if (ids.includes(d.dataset.fold)) d.open = true;
+}
+
 /** Every call carries the header the Worker requires on writes; errors carry the Spanish message the server sent. */
 export async function api(path, { method = 'GET', body } = {}) {
   const headers = { Accept: 'application/json', 'X-Requested-With': 'admin' };
