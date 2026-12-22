@@ -83,9 +83,9 @@ function BrandContent({ brand, brandSlug, items }: BrandClientProps) {
           </p>
 
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-[0.95]">
-            {brand}
+            {t('Relojes ', '')}{brand}{' '}
             <span className="block text-2xl md:text-4xl text-offwhite/70 mt-2 font-light">
-              {t('en Ciudad de Panamá', 'in Panama City')}
+              {t('de segunda mano en Ciudad de Panamá', 'in Panama City')}
             </span>
           </h1>
 

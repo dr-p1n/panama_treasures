@@ -35,7 +35,7 @@ function FaqContent() {
             {t('Preguntas frecuentes', 'Frequently asked questions')}
           </p>
           <h1 className="font-display text-4xl md:text-6xl text-offwhite font-light leading-tight mb-6">
-            {t('Lo que más nos preguntan', 'What we get asked most')}
+            {t('Preguntas frecuentes', 'What we get asked most')}
           </h1>
           <p className="text-offwhite/60 text-base leading-relaxed">
             {t(

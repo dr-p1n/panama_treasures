@@ -102,8 +102,8 @@ function ResourcesContent() {
             </p>
           </div>
           <h1 className="font-display text-5xl md:text-7xl text-offwhite font-light leading-tight mb-6">
-            {t('Recursos y', 'Resources &')}{' '}
-            {t('Conocimiento', 'Knowledge')}
+            {t('Guías y', 'Resources &')}{' '}
+            {t('recursos', 'Knowledge')}
           </h1>
           <p className="text-offwhite/60 text-base md:text-lg max-w-2xl leading-relaxed">
             {t(
