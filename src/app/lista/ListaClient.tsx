@@ -10,9 +10,11 @@ import { usd } from '@/lib/loyalty-logic';
 import { useShopLimits } from '@/lib/use-gift-limits';
 import { isContributionAmount, wishQuickAmounts, type PublicWishlist } from '@/lib/wishlist-logic';
 import { getJson, postJson } from '../cuenta/ClubShell';
+import { signInHref } from '@/lib/return-path';
 
 // The PUBLIC page of a wishlist (/lista?c=<slug>): anybody with the link sees the list and how much it has raised (names as "Nombre I.", nothing else);
-// to contribute, the person must be signed in to Mi Bóveda. The payment is not wired yet: the server answers `payments_unavailable`.
+// while the site cannot take payments, the page says so at once and the button writes to the shop on WhatsApp, with no account needed. Once payments
+// open, contributing requires signing in to Mi Bóveda (and the person comes back to this list afterwards).
 // DRAFT TEXTS (usted): Julio approves them.
 
 type Method = 'yappy' | 'paguelofacil';
@@ -24,7 +26,7 @@ const UNAVAILABLE = 'No pudimos conectar en este momento. Intente de nuevo en un
 const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
 
 function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn: boolean; onDone: () => void }) {
-  const { gift: limits, wish, copy } = useShopLimits(); // the shop's quick amounts, "Otro" range and quick-button cap (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
+  const { gift: limits, wish, copy, payments } = useShopLimits(); // the shop's quick amounts, "Otro" range and quick-button cap (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
   const quick = wishQuickAmounts(limits, wish);
   const [amount, setAmount] = useState<number>(quick[1] ?? quick[0] ?? limits.minCents);
   const [custom, setCustom] = useState(false);
@@ -35,12 +37,16 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
   const [fallback, setFallback] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => { if (!custom && !quick.includes(amount)) setAmount(quick[1] ?? quick[0] ?? limits.minCents); }, [quick.join(), custom]);
+
   if (!list.open) return <p className="rounded-2xl border border-gold/15 bg-navy-mid p-4 text-sm text-offwhite/70">Esta lista ya está cerrada.</p>;
-  if (!signedIn) {
+  if (payments === null) return null;
+  const closed = !payments;
+  if (!closed && !signedIn) {
     return (
       <div className="space-y-3 rounded-2xl border border-gold/20 bg-navy-mid p-4">
         <p className="text-sm leading-relaxed text-offwhite/80">Entre a Mi Bóveda para aportar. Cada aporte le suma puntos a usted.</p>
-        <Link href="/cuenta" className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Entrar a Mi Bóveda</Link>
+        <Link href={signInHref(`/lista?c=${list.slug}`)} className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Entrar a Mi Bóveda</Link>
       </div>
     );
   }
@@ -66,6 +72,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
   return (
     <div className="space-y-5 rounded-2xl border border-gold/20 bg-navy-mid p-4">
       <h2 className="text-sm font-semibold text-offwhite">Haga su aporte</h2>
+      {closed ? <p className="text-sm leading-relaxed text-offwhite/80">{copy.pay_unavailable_wish}</p> : null}
       <div className="grid grid-cols-3 gap-2">
         {quick.map((a) => (
           <button key={a} type="button" aria-pressed={!custom && a === amount} onClick={() => { setCustom(false); setAmount(a); setError(''); }} className={`min-h-[52px] rounded-xl border text-base font-semibold text-offwhite ${pick(!custom && a === amount)}`}>{usd(a)}</button>
@@ -77,6 +84,14 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
           <input value={customText} onChange={(e) => { const t = e.target.value.replace(/\D/g, '').slice(0, 5); setCustomText(t); setAmount(Number(t) * 100); }} type="text" inputMode="numeric" autoComplete="off" placeholder="150" className="form-input" />
           <span className="mt-1 block text-xs text-offwhite/50">Desde {usd(limits.minCents)} hasta {usd(limits.maxCents)}, en dólares enteros.</span></label>
       ) : null}
+      {closed ? (
+        <>
+          {error ? <p role="alert" className="text-sm text-gold">{error}</p> : null}
+          <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer"
+            onClick={(e) => { if (!isContributionAmount(amount, limits, wish)) { e.preventDefault(); setError(`Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`); } }}
+            className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Aportar por WhatsApp</a>
+        </>
+      ) : (<>
       <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span>
         <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={140} rows={2} className="form-input resize-none" placeholder={copy.contribution_message_ph} /></label>
       <div><span className="text-xs uppercase tracking-widest text-offwhite/60">Cómo paga</span>
@@ -94,6 +109,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
         </div>
       ) : null}
       <button type="button" disabled={busy} onClick={pay} className="min-h-[50px] w-full rounded-xl bg-gold text-sm font-semibold text-navy">{busy ? 'Un momento…' : `Aportar ${usd(amount)}`}</button>
+      </>)}
     </div>
   );
 }
