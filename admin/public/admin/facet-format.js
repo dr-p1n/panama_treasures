@@ -30,10 +30,19 @@ const grade = present('grade', 'Grado', (i) => [i.grade || NO_GRADE], (a, b) => 
 
 export const WATCH_FACETS = [
   { id: 'movement', label: 'Mecanismo', values: (i) => [i.movement], options: () => choices(Object.entries(MOVEMENT_LABEL)) },
+  metal,
   yesNo('certificate', 'Certificado', 'Con papeles', 'Sin papeles', (i) => i.hasPapers), // a watch's certificate is its "papeles"
 ];
 export const JEWEL_FACETS = [metal, yesNo('certificate', 'Certificado', 'Con certificado', 'Sin certificado', (i) => i.hasCertificate)];
 export const COLLECTIBLE_FACETS = [grade, metal, yesNo('certificate', 'Certificado', 'Con certificado', 'Sin certificado', (i) => Boolean(i.grader) && i.grader !== 'none')];
+
+export const NO_PLACE = 'Sin ubicación';
+/** By where the piece is kept. `places()` gives the current list [{ id, name }]; `strict`: a deleted place is not left chosen. */
+export const locationFacet = (places) => ({
+  id: 'location', label: 'Ubicación', strict: true,
+  values: (i) => [places().some((p) => p.id === i.locationId) ? String(i.locationId) : 'none'],
+  options: () => [...places().map((p) => ({ value: String(p.id), label: p.name })), { value: 'none', label: NO_PLACE }],
+});
 
 /** The pieces that pass every chosen filter; an empty choice lets all through. */
 export const applyFacets = (items, facets, picks) => items.filter((i) => facets.every((f) => !picks[f.id] || f.values(i).includes(picks[f.id])));

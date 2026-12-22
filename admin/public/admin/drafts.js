@@ -72,7 +72,7 @@ export async function renderDrafts(root, me) {
   const canTouch = (d) => isOwner || d.submittedBy === me.email;
 
   function draftRow(d) {
-    const spec = [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
+    const spec = [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.material || null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
     const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de frente de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, 'front'); } });
     const more = [['back', 'de atrás', d.photoBack], ['side', 'lateral (opcional)', d.photoSide], ['detail', 'de detalle (opcional)', d.photoDetail]].map(([side, name, have]) => {
       const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto ${name} de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, side); } });
@@ -230,7 +230,7 @@ export async function renderDrafts(root, me) {
     el('p', { class: 'muted' }, isOwner
       ? 'Suba una hoja de Excel (.xlsx) o un CSV con una pieza por fila. Primero se revisa; luego las piezas esperan aquí hasta que usted las apruebe.'
       : 'Suba una hoja de Excel (.xlsx) o un CSV con una pieza por fila. Primero se revisa; luego las piezas esperan aquí hasta que un propietario las apruebe.'),
-    el('p', { class: 'hint' }, 'Columnas: Marca, Modelo, Referencia, Precio (obligatorias: marca, modelo y precio), y opcionales Movimiento, Tamaño (mm), Caja, Papeles, Estado. Hasta 5 MB.'),
+    el('p', { class: 'hint' }, 'Columnas: Marca, Modelo, Referencia, Precio (obligatorias: marca, modelo y precio), y opcionales Movimiento, Tamaño (mm), Metal, Caja, Papeles, Estado. Hasta 5 MB.'),
     el('div', { class: 'row' }, fileInput,
       el('button', { type: 'button', class: 'btn', onclick: () => download('plantilla-catalogo.csv', TEMPLATE_CSV, 'text/csv;charset=utf-8') }, 'Descargar plantilla (CSV)')),
     preview);

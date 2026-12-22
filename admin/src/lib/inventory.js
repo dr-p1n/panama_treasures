@@ -18,14 +18,14 @@ export const DEFAULT_EXCLUDED_BRANDS = ['BULOVA', 'CITIZEN', 'EDOX', 'TISSOT', '
 
 /** Fields each role may change. Sales marks Sold/Reserved and prices from a phone; the rest is for editors. */
 export const SALES_FIELDS = ['status', 'priceUsd', 'hasBox', 'hasPapers'];
-export const SPEC_FIELDS = ['brand', 'model', 'reference', 'movement', 'caseSizeMm'];
+export const SPEC_FIELDS = ['brand', 'model', 'reference', 'movement', 'caseSizeMm', 'material'];
 export const EDITOR_FIELDS = [...SALES_FIELDS, ...SPEC_FIELDS];
 export const fieldsFor = (role) => (role === 'owner' || role === 'editor' ? EDITOR_FIELDS : role === 'sales' ? SALES_FIELDS : []);
 
 // Request field -> D1 column, the name written to item_events.field.
 export const COLUMN = {
   status: 'status', priceUsd: 'price_usd', hasBox: 'has_box', hasPapers: 'has_papers',
-  brand: 'brand', model: 'model', reference: 'reference', movement: 'movement', caseSizeMm: 'case_size_mm',
+  brand: 'brand', model: 'model', reference: 'reference', movement: 'movement', caseSizeMm: 'case_size_mm', material: 'material',
 };
 
 
@@ -52,6 +52,7 @@ export function parsePatch(body, role) {
   if ('brand' in body) { const v = cleanText(body.brand, 60); if (v) d.brand = v; else f.brand = 'required'; }
   if ('model' in body) { const v = cleanText(body.model, 80); if (v) d.model = v; else f.model = 'required'; }
   if ('reference' in body) d.reference = cleanText(body.reference, 40);
+  if ('material' in body) d.material = cleanText(body.material, 80);
   if ('movement' in body) { const v = oneOf(body.movement, MOVEMENTS); if (v) d.movement = v; else f.movement = 'invalid'; }
   if ('caseSizeMm' in body) {
     const n = typeof body.caseSizeMm === 'string' ? Number(body.caseSizeMm.replace(',', '.')) : body.caseSizeMm;
@@ -70,7 +71,8 @@ export const toItem = (r) => ({
   id: r.id, slug: r.slug, kind: r.kind, status: r.status, priceUsd: r.price_usd, sortOrder: r.sort_order,
   updatedAt: r.updated_at, createdAt: r.created_at ?? null, soldAt: r.sold_at ?? null,
   brand: r.brand, model: r.model, reference: r.reference || '', movement: r.movement,
-  caseSizeMm: r.case_size_mm, hasBox: Boolean(r.has_box), hasPapers: Boolean(r.has_papers),
+  caseSizeMm: r.case_size_mm, hasBox: Boolean(r.has_box), hasPapers: Boolean(r.has_papers), material: r.material || '',
+  locationId: r.location_id ?? null, shopCode: r.shop_code || '',   // where it is kept and the shop's own code (storage.js)
   // The photo uploaded from the admin (null until there is one). Pieces imported before the admin existed keep their
   // photo in the site's own files; `siteImage` is where the public site serves it, for a preview only.
   photo: r.photo_key ? { key: r.photo_key, url: `${MEDIA_BASE}/${r.photo_key}`, uploadedAt: r.photo_at } : null,
@@ -100,7 +102,7 @@ export const slugFor = ({ brand, model, reference }) => [kebab(brand), kebab(mod
 export function parseNewItem(body, role) {
   if (role !== 'owner' && role !== 'editor') return { err: { status: 403, code: 'forbidden_role', fields: {} } };
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { err: { status: 400, code: 'invalid', fields: { body: 'object' } } };
-  const known = ['brand', 'model', 'reference', 'movement', 'caseSizeMm', 'hasBox', 'hasPapers', 'priceUsd', 'status'];
+  const known = ['brand', 'model', 'reference', 'movement', 'caseSizeMm', 'hasBox', 'hasPapers', 'priceUsd', 'status', 'material'];
   const unknown = Object.keys(body).filter((k) => !known.includes(k));
   if (unknown.length) return { err: { status: 400, code: 'invalid', fields: Object.fromEntries(unknown.map((k) => [k, 'unknown'])) } };
   const d = {};
@@ -108,6 +110,7 @@ export function parseNewItem(body, role) {
   const brand = cleanText(body.brand, 60); if (brand) d.brand = brand; else f.brand = 'required';
   const model = cleanText(body.model, 80); if (model) d.model = model; else f.model = 'required';
   d.reference = cleanText(body.reference, 40);
+  d.material = cleanText(body.material, 80);
   const price = intIn(body.priceUsd, 0, 10_000_000); if (price !== null) d.priceUsd = price; else f.priceUsd = 'invalid';
   if ('movement' in body && body.movement !== '' && body.movement != null) {
     const v = oneOf(body.movement, MOVEMENTS); if (v) d.movement = v; else f.movement = 'invalid';

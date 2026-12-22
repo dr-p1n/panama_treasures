@@ -124,7 +124,7 @@ export async function renderDraftsAll(root, me) {
 
   function row(d) {
     const detail = d.type === 'watch'
-      ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ')
+      ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.material || null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ')
       : jewelDetail(d);
     const isWatch = d.type === 'watch'; // a watch has a front and a back; jewelry and gems keep their single photo
     const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `${isWatch ? 'Foto de frente' : 'Foto'} de ${title(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f); } });
@@ -168,7 +168,7 @@ export async function renderDraftsAll(root, me) {
 
   // ── Catálogo view: cards three to a row, like the public catalog ──
   const cardDetail = (d) => (d.type === 'watch'
-    ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null]
+    ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.material || null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null]
     : [jewelDetail(d)]).filter(Boolean).join(' · ');
   const cardFile = (c, label, after) => {
     const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `${label} de ${title(c.draft)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) { after?.(); sendPhoto(c.draft, f, c); } } });

@@ -8,6 +8,8 @@ import { renderTodo } from './todo.js';
 import { renderContent } from './content.js';
 import { renderDrafts } from './drafts.js';
 import { renderDraftsAll } from './drafts-all.js';
+import { renderLabels } from './labels.js';
+import { pieceFromQuery, tabOfPiece } from './labels-format.js';
 import { renderInventory } from './inventory.js';
 import { renderJewelry } from './jewelry.js';
 import { renderCollectibles } from './collectibles.js';
@@ -27,7 +29,7 @@ import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead, phoneNav 
 import { icon } from './icons.js';
 import { createMoreMenu } from './more-menu.js';
 
-const BUILT = new Set(['summary', 'inventory', 'jewelry', 'collectibles', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'campaign-log', 'sales-report', 'pipeline', 'leads', 'consultas', 'vip', 'private-menu', 'todo', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'jewelry', 'collectibles', 'labels', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'campaign-log', 'sales-report', 'pipeline', 'leads', 'consultas', 'vip', 'private-menu', 'todo', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -46,7 +48,10 @@ function render(me) {
   const moreMenu = createMoreMenu({ entries: phone.more, onPick: (tab) => show(tab), opener: () => bar.querySelector('[data-key="more"]') });
   const fromHash = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   let scanned = codeFromQuery(location.search);   // a QR scanned with the phone camera opens the admin as /?c=DS-XXXX
-  let current = scanned && locate(menu, 'loyalty-cards') ? 'loyalty-cards' : locate(menu, fromHash) ? fromHash : menu[0]?.views[0]?.tabs[0];
+  let piece = pieceFromQuery(location.search);   // a label's QR opens the admin as /?p=pt-001: that piece, open in its inventory
+  const pieceTab = locate(menu, tabOfPiece(piece)) ? tabOfPiece(piece) : '';
+  const takePiece = () => { const p = piece; piece = ''; return { focus: p }; };
+  let current = scanned && locate(menu, 'loyalty-cards') ? 'loyalty-cards' : pieceTab || (locate(menu, fromHash) ? fromHash : menu[0]?.views[0]?.tabs[0]);
   const lastTab = {};   // entry id -> the tab last open in it, so coming back lands where you were
   let counts = badgeCounts(null);
   nav.append(list, bar);   // both stay in place: moving the bar would drop the keyboard focus on it
@@ -64,13 +69,14 @@ function render(me) {
     about.hidden = !head.about;
     about.dataset.tab = tab;   // admin.css hides this sentence on a phone where the screen needs the room
     drawMenu();
-    if (!fromBack) { const u = new URL(location.href); u.searchParams.delete('c'); u.hash = `#/${tab}`; wentTo(u, isNew); }
+    if (!fromBack) { const u = new URL(location.href); u.searchParams.delete('c'); u.searchParams.delete('p'); u.hash = `#/${tab}`; wentTo(u, isNew); }
     body.scrollTop = 0;
     refreshBadges();
     if (tab === 'summary') return renderSummary(body, me, show);
-    if (tab === 'inventory') return renderInventory(body, me);
-    if (tab === 'jewelry') return renderJewelry(body, me);
-    if (tab === 'collectibles') return renderCollectibles(body, me);
+    if (tab === 'inventory') return renderInventory(body, me, takePiece());
+    if (tab === 'jewelry') return renderJewelry(body, me, takePiece());
+    if (tab === 'collectibles') return renderCollectibles(body, me, takePiece());
+    if (tab === 'labels') return renderLabels(body, me);
     if (tab === 'approve-all') return renderDraftsAll(body, me);
     if (tab === 'drafts') return renderDrafts(body, me);
     if (tab === 'jewelry-drafts') return renderJewelryDrafts(body, me, 'jewelry');
@@ -151,6 +157,7 @@ function render(me) {
         v.label, n ? el('span', { class: 'chip-n' }, String(n)) : null);
     }));
     subnav.hidden = !views.length;
+    subnav.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // on a phone the open screen's chip may be off to the right
 
     const kinds = at && at.view.tabs.length > 1 ? at.view.tabs : [];
     filters.replaceChildren(...kinds.map((t) => {
