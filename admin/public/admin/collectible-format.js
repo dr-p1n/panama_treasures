@@ -35,7 +35,7 @@ export const collectibleDetail = (i) => [
 const FIELD_LABEL = {
   created: 'Alta', photo: 'Foto', status: 'Estado', price_usd: 'Precio', category: 'Tipo', title_es: 'Título (español)', title_en: 'Título (inglés)',
   issuer_country: 'País', denomination: 'Denominación', year_text: 'Año', mint_mark: 'Marca de ceca', catalog_ref: 'N.º de catálogo', material: 'Metal',
-  fineness: 'Pureza', weight_g: 'Peso (g)', diameter_mm: 'Diámetro (mm)', grader: 'Quién la graduó', grade: 'Grado', cert_number: 'N.º de certificado', internal_code: 'Código interno',
+  fineness: 'Pureza', weight_g: 'Peso (g)', diameter_mm: 'Diámetro (mm)', grader: 'Quién la graduó', grade: 'Grado', cert_number: 'N.º de certificado', internal_code: 'Código interno', location: 'Ubicación',
 };
 function valueOf(field, v) {
   if (v == null || v === '') return '—';

@@ -41,5 +41,11 @@ export function facetBar({ facets, onChange }) {
     apply: (items) => applyFacets(items, facets, picks),
     update,
     clear() { for (const k of Object.keys(picks)) picks[k] = ''; },
+    /** Drop a choice that no longer exists (a deleted location). True when the list has to be drawn again. */
+    prune(items) {
+      let changed = false;
+      for (const f of facets) if (f.strict && picks[f.id] && !f.options(items).some((o) => o.value === picks[f.id])) { picks[f.id] = ''; changed = true; }
+      return changed;
+    },
   };
 }

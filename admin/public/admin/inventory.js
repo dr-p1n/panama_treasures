@@ -4,16 +4,18 @@ import { api, el, toast, uploadFile } from './dom.js';
 import { createPublishBar } from './publish-bar.js';
 import { countUnregisteredBrands, renderBrandNames } from './brands.js';
 import { openPreview, thumb } from './piece-preview.js';
+import { openFocused } from './focus.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { facetBar } from './facets.js';
-import { WATCH_FACETS } from './facet-format.js';
+import { createPlaces, forgetPlaces, redrawWhere, storageBlock, whereLine } from './storage.js';
+import { WATCH_FACETS, locationFacet } from './facet-format.js';
 import {
   fieldErrors, MOVEMENT_LABEL, STATUS_LABEL, STATUSES, eventLine, filterItems, formatMoney, itemNo, itemTitle,
   onSiteBadge, warningText, soldLast } from './format.js';
 
 const FILTERS = [['all', 'Todas'], ['Available', 'Disponibles'], ['Reserved', 'Reservadas'], ['Sold', 'Vendidas'], ['off', 'Fuera del sitio'], ['noback', 'Sin foto de atrás']];
 
-export async function renderInventory(root, me) {
+export async function renderInventory(root, me, { focus } = {}) {
   const canEditSpecs = me.role === 'owner' || me.role === 'editor';
   const isOwner = me.role === 'owner';
   const buyerOpts = { canBuyer: isOwner || me.role === 'sales', role: me.role }; // who bought is personal data: the owner and sales record it
@@ -21,7 +23,8 @@ export async function renderInventory(root, me) {
 
   const bar = createPublishBar();
   const list = el('div', { class: 'list' });
-  const facets = facetBar({ facets: WATCH_FACETS, onChange: () => drawList() });   // by what the piece is
+  const places = createPlaces();
+  const facets = facetBar({ facets: [...WATCH_FACETS, locationFacet(() => places.list)], onChange: () => drawList() });   // by what the piece is
   const visible = () => facets.apply(filterItems(state.items, state));
 
   // ── saving ──
@@ -175,6 +178,7 @@ export async function renderInventory(root, me) {
       priceUsd: el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'USD' }),
       movement: el('select', {}, Object.entries(MOVEMENT_LABEL).map(([v, l]) => el('option', { value: v }, l))),
       caseSizeMm: el('input', { type: 'text', inputmode: 'decimal', placeholder: '0 = se desconoce' }),
+      material: metalInput(),
     };
     const box = el('input', { type: 'checkbox' });
     const papers = el('input', { type: 'checkbox' });
@@ -192,6 +196,7 @@ export async function renderInventory(root, me) {
           brand: f.brand.value, model: f.model.value, reference: f.reference.value,
           priceUsd: f.priceUsd.value.trim().replace(/[$,\s]/g, ''), movement: f.movement.value,
           caseSizeMm: f.caseSizeMm.value || '0', hasBox: box.checked, hasPapers: papers.checked,
+          material: f.material.value,
         } });
         if (out.pending) {
           // Not an owner: the piece waits for approval ("Por aprobar"); nothing changed in the catalog.
@@ -235,7 +240,7 @@ export async function renderInventory(root, me) {
         ? 'Marca, modelo y precio son obligatorios. Se guarda con un número nuevo (PT-…) que no se reutiliza. Sale en el sitio con la próxima publicación, y solo si tiene foto.'
         : 'Marca, modelo y precio son obligatorios. La pieza no entra al catálogo hasta que un propietario la apruebe (Por aprobar). Para varias piezas a la vez, use la importación de archivo en Por aprobar.'),
       field('Marca', f.brand), field('Modelo', f.model), field('Referencia', f.reference),
-      field('Precio (USD)', f.priceUsd), field('Movimiento', f.movement), field('Tamaño de caja (mm)', f.caseSizeMm),
+      field('Precio (USD)', f.priceUsd), field('Movimiento', f.movement), field('Tamaño de caja (mm)', f.caseSizeMm), field('Metal', f.material), metalList(),
       el('div', { class: 'checks' },
         el('label', { class: 'check' }, box, el('span', {}, 'Con caja')),
         el('label', { class: 'check' }, papers, el('span', {}, 'Con papeles'))),
@@ -248,7 +253,7 @@ export async function renderInventory(root, me) {
     f.brand.focus();
   }
 
-  const watchDetail = (item) => [item.movement && MOVEMENT_LABEL[item.movement], item.caseSizeMm ? `${item.caseSizeMm} mm` : null, item.hasBox ? 'caja' : null, item.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
+  const watchDetail = (item) => [item.movement && MOVEMENT_LABEL[item.movement], item.caseSizeMm ? `${item.caseSizeMm} mm` : null, item.material || null, item.hasBox ? 'caja' : null, item.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
 
   /** The piece's preview window; "Editar" opens its edit panel in the list. */
   function showPreview(item) {
@@ -260,6 +265,11 @@ export async function renderInventory(root, me) {
       list.querySelector(`[data-id="${item.id}"]`)?.scrollIntoView({ block: 'start' });
     });
   }
+
+  // ── where it is kept ──
+  const redrawPlaces = () => { redrawWhere(list, places, state.items); drawCount(); };
+  const placesChanged = () => { forgetPlaces(places, state.items); if (facets.prune(state.items)) drawList(); else redrawPlaces(); };
+  const storage = (item) => storageBlock(item, { places, kind: 'watch', canEdit: canEditSpecs, onSaved: redrawPlaces, onPlacesChanged: placesChanged });
 
   // ── one card ──
   function card(item) {
@@ -278,13 +288,14 @@ export async function renderInventory(root, me) {
           el('div', {},
             el('p', { class: 'item-no' }, `N.º ${itemNo(item)}`),
             el('h3', { class: 'item-title' }, itemTitle(item)),
-            el('p', { class: 'muted small' }, watchDetail(item)))),
+            el('p', { class: 'muted small' }, watchDetail(item)),
+            whereLine(places, item))),
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
       el('p', { class: `badge ${badge.tone}` }, badge.text),
       statusButtons,
       item.status === 'Sold' && buyerOpts.canBuyer ? el('div', {}, el('button', { type: 'button', class: 'link', onclick: () => openBuyer(item.id) }, 'Anotar o cambiar el comprador')) : null,
       el('button', { type: 'button', class: 'btn', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar pieza'));
-    if (open) node.append(editPanel(item));
+    if (open) node.append(storage(item), editPanel(item));
     return node;
   }
 
@@ -316,6 +327,10 @@ export async function renderInventory(root, me) {
       btn, note);
   }
 
+  // The metal is free text (the shop writes "Acero y oro", "Oro rosa 18k"); the list only suggests.
+  const metalInput = (value = '') => el('input', { type: 'text', maxlength: '80', autocomplete: 'off', list: 'metales-reloj', value, placeholder: 'Ej. Acero' });
+  const metalList = () => el('datalist', { id: 'metales-reloj' }, ['Acero', 'Oro 18k', 'Oro rosa 18k', 'Acero y oro', 'Titanio', 'Platino', 'Plata', 'Bronce'].map((v) => el('option', { value: v })));
+
   function field(label, input, error) {
     return el('label', { class: 'field' }, el('span', {}, label), input, error ? el('span', { class: 'field-error' }, error) : null);
   }
@@ -332,9 +347,10 @@ export async function renderInventory(root, me) {
       specInputs.reference = el('input', { type: 'text', value: item.reference, maxlength: '40' });
       specInputs.movement = el('select', {}, Object.entries(MOVEMENT_LABEL).map(([v, l]) => el('option', { value: v, selected: item.movement === v }, l)));
       specInputs.caseSizeMm = el('input', { type: 'text', inputmode: 'decimal', value: String(item.caseSizeMm || ''), placeholder: '0 = se desconoce' });
+      specInputs.material = metalInput(item.material);
       specFields.push(
         field('Marca', specInputs.brand), field('Modelo', specInputs.model), field('Referencia', specInputs.reference),
-        field('Movimiento', specInputs.movement), field('Tamaño de caja (mm)', specInputs.caseSizeMm));
+        field('Movimiento', specInputs.movement), field('Tamaño de caja (mm)', specInputs.caseSizeMm), field('Metal', specInputs.material), metalList());
     }
     const history = el('ul', { class: 'history' });
     const errors = el('p', { class: 'field-error', role: 'alert' });
@@ -346,7 +362,7 @@ export async function renderInventory(root, me) {
       if (box.checked !== item.hasBox) patch.hasBox = box.checked;
       if (papers.checked !== item.hasPapers) patch.hasPapers = papers.checked;
       if (canEditSpecs) {
-        for (const k of ['brand', 'model', 'reference']) if (specInputs[k].value.trim() !== item[k]) patch[k] = specInputs[k].value;
+        for (const k of ['brand', 'model', 'reference', 'material']) if (specInputs[k].value.trim() !== item[k]) patch[k] = specInputs[k].value;
         if (specInputs.movement.value !== item.movement) patch.movement = specInputs.movement.value;
         if (specInputs.caseSizeMm.value.trim() !== String(item.caseSizeMm || '')) patch.caseSizeMm = specInputs.caseSizeMm.value || '0';
       }
@@ -394,7 +410,7 @@ export async function renderInventory(root, me) {
     drawCount();
   }
 
-  const search = el('input', { type: 'search', class: 'search', placeholder: 'Buscar número, marca, modelo o referencia', 'aria-label': 'Buscar', oninput: (e) => { state.q = e.target.value; drawList(); } });
+  const search = el('input', { type: 'search', class: 'search', placeholder: 'Buscar número, marca, modelo, referencia o código', 'aria-label': 'Buscar', oninput: (e) => { state.q = e.target.value; drawList(); } });
   const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar por estado' },
     FILTERS.map(([v, l]) => el('button', { type: 'button', class: 'chip', 'data-v': v, 'aria-pressed': String(v === 'all'), onclick: (e) => {
       state.status = v;
@@ -416,10 +432,10 @@ export async function renderInventory(root, me) {
   bar.compact();   // on a phone the first piece has to fit under the notice
   root.replaceChildren(bar.node, ...(newButton ? [newButton] : []), newBox, brandsBox, search, chips, facets.node, list);
   try {
-    const data = await api('/admin/api/inventory');
+    const [data] = await Promise.all([api('/admin/api/inventory'), places.load()]);
     state.items = data.items;
     bar.set(data.publish);
-    drawList();
+    openFocused(focus, state, list, drawList);
     if (canEditSpecs) refreshBrandsButton();
   } catch (err) {
     root.replaceChildren(el('p', { class: 'notice error' }, err.message));

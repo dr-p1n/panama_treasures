@@ -33,6 +33,7 @@ import { buildSalesReport, deskSales } from '../lib/sales-reports.js';
 import { weekList, weekStartMs } from '../lib/loyalty-reports.js';
 import { handleLoyalty } from './loyalty-api.js';
 import { handleGame } from './game-api.js';
+import { handleStorage } from './storage-api.js';
 
 const MAX_BODY = 16 * 1024;
 const ITEM_ID_RE = /^[a-z0-9-]{3,24}$/;
@@ -1026,6 +1027,9 @@ export async function handleApi(request, env, user, url) {
     if (method === 'DELETE') return removePipeline(request, env, Number(pi[1]));
     return fail(405, 'method_not_allowed');
   }
+  // Ubicaciones and the shop code, shared by the three inventories.
+  const storage = await handleStorage(request, env, user, path);
+  if (storage) return storage;
   // The second catalog (jewelry and gems): its own routes, its own file. Returns null when the path is not one of its.
   const jewelry = await handleJewelry(request, env, user, path, url);
   if (jewelry) return jewelry;

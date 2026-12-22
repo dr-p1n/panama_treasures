@@ -5,8 +5,10 @@ import { askSale } from './sale-prompt.js';
 import { api, el, toast, uploadFile } from './dom.js';
 import { confirmLeave, setDirty, trackForm } from './guard.js';
 import { facetBar } from './facets.js';
-import { COLLECTIBLE_FACETS } from './facet-format.js';
+import { createPlaces, forgetPlaces, redrawWhere, storageBlock, whereLine } from './storage.js';
+import { COLLECTIBLE_FACETS, locationFacet } from './facet-format.js';
 import { openPreview, thumb } from './piece-preview.js';
+import { openFocused } from './focus.js';
 import { STATUS_LABEL, STATUSES, formatMoney } from './format.js';
 import {
   CATEGORY_LABEL, CATEGORY_PLURAL, GRADER_LABEL, FILTERS, filterCollectibles, collectibleDetail, collectibleEventLine, collectibleFieldErrors, collectibleNo, collectibleTitle, finenessLabel,
@@ -14,14 +16,15 @@ import {
 
 const PHOTO_MAX = 6 * 1024 * 1024;
 
-export async function renderCollectibles(root, me) {
+export async function renderCollectibles(root, me, { focus } = {}) {
   const canEditSpecs = me.role === 'owner' || me.role === 'editor';
   const buyerOpts = { canBuyer: me.role === 'owner' || me.role === 'sales', role: me.role }; // who bought is personal data: the owner and sales record it
   const isOwner = me.role === 'owner';
   const state = { items: [], q: '', status: 'all', category: 'all', open: new Set(), lists: { grades: [], gradeEndings: {}, finenesses: [], graders: ['none', 'PCGS', 'NGC', 'PMG', 'other'] } };
 
   const list = el('div', { class: 'list' });
-  const facets = facetBar({ facets: COLLECTIBLE_FACETS, onChange: () => drawList() });   // by what the piece is
+  const places = createPlaces();
+  const facets = facetBar({ facets: [...COLLECTIBLE_FACETS, locationFacet(() => places.list)], onChange: () => drawList() });   // by what the piece is
   const visible = () => facets.apply(filterCollectibles(state.items, state));
   const newBox = el('div', {});
 
@@ -243,6 +246,11 @@ export async function renderCollectibles(root, me) {
     } catch (e) { toast(e.message, { tone: 'error' }); }
   }
 
+  // ── where it is kept ──
+  const redrawPlaces = () => { redrawWhere(list, places, state.items); drawCount(); };
+  const placesChanged = () => { forgetPlaces(places, state.items); if (facets.prune(state.items)) drawList(); else redrawPlaces(); };
+  const storage = (item) => storageBlock(item, { places, kind: 'collectible', canEdit: canEditSpecs, onSaved: redrawPlaces, onPlacesChanged: placesChanged });
+
   function card(item) {
     const open = state.open.has(item.id);
     const statusButtons = el('div', { class: 'seg', role: 'group', 'aria-label': 'Estado' },
@@ -254,13 +262,14 @@ export async function renderCollectibles(root, me) {
           el('div', {},
             el('p', { class: 'item-no' }, `N.º ${collectibleNo(item)} · ${CATEGORY_LABEL[item.category] || item.category}${item.internalCode ? ` · ${item.internalCode}` : ''}`),
             el('h3', { class: 'item-title' }, collectibleTitle(item)),
-            el('p', { class: 'muted small' }, collectibleDetail(item)))),
+            el('p', { class: 'muted small' }, collectibleDetail(item)),
+            whereLine(places, item, { withCode: false }))),
         el('p', { class: 'price' }, formatMoney(item.priceUsd))),
       item.status === 'Available' && !item.photo ? el('p', { class: 'hint' }, 'Sin foto: no sale en el sitio.') : null,
       statusButtons,
       item.status === 'Sold' && buyerOpts.canBuyer ? el('div', {}, el('button', { type: 'button', class: 'link', onclick: () => openBuyer(item.id) }, 'Anotar o cambiar el comprador')) : null,
       el('button', { type: 'button', class: 'btn', 'aria-expanded': String(open), onclick: () => { if (open && !confirmLeave()) return; setDirty(false); open ? state.open.delete(item.id) : state.open.add(item.id); replaceItem(item); } }, open ? 'Cerrar' : 'Editar pieza'));
-    if (open) node.append(editPanel(item));
+    if (open) node.append(storage(item), editPanel(item));
     return node;
   }
 
@@ -363,11 +372,11 @@ export async function renderCollectibles(root, me) {
   const newButton = canEditSpecs ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva moneda, billete o medalla')) : null;
   root.replaceChildren(el('div', { class: 'catalog-stack' }, el('p', { class: 'hint' }, 'Tercer catálogo, aparte de los relojes y las joyas. Cada fila es una pieza física con su propia foto. Al publicar salen en el sitio las piezas disponibles que tengan foto.'), ...(newButton ? [newButton] : []), newBox, search, statusChips, categoryChips, facets.node, list));
   try {
-    const data = await api('/admin/api/collectibles');
+    const [data] = await Promise.all([api('/admin/api/collectibles'), places.load()]);
     state.items = data.items;
     state.lists = { grades: data.grades || [], gradeEndings: data.gradeEndings || {}, finenesses: data.finenesses || [], graders: data.graders || state.lists.graders };
     drawChips();
-    drawList();
+    openFocused(focus, state, list, drawList);
   } catch (err) {
     root.replaceChildren(el('p', { class: 'notice error' }, err.message));
   }

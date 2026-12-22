@@ -10,7 +10,7 @@ export const getAdminUser = (db, email) =>
 
 // ── Inventory ──
 const ITEM_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.created_at, i.updated_at, i.sold_at,
-       w.brand, w.model, w.reference, w.movement, w.case_size_mm, w.has_box, w.has_papers,
+       w.brand, w.model, w.reference, w.movement, w.case_size_mm, w.has_box, w.has_papers, w.material, i.location_id, i.shop_code,
        p.key AS photo_key, p.uploaded_at AS photo_at, b.key AS photo_back_key, b.uploaded_at AS photo_back_at,
        sd.key AS photo_side_key, sd.uploaded_at AS photo_side_at, dt.key AS photo_detail_key, dt.uploaded_at AS photo_detail_at
   FROM items i JOIN watch_specs w ON w.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id LEFT JOIN item_photos_back b ON b.item_id = i.id
@@ -40,9 +40,9 @@ export function watchStatements(db, { d, now, actor, guard = null }) {
        FROM items WHERE id GLOB 'pt-[0-9]*'${guard ? ` HAVING ${guard.sql}` : ''}`,
     ).bind(d.slug, d.status, d.priceUsd, now, now, d.status === 'Sold' ? now : null, ...(guard ? guard.args : [])),
     db.prepare(
-      `INSERT INTO watch_specs (item_id, brand, model, reference, movement, case_size_mm, has_box, has_papers)
-       SELECT id, ?, ?, ?, ?, ?, ?, ? FROM items WHERE slug = ?`,
-    ).bind(d.brand, d.model, d.reference, d.movement, d.caseSizeMm, d.hasBox ? 1 : 0, d.hasPapers ? 1 : 0, d.slug),
+      `INSERT INTO watch_specs (item_id, brand, model, reference, movement, case_size_mm, has_box, has_papers, material)
+       SELECT id, ?, ?, ?, ?, ?, ?, ?, ? FROM items WHERE slug = ?`,
+    ).bind(d.brand, d.model, d.reference, d.movement, d.caseSizeMm, d.hasBox ? 1 : 0, d.hasPapers ? 1 : 0, d.material || '', d.slug),
     db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'created', NULL, slug, ?, ? FROM items WHERE slug = ?`).bind(actor, now, d.slug),
     db.prepare(`INSERT INTO meta (key, value) VALUES ('last_change_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(String(now)),
   ];
@@ -142,7 +142,7 @@ export async function deleteBrandName(db, { key, now }) {
 }
 
 // ── Catalog drafts (the approval queue, migration 0011) ──
-const DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, brand, model, reference, movement, case_size_mm, has_box, has_papers,
+const DRAFT_COLUMNS = `id, status, source, batch, batch_label, slug, brand, model, reference, movement, case_size_mm, has_box, has_papers, material,
   price_usd, item_status, photo_key, photo_ext, photo_bytes, photo_back_key, photo_back_ext, photo_back_bytes,
   photo_side_key, photo_side_ext, photo_side_bytes, photo_detail_key, photo_detail_ext, photo_detail_bytes, submitted_by, submitted_at, decided_by, decided_at, reject_reason, item_id`;
 
@@ -181,12 +181,12 @@ export async function insertDrafts(db, { pieces, source, batch, label, actor, no
   for (let i = 0; i < pieces.length; i += 100) {
     const chunk = pieces.slice(i, i + 100);
     const results = await db.batch(chunk.map((d) => db.prepare(
-      `INSERT INTO catalog_drafts (status, source, batch, batch_label, slug, brand, model, reference, movement, case_size_mm, has_box, has_papers,
+      `INSERT INTO catalog_drafts (status, source, batch, batch_label, slug, brand, model, reference, movement, case_size_mm, has_box, has_papers, material,
                                    price_usd, item_status, submitted_by, submitted_at)
-       SELECT 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       SELECT 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
        WHERE NOT EXISTS (SELECT 1 FROM items WHERE slug = ?)
        ON CONFLICT DO NOTHING`,
-    ).bind(source, batch, label, d.slug, d.brand, d.model, d.reference, d.movement, d.caseSizeMm, d.hasBox ? 1 : 0, d.hasPapers ? 1 : 0,
+    ).bind(source, batch, label, d.slug, d.brand, d.model, d.reference, d.movement, d.caseSizeMm, d.hasBox ? 1 : 0, d.hasPapers ? 1 : 0, d.material || '',
       d.priceUsd, d.status, actor, now, d.slug)));
     for (const r of results) ids.push(r.meta.changes === 1 ? r.meta.last_row_id : null);
   }
@@ -219,7 +219,7 @@ export async function closeDraft(db, { id, status, reason = '', actor, now }) {
 export async function approveDraft(db, { draft, now, actor }) {
   const piece = {
     slug: draft.slug, brand: draft.brand, model: draft.model, reference: draft.reference || '', movement: draft.movement,
-    caseSizeMm: draft.case_size_mm, hasBox: Boolean(draft.has_box), hasPapers: Boolean(draft.has_papers), priceUsd: draft.price_usd, status: draft.item_status,
+    caseSizeMm: draft.case_size_mm, hasBox: Boolean(draft.has_box), hasPapers: Boolean(draft.has_papers), material: draft.material || '', priceUsd: draft.price_usd, status: draft.item_status,
   };
   const bySlug = `FROM items WHERE slug = ?`;
   const after = [];
@@ -291,7 +291,7 @@ export async function setWatchPhoto(db, { id, seenUpdatedAt, now, key, ext, byte
 }
 
 const ITEM_COLUMNS = ['status', 'price_usd'];
-const SPEC_COLUMNS = ['brand', 'model', 'reference', 'movement', 'case_size_mm', 'has_box', 'has_papers'];
+const SPEC_COLUMNS = ['brand', 'model', 'reference', 'movement', 'case_size_mm', 'has_box', 'has_papers', 'material'];
 
 /**
  * Apply already-validated changes to one piece, atomically: the changed columns, one item_events row per
@@ -924,7 +924,7 @@ export async function listPendingBatches(db) {
 
 // ── Jewelry and gems (migration 0013): the second catalog. Same items / item_events / item_photos, its own specs table. ──
 const JEWEL_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.created_at, i.updated_at, i.sold_at,
-       j.category, j.title_es, j.title_en, j.reference, j.material, j.weight_g, j.stones, j.has_certificate, j.has_box,
+       j.category, j.title_es, j.title_en, j.reference, j.material, j.weight_g, j.stones, j.has_certificate, j.has_box, i.location_id, i.shop_code,
        p.key AS photo_key, p.uploaded_at AS photo_at
   FROM items i JOIN jewelry_specs j ON j.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id`;
 
@@ -1140,7 +1140,7 @@ export async function approveJewelDraft(db, { draft, kind, prefix, now, actor })
 // ── Collectibles (migration 0035): the third catalog. Same items / item_events / item_photos; a piece is items.line = 'collectible' (kind 'jewelry'). ──
 const COLLECT_SELECT = `SELECT i.id, i.slug, i.kind, i.status, i.price_usd, i.sort_order, i.created_at, i.updated_at, i.sold_at,
        c.category, c.title_es, c.title_en, c.issuer_country, c.denomination, c.year_num, c.year_text, c.mint_mark, c.catalog_ref, c.material, c.fineness,
-       c.weight_g, c.diameter_mm, c.grader, c.grade, c.cert_number, c.internal_code,
+       c.weight_g, c.diameter_mm, c.grader, c.grade, c.cert_number, c.internal_code, i.location_id,
        p.key AS photo_key, p.uploaded_at AS photo_at
   FROM items i JOIN collectible_specs c ON c.item_id = i.id LEFT JOIN item_photos p ON p.item_id = i.id`;
 const COLLECT_WHERE = `i.line = 'collectible'`;
@@ -1369,3 +1369,34 @@ export async function takenCollectibleKeys(db, { codes = [], certs = [] }) {
   }
   return out;
 }
+
+// ── Ubicaciones y código de la tienda (migration 0038): one pair of columns on `items`, so the three inventories share them. ──
+export const listLocationRows = async (db) =>
+  (await db.prepare(`SELECT l.id, l.name, (SELECT COUNT(*) FROM items i WHERE i.location_id = l.id) AS pieces FROM locations l ORDER BY l.id`).all()).results;
+export const getLocation = (db, id) => db.prepare(`SELECT id, name FROM locations WHERE id = ?`).bind(id).first();
+export const countLocations = async (db) => (await db.prepare(`SELECT COUNT(*) AS n FROM locations`).first())?.n || 0;
+export const createLocation = (db, { name, actor, now }) => db.prepare(`INSERT INTO locations (name, created_at, created_by) VALUES (?, ?, ?)`).bind(name, now, actor).run();
+export const renameLocation = (db, { id, name }) => db.prepare(`UPDATE locations SET name = ? WHERE id = ?`).bind(name, id).run();
+
+/** Its pieces stay, without a location; each one gets the line in its history. One batch. */
+export const deleteLocation = (db, { id, name, actor, now }) => db.batch([
+  db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) SELECT id, 'location', ?, NULL, ?, ? FROM items WHERE location_id = ?`).bind(name, actor, now, id),
+  db.prepare(`UPDATE items SET location_id = NULL WHERE location_id = ?`).bind(id),
+  db.prepare(`DELETE FROM locations WHERE id = ?`).bind(id),
+]);
+
+export const getStorageRow = (db, id) => db.prepare(
+  `SELECT i.id, i.line, i.location_id, i.shop_code, l.name AS location_name, c.internal_code
+     FROM items i LEFT JOIN locations l ON l.id = i.location_id LEFT JOIN collectible_specs c ON c.item_id = i.id WHERE i.id = ?`,
+).bind(id).first();
+
+/** `changes` is [{ field, column: 'location_id' | 'shop_code', value, old, new }]. updated_at is left alone on purpose (see storage-api.js). */
+export const setStorage = (db, { id, changes, actor, now }) => db.batch([
+  ...changes.map((c) => db.prepare(`INSERT INTO item_events (item_id, field, old_value, new_value, actor, at) VALUES (?, ?, ?, ?, ?, ?)`).bind(id, c.field, c.old, c.new, actor, now)),
+  db.prepare(`UPDATE items SET ${changes.map((c) => `${c.column} = ?`).join(', ')} WHERE id = ?`).bind(...changes.map((c) => c.value), id),
+]);
+
+/** The other pieces that already carry this shop code, in any inventory. */
+export const sameShopCode = async (db, code, id) => (await db.prepare(
+  `SELECT i.id FROM items i LEFT JOIN collectible_specs c ON c.item_id = i.id WHERE i.id <> ? AND (i.shop_code = ? OR c.internal_code = ?) ORDER BY i.id LIMIT 5`,
+).bind(id, code, code).all()).results.map((r) => r.id);
