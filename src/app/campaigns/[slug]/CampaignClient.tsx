@@ -10,7 +10,7 @@ import AppImage from '@/components/ui/AppImage';
 import { formatPrice } from '@/data/watches';
 import type { Campaign } from '@/data/campaigns';
 import HolidaySnow from '@/components/HolidaySnow';
-import HolidayScene from '@/components/HolidayScene';
+import GiftWord, { HolidayTitle } from '@/components/GiftWord';
 import { CONSENT_TEXT, campaignContext, isHolidayCampaign, originalPrice, priceView, phaseAt, type Phase } from '@/lib/campaign-logic';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 
@@ -88,8 +88,8 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
         <div className="absolute inset-0 bg-gradient-to-b from-navy/60 via-navy/70 to-navy" aria-hidden="true" />
         {holiday ? <HolidaySnow /> : null}
         <div className="relative max-w-4xl mx-auto text-center">
-          <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>
-          <h1 className={`font-display text-4xl md:text-6xl text-offwhite leading-tight${holiday ? ' holiday-shine' : ''}`}>{title}</h1>
+          {holiday ? <div className="mb-6"><GiftWord /></div> : <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>}
+          <h1 className={`font-display text-4xl md:text-6xl text-offwhite leading-tight${holiday ? ' holiday-shine' : ''}`}>{holiday ? <HolidayTitle title={title} /> : title}</h1>
           {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
 
           {phase === 'upcoming' && campaign.startsAt != null ? (
@@ -103,7 +103,7 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
             </p>
           ) : null}
           {phase === 'upcoming' && campaign.startsAt != null ? <Countdown target={campaign.startsAt} label={t('Comienza en', 'Starts in')} /> : null}
-          {phase === 'live' && campaign.endsAt != null ? <Countdown target={campaign.endsAt} label={t('Termina en', 'Ends in')} /> : null}
+          {phase === 'live' && campaign.endsAt != null ? <Countdown target={campaign.endsAt} label={t('Termina en', 'Ends in')} holiday={holiday} /> : null}
           {phase === 'ended' ? (
             <p className="mt-6 inline-block border border-offwhite/30 px-4 py-2 text-sm text-offwhite/80">
               {t('Esta campaña ha finalizado. Los precios mostrados son los del catálogo.', 'This campaign has ended. Prices shown are the regular catalog prices.')}
@@ -123,7 +123,6 @@ function CampaignContent({ campaign, pieces }: { campaign: Campaign; pieces: Cam
           <p className="mt-6">
             <Link href="/" className="text-xs tracking-widest uppercase text-offwhite/70 hover:text-rosegold transition-colors">{t('Entrar a la tienda →', 'Enter the store →')}</Link>
           </p>
-          {holiday ? <HolidayScene /> : null}
         </div>
       </section>
 

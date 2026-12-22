@@ -11,6 +11,7 @@ import { campaigns } from '@/data/campaigns';
 import { activePromos, campaignContext, countdownParts, fromSearch, isHolidayCampaign, type Promo } from '@/lib/campaign-logic';
 import Countdown from '@/components/CampaignCountdown';
 import HolidaySnow from '@/components/HolidaySnow';
+import GiftWord, { GiftBow, GiftNumber, HolidayTitle } from '@/components/GiftWord';
 
 const SEEN_KEY = 'pt-promo-seen:';
 const BAR_HEIGHT = '36px';
@@ -143,25 +144,28 @@ export function CampaignCountdownBand() {
             <Link
               key={promo.slug}
               href={`/campaigns/${promo.slug}`}
-              className="rose-band group relative flex flex-col items-center gap-4 px-5 py-4 text-center transition hover:brightness-110 md:flex-row md:justify-between md:text-left"
+              className={`${holiday ? '' : 'rose-band '}group relative flex flex-col items-center gap-4 px-5 py-4 text-center transition hover:brightness-110 md:flex-row md:justify-between md:text-left`}
             >
               {holiday ? <HolidaySnow /> : null}
               <div className="min-w-0">
                 <p className="text-2xs tracking-widest uppercase text-rosegold">
                   {kicker || (promo.phase === 'live' ? t('Campaña en curso', 'Campaign live now') : t('Próximamente', 'Coming soon'))}
                 </p>
-                <p className={`mt-1 font-display text-2xl md:text-3xl ${holiday ? 'holiday-shine' : 'rose-metal-text'}`}>{title}</p>
+                <p className={`mt-1 font-display text-2xl md:text-3xl ${holiday ? 'holiday-shine' : 'rose-metal-text'}`}>{holiday ? <HolidayTitle title={title} /> : title}</p>
                 {subtitle ? <p className="mt-1 text-sm text-offwhite/70">{subtitle}</p> : null}
               </div>
               <div className="flex flex-col items-center gap-2 md:items-end">
                 {c && !c.done ? (
                   <>
                     <p className="text-2xs tracking-widest uppercase text-rosegold-light">{label}</p>
-                    <div className="grid grid-cols-4 gap-2" aria-hidden="true">
-                      {cells.map(([n, name]) => (
-                        <div key={name} className="rose-cell flex w-14 flex-col items-center py-2 sm:w-16">
-                          <span className="rose-metal-text font-display text-2xl sm:text-3xl tabular-nums leading-none">{two(n)}</span>
-                          <span className="mt-1 text-[0.6rem] tracking-widest uppercase text-rosegold">{name}</span>
+                    <div className={`grid grid-cols-4 ${holiday ? 'gap-3 pt-4' : 'gap-2'}`} aria-hidden="true">
+                      {cells.map(([n, name], i) => (
+                        <div key={name} className={`rose-cell relative flex flex-col items-center py-2 ${holiday ? 'gift-box w-16 sm:w-20' : 'w-14 sm:w-16'}`}>
+                          {holiday ? <GiftBow /> : null}
+                          <div className={holiday ? 'gift-tag flex w-full flex-col items-center' : 'contents'}>
+                            <span className={`font-display text-2xl sm:text-3xl tabular-nums leading-none${holiday ? '' : ' rose-metal-text'}`}>{holiday ? <GiftNumber value={two(n)} box={i} /> : two(n)}</span>
+                            <span className="mt-1 text-[0.6rem] tracking-widest uppercase text-rosegold">{name}</span>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -215,18 +219,18 @@ export function CampaignSplash() {
 
   if (!open || !promo) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-navy px-6 py-10">
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[80] flex justify-center overflow-y-auto bg-navy px-6 py-10">
       {promo.heroImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={promo.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
       ) : null}
       <div className="absolute inset-0 bg-gradient-to-b from-navy/60 via-navy/70 to-navy" aria-hidden="true" />
       {promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <HolidaySnow /> : null}
-      <div className="relative w-full max-w-2xl text-center">
-        <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>
-        <h2 className={`font-display text-5xl md:text-7xl text-offwhite leading-tight${promo.phase === 'live' && isHolidayCampaign(promo.slug) ? ' holiday-shine' : ''}`}>{title}</h2>
+      <div className="relative my-auto h-fit w-full max-w-2xl text-center">
+        {promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <div className="mb-6"><GiftWord /></div> : <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>}
+        <h2 className={`font-display text-5xl md:text-7xl text-offwhite leading-tight${promo.phase === 'live' && isHolidayCampaign(promo.slug) ? ' holiday-shine' : ''}`}>{promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <HolidayTitle title={title} /> : title}</h2>
         {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
-        {promo.target != null ? <Countdown target={promo.target} label={label} /> : null}
+        {promo.target != null ? <Countdown target={promo.target} label={label} holiday={promo.phase === 'live' && isHolidayCampaign(promo.slug)} /> : null}
         <div className="mt-10 flex flex-wrap justify-center gap-4">
           <Link ref={primary} href={`/campaigns/${promo.slug}`} onClick={close} className="btn-rose px-8 py-3 text-sm tracking-wide">
             {t('Ver la campaña', 'See the campaign')}
