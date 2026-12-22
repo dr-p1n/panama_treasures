@@ -9,7 +9,7 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 export const formatMoney = (n) => money.format(Number(n) || 0);
 
 const REASON = {
-  price_out_of_range: 'precio fuera de rango ($50 a $50,000)',
+  price_out_of_range: 'precio menor a $50 (casi siempre es un error de captura)',
   excluded_brand: 'marca fuera del catálogo',
   no_model: 'falta el modelo',
   no_photo: 'sin foto',
@@ -35,25 +35,29 @@ export function warningText(code) {
 /** Our own inventory number, shown on every piece: the id assigned once and never reused ("pt-001" -> "PT-001"). */
 export const itemNo = (i) => String(i.id || '').toUpperCase();
 
-/** Search text (inventory number, brand, model, reference, slug) and a status or "off-site" filter. */
+/** Search text (inventory number, brand, model, reference, slug) and a status, "off-site" or "no back photo" filter (`noback`: not sold yet and no back photo uploaded from the panel). */
 export function filterItems(items, { q = '', status = 'all' } = {}) {
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
   return items.filter((i) => {
-    if (status === 'off' ? i.onSite?.state !== 'off' : status !== 'all' && i.status !== status) return false;
-    const hay = `${i.id} ${i.brand} ${i.model} ${i.reference} ${i.slug}`.toLowerCase();
+    if (status === 'noback') { if (i.photoBack || i.status === 'Sold') return false; }
+    else if (status === 'off' ? i.onSite?.state !== 'off' : status !== 'all' && i.status !== status) return false;
+    const hay = `${i.id} ${i.brand} ${i.model} ${i.reference} ${i.material || ''} ${i.shopCode || ''} ${i.slug}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
 }
+
+/** The same pieces in the same order, with the sold ones after the rest. Nothing is left out. */
+export const soldLast = (items) => [...items.filter((i) => i.status !== 'Sold'), ...items.filter((i) => i.status === 'Sold')];
 
 export const itemTitle = (i) => [i.brand, i.model, i.reference].filter(Boolean).join(' ');
 
 const FIELD_LABEL = {
   created: 'Alta', submitted_by: 'Propuesta', photo: 'Foto', status: 'Estado', price_usd: 'Precio', has_box: 'Caja', has_papers: 'Papeles',
-  brand: 'Marca', model: 'Modelo', reference: 'Referencia', movement: 'Movimiento', case_size_mm: 'Tamaño (mm)',
+  brand: 'Marca', model: 'Modelo', reference: 'Referencia', movement: 'Movimiento', case_size_mm: 'Tamaño (mm)', material: 'Metal', location: 'Ubicación', shop_code: 'Código de la tienda',
 };
 const yesNo = (v) => (v === '1' ? 'Sí' : 'No');
 function eventValue(field, v) {
-  if (v == null) return '—';
+  if (v == null || v === '') return '—';
   if (field === 'status') return STATUS_LABEL[v] || v;
   if (field === 'price_usd') return formatMoney(v);
   if (field === 'has_box' || field === 'has_papers') return yesNo(v);
@@ -67,7 +71,7 @@ export const formatWhen = when;
 /** One line of history: "12 nov, 14:03 · ventas@x.com · Precio: $9,000 → $8,500". */
 export function eventLine(e) {
   const label = FIELD_LABEL[e.field] || e.field;
-  const change = e.field === 'created' ? 'Alta del registro' : e.field === 'submitted_by' ? 'Propuesta para aprobación' : e.field === 'photo' ? (e.old ? 'Foto reemplazada' : 'Foto subida') : `${label}: ${eventValue(e.field, e.old)} → ${eventValue(e.field, e.new)}`;
+  const change = e.field === 'created' ? 'Alta del registro' : e.field === 'submitted_by' ? 'Propuesta para aprobación' : e.field === 'photo' ? (e.old ? 'Foto reemplazada' : 'Foto subida') : e.field === 'photo_back' ? (e.old ? 'Foto de atrás reemplazada' : 'Foto de atrás subida') : e.field === 'photo_side' ? (e.old ? 'Foto lateral reemplazada' : 'Foto lateral subida') : e.field === 'photo_detail' ? (e.old ? 'Foto de detalle reemplazada' : 'Foto de detalle subida') : `${label}: ${eventValue(e.field, e.old)} → ${eventValue(e.field, e.new)}`;
   return `${when(e.at)} · ${e.actor} · ${change}`;
 }
 
@@ -108,15 +112,18 @@ export const FIELD_ERROR = {
   unknown_item: 'La pieza no existe en el inventario',
   invalid_price: 'Precio no válido',
   invalid_was_price: 'Precio anterior no válido',
+  unknown_campaign: 'La campaña no existe',
+  not_listed: 'Esa pieza no está en la lista de esa campaña',
 };
 
 /** Request field names as the shop owner knows them. */
 export const FIELD_NAME = {
   status: 'Estado', priceUsd: 'Precio', hasBox: 'Caja', hasPapers: 'Papeles', brand: 'Marca', model: 'Modelo',
-  reference: 'Referencia', movement: 'Movimiento', caseSizeMm: 'Tamaño de caja', body: 'Solicitud', expectedUpdatedAt: 'Versión',
+  reference: 'Referencia', movement: 'Movimiento', caseSizeMm: 'Tamaño de caja', material: 'Metal', body: 'Solicitud', expectedUpdatedAt: 'Versión',
   slug: 'Dirección', titleEs: 'Título (español)', titleEn: 'Título (inglés)', heroImage: 'Imagen principal', startsAt: 'Inicio', endsAt: 'Cierre',
   introEs: 'Introducción (español)', introEn: 'Introducción (inglés)', termsEs: 'Términos (español)', termsEn: 'Términos (inglés)', items: 'Piezas',
   kind: 'Tipo', title: 'Título', notes: 'Nota', link: 'Enlace (debe empezar con https://)', dueOn: 'Fecha',
+  campaignId: 'Campaña', channel: 'Canal', amountUsd: 'Monto (USD)', spentOn: 'Fecha del gasto', note: 'Nota',
 };
 
 /** "Precio: Valor no válido · Modelo: Obligatorio" from the server's `fields` map. */

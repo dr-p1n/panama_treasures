@@ -2,6 +2,7 @@
 // A piece enters the catalog in two steps: it is submitted here (or from "Nueva pieza" by an editor), and an owner approves it.
 // Until then it is not in Inventario, not on the site and not in any export. Spanish throughout.
 import { api, el, toast, uploadFile } from './dom.js';
+import { withWhiteBackground } from './white-bg.js';
 import { createPublishBar } from './publish-bar.js';
 import { draftThumb } from './piece-preview.js';
 import { DRAFT_STATUS_LABEL, MOVEMENT_LABEL, approvalFailure, formatMoney, formatWhen, itemTitle, reasonLabel, rowProblem } from './format.js';
@@ -15,7 +16,7 @@ const chunks = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (
 
 export async function renderDrafts(root, me) {
   const isOwner = me.role === 'owner';
-  const bar = createPublishBar();
+  const bar = createPublishBar({ slim: true });
   const state = { pending: [], decided: [], selected: new Set() };
   const importBox = el('section', { class: 'card' });
   const queueBox = el('div', {});
@@ -51,12 +52,14 @@ export async function renderDrafts(root, me) {
     await load().catch(() => {});
   }
 
-  async function sendPhoto(draft, file) {
+  async function sendPhoto(draft, file, side = 'front') {
     if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('La foto de un reloj debe ser JPG o PNG.', { tone: 'error' });
     if (file.size > PHOTO_MAX) return toast('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.', { tone: 'error' });
     try {
-      await uploadFile(`/admin/api/drafts/${draft.id}/photo`, file);
-      toast('Foto guardada. Se adjunta a la pieza cuando se apruebe.');
+      const chosen = await withWhiteBackground(file);
+      if (!chosen) return;
+      await uploadFile(`/admin/api/drafts/${draft.id}/photo${side === 'front' ? '' : `?side=${side}`}`, chosen);
+      toast(`Foto ${{ front: 'de frente', back: 'de atrás', side: 'lateral', detail: 'de detalle' }[side]} guardada. Se adjunta a la pieza cuando se apruebe.`);
       await load();
     } catch (err) {
       toast(err.message, { tone: 'error' });
@@ -72,8 +75,12 @@ export async function renderDrafts(root, me) {
   const canTouch = (d) => isOwner || d.submittedBy === me.email;
 
   function draftRow(d) {
-    const spec = [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
-    const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f); } });
+    const spec = [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.material || null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ');
+    const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de frente de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, 'front'); } });
+    const more = [['back', 'de atrás', d.photoBack], ['side', 'lateral (opcional)', d.photoSide], ['detail', 'de detalle (opcional)', d.photoDetail]].map(([side, name, have]) => {
+      const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto ${name} de ${itemTitle(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, side); } });
+      return el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, `${have ? 'Cambiar' : 'Agregar'} foto ${name}`), input);
+    });
     return el('li', { class: 'dr-row', 'data-id': String(d.id) },
       isOwner ? el('label', { class: 'dr-pick' }, el('input', {
         type: 'checkbox', class: 'dr-check', checked: state.selected.has(d.id), 'aria-label': `Elegir ${itemTitle(d)}`,
@@ -84,9 +91,10 @@ export async function renderDrafts(root, me) {
         el('p', { class: 'muted small' }, [formatMoney(d.priceUsd), spec].filter(Boolean).join(' · ')),
         d.warnings.length ? el('p', { class: 'badge off' }, `No saldría en el sitio: ${d.warnings.map(warnText).join(', ')}`) : null,
         draftThumb(d, { title: itemTitle(d), price: formatMoney(d.priceUsd), detail: spec }),
-        d.photo ? null : el('p', { class: 'hint' }, 'Sin foto todavía: sin foto no sale en el sitio.'),
+        d.photo ? null : el('p', { class: 'hint' }, 'Sin foto de frente todavía: sin foto no sale en el sitio.'),
         canTouch(d) ? el('div', { class: 'dr-actions' },
-          el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photo ? 'Cambiar foto' : 'Agregar foto'), photoInput),
+          el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photo ? 'Cambiar foto de frente' : 'Agregar foto de frente'), photoInput),
+          ...more,
           el('button', { type: 'button', class: 'btn sm', onclick: () => withdraw(d) }, 'Retirar')) : null));
   }
 
@@ -207,7 +215,7 @@ export async function renderDrafts(root, me) {
     fill(preview,
       el('p', {}, el('strong', {}, `${plan.rows.length} filas leídas: ${ok} listas`), check.skipped.length ? `, ${check.skipped.length} con problemas.` : '.'),
       plan.ignored.length ? el('p', { class: 'hint' }, `Columnas que no se usan: ${plan.ignored.join(', ')}.`) : null,
-      warned.length ? el('p', { class: 'hint' }, `${warned.length} ${warned.length === 1 ? 'pieza no saldría' : 'piezas no saldrían'} en el sitio (precio fuera de rango o marca excluida); el propietario lo verá al aprobar.`) : null,
+      warned.length ? el('p', { class: 'hint' }, `${warned.length} ${warned.length === 1 ? 'pieza no saldría' : 'piezas no saldrían'} en el sitio (precio menor a $50 o marca desactivada); el propietario lo verá al aprobar.`) : null,
       check.skipped.length ? skippedList(check.skipped, 'Estas filas se dejarán fuera:') : null,
       autoApprove ? el('label', { class: 'check' }, autoApprove, el('span', {}, 'Aprobar al importar (pasan directo a Inventario)')) : null,
       el('div', { class: 'row' }, go));
@@ -225,7 +233,7 @@ export async function renderDrafts(root, me) {
     el('p', { class: 'muted' }, isOwner
       ? 'Suba una hoja de Excel (.xlsx) o un CSV con una pieza por fila. Primero se revisa; luego las piezas esperan aquí hasta que usted las apruebe.'
       : 'Suba una hoja de Excel (.xlsx) o un CSV con una pieza por fila. Primero se revisa; luego las piezas esperan aquí hasta que un propietario las apruebe.'),
-    el('p', { class: 'hint' }, 'Columnas: Marca, Modelo, Referencia, Precio (obligatorias: marca, modelo y precio), y opcionales Movimiento, Tamaño (mm), Caja, Papeles, Estado. Hasta 5 MB.'),
+    el('p', { class: 'hint' }, 'Columnas: Marca, Modelo, Referencia, Precio (obligatorias: marca, modelo y precio), y opcionales Movimiento, Tamaño (mm), Metal, Caja, Papeles, Estado. Hasta 5 MB.'),
     el('div', { class: 'row' }, fileInput,
       el('button', { type: 'button', class: 'btn', onclick: () => download('plantilla-catalogo.csv', TEMPLATE_CSV, 'text/csv;charset=utf-8') }, 'Descargar plantilla (CSV)')),
     preview);

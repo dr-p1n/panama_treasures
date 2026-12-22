@@ -8,6 +8,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { trackedWhatsAppHref } from '@/lib/tracking';
 import { watchWhatsAppMessage } from '@/lib/watch-whatsapp';
 import { useLiveOffer } from '@/lib/use-live-offer';
+import { isHolidayCampaign } from '@/lib/campaign-logic';
 
 interface WatchCardProps {
   watch: Watch;
@@ -42,10 +43,10 @@ export default function WatchCard({ watch, priority = false }: WatchCardProps) {
   });
 
   return (
-    <div className="watch-card group">
+    <div className={`watch-card group${offer && isHolidayCampaign(offer.slug) ? ' holiday-lights' : ''}`}>
       {/* Image */}
       <Link href={`/product/${watch.slug}`} className="block">
-        <div className="card-image relative overflow-hidden aspect-square bg-navy-light">
+        <div className="card-image relative overflow-hidden aspect-square bg-white">
           <AppImage
             src={watch.images[0]}
             alt={`${watch.brand} ${watch.model} ${watch.reference}${watch.condition ? ` — ${watch.condition} condition` : ''}`}

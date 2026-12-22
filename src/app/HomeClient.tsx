@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import Header from '@/components/Header';
-import { CampaignSplash } from '@/components/CampaignPromo';
+import { CampaignSplash, CampaignCountdownBand } from '@/components/CampaignPromo';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
@@ -112,6 +112,9 @@ function HomepageContent() {
               the CTAs. Centering it against the space beneath the header
               instead balances it against what's actually visible. */}
           <div className="shrink-0 h-36" aria-hidden="true" />
+
+          {/* Countdown of every campaign that is on or about to start; renders nothing while there is none. */}
+          <CampaignCountdownBand />
 
           {/* Hero content — centered as a symmetrical block, not pinned to
               the left third of the frame */}

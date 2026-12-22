@@ -1,22 +1,24 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
-  confirmedInSlot, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
-  approveDraft, closeDraft, countPendingJewelDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
-  listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
+  confirmedInSlot, createAppointment, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
+  approveDraft, closeDraft, countPendingJewelDrafts, countPendingCollectibleDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
+  listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, listUpcomingAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
 import { copyJewelsToVip, listJewelRows, vipJewelRefs } from '../lib/admin-db.js';
+import { deleteBrandName, disabledBrandKeys, listBrandNames, listBrandUses, setBrandName } from '../lib/admin-db.js';
+import { brandKey, brandList, COUNTRIES, parseBrandName, presentBrand } from '../lib/brands.js';
 import { toJewel } from '../lib/jewelry.js';
-import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
+import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, WATCH_PHOTO_SIDES, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
 import { formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
 import { EMAIL_CONSENT_TEXT, MAX_PER_SEND, announcementMail, inviteMail, isEmailable, maskEmail, parseAnnouncement, sendMail } from '../lib/vip-email.js';
-import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, presentAppointment } from '../lib/appointments.js';
+import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, parseNewAppointment, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
 import { appointmentsCsv, clientsCsv } from '../lib/lists.js';
 import { consultasCsv, countConsultas, parseConsultaPatch, presentConsulta } from '../lib/consultas.js';
 import { ID_RE as CAMPAIGN_ID_RE, campaignWarnings, parseCampaign, parseCampaignItems, phaseOf } from '../lib/campaigns.js';
 import { COLLECTIONS, KEY_RE, changedFields, findCollection, parseContentPatch, recordLabel, warningsOf } from '../lib/content.js';
-import { diff, eventValue, onSite, parseNewItem, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
+import { DEFAULT_EXCLUDED_BRANDS, diff, eventValue, onSite, parseNewItem, parsePatch, toItem, warningsFor } from '../lib/inventory.js';
 import { MAX_DRAFT_BODY, canDecide, canSubmit, parseDraftBatch, parseIds, presentDraft } from '../lib/drafts.js';
 import { cleanText } from '../lib/validate.js';
 import { dayOf, parsePipeline, presentCampaignRow, presentPipeline } from '../lib/pipeline.js';
@@ -24,6 +26,14 @@ import { dailyCounts } from '../lib/charts.js';
 import { dispatchPublish, publishPreview, publishState } from '../lib/publish.js';
 import { ROLE_LABEL, can, tabsFor } from '../lib/roles.js';
 import { handleJewelry } from './jewelry-api.js';
+import { handleCollectibles } from './collectibles-api.js';
+import { handleSales, saleOf, salePlanFor } from './sales-api.js';
+import { countCampaignSpend, salesAllTime, salesReportRows } from '../lib/sales-db.js';
+import { buildSalesReport, deskSales } from '../lib/sales-reports.js';
+import { weekList, weekStartMs } from '../lib/loyalty-reports.js';
+import { handleLoyalty } from './loyalty-api.js';
+import { handleGame } from './game-api.js';
+import { handleStorage } from './storage-api.js';
 
 const MAX_BODY = 16 * 1024;
 const ITEM_ID_RE = /^[a-z0-9-]{3,24}$/;
@@ -47,25 +57,52 @@ function parseMeta(m) {
   return { published, lastPublishedAt: m.last_published_at ? Number(m.last_published_at) : null };
 }
 
+/** Publish snapshot, last publish time and the switched-off brands: what a piece needs to know whether it is on the site. */
+async function loadCtx(env) {
+  const [m, excluded] = await Promise.all([getMeta(env.DB, ['published_state', 'last_published_at']), disabledBrandKeys(env.DB, DEFAULT_EXCLUDED_BRANDS)]);
+  return { ...parseMeta(m), excluded };
+}
+
 const present = (row, ctx) => {
   const item = toItem(row);
-  return { ...item, onSite: onSite(item, ctx.published, ctx.lastPublishedAt) };
+  return { ...item, onSite: onSite(item, ctx.published, ctx.lastPublishedAt, ctx.excluded) };
 };
 
+// ── Nombres de marcas: how the public site spells each brand (owner and editor). It never decides which brands are sold. ──
+async function listBrands(env) {
+  const [rows, uses] = await Promise.all([listBrandNames(env.DB), listBrandUses(env.DB)]);
+  return json({ brands: brandList(rows, uses), countries: COUNTRIES.map(([code, name]) => ({ code, name })) });
+}
+
+/** Add a brand, change how it is written, or switch it on or off: { name: 'jaeger lecoultre', display: 'Jaeger-LeCoultre', enabled?: false, country?: 'CH' | '' }. The next Publicar carries it. */
+async function putBrand(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const p = parseBrandName(parsed.body);
+  if (p.err) return fail(400, 'invalid', { fields: p.err.fields });
+  const row = await setBrandName(env.DB, { key: p.key, display: p.display, enabled: p.enabled, country: p.country, now: Date.now(), actor: user.email });
+  console.log(JSON.stringify({ msg: 'admin.brand_set', by: user.email, key: p.key, display: p.display, enabled: Boolean(row.enabled), country: row.country ?? null }));
+  return json({ brand: presentBrand(row) });
+}
+
+/** Remove a brand's entry: it falls back to its name in title case. `?key=TAG%20HEUER`. */
+async function removeBrand(url, env, user) {
+  const key = brandKey(url.searchParams.get('key'));
+  if (!key) return fail(400, 'invalid', { fields: { key: 'required' } });
+  if (!(await deleteBrandName(env.DB, { key, now: Date.now() }))) return fail(404, 'not_found');
+  console.log(JSON.stringify({ msg: 'admin.brand_removed', by: user.email, key }));
+  return json({ deleted: key });
+}
+
 async function listInventory(request, env) {
-  const [rows, m, pub] = await Promise.all([
-    listWatchRows(env.DB),
-    getMeta(env.DB, ['published_state', 'last_published_at']),
-    publishState(env.DB, env),
-  ]);
-  const ctx = parseMeta(m);
+  const [rows, ctx, pub] = await Promise.all([listWatchRows(env.DB), loadCtx(env), publishState(env.DB, env)]);
   return json({ items: rows.map((r) => present(r, ctx)), publish: pub });
 }
 
 async function getInventory(request, env, id) {
   const row = await getWatchRow(env.DB, id);
   if (!row) return fail(404, 'not_found');
-  const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
+  const ctx = await loadCtx(env);
   const events = (await listEvents(env.DB, id)).map((e) => ({ field: e.field, old: e.old_value, new: e.new_value, actor: e.actor, at: e.at }));
   return json({ item: present(row, ctx), events });
 }
@@ -80,15 +117,15 @@ async function postInventory(request, env, user) {
   if (!canDecide(user.role)) {
     const [draftId] = await insertDrafts(env.DB, { pieces: [p.d], source: 'manual', batch: '', label: '', actor: user.email, now: Date.now() });
     if (draftId === null) return fail(409, 'slug_taken', { fields: { reference: 'taken' } });
-    const draft = presentDraft(await getDraftRow(env.DB, draftId));
+    const draft = presentDraft(await getDraftRow(env.DB, draftId), await disabledBrandKeys(env.DB, DEFAULT_EXCLUDED_BRANDS));
     return json({ pending: true, draft, warnings: draft.warnings }, 202);
   }
   const id = await createWatch(env.DB, { d: p.d, now: Date.now(), actor: user.email });
   if (!id) return fail(409, 'slug_taken', { fields: { reference: 'taken' } });
   const row = await getWatchRow(env.DB, id);
-  const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
+  const ctx = await loadCtx(env);
   const item = present(row, ctx);
-  return json({ item, warnings: [...warningsFor(toItem(row)), ...(item.photo ? [] : ['off_site:no_photo'])] }, 201);
+  return json({ item, warnings: [...warningsFor(toItem(row), ctx.excluded), ...(item.photo ? [] : ['off_site:no_photo'])] }, 201);
 }
 
 /** The raw image body of a watch photo, checked by its first bytes: { bytes, kind } or { err }. */
@@ -103,18 +140,25 @@ export async function readWatchPhoto(request) {
   return { bytes, kind };
 }
 
+/** Which photo of the watch an upload is for: `?side=back|side|detail`, else the front. { side } or { err } for any other value. */
+export function photoSide(url) {
+  const side = url.searchParams.get('side') ?? 'front';
+  return WATCH_PHOTO_SIDES.includes(side) ? { side } : { err: fail(400, 'invalid_side') };
+}
+
 /**
  * A piece's catalog photo: the raw file is the request body (JPG or PNG, 6 MB), stored as watches/<slug>/<hash>.<ext> in the media
- * bucket and recorded in item_photos. Owner and editor (the `photos` area). The next Publicar copies it into the site.
+ * bucket and recorded in item_photos. `?side=back|side|detail` are the optional ones: watches/<slug>/<side>-<hash>.<ext>, item_photos_back / _side / _detail.
+ * Owner and editor (the `photos` area). The next Publicar copies it into the site.
  */
-async function uploadWatchPhoto(request, env, id, user) {
+async function uploadWatchPhoto(request, env, id, user, side = 'front') {
   if (!env.PHOTOS) return fail(503, 'photos_not_configured');
   const row = await getWatchRow(env.DB, id);
   if (!row) return fail(404, 'not_found');
   const img = await readWatchPhoto(request);
   if (img.err) return img.err;
   const { bytes, kind } = img;
-  const { key } = watchPhotoKey(row.slug, await shortHash(bytes), kind.ext);
+  const { key } = watchPhotoKey(row.slug, await shortHash(bytes), kind.ext, side);
   try {
     await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
   } catch (err) {
@@ -122,13 +166,13 @@ async function uploadWatchPhoto(request, env, id, user) {
     return fail(502, 'storage_error');
   }
   const now = Math.max(Date.now(), row.updated_at + 1);
-  const ok = await setWatchPhoto(env.DB, { id, seenUpdatedAt: row.updated_at, now, key, ext: kind.ext, bytes: bytes.length, actor: user.email, oldKey: row.photo_key });
+  const ok = await setWatchPhoto(env.DB, { id, seenUpdatedAt: row.updated_at, now, key, ext: kind.ext, bytes: bytes.length, actor: user.email, oldKey: { front: row.photo_key, back: row.photo_back_key, side: row.photo_side_key, detail: row.photo_detail_key }[side], side });
   if (!ok) {
     const fresh = await getWatchRow(env.DB, id);
     return fail(409, 'conflict', { item: fresh ? toItem(fresh) : null });
   }
   const after = await getWatchRow(env.DB, id);
-  const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
+  const ctx = await loadCtx(env);
   return json({ item: present(after, ctx), bytes: bytes.length, type: kind.type });
 }
 
@@ -137,8 +181,8 @@ async function uploadWatchPhoto(request, env, id, user) {
 
 /** The queue screen: what waits, and the latest decisions. Editors see the same list so they can tell a piece is already waiting. */
 async function listDrafts(request, env, user) {
-  const { pending, decided } = await listDraftRows(env.DB);
-  return json({ pending: pending.map(presentDraft), decided: decided.map(presentDraft), canDecide: canDecide(user.role) });
+  const [{ pending, decided }, excluded] = await Promise.all([listDraftRows(env.DB), disabledBrandKeys(env.DB, DEFAULT_EXCLUDED_BRANDS)]);
+  return json({ pending: pending.map((r) => presentDraft(r, excluded)), decided: decided.map((r) => presentDraft(r, excluded)), canDecide: canDecide(user.role) });
 }
 
 /**
@@ -161,7 +205,8 @@ async function postDrafts(request, env, user, dry) {
     else if (taken.pending.has(r.d.slug)) skipped.push({ index: r.index, code: 'pending_exists', fields: { reference: 'taken' } });
     else ready.push(r);
   }
-  const warn = (d) => presentDraft({ brand: d.brand, model: d.model, price_usd: d.priceUsd }).warnings;
+  const excluded = await disabledBrandKeys(env.DB, DEFAULT_EXCLUDED_BRANDS);
+  const warn = (d) => presentDraft({ brand: d.brand, model: d.model, price_usd: d.priceUsd }, excluded).warnings;
   if (dry) {
     return json({ dry: true, total: p.rows.length, ok: ready.map((r) => ({ index: r.index, slug: r.d.slug, warnings: warn(r.d) })), skipped: skipped.sort((a, b) => a.index - b.index) });
   }
@@ -227,8 +272,8 @@ async function withdrawDraft(request, env, id, user) {
   return json({ ok: true });
 }
 
-/** The photo of a pending draft (JPG or PNG, 6 MB): stored where the approved piece's photo will live, and attached to the piece on approval. */
-async function uploadDraftPhoto(request, env, id, user) {
+/** The photo of a pending draft (JPG or PNG, 6 MB; `?side=back|side|detail` for the others): stored where the approved piece's photo will live, and attached to the piece on approval. */
+async function uploadDraftPhoto(request, env, id, user, side = 'front') {
   if (!env.PHOTOS) return fail(503, 'photos_not_configured');
   if (!canSubmit(user.role)) return fail(403, 'forbidden_role');
   const draft = await getDraftRow(env.DB, id);
@@ -237,15 +282,15 @@ async function uploadDraftPhoto(request, env, id, user) {
   if (!canDecide(user.role) && draft.submitted_by !== user.email) return fail(403, 'forbidden_role');
   const img = await readWatchPhoto(request);
   if (img.err) return img.err;
-  const { key } = watchPhotoKey(draft.slug, await shortHash(img.bytes), img.kind.ext);
+  const { key } = watchPhotoKey(draft.slug, await shortHash(img.bytes), img.kind.ext, side);
   try {
     await env.PHOTOS.put(key, img.bytes, { httpMetadata: { contentType: img.kind.type, cacheControl: 'public, max-age=31536000, immutable' } });
   } catch (err) {
     console.error(JSON.stringify({ msg: 'admin.upload_failed', err: String(err?.message || err) }));
     return fail(502, 'storage_error');
   }
-  if (!(await setDraftPhoto(env.DB, { id, key, ext: img.kind.ext, bytes: img.bytes.length }))) return fail(409, 'not_pending');
-  return json({ draft: presentDraft(await getDraftRow(env.DB, id)) });
+  if (!(await setDraftPhoto(env.DB, { id, key, ext: img.kind.ext, bytes: img.bytes.length, side }))) return fail(409, 'not_pending');
+  return json({ draft: presentDraft(await getDraftRow(env.DB, id), await disabledBrandKeys(env.DB, DEFAULT_EXCLUDED_BRANDS)) });
 }
 
 async function patchInventory(request, env, id, user) {
@@ -263,20 +308,22 @@ async function patchInventory(request, env, id, user) {
     const db = typeof c.new === 'boolean' ? (c.new ? 1 : 0) : c.new;
     return { column: c.column, field: c.field, value: db, eventOld: eventValue(c.old), eventNew: eventValue(c.new) };
   });
-  const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
-  if (!changes.length) return json({ item: present(row, ctx), changed: [], warnings: warningsFor(item) });
+  const ctx = await loadCtx(env);
+  if (!changes.length) return json({ item: present(row, ctx), changed: [], warnings: warningsFor(item, ctx.excluded) });
 
   const statusChange = changes.find((c) => c.column === 'status');
   const sold = statusChange ? (statusChange.value === 'Sold' ? 'set' : item.status === 'Sold' ? 'clear' : null) : null;
   const now = Math.max(Date.now(), item.updatedAt + 1);
-  const applied = await applyChanges(env.DB, { id, seenUpdatedAt: item.updatedAt, now, changes, actor: user.email, sold });
+  // Becoming Sold records the sale: the campaign it counts for (the piece listed in a published campaign whose window holds this moment) and the expected price.
+  const salePlan = sold === 'set' ? await salePlanFor(env, { itemId: id, catalogPriceUsd: p.d.priceUsd ?? item.priceUsd, soldAt: now }) : undefined;
+  const applied = await applyChanges(env.DB, { id, seenUpdatedAt: item.updatedAt, now, changes, actor: user.email, sold, salePlan });
   if (!applied) {
     const fresh = await getWatchRow(env.DB, id);
     return fail(409, 'conflict', { item: fresh ? toItem(fresh) : null });
   }
   const after = await getWatchRow(env.DB, id);
   const updated = toItem(after);
-  return json({ item: present(after, ctx), changed: changes.map((c) => c.field), warnings: warningsFor(updated) });
+  return json({ item: present(after, ctx), changed: changes.map((c) => c.field), warnings: warningsFor(updated, ctx.excluded), ...(sold === 'set' ? { sale: await saleOf(env, id) } : {}) });
 }
 
 /**
@@ -297,8 +344,9 @@ async function deleteInventory(request, env, id, user) {
   if (await itemInCampaign(env.DB, id)) return fail(409, 'delete_in_campaign');
   const done = await deleteWatch(env.DB, { id, seenUpdatedAt: row.updated_at, now: Math.max(Date.now(), row.updated_at + 1), actor: user.email });
   if (!done) return fail(409, 'conflict');
-  if (row.photo_key && env.PHOTOS) {
-    try { await env.PHOTOS.delete(row.photo_key); } catch (err) { console.error(JSON.stringify({ msg: 'admin.photo_delete_failed', err: String(err?.message || err) })); }
+  for (const key of [row.photo_key, row.photo_back_key, row.photo_side_key, row.photo_detail_key]) {
+    if (!key || !env.PHOTOS) continue;
+    try { await env.PHOTOS.delete(key); } catch (err) { console.error(JSON.stringify({ msg: 'admin.photo_delete_failed', err: String(err?.message || err) })); }
   }
   return json({ deleted: id });
 }
@@ -369,12 +417,12 @@ const campaignOf = (r) => ({
  * and the piece rows. Jewelry has no off-site rules (no price window, no excluded brand, no photo needed for a page), so it is on site.
  */
 async function catalogFor(env, ids) {
-  const ctx = parseMeta(await getMeta(env.DB, ['published_state', 'last_published_at']));
+  const ctx = await loadCtx(env);
   const [rows, jewels] = await Promise.all([getWatchRowsByIds(env.DB, ids), getJewelRowsByIds(env.DB, ids)]);
   return Object.fromEntries([
     ...rows.map((r) => {
       const item = toItem(r);
-      return [item.id, { label: `${item.brand} ${item.model}`.trim(), priceUsd: item.priceUsd, status: item.status, onSite: onSite(item, ctx.published, ctx.lastPublishedAt).state !== 'off' }];
+      return [item.id, { label: `${item.brand} ${item.model}`.trim(), priceUsd: item.priceUsd, status: item.status, onSite: onSite(item, ctx.published, ctx.lastPublishedAt, ctx.excluded).state !== 'off' }];
     }),
     ...jewels.map((r) => [r.id, { label: [r.title_es, r.reference].filter(Boolean).join(' · '), priceUsd: r.price_usd, status: r.status, onSite: true }]),
   ]);
@@ -385,6 +433,7 @@ async function campaignDeleteBlock(env, row) {
   if (row.status !== 'draft') return 'campaign_not_draft';
   if (await campaignWasReady(env.DB, row.id)) return 'campaign_was_ready';
   if ((await countCampaignRegistrations(env.DB, row.id)) > 0) return 'campaign_has_registrations';
+  if ((await countCampaignSpend(env.DB, row.id)) > 0) return 'campaign_has_spend';
   return null;
 }
 
@@ -614,6 +663,17 @@ async function listAppointments(request, env) {
   return json({ appointments: rows.map(presentAppointment), counts: countApptStatus(rows), capacity: CAPACITY, now: Date.now() });
 }
 
+async function postAppointment(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const now = Date.now();
+  const p = parseNewAppointment(parsed.body, now);
+  if (p.err) return fail(p.err.status, p.err.code, { fields: p.err.fields });
+  const id = await createAppointment(env.DB, { a: p.value, actor: user.email, now, capacity: CAPACITY });
+  if (id == null) return fail(409, (await confirmedInSlot(env.DB, p.value.slot)) >= CAPACITY ? 'slot_taken' : 'appointment_repeat');
+  return json({ appointment: presentAppointment(await getAppointmentRow(env.DB, id)) }, 201);
+}
+
 async function patchAppointment(request, env, id, user) {
   const parsed = await readJson(request);
   if (parsed.err) return parsed.err;
@@ -835,9 +895,8 @@ async function uploadCampaignImage(request, env, id, user) {
 
 /** What the next Publicar will change in the watch catalog. Read-only; any role that may publish may look. */
 async function getPublishPreview(env) {
-  const [rows, m, state] = await Promise.all([listWatchRows(env.DB), getMeta(env.DB, ['published_state', 'last_published_at']), publishState(env.DB, env)]);
-  const ctx = parseMeta(m);
-  return json({ ...state, preview: publishPreview(rows, ctx.published, ctx.lastPublishedAt) });
+  const [rows, ctx, state] = await Promise.all([listWatchRows(env.DB), loadCtx(env), publishState(env.DB, env)]);
+  return json({ ...state, preview: publishPreview(rows, ctx.published, ctx.lastPublishedAt, ctx.excluded) });
 }
 
 async function publishNow(request, env, user) {
@@ -918,8 +977,9 @@ async function getSummary(env, user) {
   if (roleCan('leads')) {
     const [c, rows] = await Promise.all([countOpenPurchases(env.DB, now), listOpenPurchases(env.DB)]);
     // `requested`: every kind (sell and viewing) still waiting for an answer. `calendar`: the slots of the Escritorio calendar (the month before, this one and the next, whole), only when, what kind and what status: never a name, a number or a piece.
-    const [requested, slots] = await Promise.all([countRequestedAppointments(env.DB), listCalendarAppointments(env.DB, now - 62 * DAY_MS, now + 93 * DAY_MS)]);
-    out.appointments = { requested, calendar: slots.map((r) => ({ slotStart: r.slot_start, kind: r.kind, status: r.status })) };
+    const [requested, slots, next] = await Promise.all([countRequestedAppointments(env.DB), listCalendarAppointments(env.DB, now - 62 * DAY_MS, now + 93 * DAY_MS), listUpcomingAppointments(env.DB, now, now + 15 * DAY_MS)]);
+    // `next`: the list "Próximas citas" of the Escritorio (the screen keeps the 14 Panama days that count). It carries names: the same roles open Citas, which shows more.
+    out.appointments = { requested, calendar: slots.map((r) => ({ slotStart: r.slot_start, kind: r.kind, status: r.status })), next: next.map((r) => ({ id: r.id, kind: r.kind, piece: r.piece, slotStart: r.slot_start, name: r.name, status: r.status })) };
     out.purchases = {
       requested: c?.requested || 0, upcoming: c?.upcoming || 0, unquoted: c?.unquoted || 0,
       next: rows.map((r) => ({ id: r.id, piece: r.piece, slotStart: r.slot_start, status: r.status, quoted: r.quote_usd != null })),
@@ -937,6 +997,7 @@ async function getSummary(env, user) {
   }
   if (roleCan('drafts')) out.drafts = { pending: await countPendingDrafts(env.DB) };
   if (roleCan('jewelry-drafts')) { const n = await countPendingJewelDrafts(env.DB); out.jewelryDrafts = { pending: n.jewelry, gems: n.gem }; }
+  if (roleCan('collectible-drafts')) out.collectibleDrafts = { pending: await countPendingCollectibleDrafts(env.DB) };
   if (roleCan('campaigns')) {
     const rows = await listCampaignRows(env.DB);
     const latest = rows[0];
@@ -947,6 +1008,12 @@ async function getSummary(env, user) {
         .map((r) => ({ id: r.id, title: r.title_es || r.slug, startsAt: r.starts_at, endsAt: r.ends_at, phase: phaseOf({ status: r.status, startsAt: r.starts_at, endsAt: r.ends_at }, now) })),
       latest: latest ? { id: latest.id, title: latest.title_es || latest.slug, status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at, phase: phaseOf({ status: latest.status, startsAt: latest.starts_at, endsAt: latest.ends_at }, now) } : null,
     };
+  }
+  // Ventas (owner only: money numbers): what was sold in the last 4 weeks and so far, the ad spend and the ROAS.
+  if (roleCan('sales-report')) {
+    const first = weekList(now, 4).at(-1);
+    const [rows, all] = await Promise.all([salesReportRows(env.DB, weekStartMs(first), first), salesAllTime(env.DB)]);
+    out.sales = deskSales(buildSalesReport(now, 4, rows), all);
   }
   return json(out);
 }
@@ -971,9 +1038,30 @@ export async function handleApi(request, env, user, url) {
     if (method === 'DELETE') return removePipeline(request, env, Number(pi[1]));
     return fail(405, 'method_not_allowed');
   }
+  // Ubicaciones and the shop code, shared by the three inventories.
+  const storage = await handleStorage(request, env, user, path);
+  if (storage) return storage;
   // The second catalog (jewelry and gems): its own routes, its own file. Returns null when the path is not one of its.
   const jewelry = await handleJewelry(request, env, user, path, url);
   if (jewelry) return jewelry;
+  // The third catalog (collectibles: coins, banknotes, medals): same shape, its own file.
+  const collectibles = await handleCollectibles(request, env, user, path, url);
+  if (collectibles) return collectibles;
+  // Campaign measurement (sales, spend, results): who sees the money is decided in roles.js.
+  const measure = await handleSales(request, env, user, path);
+  if (measure) return measure;
+  if (path === '/admin/api/brands') {
+    if (GET) return listBrands(env);
+    if (method === 'PUT') return putBrand(request, env, user);
+    if (method === 'DELETE') return removeBrand(url, env, user);
+    return fail(405, 'method_not_allowed');
+  }
+  // Lealtad (3.0): points, in-store purchases, certificates, settings. Its own routes, its own file.
+  const loyalty = await handleLoyalty(request, env, user, path, url);
+  if (loyalty) return loyalty;
+  // La carrera de Nugget (3.0): skins, the weekly table, the weekly award, the rules of the game.
+  const game = await handleGame(request, env, user, path, url);
+  if (game) return game;
   if (path === '/admin/api/inventory' && GET) return listInventory(request, env);
   if (path === '/admin/api/inventory' && method === 'POST') return postInventory(request, env, user);
   if (path === '/admin/api/drafts' && GET) return listDrafts(request, env, user);
@@ -982,13 +1070,19 @@ export async function handleApi(request, env, user, url) {
   if (path === '/admin/api/drafts/reject') return method === 'POST' ? rejectDrafts(request, env, user) : fail(405, 'method_not_allowed');
   const dr = path.match(/^\/admin\/api\/drafts\/(\d{1,12})(\/photo)?$/);
   if (dr) {
-    if (dr[2]) return method === 'PUT' ? uploadDraftPhoto(request, env, Number(dr[1]), user) : fail(405, 'method_not_allowed');
+    if (dr[2]) {
+      if (method !== 'PUT') return fail(405, 'method_not_allowed');
+      const s = photoSide(url);
+      return s.err || uploadDraftPhoto(request, env, Number(dr[1]), user, s.side);
+    }
     return method === 'DELETE' ? withdrawDraft(request, env, Number(dr[1]), user) : fail(405, 'method_not_allowed');
   }
   const ph = path.match(/^\/admin\/api\/photos\/([^/]+)$/);
   if (ph) {
     if (!ITEM_ID_RE.test(ph[1])) return fail(404, 'not_found');
-    return method === 'PUT' ? uploadWatchPhoto(request, env, ph[1], user) : fail(405, 'method_not_allowed');
+    if (method !== 'PUT') return fail(405, 'method_not_allowed');
+    const s = photoSide(url);
+    return s.err || uploadWatchPhoto(request, env, ph[1], user, s.side);
   }
   const m = path.match(/^\/admin\/api\/inventory\/([^/]+)$/);
   if (m) {
@@ -1065,7 +1159,7 @@ export async function handleApi(request, env, user, url) {
   }
   const ap = path.match(/^\/admin\/api\/leads\/appointments(?:\/(\d{1,12}))?$/);
   if (ap) {
-    if (!ap[1]) return GET ? listAppointments(request, env) : fail(405, 'method_not_allowed');
+    if (!ap[1]) return GET ? listAppointments(request, env) : method === 'POST' ? postAppointment(request, env, user) : fail(405, 'method_not_allowed');
     if (method === 'PATCH') return patchAppointment(request, env, Number(ap[1]), user);
     if (method === 'DELETE') return removeAppointment(request, env, Number(ap[1]), user);
     return fail(405, 'method_not_allowed');

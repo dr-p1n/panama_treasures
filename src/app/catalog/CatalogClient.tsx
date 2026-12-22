@@ -156,7 +156,7 @@ function CatalogContent({ pieces, date }: { pieces: CatalogPieceView[]; date: st
           <ul className="divide-y divide-gold/10 border-y border-gold/10">
             {shown.map((p) => (
               <li key={p.id} className="catalog-row grid grid-cols-[72px_1fr_auto] md:grid-cols-[72px_2fr_1fr_1fr_1fr_auto] items-center gap-4 py-3">
-                <div className="relative w-[72px] h-[72px] bg-navy-light overflow-hidden">
+                <div className="relative w-[72px] h-[72px] bg-white overflow-hidden">
                   {p.image && <AppImage src={p.image} alt={`${p.brand} ${p.model} ${p.reference}`} fill sizes="72px" className="object-cover" loading="lazy" />}
                 </div>
                 <div className="min-w-0">

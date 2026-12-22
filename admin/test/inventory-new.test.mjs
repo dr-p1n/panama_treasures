@@ -24,7 +24,8 @@ function fixture() {
     new Request(`http://localhost:8788${path}`, { ...init, headers: { 'X-Dev-Email': email, 'X-Requested-With': 'admin', ...(init.headers || {}) } }), env);
   const create = (email, body) => call(email, '/admin/api/inventory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const upload = (email, id, bytes) => call(email, `/admin/api/photos/${id}`, { method: 'PUT', body: bytes });
-  return { db, env, call, create, upload };
+  const uploadBack = (email, id, bytes) => call(email, `/admin/api/photos/${id}?side=back`, { method: 'PUT', body: bytes });
+  return { db, env, call, create, upload, uploadBack };
 }
 
 const NEW = { brand: 'Rolex', model: 'Submariner', reference: '124060', priceUsd: 12500, movement: 'Automatic', caseSizeMm: '41', hasBox: true, hasPapers: false };
@@ -156,4 +157,92 @@ test('the editor sees the same routes through roles: photos and inventory are op
   const { call } = fixture();
   assert.equal((await call('sales@x.com', '/admin/api/photos/pt-001', { method: 'PUT', body: JPEG })).status, 403);
   assert.equal((await call('ed@x.com', '/admin/api/photos/pt-001', { method: 'GET' })).status, 405);
+});
+
+test('back photo: ?side=back is stored as watches/<slug>/back-<hash>.<ext> in item_photos_back and leaves the front alone', async () => {
+  const { db, env, create, upload, uploadBack } = fixture();
+  const { item } = await (await create('ow@x.com', NEW)).json();
+  assert.equal(item.photoBack, null);
+  const front = (await (await upload('ow@x.com', item.id, JPEG)).json()).item.photo.key;
+  const res = await uploadBack('ed@x.com', item.id, PNG);
+  assert.equal(res.status, 200);
+  const out = (await res.json()).item;
+  assert.match(out.photoBack.key, /^watches\/rolex-submariner-124060\/back-[0-9a-f]{12}\.png$/);
+  assert.equal(out.photoBack.url, `https://media.panamatreasures.com/${out.photoBack.key}`);
+  assert.equal(out.photo.key, front, 'the front is the same photo as before');
+  assert.equal(env.PHOTOS.objects.size, 2);
+  assert.equal(env.PHOTOS.objects.get(out.photoBack.key).opts.httpMetadata.contentType, 'image/png');
+  const row = db.raw.prepare(`SELECT key, ext, uploaded_by FROM item_photos_back WHERE item_id = ?`).get(item.id);
+  assert.deepEqual({ ...row }, { key: out.photoBack.key, ext: 'png', uploaded_by: 'ed@x.com' });
+  assert.equal(db.raw.prepare(`SELECT key FROM item_photos WHERE item_id = ?`).get(item.id).key, front);
+  assert.deepEqual(db.raw.prepare(`SELECT field FROM item_events WHERE item_id = ? ORDER BY id`).all(item.id).map((e) => e.field), ['created', 'photo', 'photo_back']);
+  assert.ok(out.updatedAt > item.updatedAt, 'the back counts as a change for the next publish');
+});
+
+test('back photo: replacing keeps one row and records the old key; it never counts as the front for "sin foto"', async () => {
+  const { db, call, create, upload, uploadBack } = fixture();
+  db.raw.exec(`INSERT INTO meta (key, value) VALUES ('last_published_at', '${T0 + 1000}'), ('published_state', '{}')`);
+  const { item } = await (await create('ow@x.com', NEW)).json();
+  const first = (await (await uploadBack('ow@x.com', item.id, JPEG)).json()).item.photoBack.key;
+  const second = (await (await uploadBack('ow@x.com', item.id, PNG)).json()).item.photoBack.key;
+  assert.notEqual(first, second);
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) n FROM item_photos_back WHERE item_id = ?`).get(item.id).n, 1);
+  const ev = db.raw.prepare(`SELECT old_value, new_value FROM item_events WHERE item_id = ? AND field = 'photo_back' ORDER BY id DESC`).get(item.id);
+  assert.deepEqual([ev.old_value, ev.new_value], [first, second]);
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) n FROM item_photos WHERE item_id = ?`).get(item.id).n, 0);
+  const after = (await (await call('ow@x.com', `/admin/api/inventory/${item.id}`)).json()).item;
+  assert.deepEqual(after.onSite, { state: 'off', reasons: ['no_photo'] }, 'a back alone does not put a piece on the site');
+  assert.equal(after.photoBack.key, second);
+});
+
+test('back photo: same rules as the front (JPG or PNG, 6 MB, owner and editor), and any other side is refused', async () => {
+  const { env, call, create, uploadBack } = fixture();
+  const { item } = await (await create('ow@x.com', NEW)).json();
+  assert.equal((await uploadBack('ow@x.com', item.id, WEBP)).status, 415);
+  assert.equal((await uploadBack('ow@x.com', item.id, new Uint8Array(0))).status, 400);
+  assert.equal((await uploadBack('ow@x.com', item.id, new Uint8Array(7 * 1024 * 1024))).status, 413);
+  assert.equal((await uploadBack('sales@x.com', item.id, JPEG)).status, 403);
+  assert.equal((await uploadBack('ow@x.com', 'pt-999', JPEG)).status, 404);
+  const bad = await call('ow@x.com', `/admin/api/photos/${item.id}?side=left`, { method: 'PUT', body: JPEG });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).error, 'invalid_side');
+  assert.equal(env.PHOTOS.objects.size, 0);
+});
+
+test('watchPhotoKey: the back has its own name so it can never overwrite the front', () => {
+  assert.equal(watchPhotoKey('a-b', 'abc123abc123', 'jpg', 'back').key, 'watches/a-b/back-abc123abc123.jpg');
+  assert.equal(watchPhotoKey('a-b', 'abc123abc123', 'jpg', 'front').key, watchPhotoKey('a-b', 'abc123abc123', 'jpg').key);
+});
+
+test('side view and detail: ?side=side|detail are stored in their own tables, keyed side-/detail-, and leave the front and the back alone', async () => {
+  const { db, env, call, create, upload, uploadBack } = fixture();
+  const { item } = await (await create('ow@x.com', NEW)).json();
+  assert.equal(item.photoSide, null);
+  assert.equal(item.photoDetail, null);
+  const front = (await (await upload('ow@x.com', item.id, JPEG)).json()).item.photo.key;
+  const back = (await (await uploadBack('ow@x.com', item.id, PNG)).json()).item.photoBack.key;
+  const put = (side, bytes) => call('ed@x.com', `/admin/api/photos/${item.id}?side=${side}`, { method: 'PUT', body: bytes });
+  const s = await put('side', PNG);
+  assert.equal(s.status, 200);
+  const d = await put('detail', JPEG);
+  assert.equal(d.status, 200);
+  const out = (await d.json()).item;
+  assert.match(out.photoDetail.key, /^watches\/rolex-submariner-124060\/detail-[0-9a-f]{12}\.jpg$/);
+  assert.match(out.photoSide.key, /^watches\/rolex-submariner-124060\/side-[0-9a-f]{12}\.png$/);
+  assert.equal(out.photo.key, front);
+  assert.equal(out.photoBack.key, back);
+  assert.equal(env.PHOTOS.objects.size, 4);
+  assert.equal(db.raw.prepare(`SELECT uploaded_by FROM item_photos_side WHERE item_id = ?`).get(item.id).uploaded_by, 'ed@x.com');
+  assert.equal(db.raw.prepare(`SELECT ext FROM item_photos_detail WHERE item_id = ?`).get(item.id).ext, 'jpg');
+  assert.deepEqual(db.raw.prepare(`SELECT field FROM item_events WHERE item_id = ? ORDER BY id`).all(item.id).map((e) => e.field), ['created', 'photo', 'photo_back', 'photo_side', 'photo_detail']);
+  // replacing keeps one row
+  await put('side', JPEG);
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) n FROM item_photos_side WHERE item_id = ?`).get(item.id).n, 1);
+  // a side or a detail alone never puts a piece on the site
+  const lone = (await (await create('ow@x.com', { ...NEW, reference: '999' })).json()).item;
+  await call('ow@x.com', `/admin/api/photos/${lone.id}?side=detail`, { method: 'PUT', body: PNG });
+  const after = (await (await call('ow@x.com', `/admin/api/inventory/${lone.id}`)).json()).item;
+  assert.ok(after.photoDetail);
+  assert.equal(after.photo, null);
+  assert.equal((await call('sales@x.com', `/admin/api/photos/${item.id}?side=side`, { method: 'PUT', body: PNG })).status, 403);
 });

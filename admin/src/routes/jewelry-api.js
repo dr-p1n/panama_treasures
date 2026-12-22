@@ -10,6 +10,7 @@ import { cleanText } from '../lib/validate.js';
 import { eventValue } from '../lib/inventory.js';
 import { jewelryPhotoKey, shortHash } from '../lib/uploads.js';
 import { fail, json, readJson, readWatchPhoto } from './api.js';
+import { saleOf, salePlanFor } from './sales-api.js';
 
 const ID_RE = /^p[jg]-\d{3,}$/;
 
@@ -69,13 +70,14 @@ async function patch(request, env, id, user) {
   const statusChange = changes.find((c) => c.column === 'status');
   const sold = statusChange ? (statusChange.value === 'Sold' ? 'set' : item.status === 'Sold' ? 'clear' : null) : null;
   const now = Math.max(Date.now(), item.updatedAt + 1);
-  const applied = await applyJewelChanges(env.DB, { id, seenUpdatedAt: item.updatedAt, now, changes, actor: user.email, sold });
+  const salePlan = sold === 'set' ? await salePlanFor(env, { itemId: id, catalogPriceUsd: p.d.priceUsd ?? item.priceUsd, soldAt: now }) : undefined;
+  const applied = await applyJewelChanges(env.DB, { id, seenUpdatedAt: item.updatedAt, now, changes, actor: user.email, sold, salePlan });
   if (!applied) {
     const fresh = await getJewelRow(env.DB, id);
     return fail(409, 'conflict', { item: fresh ? toJewel(fresh) : null });
   }
   const after = toJewel(await getJewelRow(env.DB, id));
-  return json({ item: after, changed: changes.map((c) => c.field), warnings: warningsFor(after) });
+  return json({ item: after, changed: changes.map((c) => c.field), warnings: warningsFor(after), ...(sold === 'set' ? { sale: await saleOf(env, id) } : {}) });
 }
 
 /** "Eliminar": owner only, a piece made in the panel that is Available and in no campaign. The body repeats the id. */

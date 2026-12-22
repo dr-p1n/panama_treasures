@@ -101,15 +101,17 @@ function ProductDetailContent({ watch, related }: Props) {
       </div>
 
       {/* Product layout */}
-      <div className="max-w-7xl mx-auto px-6 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+      <div className="max-w-7xl mx-auto px-6 py-6 sm:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-12 items-start">
           {/* Left: Gallery */}
           <div className="lg:sticky lg:top-24">
             <div
-              className="gallery-zoom relative overflow-hidden bg-navy-light mb-4 cursor-zoom-in aspect-square lg:aspect-square max-h-[50vh] lg:max-h-none"
+              className="gallery-zoom relative overflow-hidden bg-white cursor-zoom-in aspect-square lg:aspect-square max-h-[50vh] lg:max-h-none"
               onClick={() => setLightboxOpen(true)}
             >
               <AppImage
+                // AppImage keeps its first src, so a new photo needs a new instance.
+                key={watch.images[activeImage]}
                 src={watch.images[activeImage]}
                 alt={`${watch.brand} ${watch.model} ${watch.reference} — view ${activeImage + 1}`}
                 fill
@@ -144,31 +146,33 @@ function ProductDetailContent({ watch, related }: Props) {
               </span>
             </div>
 
-            <div className="flex gap-3">
-              {watch.images.map((img, i) => (
-                <button
-                  key={i}
-                  onClick={() => {
-                    setActiveImage(i);
-                    setLightboxOpen(true);
-                  }}
-                  aria-label={t(`Ampliar imagen ${i + 1}`, `Enlarge image ${i + 1}`)}
-                  className={`relative overflow-hidden flex-1 aspect-square border-2 transition-all duration-300 cursor-zoom-in ${
-                    activeImage === i
-                      ? 'border-gold'
-                      : 'border-transparent opacity-60 hover:opacity-100'
-                  }`}
-                >
-                  <AppImage
-                    src={img}
-                    alt={`${watch.brand} ${watch.model} view ${i + 1}`}
-                    fill
-                    sizes="15vw"
-                    className="object-cover"
-                  />
-                </button>
-              ))}
-            </div>
+            {watch.images.length > 1 && (
+              <div className="flex gap-3 mt-4">
+                {watch.images.map((img, i) => (
+                  <button
+                    key={i}
+                    onClick={() => {
+                      setActiveImage(i);
+                      setLightboxOpen(true);
+                    }}
+                    aria-label={t(`Ampliar imagen ${i + 1}`, `Enlarge image ${i + 1}`)}
+                    className={`relative overflow-hidden flex-1 aspect-square bg-white border-2 transition-all duration-300 cursor-zoom-in ${
+                      activeImage === i
+                        ? 'border-gold'
+                        : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <AppImage
+                      src={img}
+                      alt={`${watch.brand} ${watch.model} view ${i + 1}`}
+                      fill
+                      sizes="15vw"
+                      className="object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
 
             {lightboxOpen &&
               mounted &&
@@ -361,6 +365,17 @@ function ProductDetailContent({ watch, related }: Props) {
               >
                 {t('Ver esta pieza en el cuarto VIP', 'See this piece in the VIP room')}
               </Link>
+              {watch.priceUsd > 0 ? (
+                // Mi Bóveda: opens a new wishlist with this piece already chosen (it asks to sign in first, and comes back).
+                <Link
+                  href={`/cuenta/listas?pieza=${watch.id}`}
+                  rel="nofollow"
+                  prefetch={false}
+                  className="btn-outline w-full text-center block"
+                >
+                  {t('Agregar a mi lista de deseos', 'Add to my wishlist')}
+                </Link>
+              ) : null}
               <div className="flex items-center justify-center gap-6 py-2">
                 <CompareToggle slug={watch.slug} />
                 <Link
@@ -408,7 +423,7 @@ function ProductDetailContent({ watch, related }: Props) {
                   href={`/product/${w.slug}`}
                   className="flex-shrink-0 w-36 snap-start"
                 >
-                  <div className="relative overflow-hidden aspect-square bg-navy-light mb-2">
+                  <div className="relative overflow-hidden aspect-square bg-white mb-2">
                     <AppImage
                       src={w.images[0]}
                       alt={`${w.brand} ${w.model}`}

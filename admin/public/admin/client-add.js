@@ -4,7 +4,7 @@
 import { api, el, toast } from './dom.js';
 import { clientFieldErrors } from './todo-format.js';
 
-const INTERESTS = [['watch', 'Relojes'], ['jewelry', 'Joyas'], ['gem', 'Gemas']];
+const INTERESTS = [['watch', 'Relojes'], ['jewelry', 'Joyas'], ['gem', 'Gemas'], ['collectible', 'Coleccionables']];
 
 /** Opens the dialog. `onAdded()` runs after the client is saved. */
 export function openAddClient({ onAdded } = {}) {

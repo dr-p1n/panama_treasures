@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { itemNo, formatMoney, onSiteBadge, warningText, filterItems, eventLine, publishBanner, itemTitle, reasonLabel, fieldErrors } from '../public/admin/format.js';
+import { itemNo, formatMoney, onSiteBadge, warningText, filterItems, eventLine, publishBanner, itemTitle, reasonLabel, fieldErrors, soldLast } from '../public/admin/format.js';
 
 const items = [
   { id: 'a', status: 'Available', brand: 'Rolex', model: 'Datejust', reference: '116200', slug: 'rolex-datejust-116200', onSite: { state: 'live' } },
   { id: 'b', status: 'Sold', brand: 'Cartier', model: 'Tank Solo', reference: '3765', slug: 'cartier-tank-3765', onSite: { state: 'live' } },
-  { id: 'c', status: 'Available', brand: 'Seiko', model: '5', reference: 'SNK', slug: 'seiko-5-snk', onSite: { state: 'off', reasons: ['excluded_brand'] } },
+  { id: 'c', status: 'Available', brand: 'Citizen', model: '5', reference: 'SNK', slug: 'citizen-5-snk', onSite: { state: 'off', reasons: ['excluded_brand'] } },
 ];
 
 test('money is whole dollars', () => {
@@ -22,12 +22,12 @@ test('badges are Spanish and name every reason', () => {
   assert.equal(onSiteBadge(undefined).text, 'Sin verificar');
   const off = onSiteBadge({ state: 'off', reasons: ['no_photo', 'price_out_of_range'] });
   assert.equal(off.tone, 'off');
-  assert.match(off.text, /No está en el sitio: sin foto, precio fuera de rango/);
+  assert.match(off.text, /No está en el sitio: sin foto, precio menor a \$50/);
   assert.equal(reasonLabel('mystery'), 'mystery'); // unknown codes pass through rather than vanish
 });
 
 test('warnings and banner copy', () => {
-  assert.match(warningText('off_site:price_out_of_range'), /no saldrá en el sitio: precio fuera de rango/);
+  assert.match(warningText('off_site:price_out_of_range'), /no saldrá en el sitio: precio menor a \$50/);
   assert.equal(publishBanner(null), null);
   assert.equal(publishBanner({ unpublished: true }).tone, 'warn');
   assert.match(publishBanner({ unpublished: true }).text, /cambios sin publicar/);
@@ -44,6 +44,22 @@ test('filter: words match brand, model, reference and slug; status and off-site 
   assert.deepEqual(filterItems(items, { status: 'off' }).map((i) => i.id), ['c']);
   assert.deepEqual(filterItems(items, { q: '  ', status: 'all' }).length, 3);
   assert.deepEqual(filterItems(items, { q: 'nothing' }), []);
+});
+
+test('filter: "Sin foto de atrás" lists the pieces not sold yet that have no back photo; a piece with one, or a sold piece, is left out', () => {
+  const rows = [
+    { id: 'a', status: 'Available', photoBack: null }, { id: 'b', status: 'Reserved', photoBack: undefined },
+    { id: 'c', status: 'Available', photoBack: { key: 'k' } }, { id: 'd', status: 'Sold', photoBack: null },
+  ];
+  assert.deepEqual(filterItems(rows, { status: 'noback' }).map((i) => i.id), ['a', 'b']);
+  assert.deepEqual(filterItems(rows, { status: 'noback', q: 'a' }).map((i) => i.id), ['a']);
+});
+
+test('sold pieces go to the end; the order inside each half is kept and none is dropped', () => {
+  const rows = [['a', 'Sold'], ['b', 'Available'], ['c', 'Sold'], ['d', 'Reserved'], ['e', 'Available']].map(([id, status]) => ({ id, status }));
+  assert.deepEqual(soldLast(rows).map((r) => r.id), ['b', 'd', 'e', 'a', 'c']);
+  assert.deepEqual(rows.map((r) => r.id), ['a', 'b', 'c', 'd', 'e']); // the list it was given is not reordered
+  assert.deepEqual(soldLast([]), []);
 });
 
 test('history lines are Spanish, show who and what changed, and use Panama time', () => {

@@ -28,7 +28,7 @@ test('previewSections: groups in reading order with counts; a sold piece with a 
   assert.equal(byKey.new[0].detail, '$2,500');
   assert.equal(byKey.sold[0].detail, 'Estado: Disponible → Vendido');
   assert.deepEqual(byKey.price.map((r) => r.detail), ['Precio: $1,000 → $800', 'Precio: $4,100 → $4,000']);
-  assert.equal(byKey.removed[0].detail, 'precio fuera de rango ($50 a $50,000)');
+  assert.equal(byKey.removed[0].detail, 'precio menor a $50 (casi siempre es un error de captura)');
   assert.equal(byKey.leftOut[0].detail, 'sin foto');
 });
 
