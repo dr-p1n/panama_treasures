@@ -92,6 +92,27 @@ export const JEWELRY_FAQ: PageFaqItem[] = [
   },
 ];
 
+export const COLLECTIBLES_FAQ: PageFaqItem[] = [
+  {
+    qEs: '¿Dónde puedo ver las monedas, billetes y medallas?',
+    qEn: 'Where can I see the coins, banknotes and medals?',
+    aEs: 'En nuestra tienda de San Francisco, Ciudad de Panamá, sin cita, o escríbanos por WhatsApp.',
+    aEn: 'At our store in San Francisco, Panama City, no appointment needed, or message us on WhatsApp.',
+  },
+  {
+    qEs: '¿Compran monedas?',
+    qEn: 'Do you buy coins?',
+    aEs: 'Sí, compramos monedas antiguas. La tasación es gratuita.',
+    aEn: 'Yes, we buy antique coins. The appraisal is free.',
+  },
+  {
+    qEs: '¿En qué moneda están los precios y cómo se paga?',
+    qEn: 'Which currency are prices in, and how do I pay?',
+    aEs: 'Los precios están en dólares estadounidenses. Aceptamos tarjeta de crédito y de débito.',
+    aEn: 'Prices are in US dollars. We accept credit and debit cards.',
+  },
+];
+
 // One template for every brand page; only the brand name changes.
 export function brandFaq(brand: string): PageFaqItem[] {
   return [

@@ -183,5 +183,5 @@ export function diff(item, d) {
   return out;
 }
 
-/** Warnings shown after saving, never blocking. None: collectibles have no public site yet, so no rule can keep a piece off it. */
-export const warningsFor = () => [];
+/** Warnings returned after saving, never blocking. The public site only takes a piece with a photo (scripts/export-collectibles-from-d1.mjs). */
+export const warningsFor = (item) => (item.status === 'Available' && !item.photo ? ['off_site:no_photo'] : []);

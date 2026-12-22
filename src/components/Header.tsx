@@ -97,6 +97,9 @@ export default function Header() {
           <Link href="/collection" className={`${link} nav-view-all`} onClick={closeAll}>
             {t('Ver todos los relojes', 'View all watches')}
           </Link>
+          <Link href="/collectibles" className={`${link} nav-view-all`} onClick={closeAll}>
+            {t('Coleccionables', 'Collectibles')}
+          </Link>
         </>
       );
     }
