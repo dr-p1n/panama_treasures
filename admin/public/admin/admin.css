@@ -887,3 +887,23 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .place-row input { flex: 1 1 9rem; min-width: 0; }
 .place-add { display: flex; gap: 8px; }
 .place-add input { flex: 1; min-width: 0; }
+
+/* Minimal side list (Julio, 22 Dec): narrower, words only, no pill behind the open area (the gold text marks it). The four areas used every day come
+   first; Lealtad, Arcade and Contenido sit under a line, quieter. The phone bar keeps its icons. */
+@media (min-width: 960px) {
+  .app.ws { grid-template-columns: 196px minmax(0, 1fr); }
+  .side .brand { border-bottom: 0; padding-bottom: 0; }
+  .side .brand-sub, .nav .tabs-wide .nav-ico { display: none; }
+  .nav .tabs-wide .tab, .nav .tabs-wide .tab[aria-current="page"] { min-height: 36px; background: transparent; border-color: transparent; }
+  .nav .tabs-wide li:not(.is-more) + li.is-more { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .nav .tabs-wide li.is-more .tab:not([aria-current="page"]):not(:hover) { color: var(--faint); font-size: 0.85rem; }
+  .side .who { border-top: 0; }
+  .side .who strong { font-weight: 400; color: var(--faint); }
+}
+
+/* A board: the boxes that matter most first; the other screens of the area are one quiet line each. */
+.bd-rest { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.bd-rest li { border-bottom: 1px solid var(--line); }
+.bd-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; width: 100%; min-height: 48px; padding: 8px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bd-line:hover { color: var(--gold); }
+.bd-fold > .bd { margin-top: 8px; }

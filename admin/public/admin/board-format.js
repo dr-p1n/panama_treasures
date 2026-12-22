@@ -11,6 +11,14 @@ const stock = (s) => ({ rows: [['Disponibles', n(s?.available)], ['Reservados', 
 const byStatus = (items) => items.reduce((t, i) => ({ ...t, [i.status]: n(t[i.status]) + 1 }), {});
 const some = (rows, empty) => (rows.length ? { rows } : { rows, note: empty });
 
+/** area → the screens shown as boxes, most urgent first. The area's other screens are one line each under them. */
+export const FIRST = {
+  inventory: ['approve', 'inventory', 'sales-report'],
+  clients: ['todo', 'leads', 'consultas'],
+  campaigns: ['campaigns', 'campaign-log', 'pipeline'],
+  game: ['game-launches', 'game-boards'],
+};
+
 /** view id → { url (under /admin/api/), read(data) → { rows: [[label, value]], note? } } */
 export const BOXES = {
   inventory: { url: 'summary', read: (d) => stock(d.inventory) },

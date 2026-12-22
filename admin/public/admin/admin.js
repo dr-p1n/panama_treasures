@@ -68,7 +68,7 @@ function render(me) {
     body.scrollTop = 0;
     refreshBadges();
     if (tab === 'summary') return renderSummary(body, me, show);
-    if (tab.startsWith('board-')) return renderBoard(body, at.entry.views.filter((v) => v !== at.view), show);
+    if (tab.startsWith('board-')) return renderBoard(body, at.entry.id, at.entry.views.filter((v) => v !== at.view), show);
     if (tab === 'inventory') return renderInventory(body, me);
     if (tab === 'jewelry') return renderJewelry(body, me);
     if (tab === 'collectibles') return renderCollectibles(body, me);
@@ -128,7 +128,7 @@ function render(me) {
     for (const entry of menu) {
       const here = at?.entry.id === entry.id;
       const n = counts.entries[entry.id] || 0;
-      list.append(el('li', {}, el('button', {
+      list.append(el('li', { class: phone.more.includes(entry) ? 'is-more' : '' }, el('button', {
         class: 'tab', type: 'button', 'data-tab': firstTab(entry.views[0]), 'aria-current': here ? 'page' : 'false',
         onclick: () => show(firstTab(entry.views[0])),
       }, icon(entry.icon), el('span', { class: 'nav-text' }, entry.label), badge(n, 'por atender'))));

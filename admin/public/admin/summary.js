@@ -1,6 +1,5 @@
-// Escritorio: the landing screen, laid out like the Verite dashboard: "Revisar ASAP" across the top, then one box per subject, all the same size
-// (citas, calendario, ventas del mes, ventas, inventario, campañas). Each box shows the few things that matter and a "Ver todo →" into its screen.
-// The full table by brand stays, folded underneath. Only real data.
+// Escritorio: the landing screen, ranked: "Revisar ASAP" across the top, then the three boxes that matter most (ventas, citas, inventario).
+// The rest (calendario, ventas del mes, campañas, the table by brand) waits behind "Ver más". Each box has a "Ver todo →" into its screen. Only real data.
 // Texts are Spanish DRAFTS until approved.
 import { api, el } from './dom.js';
 import { createCalendar } from './calendar.js';
@@ -9,7 +8,7 @@ import { createSalesDesk } from './sales-desk.js';
 import { createPublishBar } from './publish-bar.js';
 import { whenPanama } from './campaigns-format.js';
 import { box, brandChart, salesChart } from './charts.js';
-import { brandRows, brandSummary } from './charts-format.js';
+import { brandRows } from './charts-format.js';
 import { SUMMARY_TEXT as T, attentionRows, campaignHeading } from './summary-format.js';
 
 
@@ -63,25 +62,31 @@ export async function renderSummary(body, me, go) {
   const watchRows = brandRows(s.charts?.brands || []);
   const jewelRow = hasJewelry ? [{ brand: 'Joyas y gemas', available: jw.available, reserved: jw.reserved, sold: jw.sold, unsold: jw.available + jw.reserved, total: jw.available + jw.reserved + jw.sold }] : [];
   const newNote = inv.newPieces.length ? `Piezas nuevas en 14 días: ${inv.newPieces.length}${inv.newPieces.some((p) => !p.hasPhoto) ? ` (${inv.newPieces.filter((p) => !p.hasPhoto).length} sin foto)` : ''}.` : null;
+  const unsold = watchRows.reduce((t, r) => t + r.unsold, 0);
+  const sold = watchRows.reduce((t, r) => t + r.sold, 0);
   const inventory = box('Inventario', more('inventory'),
-    el('p', { class: 'muted small' }, brandSummary(watchRows)),
-    watchRows.length || jewelRow.length ? el('ul', { class: 'bd-rows' }, [...watchRows.slice(0, 4), ...jewelRow].map((r) =>
+    el('p', { class: 'muted small' }, watchRows.length ? `Relojes: ${unsold} sin vender · ${sold} vendidos` : 'Todavía no hay relojes para mostrar.'),
+    watchRows.length || jewelRow.length ? el('ul', { class: 'bd-rows' }, [...watchRows.slice(0, 3), ...jewelRow].map((r) =>
       el('li', {}, el('span', {}, r.brand), el('span', { class: 'muted' }, `${r.unsold} sin vender`)))) : null,
     newNote ? el('p', { class: 'muted small' }, newNote) : null);
 
-  // The full table by brand: nothing is lost, it just no longer pushes everything else down.
-  const fold = watchRows.length || jewelRow.length
-    ? el('details', { class: 'bd-fold' }, el('summary', {}, 'Todas las marcas ↓'),
-      brandChart(s.charts?.brands || [], { title: 'Inventario por marca', extraRows: jewelRow }))
-    : null;
+  // Money: the owner's table (the API sends it to nobody else); for everyone else, the month's graph.
+  const money = s.sales ? createSalesDesk(s.sales, { openReport: can('sales-report') ? () => go('sales-report') : null }) : null;
+  const month = s.charts ? salesChart(s.charts.sold) : null; // the graph: only when the API sent it
+
+  // Behind "Ver más": nothing is lost, it just no longer competes with the priorities.
+  const rest = [
+    calendar ? box('Calendario', null, calendar) : null,
+    money ? month : null,
+    campaigns,
+    watchRows.length || jewelRow.length ? brandChart(s.charts?.brands || [], { title: 'Inventario por marca', extraRows: jewelRow }) : null,
+  ].filter(Boolean);
+  if (rest.length && watchRows.length + jewelRow.length) rest.at(-1).classList.add('bd-wide');
 
   body.replaceChildren(el('div', { class: 'bd' },
     attention,
+    money || month,
     citas,
-    calendar ? box('Calendario', null, calendar) : null,
-    s.charts ? salesChart(s.charts.sold) : null, // the graph: only when the API sent it
-    s.sales ? createSalesDesk(s.sales, { openReport: can('sales-report') ? () => go('sales-report') : null }) : null, // owner only: the API sends it to nobody else
     inventory,
-    campaigns,
-    fold));
+    rest.length ? el('details', { class: 'bd-fold' }, el('summary', {}, 'Ver más ↓'), el('div', { class: 'bd' }, rest)) : null));
 }
