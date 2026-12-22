@@ -273,3 +273,6 @@ export function priceView(phase: Phase | null, priceUsd: number | null): PriceVi
   if (priceUsd == null) return 'soon';
   return phase === 'live' ? 'campaign' : 'from';
 }
+
+/** The Christmas campaign gets snow, a shine on its title and lights around its pieces, only while it is live. */
+export const isHolidayCampaign = (slug: string): boolean => slug.includes('navidad');

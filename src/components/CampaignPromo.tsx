@@ -8,8 +8,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 import { campaigns } from '@/data/campaigns';
-import { activePromos, campaignContext, countdownParts, fromSearch, type Promo } from '@/lib/campaign-logic';
+import { activePromos, campaignContext, countdownParts, fromSearch, isHolidayCampaign, type Promo } from '@/lib/campaign-logic';
 import Countdown from '@/components/CampaignCountdown';
+import HolidaySnow from '@/components/HolidaySnow';
 
 const SEEN_KEY = 'pt-promo-seen:';
 const BAR_HEIGHT = '36px';
@@ -136,18 +137,20 @@ export function CampaignCountdownBand() {
           const cells: [number, string][] = c
             ? [[c.days, t('Días', 'Days')], [c.hours, t('Horas', 'Hours')], [c.minutes, t('Min', 'Min')], [c.seconds, t('Seg', 'Sec')]]
             : [];
+          const holiday = promo.phase === 'live' && isHolidayCampaign(promo.slug);
           const spoken = c ? `${label} ${c.days} ${t('días', 'days')}, ${c.hours} ${t('horas', 'hours')}, ${c.minutes} ${t('minutos', 'minutes')}` : '';
           return (
             <Link
               key={promo.slug}
               href={`/campaigns/${promo.slug}`}
-              className="rose-band group flex flex-col items-center gap-4 px-5 py-4 text-center transition hover:brightness-110 md:flex-row md:justify-between md:text-left"
+              className="rose-band group relative flex flex-col items-center gap-4 px-5 py-4 text-center transition hover:brightness-110 md:flex-row md:justify-between md:text-left"
             >
+              {holiday ? <HolidaySnow /> : null}
               <div className="min-w-0">
                 <p className="text-2xs tracking-widest uppercase text-rosegold">
                   {kicker || (promo.phase === 'live' ? t('Campaña en curso', 'Campaign live now') : t('Próximamente', 'Coming soon'))}
                 </p>
-                <p className="mt-1 font-display text-2xl md:text-3xl rose-metal-text">{title}</p>
+                <p className={`mt-1 font-display text-2xl md:text-3xl ${holiday ? 'holiday-shine' : 'rose-metal-text'}`}>{title}</p>
                 {subtitle ? <p className="mt-1 text-sm text-offwhite/70">{subtitle}</p> : null}
               </div>
               <div className="flex flex-col items-center gap-2 md:items-end">
@@ -218,9 +221,10 @@ export function CampaignSplash() {
         <img src={promo.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
       ) : null}
       <div className="absolute inset-0 bg-gradient-to-b from-navy/60 via-navy/70 to-navy" aria-hidden="true" />
+      {promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <HolidaySnow /> : null}
       <div className="relative w-full max-w-2xl text-center">
         <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>
-        <h2 className="font-display text-5xl md:text-7xl text-offwhite leading-tight">{title}</h2>
+        <h2 className={`font-display text-5xl md:text-7xl text-offwhite leading-tight${promo.phase === 'live' && isHolidayCampaign(promo.slug) ? ' holiday-shine' : ''}`}>{title}</h2>
         {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
         {promo.target != null ? <Countdown target={promo.target} label={label} /> : null}
         <div className="mt-10 flex flex-wrap justify-center gap-4">

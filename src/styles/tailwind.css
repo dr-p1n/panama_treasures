@@ -1136,3 +1136,47 @@ body {
 .theme-rose .form-input:focus {
   border-color: var(--rose);
 }
+
+/* ── Christmas campaign (live only): gold snow, a shine across the title, warm lights around its pieces. ── */
+.holiday-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+.holiday-snow span {
+  position: absolute; top: -8px; border-radius: 9999px;
+  background: #f1d9a6; box-shadow: 0 0 6px 1px rgba(241, 217, 166, 0.55);
+  animation: holidayFall linear infinite;
+}
+@keyframes holidayFall {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  10% { opacity: 0.85; }
+  85% { opacity: 0.6; }
+  100% { transform: translate3d(var(--drift), 105cqh, 0); opacity: 0; }
+}
+.holiday-shine {
+  background: linear-gradient(105deg, #f3d9b0 0%, #f3d9b0 42%, #fffaf0 50%, #f3d9b0 58%, #f3d9b0 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: #f3d9b0;
+  animation: holidayShine 4.5s ease-in-out infinite;
+}
+@keyframes holidayShine { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0% 0; } }
+
+/* A string of glass bulbs around the four edges (a border image, so the corners stay clean): two layers, half a tile
+   apart, so neighbouring bulbs take turns lighting up. */
+.holiday-lights { position: relative; }
+.holiday-lights::before, .holiday-lights::after {
+  content: ''; position: absolute; inset: -8px; z-index: 2; pointer-events: none;
+  border: 22px solid transparent;
+  animation: holidayTwinkle 1.8s ease-in-out infinite;
+}
+.holiday-lights::before { border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='92' viewBox='0 0 92 92'%3E%3Cg transform='translate%2822 0%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%280 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23dfe5ee' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23dfe5ee' stroke='%235f6b7c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2870 92%29 rotate%28180%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%280 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23dfe5ee' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23dfe5ee' stroke='%235f6b7c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2822 22%29 rotate%2890%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%280 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23dfe5ee' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23dfe5ee' stroke='%235f6b7c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2870 70%29 rotate%28-90%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%280 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23dfe5ee' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23dfe5ee' stroke='%235f6b7c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 22 round; }
+.holiday-lights::after { border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='92' viewBox='0 0 92 92'%3E%3Cg transform='translate%2822 0%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%2824 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23e8cc8c' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23e8cc8c' stroke='%238a6a2c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2870 92%29 rotate%28180%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%2824 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23e8cc8c' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23e8cc8c' stroke='%238a6a2c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2822 22%29 rotate%2890%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%2824 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23e8cc8c' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23e8cc8c' stroke='%238a6a2c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cg transform='translate%2870 70%29 rotate%28-90%29'%3E%3Cg%3E%3Cpath d='M0 3Q12 7 24 3T48 3' fill='none' stroke='%235f6672' stroke-width='1.4'/%3E%3Cg transform='translate%2824 0%29'%3E%3Ccircle cx='12' cy='14' r='9' fill='%23e8cc8c' opacity='.22'/%3E%3Crect x='9' y='4' width='6' height='5' rx='1' fill='%239aa2ad'/%3E%3Cpath d='M9 6h6M9 7.6h6' stroke='%234f5661' stroke-width='.6'/%3E%3Cpath d='M10 9h4c.3 2 3 3.6 3 6.6C17 19 14 20.500 12 22c-2-1.500-5-3-5-6.400 0-3 2.700-4.600 3-6.600z' fill='%23e8cc8c' stroke='%238a6a2c' stroke-width='1.2'/%3E%3Cpath d='M9.6 14c.2-1.6 1-2.4 1.800-3' fill='none' stroke='%23fff' stroke-width='1.1' stroke-linecap='round' opacity='.85'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 22 round; animation-delay: -0.9s; }
+@keyframes holidayTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+.holiday-scene { display: flex; align-items: flex-end; justify-content: center; gap: 0.25rem; margin: 2rem auto 0; max-width: 34rem; }
+.holiday-palm { width: 27%; max-width: 9rem; height: auto; }
+.holiday-hut { width: 46%; max-width: 15rem; height: auto; }
+.holiday-spark { animation: holidayTwinkle 1.8s ease-in-out infinite; filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-snow { display: none; }
+  .holiday-shine, .holiday-spark, .holiday-lights::before, .holiday-lights::after { animation: none; }
+}
