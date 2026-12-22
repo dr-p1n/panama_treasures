@@ -460,3 +460,11 @@ test('P  parity: the admin (plain JS) and the customer site (TypeScript) compute
   const card = { amountCents: 25_000, usedCents: 5_000, status: 'active', expiresAt: NOW + 5 };
   for (const now of [NOW, NOW + 10]) assert.equal(adminFmt.cardState(card, now), cardState({ amount_cents: 25_000, used_cents: 5_000, status: 'active', expires_at: NOW + 5 }, now));
 });
+
+test('gift by WhatsApp: the message always names who receives it, even with a text the shop edited', async () => {
+  const { giftWaText, DEFAULT_COPY } = await import('../src/lib/client-copy-logic.ts');
+  const v = { monto: '$250', nombre: 'Caro Ruiz', correo: 'caro@example.com' };
+  assert.equal(giftWaText(DEFAULT_COPY.wa_gift_text, v), 'Hola, quiero regalar un lingote de $250 a Caro Ruiz (caro@example.com).');
+  assert.equal(giftWaText('Quiero un lingote de {monto} para {nombre}.', v), 'Quiero un lingote de $250 para Caro Ruiz. Lo recibe: caro@example.com.');
+  assert.equal(giftWaText('Quiero regalar {monto}.', v), 'Quiero regalar $250. Lo recibe: Caro Ruiz, caro@example.com.');
+});

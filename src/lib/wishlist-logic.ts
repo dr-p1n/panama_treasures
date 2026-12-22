@@ -124,6 +124,16 @@ export async function getPublicWishlist(db: Db, slug: unknown): Promise<PublicWi
   };
 }
 
+/**
+ * What WhatsApp and friends show for a shared list link. Only the list's name and the owner as "Nombre I.", the same as the public page: no message,
+ * amounts or contributors. A list that does not exist gets the generic text. DRAFT TEXTS: Julio approves them.
+ */
+export function listPreview(list: Pick<PublicWishlist, 'title' | 'ownerName'> | null): { title: string; description: string } {
+  return list
+    ? { title: `${list.title} — lista de deseos de ${list.ownerName}`, description: `Lista de deseos de ${list.ownerName} en Panama Treasures. Abra el enlace para verla.` }
+    : { title: 'Lista de deseos — Panama Treasures', description: 'Listas de deseos en Panama Treasures. Abra el enlace para verla.' };
+}
+
 export interface MyWishlist { slug: string; title: string; occasionLabel: string; kind: ListKind; pieceImage: string; goalCents: number; raisedCents: number; pct: number; reached: boolean; open: boolean; count: number; createdAt: number }
 
 export async function listMyWishlists(db: Db, ownerId: number): Promise<MyWishlist[]> {
