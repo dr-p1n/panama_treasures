@@ -1184,6 +1184,9 @@ body {
 .gift-green { color: #2f7a4d; background-image: linear-gradient(90deg, transparent 42%, #c4323b 42% 58%, transparent 58%), radial-gradient(circle, #f6e3b0 0 2px, transparent 2.6px), linear-gradient(#2f7a4d, #2f7a4d); background-size: 100% 100%, 11px 11px, 100% 100%; }
 .gift-champagne { color: #d9b86f; background-image: linear-gradient(90deg, transparent 42%, #c4323b 42% 58%, transparent 58%), repeating-linear-gradient(-45deg, #d9b86f 0 8px, #f6e3b0 8px 14px); }
 .gift-silver { color: #c3cbd8; background-image: linear-gradient(90deg, transparent 42%, #2f7a4d 42% 58%, transparent 58%), radial-gradient(circle, #ffffff 0 2.4px, transparent 3px), linear-gradient(#aab4c4, #dfe5ee); background-size: 100% 100%, 12px 12px, 100% 100%; }
+.gift-number { display: inline-flex; line-height: 1.1; font-size: 1.3em; }
+.gift-box { border-color: rgba(232, 204, 140, 0.7); }
+.gift-box > .gift-bow { top: -0.7rem; width: 2rem; }
 .gift-bow { position: absolute; left: 50%; top: -0.08em; width: 0.62em; transform: translateX(-50%) rotate(-6deg); z-index: 1; }
 
 @media (prefers-reduced-motion: reduce) {

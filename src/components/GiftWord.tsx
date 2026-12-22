@@ -17,6 +17,22 @@ function Bow() {
   );
 }
 
+/** A countdown number in the same wrapping paper; the paper changes from box to box. */
+export function GiftNumber({ value, box }: { value: string; box: number }) {
+  return (
+    <span className={`gift-number ${face.className}`}>
+      {Array.from(value).map((digit, i) => (
+        <span key={i} className="gift-letter"><span className={`gift-paper ${PAPERS[box % PAPERS.length]}`}>{digit}</span></span>
+      ))}
+    </span>
+  );
+}
+
+/** The bow that ties a countdown box like a present. */
+export function GiftBow() {
+  return <Bow />;
+}
+
 export default function GiftWord() {
   const { t } = useLanguage();
   const text = t('Tesoros Navideños', 'Christmas Treasures');

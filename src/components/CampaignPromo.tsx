@@ -11,7 +11,7 @@ import { campaigns } from '@/data/campaigns';
 import { activePromos, campaignContext, countdownParts, fromSearch, isHolidayCampaign, type Promo } from '@/lib/campaign-logic';
 import Countdown from '@/components/CampaignCountdown';
 import HolidaySnow from '@/components/HolidaySnow';
-import GiftWord from '@/components/GiftWord';
+import GiftWord, { GiftBow, GiftNumber } from '@/components/GiftWord';
 
 const SEEN_KEY = 'pt-promo-seen:';
 const BAR_HEIGHT = '36px';
@@ -159,9 +159,10 @@ export function CampaignCountdownBand() {
                   <>
                     <p className="text-2xs tracking-widest uppercase text-rosegold-light">{label}</p>
                     <div className="grid grid-cols-4 gap-2" aria-hidden="true">
-                      {cells.map(([n, name]) => (
-                        <div key={name} className="rose-cell flex w-14 flex-col items-center py-2 sm:w-16">
-                          <span className="rose-metal-text font-display text-2xl sm:text-3xl tabular-nums leading-none">{two(n)}</span>
+                      {cells.map(([n, name], i) => (
+                        <div key={name} className={`rose-cell relative flex w-14 flex-col items-center py-2 sm:w-16${holiday ? ' gift-box' : ''}`}>
+                          {holiday ? <GiftBow /> : null}
+                          <span className={`font-display text-2xl sm:text-3xl tabular-nums leading-none${holiday ? '' : ' rose-metal-text'}`}>{holiday ? <GiftNumber value={two(n)} box={i} /> : two(n)}</span>
                           <span className="mt-1 text-[0.6rem] tracking-widest uppercase text-rosegold">{name}</span>
                         </div>
                       ))}
@@ -227,7 +228,7 @@ export function CampaignSplash() {
         {promo.phase === 'live' && isHolidayCampaign(promo.slug) ? <div className="mb-6"><GiftWord /></div> : <p className="text-2xs tracking-widest uppercase text-rosegold mb-4">{kicker || 'Panama Treasures'}</p>}
         <h2 className={`font-display text-5xl md:text-7xl text-offwhite leading-tight${promo.phase === 'live' && isHolidayCampaign(promo.slug) ? ' holiday-shine' : ''}`}>{title}</h2>
         {subtitle ? <p className="mt-4 text-lg text-offwhite/80">{subtitle}</p> : null}
-        {promo.target != null ? <Countdown target={promo.target} label={label} /> : null}
+        {promo.target != null ? <Countdown target={promo.target} label={label} holiday={promo.phase === 'live' && isHolidayCampaign(promo.slug)} /> : null}
         <div className="mt-10 flex flex-wrap justify-center gap-4">
           <Link ref={primary} href={`/campaigns/${promo.slug}`} onClick={close} className="btn-rose px-8 py-3 text-sm tracking-wide">
             {t('Ver la campaña', 'See the campaign')}

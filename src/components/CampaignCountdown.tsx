@@ -2,9 +2,10 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { countdownParts } from '@/lib/campaign-logic';
+import { GiftBow, GiftNumber } from '@/components/GiftWord';
 
 /** Days, hours, minutes and seconds until `target`. The digits are decoration for the eye; screen readers get one calm sentence that changes once a minute. */
-export default function Countdown({ target, label }: { target: number; label: string }) {
+export default function Countdown({ target, label, holiday = false }: { target: number; label: string; holiday?: boolean }) {
   const { t } = useLanguage();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -21,9 +22,10 @@ export default function Countdown({ target, label }: { target: number; label: st
     <div className="mt-6">
       <p className="text-2xs tracking-widest uppercase text-rosegold mb-3">{label}</p>
       <div className="mx-auto grid max-w-md grid-cols-4 gap-2 sm:gap-3" aria-hidden="true">
-        {cells.map(([n, name]) => (
-          <div key={name} className="border border-rosegold/40 bg-navy/60 px-1 py-3">
-            <div className="font-display text-3xl sm:text-5xl text-offwhite tabular-nums">{String(n).padStart(2, '0')}</div>
+        {cells.map(([n, name], i) => (
+          <div key={name} className={`relative border border-rosegold/40 bg-navy/60 px-1 py-3${holiday ? ' gift-box' : ''}`}>
+            {holiday ? <GiftBow /> : null}
+            <div className="font-display text-3xl sm:text-5xl text-offwhite tabular-nums">{holiday ? <GiftNumber value={String(n).padStart(2, '0')} box={i} /> : String(n).padStart(2, '0')}</div>
             <div className="mt-1 text-2xs tracking-widest uppercase text-rosegold">{name}</div>
           </div>
         ))}
