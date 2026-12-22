@@ -29,6 +29,11 @@
     },
     "pieces": [
       {
+        "id": "pt-002",
+        "priceUsd": 3500,
+        "wasPriceUsd": null
+      },
+      {
         "id": "pt-005",
         "priceUsd": 4500,
         "wasPriceUsd": null
@@ -301,6 +306,388 @@
       {
         "id": "pt-028",
         "priceUsd": 800,
+        "wasPriceUsd": null
+      }
+    ]
+  },
+  {
+    "id": "cmp-003",
+    "slug": "navidad-pt-2026",
+    "titleEs": "Ahorra en Navidad",
+    "titleEn": "Save This Christmas",
+    "subtitleEs": "",
+    "subtitleEn": "",
+    "introEs": [],
+    "introEn": [],
+    "termsEs": [],
+    "termsEn": [],
+    "ctaLabelEs": "",
+    "ctaLabelEn": "",
+    "ctaMessageEs": "",
+    "ctaMessageEn": "",
+    "heroImage": "",
+    "startsAt": 1797894000000,
+    "endsAt": 1798065000000,
+    "form": null,
+    "pieces": [
+      {
+        "id": "pt-074",
+        "priceUsd": 400,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-075",
+        "priceUsd": 3000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-114",
+        "priceUsd": 3000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-107",
+        "priceUsd": 2300,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-079",
+        "priceUsd": 4500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-106",
+        "priceUsd": 4000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-112",
+        "priceUsd": 1000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-010",
+        "priceUsd": 2800,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-011",
+        "priceUsd": 2600,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-080",
+        "priceUsd": 3500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-005",
+        "priceUsd": 4000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-077",
+        "priceUsd": 3800,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-006",
+        "priceUsd": 2000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-014",
+        "priceUsd": 2800,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-076",
+        "priceUsd": 3000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-012",
+        "priceUsd": 4000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-013",
+        "priceUsd": 3000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-113",
+        "priceUsd": 1400,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-018",
+        "priceUsd": 600,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-081",
+        "priceUsd": 450,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-017",
+        "priceUsd": 2000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-082",
+        "priceUsd": 600,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-111",
+        "priceUsd": 550,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-021",
+        "priceUsd": 1100,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-020",
+        "priceUsd": 800,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-023",
+        "priceUsd": 550,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-109",
+        "priceUsd": 500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-110",
+        "priceUsd": 350,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-120",
+        "priceUsd": 550,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-024",
+        "priceUsd": 650,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-028",
+        "priceUsd": 8000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-030",
+        "priceUsd": 650,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-083",
+        "priceUsd": 1200,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-033",
+        "priceUsd": 600,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-035",
+        "priceUsd": 1000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-034",
+        "priceUsd": 900,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-086",
+        "priceUsd": 650,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-084",
+        "priceUsd": 500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-085",
+        "priceUsd": 700,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-087",
+        "priceUsd": 600,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-088",
+        "priceUsd": 1700,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-042",
+        "priceUsd": 1500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-043",
+        "priceUsd": 1650,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-092",
+        "priceUsd": 700,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-094",
+        "priceUsd": 3500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-049",
+        "priceUsd": 1000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-047",
+        "priceUsd": 950,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-091",
+        "priceUsd": 7500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-048",
+        "priceUsd": 1100,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-097",
+        "priceUsd": 1400,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-096",
+        "priceUsd": 800,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-095",
+        "priceUsd": 550,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-108",
+        "priceUsd": 950,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-050",
+        "priceUsd": 1000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-098",
+        "priceUsd": 4500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-117",
+        "priceUsd": 11500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-122",
+        "priceUsd": 4100,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-056",
+        "priceUsd": 16500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-119",
+        "priceUsd": 8900,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-099",
+        "priceUsd": 7900,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-118",
+        "priceUsd": 7900,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-052",
+        "priceUsd": 24500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-058",
+        "priceUsd": 1200,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-060",
+        "priceUsd": 1850,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-062",
+        "priceUsd": 850,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-063",
+        "priceUsd": 1750,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-100",
+        "priceUsd": 2400,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-103",
+        "priceUsd": 2400,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-064",
+        "priceUsd": 1500,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-066",
+        "priceUsd": 1000,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-070",
+        "priceUsd": 850,
+        "wasPriceUsd": null
+      },
+      {
+        "id": "pt-121",
+        "priceUsd": 950,
         "wasPriceUsd": null
       }
     ]

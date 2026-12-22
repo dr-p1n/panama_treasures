@@ -43,9 +43,8 @@
         800
       ]
     ],
-    "status": "Sold",
-    "featured": false,
-    "soldAt": "2026-12-10"
+    "status": "Available",
+    "featured": false
   },
   {
     "id": "pt-003",
@@ -2589,6 +2588,52 @@
       [
         1689,
         2365
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-115",
+    "slug": "seiko-prospex-62mas-6r15-04f0",
+    "brand": "Seiko",
+    "model": "Prospex 62MAS",
+    "reference": "6R15-04F0",
+    "movement": "Automatic",
+    "caseSizeMm": 42.6,
+    "priceUsd": 750,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/seiko-prospex-62mas-6r15-04f0.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        2772
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-116",
+    "slug": "seiko-marinemaster-8l4500g0",
+    "brand": "Seiko",
+    "model": "Marinemaster",
+    "reference": "8l4500G0",
+    "movement": "Automatic",
+    "caseSizeMm": 42.6,
+    "priceUsd": 2800,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/seiko-marinemaster-8l4500g0.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        2772
       ]
     ],
     "status": "Available",
