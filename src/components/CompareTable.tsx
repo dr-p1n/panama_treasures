@@ -143,7 +143,7 @@ export default function CompareTable({
               </button>
               <Link href={`/product/${w.slug}`} className="block">
                 <div
-                  className={`relative bg-navy-light ${
+                  className={`relative bg-white ${
                     compact ? 'h-16 mb-2' : enlarged ? 'h-80 mb-3' : 'h-44 mb-3'
                   }`}
                 >
