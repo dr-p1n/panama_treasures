@@ -11,7 +11,7 @@ import { campaigns } from '@/data/campaigns';
 import { activePromos, campaignContext, countdownParts, fromSearch, isHolidayCampaign, type Promo } from '@/lib/campaign-logic';
 import Countdown from '@/components/CampaignCountdown';
 import HolidaySnow from '@/components/HolidaySnow';
-import GiftWord, { GiftBow, GiftNumber, HolidayTitle } from '@/components/GiftWord';
+import GiftWord, { GiftBow, GiftNumber, HolidayTitle, LightsWord } from '@/components/GiftWord';
 
 const SEEN_KEY = 'pt-promo-seen:';
 const BAR_HEIGHT = '36px';
@@ -74,12 +74,15 @@ function Remaining({ target }: { target: number }) {
 /** One slim rose gold bar for one campaign. `index` stacks it under the bars before it. */
 function BannerRow({ promo, index }: { promo: Promo; index: number }) {
   const { t, title, kicker, label } = useCopy(promo);
+  const holiday = promo.phase === 'live' && isHolidayCampaign(promo.slug);
   return (
     <Link
       href={`/campaigns/${promo.slug}`}
-      className="fixed left-0 right-0 z-[60] flex items-center justify-center gap-2 sm:gap-4 px-3 text-2xs sm:text-xs tracking-widest font-bold uppercase bg-rose-metal hover:brightness-105 transition"
+      className={`fixed left-0 right-0 z-[60] flex items-center justify-center gap-2 sm:gap-4 px-3 text-2xs sm:text-xs tracking-widest font-bold uppercase hover:brightness-105 transition ${holiday ? 'peppermint-bar' : 'bg-rose-metal'}`}
       style={{ top: `calc(${index} * ${BAR_HEIGHT})`, height: BAR_HEIGHT, color: '#2a1512' }}
     >
+      {/* On the candy stripes the words need their own cream label; otherwise the wrapper adds nothing. */}
+      <span className={holiday ? 'peppermint-label' : 'contents'}>
       {kicker ? <strong className="font-bold">{kicker}</strong> : null}
       <strong className={`font-bold ${kicker ? 'hidden sm:inline' : ''}`}>{kicker ? `· ${title}` : title}</strong>
       {promo.target != null ? (
@@ -90,6 +93,7 @@ function BannerRow({ promo, index }: { promo: Promo; index: number }) {
       ) : null}
       <span aria-hidden="true">→</span>
       <span className="sr-only">{t('Ver la campaña', 'See the campaign')}</span>
+      </span>
     </Link>
   );
 }
@@ -143,8 +147,9 @@ export function CampaignCountdownBand() {
           const holiday = promo.phase === 'live' && isHolidayCampaign(promo.slug);
           const spoken = c ? `${label} ${c.days} ${t('días', 'days')}, ${c.hours} ${t('horas', 'hours')}, ${c.minutes} ${t('minutos', 'minutes')}` : '';
           return (
+            <React.Fragment key={promo.slug}>
+              {holiday ? <LightsWord /> : null}
             <Link
-              key={promo.slug}
               href={`/campaigns/${promo.slug}`}
               className={`${holiday ? '' : 'rose-band '}group relative flex flex-col items-center gap-4 px-5 py-4 text-center transition hover:brightness-110 md:flex-row md:justify-between md:text-left`}
             >
@@ -181,6 +186,7 @@ export function CampaignCountdownBand() {
                 </span>
               </div>
             </Link>
+            </React.Fragment>
           );
         })}
       </div>
