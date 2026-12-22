@@ -17,14 +17,17 @@ function Wallet({ email }: { email: string }) {
   useEffect(() => {
     getJson<{ wallet?: WalletView }>('/api/cuenta/billetera')
       .then(({ status, out }) => {
-        if (status === 200 && out.ok && out.wallet) { setW(out.wallet); setSel(out.wallet.cards.find((c) => c.state === 'active')?.code ?? ''); }
+        if (status === 200 && out.ok && out.wallet) {
+          const active = out.wallet.cards.filter((c) => c.state === 'active');
+          setW(out.wallet); setSel(active.length === 1 ? active[0].code : ''); // with a single one there is nothing to choose: its code is already open
+        }
         else setError(out.error === 'no_session' ? 'Su sesión venció. Vuelva a entrar.' : 'No pudimos conectar en este momento. Intente de nuevo en un minuto.');
       })
       .catch(() => setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.'));
   }, []);
 
   if (!w) return error ? <p role="alert" className="text-sm text-gold">{error}</p> : <p role="status" className="text-offwhite/60">Cargando…</p>;
-  const picked = w.cards.find((c) => c.code === sel && c.state === 'active');
+  const usable = w.cards.some((c) => c.state === 'active');
   const badge = (s: CardState) => (s === 'active' ? null : <span className="rounded-full border border-offwhite/20 px-2 py-0.5 text-2xs uppercase text-offwhite/60">{CARD_STATE_LABEL[s]}</span>);
 
   return (
@@ -45,31 +48,36 @@ function Wallet({ email }: { email: string }) {
         {w.cards.length === 0 ? (
           <p className="text-sm leading-relaxed text-offwhite/60">Todavía no tiene lingotes. Puede comprar uno, o recibirlo como regalo en {email}.</p>
         ) : (
-          <ul className="space-y-2.5">
-            {w.cards.map((c) => (
-              <li key={c.code}>
-                <button type="button" onClick={() => c.state === 'active' && setSel(c.code)} aria-pressed={c.code === sel} disabled={c.state !== 'active'}
-                  className={`flex w-full flex-col gap-2 rounded-2xl border p-4 text-left ${c.code === sel && c.state === 'active' ? 'border-gold bg-navy-light' : 'border-gold/20 bg-navy-mid'} ${c.state !== 'active' ? 'opacity-60' : ''}`}>
-                  <span className="flex items-center justify-between gap-2 text-xs"><span className="text-gold">{c.title}</span><span className="flex items-center gap-2 text-offwhite/60">{badge(c.state)}{c.expiresAt ? `Vence ${formatDate(c.expiresAt)}` : 'Sin fecha de vencimiento'}</span></span>
-                  <span className="font-display text-3xl font-bold leading-none text-offwhite">{usd(c.balanceCents)}{c.balanceCents !== c.amountCents ? <span className="ml-2 text-sm font-normal text-offwhite/50">de {usd(c.amountCents)}</span> : null}</span>
-                  {c.from || c.message ? <span className="text-xs text-offwhite/70">{[c.from, c.message ? `«${c.message}»` : ''].filter(Boolean).join(' · ')}</span> : null}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            {usable ? <p className="mb-3 text-xs text-offwhite/60">Toque un lingote para ver su código y usarlo en tienda.</p> : null}
+            <ul className="space-y-2.5">
+              {w.cards.map((c) => {
+                const open = c.code === sel && c.state === 'active';
+                return (
+                  <li key={c.code} className={`rounded-2xl border ${open ? 'border-gold bg-navy-light' : 'border-gold/20 bg-navy-mid'} ${c.state !== 'active' ? 'opacity-60' : ''}`}>
+                    <button type="button" onClick={() => setSel(open ? '' : c.code)} aria-expanded={c.state === 'active' ? open : undefined} disabled={c.state !== 'active'}
+                      className="flex w-full flex-col gap-2 rounded-2xl p-4 text-left">
+                      <span className="flex items-center justify-between gap-2 text-xs"><span className="text-gold">{c.title}</span><span className="flex items-center gap-2 text-offwhite/60">{badge(c.state)}{c.expiresAt ? `Vence ${formatDate(c.expiresAt)}` : 'Sin fecha de vencimiento'}</span></span>
+                      <span className="font-display text-3xl font-bold leading-none text-offwhite">{usd(c.balanceCents)}{c.balanceCents !== c.amountCents ? <span className="ml-2 text-sm font-normal text-offwhite/50">de {usd(c.amountCents)}</span> : null}</span>
+                      {c.from || c.message ? <span className="text-xs text-offwhite/70">{[c.from, c.message ? `«${c.message}»` : ''].filter(Boolean).join(' · ')}</span> : null}
+                    </button>
+                    {open ? (
+                      <div className="flex items-center gap-4 border-t border-gold/20 p-4">
+                        <QrCode text={c.code} label={`Código QR del lingote ${c.code}, para usar en tienda`} />
+                        <div className="space-y-1">
+                          <p className="text-sm font-semibold text-offwhite">Usar en tienda</p>
+                          <p className="text-xs leading-snug text-offwhite/70">Muestre este código en caja.</p>
+                          <p className="text-xs tracking-wide-md text-gold">{c.code}</p>
+                        </div>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </section>
-
-      {picked ? (
-        <section aria-label="Usar en tienda" className="flex items-center gap-4 rounded-2xl border border-gold/20 bg-navy-mid p-4">
-          <QrCode text={picked.code} label={`Código QR del lingote ${picked.code}, para usar en tienda`} />
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-offwhite">Usar en tienda</p>
-            <p className="text-xs leading-snug text-offwhite/70">Muestre este código en caja para usar su lingote.</p>
-            <p className="text-xs tracking-wide-md text-gold">{picked.code}</p>
-          </div>
-        </section>
-      ) : null}
 
       {w.sent.length ? (
         <section aria-labelledby="sent">

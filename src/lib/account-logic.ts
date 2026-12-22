@@ -4,7 +4,8 @@
 // What this guarantees (each has a test):
 //  * A PIN is stored only as an HMAC keyed with a server secret (ACCOUNT_PIN_PEPPER). Without the secret a database copy cannot be used to log in.
 //  * A PIN lives 10 minutes, works once, and locks after 5 wrong tries. At most 3 PINs per address in 15 minutes.
-//  * "Entrar" never says whether an address has an account: the answer is the same, and no PIN is sent to an address without one.
+//  * One single entry: any address gets a PIN and the same answer, so asking never says whether it has an account. Only whoever reads that mailbox
+//    learns it is new, and is then asked for name, WhatsApp and consent. That question does not spend the PIN.
 //  * A customer row exists only after the e-mail was proven with a PIN AND the person ticked the consent (name, WhatsApp, version of the text).
 //  * The session cookie holds a random token; only its SHA-256 is stored. Nothing here reads or stores an IP address.
 
@@ -119,10 +120,9 @@ async function tooManyPins(db: Db, email: string, now: number): Promise<boolean>
   return Number(recent?.n ?? 0) >= PIN_MAX_REQUESTS;
 }
 
-/** Step 1: ask for a PIN. Same answer whether or not the address has an account (login mode only mails an existing account). */
+/** Step 1: ask for a PIN. The same mail and the same answer whether or not the address has an account. */
 export async function requestPin(args: {
   email: unknown;
-  mode: unknown;
   db: Db | undefined;
   pepper: string | undefined;
   now: number;
@@ -130,13 +130,11 @@ export async function requestPin(args: {
 }): Promise<Result> {
   const { db, pepper, now } = args;
   const email = normEmail(args.email);
-  if (!isEmail(email) || (args.mode !== 'login' && args.mode !== 'register')) return { status: 400, body: { ok: false, error: 'invalid' } };
+  if (!isEmail(email)) return { status: 400, body: { ok: false, error: 'invalid' } };
   if (!db || !pepper) return unavailable();
   try {
     await db.prepare(`DELETE FROM login_codes WHERE created_at < ?`).bind(now - 24 * 60 * 60_000).run();
     if (await tooManyPins(db, email, now)) return { status: 429, body: { ok: false, error: 'too_many' } };
-
-    if (args.mode === 'login' && !(await findCustomerByEmail(db, email))) return { status: 200, body: { ok: true } }; // quiet: no mail, same answer
 
     const pin = newPin();
     await db
@@ -151,19 +149,29 @@ export async function requestPin(args: {
   }
 }
 
-/** Checks a PIN for an address and spends it: newest unused code, not expired, under the try limit, counted before comparing, used once. */
-async function consumePin(db: Db, email: string, pin: string, pepper: string, now: number): Promise<boolean> {
+/** The id of the live code that matches this PIN, or 0: newest unused code, not expired, under the try limit, the try counted before comparing. */
+async function matchPin(db: Db, email: string, pin: string, pepper: string, now: number): Promise<number> {
   const row = await db
     .prepare(`SELECT id, code_hash, attempts, expires_at FROM login_codes WHERE email = ? AND used_at IS NULL ORDER BY id DESC LIMIT 1`)
     .bind(email)
     .first<{ id: number; code_hash: string; attempts: number; expires_at: number }>();
-  if (!row || Number(row.expires_at) <= now || Number(row.attempts) >= PIN_MAX_TRIES) return false;
+  if (!row || Number(row.expires_at) <= now || Number(row.attempts) >= PIN_MAX_TRIES) return 0;
   // Count the try BEFORE comparing, and only if still under the limit, so parallel guesses cannot beat the lock.
   const tried = await db.prepare(`UPDATE login_codes SET attempts = attempts + 1 WHERE id = ? AND used_at IS NULL AND attempts < ?`).bind(row.id, PIN_MAX_TRIES).run();
-  if ((tried.meta?.changes ?? 0) !== 1) return false;
-  if (!sameText(String(row.code_hash), await hashPin(email, pin, pepper))) return false;
-  const used = await db.prepare(`UPDATE login_codes SET used_at = ? WHERE id = ? AND used_at IS NULL`).bind(now, row.id).run();
-  return (used.meta?.changes ?? 0) === 1; // false when a second request with the same PIN lost the race
+  if ((tried.meta?.changes ?? 0) !== 1) return 0;
+  return sameText(String(row.code_hash), await hashPin(email, pin, pepper)) ? Number(row.id) : 0;
+}
+
+/** Marks the code used. False when a second request with the same PIN lost the race. */
+async function spendPin(db: Db, id: number, now: number): Promise<boolean> {
+  const used = await db.prepare(`UPDATE login_codes SET used_at = ? WHERE id = ? AND used_at IS NULL`).bind(now, id).run();
+  return (used.meta?.changes ?? 0) === 1;
+}
+
+/** Checks a PIN and spends it in one go. */
+async function consumePin(db: Db, email: string, pin: string, pepper: string, now: number): Promise<boolean> {
+  const id = await matchPin(db, email, pin, pepper, now);
+  return id > 0 && spendPin(db, id, now);
 }
 
 export interface Registration {
@@ -172,7 +180,10 @@ export interface Registration {
   consent?: unknown;
 }
 
-/** Step 2: the PIN. Logs in; for a new address it also creates the account, but only with name, WhatsApp and the tick box. */
+/**
+ * Step 2: the PIN. Logs in; for a new address it also creates the account, but only with name, WhatsApp and the tick box. A right PIN for a new address
+ * without them answers `registration_incomplete` and stays good (until it expires), so the screen can ask for them and send the same PIN again.
+ */
 export async function verifyPin(args: {
   email: unknown;
   pin: unknown;
@@ -188,14 +199,20 @@ export async function verifyPin(args: {
   if (!db || !pepper) return { status: 503, body: { ok: false, error: 'unavailable' } };
   const refuse = { status: 401, body: { ok: false, error: 'invalid_pin' } };
   try {
-    if (!(await consumePin(db, email, pin, pepper, now))) return refuse;
+    const codeId = await matchPin(db, email, pin, pepper, now);
+    if (!codeId) return refuse;
 
     let customer = await findCustomerByEmail(db, email);
+    const reg = args.register;
+    const name = cleanName(reg?.name);
+    const whatsapp = normWhatsapp(reg?.whatsapp);
+    if (!customer && (!reg || reg.consent !== true || !name || !whatsapp)) {
+      // a right PIN is not a wrong try: give it back, so filling in the form cannot lock the person out
+      await db.prepare(`UPDATE login_codes SET attempts = attempts - 1 WHERE id = ? AND attempts > 0`).bind(codeId).run();
+      return { status: 400, body: { ok: false, error: 'registration_incomplete' } };
+    }
+    if (!(await spendPin(db, codeId, now))) return refuse;
     if (!customer) {
-      const reg = args.register;
-      const name = cleanName(reg?.name);
-      const whatsapp = normWhatsapp(reg?.whatsapp);
-      if (!reg || reg.consent !== true || !name || !whatsapp) return { status: 400, body: { ok: false, error: 'registration_incomplete' } };
       const ins = await db
         .prepare(`INSERT INTO customers (email, name, whatsapp, consent_on, consent_version, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
         .bind(email, name, whatsapp, now, CONSENT_VERSION, now, now)

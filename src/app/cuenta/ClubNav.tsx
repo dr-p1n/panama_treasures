@@ -4,11 +4,11 @@ import Link from 'next/link';
 // The five screens of Mi Bóveda. DRAFT labels (usted): Julio approves them.
 export type ClubTab = 'datos' | 'puntos' | 'billetera' | 'regalar' | 'juego';
 const TABS: Array<{ id: ClubTab; href: string; label: string }> = [
-  { id: 'datos', href: '/cuenta', label: 'Mis datos' },
-  { id: 'puntos', href: '/cuenta/puntos', label: 'Puntos' },
   { id: 'billetera', href: '/cuenta/billetera', label: 'Bóveda' },
   { id: 'regalar', href: '/cuenta/regalar', label: 'Regalar' },
+  { id: 'puntos', href: '/cuenta/puntos', label: 'Puntos' },
   { id: 'juego', href: '/cuenta/juego', label: 'Arcade' },
+  { id: 'datos', href: '/cuenta?ver=datos', label: 'Mis datos' },
 ];
 
 export default function ClubNav({ active }: { active: ClubTab }) {

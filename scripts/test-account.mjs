@@ -1,5 +1,5 @@
 // Gate for the customer account (3.0, step 3): the PIN is stored only as a keyed hash, lives 10 minutes, works once, locks after 5 wrong tries, is
-// rate-limited per address; "Entrar" never reveals whether an address has an account; an account exists only with e-mail proof + consent; the
+// rate-limited per address; one single entry that never reveals whether an address has an account; an account exists only with e-mail proof + consent; the
 // session stores only a hash and can be revoked.
 //   node --test scripts/test-account.mjs        # npm run test:account
 import test from 'node:test';
@@ -35,7 +35,7 @@ function mailer(status = 'sent') {
   const m = { sent: [], send: async (to, mail, pin) => { m.sent.push({ to, mail, pin }); return status; } };
   return m;
 }
-const ask = (db, m, over = {}) => requestPin({ email: EMAIL, mode: 'register', db, pepper: PEPPER, now: NOW, send: m.send, ...over });
+const ask = (db, m, over = {}) => requestPin({ email: EMAIL, db, pepper: PEPPER, now: NOW, send: m.send, ...over });
 const verify = (db, pin, over = {}) => verifyPin({ email: EMAIL, pin, register: REG, db, pepper: PEPPER, now: NOW + 1000, ...over });
 
 test('A  helpers: e-mail, WhatsApp, PIN shape, cookie', () => {
@@ -65,7 +65,7 @@ test('B  register: PIN by mail, then the account exists with consent, version an
   assert.equal(JSON.stringify(db.raw.prepare('SELECT * FROM loyalty_events').all()).includes(EMAIL), false, 'the audit line holds no personal data');
 });
 
-test('C  no consent, no name or no WhatsApp: no account (and the PIN is spent)', async () => {
+test('C  no consent, no name or no WhatsApp: no account yet, and the same PIN finishes it once they are there', async () => {
   for (const reg of [{ ...REG, consent: false }, { ...REG, consent: 'true' }, { ...REG, name: ' ' }, { ...REG, whatsapp: '12' }, null]) {
     const db = newDb(); const m = mailer();
     await ask(db, m);
@@ -74,7 +74,19 @@ test('C  no consent, no name or no WhatsApp: no account (and the PIN is spent)',
     assert.equal(v.body.error, 'registration_incomplete');
     assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM customers').get().n, 0);
     assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM sessions').get().n, 0);
+    assert.equal((await verify(db, m.sent[0].pin)).status, 200, 'now with the data');
+    assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM customers').get().n, 1);
   }
+});
+
+test('C2 asking for the data does not use up tries, but wrong PINs still lock it', async () => {
+  const db = newDb(); const m = mailer();
+  await ask(db, m);
+  const good = m.sent[0].pin;
+  const bad = good === '000000' ? '000001' : '000000';
+  for (let i = 0; i < PIN_MAX_TRIES * 2; i++) assert.equal((await verify(db, good, { register: null })).body.error, 'registration_incomplete');
+  for (let i = 0; i < PIN_MAX_TRIES; i++) assert.equal((await verify(db, bad)).status, 401);
+  assert.equal((await verify(db, good)).status, 401, 'locked');
 });
 
 test('D  the PIN is stored only as a keyed hash', async () => {
@@ -86,21 +98,21 @@ test('D  the PIN is stored only as a keyed hash', async () => {
   assert.notEqual(row.code_hash, await hashPin(EMAIL, m.sent[0].pin, 'other-pepper'), 'without the pepper the hash cannot be rebuilt');
 });
 
-test('E  "Entrar" is quiet for an address without an account: same answer, no mail, no row', async () => {
+test('E  one single entry: an address without an account gets the same mail and answer, and nothing says it is new without the PIN', async () => {
   const db = newDb(); const m = mailer();
-  const r = await ask(db, m, { mode: 'login' });
-  assert.deepEqual([r.status, r.body.ok], [200, true]);
-  assert.equal(m.sent.length, 0);
-  assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM login_codes').get().n, 0);
-  const v = await verify(db, '123456', { register: null });
-  assert.equal(v.status, 401);
+  const r = await ask(db, m);
+  assert.deepEqual([r.status, r.body], [200, { ok: true }]);
+  assert.equal(m.sent.length, 1);
+  const bad = m.sent[0].pin === '000000' ? '000001' : '000000';
+  assert.equal((await verify(db, bad, { register: null })).body.error, 'invalid_pin');
+  assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM customers').get().n, 0);
 });
 
-test('F  "Entrar" for an existing account mails a PIN and logs in without asking for the registration again', async () => {
+test('F  an existing account mails a PIN and logs in without asking for the registration again', async () => {
   const db = newDb(); const m = mailer();
   await ask(db, m); await verify(db, m.sent[0].pin);
   const m2 = mailer();
-  await ask(db, m2, { mode: 'login', now: NOW + 20 * 60_000 });
+  await ask(db, m2, { now: NOW + 20 * 60_000 });
   assert.equal(m2.sent.length, 1);
   const v = await verify(db, m2.sent[0].pin, { register: null, now: NOW + 20 * 60_000 + 1000 });
   assert.equal(v.status, 200);
@@ -138,7 +150,6 @@ test('I  at most 3 PINs per address in 15 minutes, and the window moves on', asy
 test('J  bad input and missing pieces fail closed', async () => {
   const db = newDb(); const m = mailer();
   assert.equal((await ask(db, m, { email: 'not-an-email' })).status, 400);
-  assert.equal((await ask(db, m, { mode: 'x' })).status, 400);
   assert.equal((await ask(db, m, { db: undefined })).status, 503);
   assert.equal((await ask(db, m, { pepper: undefined })).status, 503);
   assert.equal((await verify(db, '12345')).status, 400);
@@ -182,7 +193,7 @@ import { confirmEmailChange, requestEmailChange, updateProfile } from '../src/li
 
 async function signedIn(db, email = EMAIL) {
   const m = mailer();
-  await requestPin({ email, mode: 'register', db, pepper: PEPPER, now: NOW, send: m.send });
+  await requestPin({ email, db, pepper: PEPPER, now: NOW, send: m.send });
   const v = await verifyPin({ email, pin: m.sent[0].pin, register: REG, db, pepper: PEPPER, now: NOW + 1000 });
   return v.token;
 }
@@ -206,7 +217,7 @@ test('N  e-mail change: the PIN goes to the NEW address; with it the address cha
   assert.equal(other.status, 401);
   // a second session of the same customer (another device)
   const m2 = mailer();
-  await requestPin({ email: EMAIL, mode: 'login', db, pepper: PEPPER, now: NOW + 20 * 60_000, send: m2.send });
+  await requestPin({ email: EMAIL, db, pepper: PEPPER, now: NOW + 20 * 60_000, send: m2.send });
   const s2 = await verifyPin({ email: EMAIL, pin: m2.sent[0].pin, db, pepper: PEPPER, now: NOW + 20 * 60_000 + 1000 });
   const t2 = NOW + 21 * 60_000;
   const m = mailer();
@@ -257,4 +268,14 @@ test('P  e-mail change: the limit of 3 PINs per address also protects the new ad
   const r = await confirmEmailChange({ token, newEmail: 'z@example.com', pin, db, pepper: PEPPER, now: T1 });
   assert.equal(r.status, 409);
   assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM customers WHERE email='z@example.com'").get().n, 1);
+});
+
+// ---- where the person goes after signing in ----
+import { safeReturn } from '../src/lib/return-path.ts';
+
+test('Q  after signing in the person goes back only to our own list or account screens', () => {
+  for (const ok of ['/lista?c=abcde23456', '/cuenta/billetera', '/cuenta/puntos', '/cuenta/regalar', '/cuenta/listas', '/cuenta/juego', '/cuenta/juego?g=3']) assert.equal(safeReturn(ok), ok);
+  for (const no of ['https://evil.example', '//evil.example', '/\\evil.example', '/lista?c=abc', '/lista?c=abcde23456&x=1', '/cuenta/../admin', '/admin', 'javascript:alert(1)', '/cuenta/billetera\n', '', null, undefined]) {
+    assert.equal(safeReturn(no), '', String(no));
+  }
 });

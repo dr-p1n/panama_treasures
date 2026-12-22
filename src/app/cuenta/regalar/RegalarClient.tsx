@@ -5,9 +5,11 @@ import { isGiftAmount, usd } from '@/lib/loyalty-logic';
 import { fillCopy } from '@/lib/client-copy-logic';
 import { useShopLimits } from '@/lib/use-gift-limits';
 import ClubShell, { postJson } from '../ClubShell';
+import { useTopOnChange } from '../use-top-on-change';
 
 // "Regale un lingote": the 4 steps of the design (monto → personalizar → pago → confirmación). The certificate is created by the SERVER only after
-// the payment is confirmed; this page never creates it. Until Yappy and PagueloFacil are wired, step 3 answers that online payment is not open yet.
+// the payment is confirmed; this page never creates it. While the site cannot take payments (`payments` false), the first screen says so and the button
+// writes to the shop on WhatsApp: nobody fills in three steps to find out.
 // DRAFT TEXTS (usted): Julio approves them.
 
 type Method = 'yappy' | 'paguelofacil';
@@ -23,9 +25,10 @@ const FIELD_ERRORS: Record<string, string> = {
 };
 
 function Gift({ buyerEmail }: { buyerEmail: string }) {
-  const { gift: limits, copy } = useShopLimits(); // the shop's quick amounts and "Otro" range (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
+  const { gift: limits, copy, payments } = useShopLimits(); // the shop's quick amounts and "Otro" range (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
   const amountError = `Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`;
   const [step, setStep] = useState(1);
+  const stepTop = useTopOnChange<HTMLParagraphElement>(step);
   const [amount, setAmount] = useState<number>(25_000);
   const [custom, setCustom] = useState(false); // "Otro": the buyer types the amount
   const [customText, setCustomText] = useState('');
@@ -35,7 +38,6 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
   const [message, setMessage] = useState('');
   const [method, setMethod] = useState<Method>('yappy');
   const [error, setError] = useState('');
-  const [payClosed, setPayClosed] = useState(false); // online payment not open yet: the error offers the WhatsApp button
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
 
@@ -60,24 +62,35 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
       const { status, out } = await postJson<{ code?: string; fields?: string[] }>('/api/cuenta/regalo', { amountCents: amount, recipientName: name, recipientEmail: email, recipientWhatsapp: wa, message, method });
       if (status === 200 && out.ok && out.code) { setCode(out.code); setStep(4); }
       else if (status === 400 && out.fields?.length) setError(out.fields[0] === 'amount' ? amountError : FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos del regalo.');
-      else if (out.error === 'payments_unavailable') { setPayClosed(true); setError(copy.pay_unavailable_gift); }
+      else if (out.error === 'payments_unavailable') setError(copy.pay_unavailable_gift);
       else if (out.error === 'no_session') setError('Su sesión venció. Vuelva a entrar.');
       else setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.');
     } catch { setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.'); }
     setBusy(false);
   }
 
+  if (payments === null) return <p role="status" className="text-offwhite/60">Cargando…</p>;
+  const closed = !payments;
+
   const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
 
   return (
     <div className="space-y-6">
-      <p className="text-2xs uppercase tracking-ultra text-gold-dark">Paso {step} de 4</p>
-      <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">{[1, 2, 3, 4].map((n) => <div key={n} className={`h-1 rounded-full ${n <= step ? 'bg-gold' : 'bg-offwhite/10'}`} />)}</div>
+      {closed ? (
+        <p className="rounded-xl border border-gold/40 bg-navy-light p-4 text-sm leading-relaxed text-offwhite">{copy.pay_unavailable_gift}</p>
+      ) : (
+        <>
+          <p ref={stepTop} className="scroll-mt-32 text-2xs uppercase tracking-ultra text-gold-dark">Paso {step} de 4</p>
+          <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">{[1, 2, 3, 4].map((n) => <div key={n} className={`h-1 rounded-full ${n <= step ? 'bg-gold' : 'bg-offwhite/10'}`} />)}</div>
+        </>
+      )}
 
-      <div className="flex aspect-[1.6] flex-col justify-between rounded-2xl border border-gold/40 bg-navy-light p-5" role="img" aria-label={`Lingote de ${usd(amount)}${step >= 2 && name ? ` para ${name}` : ''}`}>
-        <div className="flex items-center justify-between"><span className="font-display text-lg text-gold">Panama Treasures</span><span className="text-2xs uppercase tracking-wide-lg text-offwhite/60">Lingote</span></div>
-        <div><p className="font-display text-4xl font-bold leading-none text-offwhite">{amount > 0 ? usd(amount) : '$—'}</p><p className="mt-1 text-sm text-offwhite/70">Para: {step >= 2 && name.trim() ? name.trim() : '—'}</p></div>
-      </div>
+      {closed ? null : (
+        <div className="flex aspect-[1.6] flex-col justify-between rounded-2xl border border-gold/40 bg-navy-light p-5" role="img" aria-label={`Lingote de ${usd(amount)}${step >= 2 && name ? ` para ${name}` : ''}`}>
+          <div className="flex items-center justify-between"><span className="font-display text-lg text-gold">Panama Treasures</span><span className="text-2xs uppercase tracking-wide-lg text-offwhite/60">Lingote</span></div>
+          <div><p className="font-display text-4xl font-bold leading-none text-offwhite">{amount > 0 ? usd(amount) : '$—'}</p><p className="mt-1 text-sm text-offwhite/70">Para: {step >= 2 && name.trim() ? name.trim() : '—'}</p></div>
+        </div>
+      )}
 
       {step === 1 ? (
         <div>
@@ -133,11 +146,17 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
       {error ? (
         <div role="alert" className="space-y-2 text-sm text-gold">
           <p>{error}</p>
-          {payClosed && error === copy.pay_unavailable_gift ? <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center underline">Escribir por WhatsApp</a> : null}
+          {error === copy.pay_unavailable_gift ? <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center underline">Escribir por WhatsApp</a> : null}
         </div>
       ) : null}
 
-      <div className="flex gap-2">
+      {closed ? (
+        <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer"
+          onClick={(e) => { if (!isGiftAmount(amount, limits)) { e.preventDefault(); setError(amountError); } }}
+          className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Pedirlo por WhatsApp</a>
+      ) : null}
+
+      <div className={closed ? 'hidden' : 'flex gap-2'}>
         {step > 1 && step < 4 ? <button type="button" onClick={() => { setStep(step - 1); setError(''); }} className="min-h-[50px] rounded-xl border border-gold/30 px-5 text-sm text-offwhite">Atrás</button> : null}
         <button type="button" disabled={busy} onClick={next} className="min-h-[50px] flex-1 rounded-xl bg-gold text-sm font-semibold text-navy">{busy ? 'Un momento…' : step === 3 ? `Pagar ${usd(amount)}` : step === 4 ? 'Regalar otro' : 'Continuar'}</button>
       </div>
