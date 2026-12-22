@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import worker from '../src/index.js';
 import { CONSENT_VERSION, MAX_PENDING, RATE_PER_MINUTE, handleSignup, phoneDigits } from '../../src/lib/vip-signup-logic.ts';
 import { related, withMatches } from '../src/lib/people.js';
+import { todoColumns, waitingTotal } from '../public/admin/todo-format.js';
 import { memoryDb } from './helpers.mjs';
 
 const call = (db, email, path, init = {}) => worker.fetch(
@@ -113,6 +114,22 @@ test('reject: the personal data is erased and nothing else is made; the number m
   assert.equal(count(db, 'vip_clients') + count(db, 'vip_invites'), 0);
   await signup(db, {}, NOW + 100_000);
   assert.equal(count(db, 'vip_requests'), 2);
+});
+
+test('Por responder: pending requests are announced to owner and editor, never to sales', async () => {
+  const db = fixture();
+  await signup(db);
+  for (const who of ['boss@x.com', 'ed@x.com']) {
+    const t = await get(db, who, '/admin/api/clients/todo');
+    assert.deepEqual(t.vip.requests, { waiting: 1, items: [{ name: 'Ana Pérez', createdAt: NOW }] });
+    assert.equal(waitingTotal(t), 1);
+    const waiting = todoColumns(t, ['vip']).find((c) => c.key === 'waiting');
+    const block = waiting.blocks.find((b) => b.key === 'signups');
+    assert.deepEqual([block.title, block.count, block.button.tab], ['Solicitud VIP por aprobar', 1, 'vip']);
+  }
+  const sales = await get(db, 'sales@x.com', '/admin/api/clients/todo');
+  assert.equal(sales.vip, undefined);
+  assert.equal(JSON.stringify(sales).includes('Ana Pérez'), false);
 });
 
 // ── Perfiles ──

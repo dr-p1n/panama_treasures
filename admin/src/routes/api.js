@@ -597,7 +597,8 @@ async function getClientsTodo(env, user) {
     out.lists.push('registrations');
   }
   if (roleCan('vip')) {
-    out.vip = { clients: (await listClientRows(env.DB)).length };
+    const signups = await listPendingRequestRows(env.DB);
+    out.vip = { clients: (await listClientRows(env.DB)).length, requests: { waiting: signups.length, items: signups.slice(0, 5).map((r) => ({ name: r.name, createdAt: r.created_at })) } };
     out.lists.push('vip');
   }
   return json(out);

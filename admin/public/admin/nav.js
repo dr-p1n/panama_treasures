@@ -25,7 +25,7 @@ const ENTRIES = [
   },
   {
     id: 'clients', label: 'Clientes', icon: 'clients', views: [
-      { id: 'todo', label: 'Por responder', about: 'Lo que espera una respuesta: citas, consultas y registros de campaña.', tabs: ['todo'] },
+      { id: 'todo', label: 'Por responder', about: 'Lo que espera una respuesta: citas, consultas, registros de campaña y solicitudes VIP.', tabs: ['todo'] },
       { id: 'leads', label: 'Citas', about: 'Solicitudes de cita por confirmar y próximas visitas.', tabs: ['leads'] },
       { id: 'consultas', label: 'Consultas', about: 'Lo que los clientes enviaron desde «Comparte tu pieza».', tabs: ['consultas'] },
       { id: 'people', label: 'Perfiles', about: 'Todos sus clientes en una lista y lo que hay de cada uno. Solo lectura.', tabs: ['people'] },

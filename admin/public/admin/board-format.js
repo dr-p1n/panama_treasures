@@ -41,7 +41,7 @@ export const BOXES = {
   },
   todo: {
     url: 'clients/todo',
-    read: (d) => some([['Citas', d.appointments?.waiting], ['Consultas', d.consultas?.waiting], ['Registros de campaña', d.registrations?.waiting]].filter(([, v]) => Number.isFinite(v)), 'Nada espera respuesta.'),
+    read: (d) => some([['Citas', d.appointments?.waiting], ['Consultas', d.consultas?.waiting], ['Registros de campaña', d.registrations?.waiting], ['Solicitudes VIP', d.vip?.requests?.waiting]].filter(([, v]) => Number.isFinite(v)), 'Nada espera respuesta.'),
   },
   leads: { url: 'leads/appointments', read: (d) => ({ rows: [['Por confirmar', n(d.counts?.requested)], ['Confirmadas', n(d.counts?.confirmed)], ['Realizadas', n(d.counts?.done)]] }) },
   consultas: { url: 'consultas', read: (d) => ({ rows: [['Nuevas', n(d.counts?.new)], ['Contactadas', n(d.counts?.contacted)], ['Cerradas', n(d.counts?.closed)]] }) },
