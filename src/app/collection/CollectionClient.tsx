@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useLayoutEffect } from 'react';
 import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { CompareProvider } from '@/context/CompareContext';
@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
 import WatchCard from '@/components/WatchCard';
+import { markOpenedFromCatalog } from '@/components/BackToCollection';
 import { watches } from '@/data/watches';
 import { brandEntity, watchImage } from '@/lib/schema';
 
@@ -28,6 +29,9 @@ type MovementFilter = 'All' | 'Automatic' | 'Quartz' | 'Mechanic';
 type SortOption = 'price-high' | 'price-low' | 'brand';
 
 type T = (es: string, en: string) => string;
+
+// Phones show the list this many at a time.
+const PHONE_PAGE = 12;
 
 const PRICE_OPTIONS: { val: PriceFilter; label: (t: T) => string }[] = [
   { val: 'All', label: (t) => t('Todos', 'All') },
@@ -84,6 +88,31 @@ function CollectionContent() {
   const [movement, setMovement] = useState<MovementFilter>('All');
   const [boxPapersOnly, setBoxPapersOnly] = useState(false);
   const [sort, setSort] = useState<SortOption>('price-high');
+  // Phones only: the boxes and the sort buttons stay folded away so the sticky bar leaves room for the watches.
+  const [showFilters, setShowFilters] = useState(false);
+  // Phones only: how far "Ver más" has been opened, for one combination of filters and order; any other starts at the first page.
+  const view = [brand, price, movement, boxPapersOnly, sort].join('|');
+  const [opened, setOpened] = useState({ view: '', n: PHONE_PAGE });
+  const shown = opened.view === view ? opened.n : PHONE_PAGE;
+
+  // Coming back from a watch: filters, order and how far the list was opened are kept in this history entry, and are put back
+  // before the browser restores the scroll.
+  useLayoutEffect(() => {
+    const saved = window.history.state?.ptList;
+    if (!saved) return;
+    setBrand(saved.brand);
+    setPrice(saved.price);
+    setMovement(saved.movement);
+    setBoxPapersOnly(saved.boxPapersOnly);
+    setSort(saved.sort);
+    setOpened(saved.opened);
+  }, []);
+
+  // Runs on every click on the page, so the entry is up to date whichever link takes the visitor away.
+  const remember = (e: React.MouseEvent) => {
+    window.history.replaceState({ ...window.history.state, ptList: { brand, price, movement, boxPapersOnly, sort, opened } }, '');
+    if ((e.target as Element).closest('a[href^="/product/"]')) markOpenedFromCatalog();
+  };
 
   const filtered = useMemo(() => {
     let result = watches.filter(w => w.status === 'Available');
@@ -105,7 +134,8 @@ function CollectionContent() {
     return result;
   }, [brand, price, movement, boxPapersOnly, sort]);
 
-  const hasFilters = brand !== 'All' || price !== 'All' || movement !== 'All' || boxPapersOnly;
+  const activeCount = [brand !== 'All', price !== 'All', movement !== 'All', boxPapersOnly].filter(Boolean).length;
+  const hasFilters = activeCount > 0;
 
   const resetFilters = () => {
     setBrand('All');
@@ -121,7 +151,7 @@ function CollectionContent() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionSchema) }}
       />
-    <div className="page-enter min-h-screen bg-navy">
+    <div className="page-enter min-h-screen bg-navy" onClickCapture={remember}>
       <Header />
 
       {/* Page header */}
@@ -158,109 +188,134 @@ function CollectionContent() {
 
       {/* Sticky filter bar */}
       {/* 88px clears the fixed header at its scrolled height — at 60px the
-          header sat over the top of the filter boxes and swallowed clicks. */}
-      <div className="sticky top-[88px] z-40 glass border-b">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {/* Brand */}
-            <div className={`filter-box ${brand !== 'All' ? 'active' : ''}`}>
-              <span className="filter-box-label">{t('Marca', 'Brand')}</span>
-              <span className="filter-box-value">
-                {brand === 'All' ? t('Todas', 'All') : brand}
-              </span>
-              <select
-                value={brand}
-                onChange={e => setBrand(e.target.value)}
-                aria-label={t('Marca', 'Brand')}
-                className="filter-box-native"
-              >
-                <option value="All">{t('Todas', 'All')}</option>
-                {ALL_BRANDS.map(b => (
-                  <option key={b} value={b}>{b}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Price */}
-            <div className={`filter-box ${price !== 'All' ? 'active' : ''}`}>
-              <span className="filter-box-label">{t('Precio', 'Price')}</span>
-              <span className="filter-box-value">
-                {PRICE_OPTIONS.find(o => o.val === price)?.label(t)}
-              </span>
-              <select
-                value={price}
-                onChange={e => setPrice(e.target.value as PriceFilter)}
-                aria-label={t('Precio', 'Price')}
-                className="filter-box-native"
-              >
-                {PRICE_OPTIONS.map(o => (
-                  <option key={o.val} value={o.val}>{o.label(t)}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Movement */}
-            <div className={`filter-box ${movement !== 'All' ? 'active' : ''}`}>
-              <span className="filter-box-label">{t('Movimiento', 'Movement')}</span>
-              <span className="filter-box-value">
-                {MOVEMENT_OPTIONS.find(o => o.val === movement)?.label(t)}
-              </span>
-              <select
-                value={movement}
-                onChange={e => setMovement(e.target.value as MovementFilter)}
-                aria-label={t('Movimiento', 'Movement')}
-                className="filter-box-native"
-              >
-                {MOVEMENT_OPTIONS.map(o => (
-                  <option key={o.val} value={o.val}>{o.label(t)}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Box + Papers */}
+          header sat over the top of the filter boxes and swallowed clicks.
+          The folded phone row has less padding to spare, so it starts at the header's full 97px. */}
+      <div className="sticky top-[calc(97px+var(--promo-h,0px))] md:top-[88px] z-40 glass border-b max-h-[calc(100vh-110px-var(--promo-h,0px))] overflow-y-auto md:max-h-none md:overflow-visible">
+        <div className="max-w-7xl mx-auto px-6 py-2 md:py-4">
+          <div className="flex items-center justify-between gap-3 md:hidden">
             <button
               type="button"
-              onClick={() => setBoxPapersOnly(v => !v)}
-              aria-pressed={boxPapersOnly}
-              className={`filter-box filter-box-button ${boxPapersOnly ? 'active' : ''}`}
+              onClick={() => setShowFilters(v => !v)}
+              aria-expanded={showFilters}
+              aria-controls="watch-filters"
+              className={`filter-chip ${showFilters || hasFilters ? 'active' : ''}`}
             >
-              <span className="filter-box-label">{t('Caja + Papeles', 'Box + Papers')}</span>
-              <span className={`filter-box-value ${boxPapersOnly ? 'text-gold' : ''}`}>
-                {boxPapersOnly ? t('Solo con caja + papeles', 'Box + papers only') : t('Todos', 'All')}
-              </span>
+              {showFilters ? t('Ocultar filtros', 'Hide filters') : t('Filtros y orden', 'Filter & sort')}
+              {hasFilters ? ` (${activeCount})` : ''}
             </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 mt-3">
-            {/* Sort */}
-            <div className="flex items-center gap-1.5 overflow-x-auto">
-              {([
-                { val: 'price-high', label: t('Mayor precio', 'Price ↓') },
-                { val: 'price-low', label: t('Menor precio', 'Price ↑') },
-                { val: 'brand', label: t('Marca', 'Brand') },
-              ] as { val: SortOption; label: string }[]).map(({ val, label }) => (
-                <button
-                  key={val}
-                  onClick={() => setSort(val)}
-                  className={`filter-chip ${sort === val ? 'active' : ''}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {/* Reset */}
             {hasFilters && (
               <button
+                type="button"
                 onClick={resetFilters}
-                className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-offwhite transition-colors flex items-center gap-1 flex-shrink-0"
+                className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-offwhite transition-colors py-2"
               >
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                  <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.2" />
-                </svg>
                 {t('Limpiar', 'Clear')}
               </button>
             )}
+          </div>
+
+          <div id="watch-filters" className={`${showFilters ? 'block mt-2' : 'hidden'} md:block md:mt-0`}>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {/* Brand */}
+              <div className={`filter-box ${brand !== 'All' ? 'active' : ''}`}>
+                <span className="filter-box-label">{t('Marca', 'Brand')}</span>
+                <span className="filter-box-value">
+                  {brand === 'All' ? t('Todas', 'All') : brand}
+                </span>
+                <select
+                  value={brand}
+                  onChange={e => setBrand(e.target.value)}
+                  aria-label={t('Marca', 'Brand')}
+                  className="filter-box-native"
+                >
+                  <option value="All">{t('Todas', 'All')}</option>
+                  {ALL_BRANDS.map(b => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Price */}
+              <div className={`filter-box ${price !== 'All' ? 'active' : ''}`}>
+                <span className="filter-box-label">{t('Precio', 'Price')}</span>
+                <span className="filter-box-value">
+                  {PRICE_OPTIONS.find(o => o.val === price)?.label(t)}
+                </span>
+                <select
+                  value={price}
+                  onChange={e => setPrice(e.target.value as PriceFilter)}
+                  aria-label={t('Precio', 'Price')}
+                  className="filter-box-native"
+                >
+                  {PRICE_OPTIONS.map(o => (
+                    <option key={o.val} value={o.val}>{o.label(t)}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Movement */}
+              <div className={`filter-box ${movement !== 'All' ? 'active' : ''}`}>
+                <span className="filter-box-label">{t('Movimiento', 'Movement')}</span>
+                <span className="filter-box-value">
+                  {MOVEMENT_OPTIONS.find(o => o.val === movement)?.label(t)}
+                </span>
+                <select
+                  value={movement}
+                  onChange={e => setMovement(e.target.value as MovementFilter)}
+                  aria-label={t('Movimiento', 'Movement')}
+                  className="filter-box-native"
+                >
+                  {MOVEMENT_OPTIONS.map(o => (
+                    <option key={o.val} value={o.val}>{o.label(t)}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Box + Papers */}
+              <button
+                type="button"
+                onClick={() => setBoxPapersOnly(v => !v)}
+                aria-pressed={boxPapersOnly}
+                className={`filter-box filter-box-button ${boxPapersOnly ? 'active' : ''}`}
+              >
+                <span className="filter-box-label">{t('Caja + Papeles', 'Box + Papers')}</span>
+                <span className={`filter-box-value ${boxPapersOnly ? 'text-gold' : ''}`}>
+                  {boxPapersOnly ? t('Solo con caja + papeles', 'Box + papers only') : t('Todos', 'All')}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 mt-3">
+              {/* Sort */}
+              <div className="flex items-center gap-1.5 overflow-x-auto">
+                {([
+                  { val: 'price-high', label: t('Mayor precio', 'Price ↓') },
+                  { val: 'price-low', label: t('Menor precio', 'Price ↑') },
+                  { val: 'brand', label: t('Marca', 'Brand') },
+                ] as { val: SortOption; label: string }[]).map(({ val, label }) => (
+                  <button
+                    key={val}
+                    onClick={() => setSort(val)}
+                    className={`filter-chip ${sort === val ? 'active' : ''}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Reset */}
+              {hasFilters && (
+                <button
+                  onClick={resetFilters}
+                  className="text-2xs text-offwhite/50 tracking-wide uppercase hover:text-offwhite transition-colors hidden md:flex items-center gap-1 flex-shrink-0"
+                >
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                    <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.2" />
+                  </svg>
+                  {t('Limpiar', 'Clear')}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -289,9 +344,17 @@ function CollectionContent() {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
               {filtered.map((watch, i) => (
-                <WatchCard key={watch.id} watch={watch} priority={i < 3} />
+                // Every card stays in the page (search engines follow its link); phones just hide the ones not opened yet.
+                <div key={watch.id} className={i < shown ? 'contents' : 'hidden md:contents'}>
+                  <WatchCard watch={watch} priority={i < 3} />
+                </div>
               ))}
             </div>
+            {filtered.length > shown && (
+              <button type="button" onClick={() => setOpened({ view, n: shown + PHONE_PAGE })} className="btn-outline md:hidden w-full justify-center text-center mt-8">
+                {t('Ver más relojes', 'Show more watches')}
+              </button>
+            )}
           </>
         )}
 

@@ -3,6 +3,12 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 
+// Set by the catalog when a watch is opened from it: document.referrer only knows about full page loads, not in-app navigation.
+let openedFromCatalog = false;
+export const markOpenedFromCatalog = () => {
+  openedFromCatalog = true;
+};
+
 /** Back arrow beside the watch name. Going back through history returns the
  *  visitor to their place in the catalog — scroll position, filters and all —
  *  which a plain link to /collection would throw away. Someone who landed here
@@ -17,7 +23,7 @@ export default function BackToCollection() {
       document.referrer &&
       new URL(document.referrer).origin === window.location.origin;
 
-    if (sameOrigin && window.history.length > 1) router.back();
+    if ((openedFromCatalog || sameOrigin) && window.history.length > 1) router.back();
     else router.push('/collection');
   };
 
