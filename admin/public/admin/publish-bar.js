@@ -3,10 +3,10 @@ import { api, el, toast } from './dom.js';
 import { publishBanner } from './format.js';
 import { PUBLISH_TEXT as T, previewSections, publishButton } from './publish-format.js';
 
-export function createPublishBar() {
+/** `slim`: one quiet line over a list, so the screen's own content comes first. The Escritorio shows the whole notice. */
+export function createPublishBar({ slim = false } = {}) {
   const node = el('div', { class: 'banner' });
   let state = null;
-  let compact = false;
 
   /** Ask the server to publish. Called only from the confirmation dialog. */
   async function publish(btn) {
@@ -57,25 +57,23 @@ export function createPublishBar() {
   function draw() {
     const b = publishBanner(state);
     if (!b) return node.replaceChildren();
-    const cut = b.tone === 'warn' ? b.text.indexOf('. ') + 1 : 0;   // the notice after its first sentence can be left out on a phone
-    const parts = [el('span', {}, ...(cut ? [b.text.slice(0, cut), el('span', { class: 'banner-more' }, b.text.slice(cut))] : [b.text]))];
+    const cut = slim ? b.text.indexOf('. ') + 1 : 0;   // the slim line keeps only the first sentence
+    const parts = [el('span', {}, cut ? b.text.slice(0, cut) : b.text)];
     const spec = publishButton(state);
     if (spec) {
-      const btn = el('button', { type: 'button', class: spec.primary ? 'btn primary' : 'btn', onclick: (ev) => review(ev.currentTarget) }, spec.label);
+      const btn = el('button', { type: 'button', class: `btn${spec.primary ? ' primary' : ''}${slim ? ' sm' : ''}`, onclick: (ev) => review(ev.currentTarget) }, spec.label);
       parts.push(btn);
       if (spec.disabled) {
         btn.disabled = true;
         parts.push(el('span', { class: 'muted small' }, 'Publicar todavía no está configurado.'));
       }
     }
-    node.className = `banner ${b.tone}${compact ? ' is-compact' : ''}`;
+    node.className = `banner ${b.tone}${slim ? ' slim' : ''}`;
     node.replaceChildren(...parts);
   }
 
   return {
     node,
-    /** A screen that needs the room on a phone shows only the first sentence there. */
-    compact() { compact = true; draw(); },
     set(next) { state = next; draw(); },
     /** After a save: something is now newer than the last publish. */
     markChanged() { state = { ...(state || {}), unpublished: true }; draw(); },

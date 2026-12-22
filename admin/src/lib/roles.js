@@ -54,6 +54,7 @@ const AREAS = [
   ['loyalty/purchases/reject', ['owner']],
   ['loyalty/adjust', ['owner']],
   ['loyalty/cards/void', ['owner']],
+  ['loyalty/cards/offsite', ['owner']], // a lingote charged outside the site is money created by hand
   ['loyalty/reports', ['owner']], // numbers per week and the customers who received points (names and e-mails): read-only, owner
   ['loyalty/wishlists', ['owner']], // the lists customers made (their names and contributions): read-only, owner
   ['loyalty/settings', ['owner']],

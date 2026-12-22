@@ -20,7 +20,7 @@ export async function renderInventory(root, me) {
   const buyerOpts = { canBuyer: isOwner || me.role === 'sales', role: me.role }; // who bought is personal data: the owner and sales record it
   const state = { items: [], q: '', status: 'all', open: new Set() };
 
-  const bar = createPublishBar();
+  const bar = createPublishBar({ slim: true });
   const list = el('div', { class: 'list' });
   const places = createPlaces();
   const facets = facetBar({ facets: [...WATCH_FACETS, locationFacet(() => places.list)], onChange: () => drawList() });   // by what the piece is
@@ -428,7 +428,6 @@ export async function renderInventory(root, me) {
   const newButton = canEditSpecs ? el('div', { class: 'row new-row' },
     el('button', { type: 'button', class: 'btn primary', onclick: () => showNew() }, 'Nueva pieza'),
     brandsButton) : null;
-  bar.compact();   // on a phone the first piece has to fit under the notice
   root.replaceChildren(bar.node, ...(newButton ? [newButton] : []), newBox, brandsBox, search, chips, facets.node, list);
   try {
     const [data] = await Promise.all([api('/admin/api/inventory'), places.load()]);

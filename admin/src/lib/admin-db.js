@@ -587,6 +587,24 @@ export async function deleteConsulta(db, id) {
 export const listAppointmentRows = async (db) =>
   (await db.prepare(`SELECT a.*, v.label AS invite_label FROM appointments a LEFT JOIN vip_invites v ON v.id = a.invite_id ORDER BY a.slot_start DESC, a.id DESC LIMIT 500`).all()).results;
 
+/**
+ * Write down an appointment the team agreed with the person: it goes in confirmed. The 2 places of the slot and the repeat
+ * (same number, same hour) are checked inside the insert itself. Returns the new id, or null when nothing was stored.
+ */
+export async function createAppointment(db, { a, actor, now, capacity }) {
+  const res = await db.prepare(
+    `INSERT INTO appointments (kind, piece, slot_start, name, whatsapp, email, message, lang, consent_at, consent_version, status, created_at, handled_by, handled_at)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, ?, ?
+     WHERE (SELECT COUNT(*) FROM appointments WHERE slot_start = ? AND status = 'confirmed') < ?
+       AND NOT EXISTS (SELECT 1 FROM appointments WHERE whatsapp = ? AND slot_start = ? AND status IN ('requested', 'confirmed'))`,
+  ).bind(a.kind, a.piece, a.slot, a.name, a.whatsapp, a.email, a.message, a.lang, now, a.consentVersion, now, actor, now, a.slot, capacity, a.whatsapp, a.slot).run();
+  if (res.meta?.changes !== 1) return null;
+  const id = Number(res.meta.last_row_id);
+  await db.prepare(`INSERT INTO appointment_events (appointment_id, field, old_value, new_value, actor, at) VALUES (?, 'status', NULL, ?, ?, ?)`)
+    .bind(id, JSON.stringify('confirmed'), actor, now).run();
+  return id;
+}
+
 export const getAppointmentRow = (db, id) => db.prepare(`SELECT * FROM appointments WHERE id = ?`).bind(id).first();
 
 /**

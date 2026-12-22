@@ -19,7 +19,7 @@ const MAX_PIECES = 200;
 const path = (id) => `/admin/api/campaigns/${encodeURIComponent(id)}`;
 
 export async function renderCampaigns(root) {
-  const bar = createPublishBar();
+  const bar = createPublishBar({ slim: true });
   const store = browserStore(); // emergency copy of unsaved work; null when the browser blocks storage
   const body = el('div', {});
   root.replaceChildren(bar.node, body);

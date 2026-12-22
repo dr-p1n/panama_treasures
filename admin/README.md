@@ -313,3 +313,12 @@ Clientes > **Consultas** reads `consulta_shares` (migration 0016): the people wh
 - **Desde 1280 px de pantalla, "Revisar ASAP" (con el calendario) y "Ventas del mes" van lado a lado**, a la misma altura; el inventario sigue a todo el ancho debajo. Por debajo de 1280 px (y en el teléfono) van una bajo la otra. Si el API no manda las gráficas, la caja de atención ocupa todo el ancho.
 - **Dentro de cada caja, el paso a dos columnas lo decide el ancho de la propia caja** (container query: desde 700 px), no el de la pantalla: una media caja en un portátil pequeño queda apilada (filas arriba, calendario abajo; gráfica arriba, filas abajo) y en una caja ancha queda en dos columnas.
 - Solo CSS y una clase en `summary.js` (`bd-6`); sin servidor ni migración. **No verificado:** un teléfono real ni una pantalla de 2560 px.
+
+## Lingote cobrado fuera del sitio (Lealtad → Lingotes)
+- **Solo un Propietario** (`loyalty/cards/offsite` en `roles.js`). Formulario cerrado hasta que se pide: comprador (ya con cuenta), monto (los mismos que en línea), quién lo recibe (nombre, correo, WhatsApp opcional), mensaje, cómo pagó (Yappy, efectivo, transferencia, otro) y referencia (obligatoria salvo en efectivo; se rechaza lo que parezca número de tarjeta).
+- Es un lingote normal (`gift_cards`, `source = 'purchase'`): mismo código, vencimiento, uso y anulación; cuenta en «Lingotes vendidos». Lo cobrado queda en `gift_card_offsite` y en `loyalty_events` (`created_offsite`, `gift_mail_sent|failed|skipped`).
+- **Puntos:** se anotan en `gift_card_offsite.points_pending` y **no** entran al libro de puntos hasta la fase 2.
+- **Doble toque:** cada formulario lleva un `request_id` único; repetirlo devuelve el mismo lingote.
+- **Correo:** solo si se marca la casilla; usa `RESEND_API_KEY` y `VIP_MAIL_FROM` de `pt-admin` (si faltan, la pantalla lo dice). Texto en `src/lib/gift-mail.js`, borrador, igual al del sitio.
+- **Antes de publicar:** aplicar `0039_offsite_gift_cards.sql` en D1 (con permiso de Julio). Sin ella, crear responde «falta activar» y el resto de la pantalla funciona.
+

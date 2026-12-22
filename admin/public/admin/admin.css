@@ -529,16 +529,9 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .page-title { margin: 0; font-size: 1.35rem; line-height: 1.25; font-weight: 600; color: var(--white); }
 .page-about { margin: 4px 0 0; max-width: 62ch; font-size: 0.95rem; color: var(--muted); }
 .page-about[hidden] { display: none; }
-.subs { display: none; margin: 0; padding: 0; list-style: none; }
-.sub-n { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--gold); color: #17130a; font-size: 0.72rem; font-weight: 700; line-height: 20px; text-align: center; }
 @media (min-width: 960px) {
   .page-head { padding: 28px 32px 0; }
   .page-title { font-size: 1.6rem; }
-  .subnav:not(.filters) { display: none; }
-  .subs { display: grid; gap: 1px; margin: 2px 0 8px 27px; padding: 0 0 0 10px; border-left: 1px solid var(--line-strong); }
-  .sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer; }
-  .sub:hover:not([aria-current="page"]) { background: var(--fill); color: var(--text); }
-  .sub[aria-current="page"] { background: var(--fill-2); color: var(--white); font-weight: 600; }
 }
 
 /* ── Search and filter chips above a list (Citas, Consultas, VIP) ──
@@ -562,10 +555,9 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
    Relojes: the first piece and its status buttons show without scrolling. Citas: the first appointment does. */
 .only-phone, .fbar-toggle { display: none; }
 @media (max-width: 719px) {
-  .only-wide, .banner.is-compact .banner-more, .page-about[data-tab="inventory"], .page-about[data-tab="leads"] { display: none; }
+  .only-wide, .page-about[data-tab="inventory"], .page-about[data-tab="leads"] { display: none; }
   .only-phone { display: block; }
   .only-phone summary { padding-block: 12px; cursor: pointer; }
-  .banner.is-compact > span:first-child { flex-basis: 7rem; }
   .new-row { flex-wrap: nowrap; }
   .new-row .btn { min-width: 0; padding: 0 12px; }
   .new-row .btn.primary { flex: none; }
@@ -663,36 +655,35 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .cg-pv-none { min-height: 12rem; border-radius: 8px; border: 1px solid var(--line); }
 .cg-dlg .dlg-actions { flex-wrap: wrap; }
 
-/* Escritorio: a board of boxes, like a project-management dashboard. Twelve columns on a wide screen (the four figures take three each, the
-   wide boxes eight and four), one column on a phone (the figures two by two). Each box: a header with its title and what it offers, and a body. */
-.bd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.bd-col { display: flex; flex-direction: column; gap: 12px; }
-.bd > .bd-8, .bd > .bd-4, .bd > .bd-12 { grid-column: 1 / -1; min-width: 0; }
-.bd-col > .bd-box { width: 100%; }
-@media (min-width: 1100px) {
-  .bd { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
-  .bd-col { gap: 16px; }
-  .bd > .bd-8 { grid-column: span 8; }
-  .bd > .bd-4 { grid-column: span 4; }
-}
-/* Attention + calendar and the sales of the month sit side by side on a wide screen, the same height; one under the other below that. */
-.bd > .bd-6 { grid-column: 1 / -1; min-width: 0; }
-@media (min-width: 1280px) {
-  .bd > .bd-6 { grid-column: span 6; align-self: stretch; }
-  .bd > .bd-6 > .bd-box { height: 100%; }
-}
-.bd-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-width: 0; }
-.bd-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 16px; min-height: 52px; background: var(--raised, var(--panel)); border-bottom: 1px solid var(--line); }
-.bd-head h2 { margin: 0; font-size: 1rem; }
+/* Escritorio, laid out like the Verite dashboard: equal boxes, one per subject. One column on a phone, two on a small screen, three on a wide one;
+   the boxes of a row are the same height. "Revisar ASAP" and the folded table take a whole row. Each box: title and "Ver todo" on one line, then a short summary. */
+.bd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 720px) { .bd { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .bd { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tab-body > .bd { margin-top: 16px; }
+.bd-wide, .bd-fold { grid-column: 1 / -1; min-width: 0; }
+.bd-box { display: flex; flex-direction: column; background: var(--panel); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); border-radius: 12px; overflow: hidden; min-width: 0; }
+.bd-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 16px; min-height: 52px; border-bottom: 1px solid var(--line); }
+.bd-head h2 { margin: 0; font-size: 0.875rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .bd-right { display: flex; align-items: center; gap: 8px; }
-.bd-body { padding: 16px; }
+.bd-link { min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.875rem; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.bd-link:hover { color: var(--white); }
+.bd-body { flex: 1 1 auto; padding: 16px; min-width: 0; }
 .bd-body > p { margin: 0 0 8px; }
+.bd-body > .btn { margin-top: 8px; }
 .bd-body .att { margin: 0; }
+.bd-wide .att { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; }
+.bd-wide .att > :not(.att-row) { grid-column: 1 / -1; }
+.bd-rows { list-style: none; margin: 8px 0; padding: 0; border-top: 1px solid var(--line); }
+.bd-rows li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.bd-rows li:last-child { border-bottom: 0; }
+.bd-box .up, .bd-box .up-day:first-child .up-h { margin-top: 0; }
+.bd-fold > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; }
+.sd-t th, .sd-t td { padding: 8px 4px; }
+.sd-t { margin-bottom: 12px; }
 .badge.count { background: var(--gold); border-color: var(--gold); color: #1a1405; font-weight: 700; }
 
 /* The sales graph: its two axes, and the days that had sales as a table beside it. */
-.ch-split { display: grid; gap: 16px; margin-top: 8px; }
-@media (min-width: 720px) { .ch-split { grid-template-columns: minmax(0, 1fr) 13rem; align-items: start; } }
 .ch-graph { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 6px; }
 .ch-graph .ch-ytitle { grid-column: 1 / -1; margin: 0 0 6px; font-size: 0.8rem; color: var(--muted); }
 .ch-yaxis { display: block; width: 30px; height: 170px; overflow: visible; }
@@ -719,7 +710,6 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .ch-scroll { margin-top: 8px; overflow-x: auto; }
 
 .ch-t .ch-left { text-align: left; }
-.bd-4 .ch-t th, .bd-4 .ch-t td { padding-inline: 6px; }
 
 /* Joyas y gemas al menú privado (Por aprobar > Todas > Catálogo): the bar under "Aprobadas recientemente", the badge on a card, and the tick box in the Aprobar bar. */
 .vip-bar { margin: 8px 0 12px; }
@@ -735,17 +725,12 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .pv-head { font-weight: 600; color: var(--accent); }
 .dr-main .item-thumb { margin-top: 8px; }
 
-/* Escritorio: "Qué necesita atención" and the calendar are one box. Attention rows on the left, the month on the right (stacked on a phone).
+/* Escritorio: the calendar box.
    The campaign window is a bar under the days (the gold mark); an appointment is a dot: filled = confirmed, a ring = waiting for an answer. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.ag { display: grid; gap: 24px; }
-/* The box's own width decides, not the screen's: two columns inside once the box is 700 px wide (a half box on a small laptop stays stacked). */
-.bd > .bd-6, .bd > .bd-12 { container-type: inline-size; }
-@container (min-width: 700px) { .ag.has-cal { grid-template-columns: minmax(0, 1fr) 22rem; align-items: start; } }
 .ag-att { display: grid; gap: 12px; min-width: 0; }
 .ag-cal { min-width: 0; }
 .up { display: grid; gap: 8px; margin-top: 12px; }
-.up > .att-h { margin: 0; font-size: 0.9rem; color: var(--muted); font-weight: 500; }
 .up-h { margin: 8px 0 4px; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
 .up-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; }
 .up-row { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
@@ -791,8 +776,8 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 
 /* Selected and hovered entries (menu, its screens, chips): the text goes bold and dark gold, and the label is underlined. There are no edge stripes
    (Julio, 3 Dec). The underline sits on the label only, never on a count badge: the badges are inline-block, which a decoration does not reach. */
-.nav .tab:hover:not([disabled]), .nav .tab[aria-current="page"], .sub:hover, .sub[aria-current="page"], .chip:hover, .chip[aria-pressed="true"] { color: var(--gold); font-weight: 700; }
-.nav .tab:hover:not([disabled]) .nav-text, .nav .tab[aria-current="page"] .nav-text, .sub:hover > span:first-child, .sub[aria-current="page"] > span:first-child, .chip:hover, .chip[aria-pressed="true"] {
+.nav .tab:hover:not([disabled]), .nav .tab[aria-current="page"], .chip:hover, .chip[aria-pressed="true"] { color: var(--gold); font-weight: 700; }
+.nav .tab:hover:not([disabled]) .nav-text, .nav .tab[aria-current="page"] .nav-text, .chip:hover, .chip[aria-pressed="true"] {
   text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .nav .tab:hover:not([disabled]) .nav-ico { stroke: var(--gold); }
 .chip-n, .chip-c { display: inline-block; }
@@ -804,9 +789,6 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .bd-head { background: linear-gradient(var(--head-tint), var(--head-tint)), var(--panel); }
 .bd-head h2 { color: var(--white); font-weight: 700; }
 @media (min-width: 720px) { 
-/* The sales box shares the attention box's layout (.ag.has-cal): the graph on the left, the rows of the last days on the right. The rows are a list. */
-ul.att-list { padding: 0; list-style: none; }
-.ag-att > .att-h { margin: 0; font-size: 0.9rem; color: var(--muted); font-weight: 500; }
 
 /* Campañas > Resultados: the campaign log, spend lines and sale rows. */
 .log-row { align-items: flex-start; }
@@ -874,12 +856,6 @@ ul.att-list { padding: 0; list-style: none; }
 .rep-table tbody tr:last-child th, .rep-table tbody tr:last-child td { border-bottom: 0; }
 
 /* Inventario → Ventas and the Escritorio's Ventas box: the two columns of numbers. */
-.sd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 600px) { .sd { grid-template-columns: 1fr; } }
-.sd-col h3 { margin: 0 0 8px; font-size: 0.95rem; color: var(--muted); font-weight: 500; }
-.sd-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
-.sd-list dt { color: var(--muted); }
-.sd-list dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ── Phone menu (under 960 px): Escritorio, Campañas, Inventario, Clientes and "Menú" (☰) in the bottom bar. "Menú" opens a sheet with
    every other section and its screens. The wide screen keeps its side list untouched. ── */
@@ -910,3 +886,60 @@ ul.att-list { padding: 0; list-style: none; }
 .place-row input { flex: 1 1 9rem; min-width: 0; }
 .place-add { display: flex; gap: 8px; }
 .place-add input { flex: 1; min-width: 0; }
+
+/* Minimal side list (Julio, 22 Dec): narrower, words only, no pill behind the open area (the gold text marks it). The four areas used every day come
+   first; Lealtad, Arcade and Contenido sit under a line, quieter. The phone bar keeps its icons. */
+@media (min-width: 960px) {
+  .app.ws { grid-template-columns: 196px minmax(0, 1fr); }
+  .side .brand { border-bottom: 0; padding-bottom: 0; }
+  .side .brand-sub, .nav .tabs-wide .nav-ico { display: none; }
+  .nav .tabs-wide .tab, .nav .tabs-wide .tab[aria-current="page"] { min-height: 36px; background: transparent; border-color: transparent; }
+  .nav .tabs-wide li:not(.is-more) + li.is-more { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .nav .tabs-wide li.is-more .tab:not([aria-current="page"]):not(:hover) { color: var(--faint); font-size: 0.85rem; }
+  .side .who { border-top: 0; }
+  .side .who strong { font-weight: 400; color: var(--faint); }
+}
+
+/* A board: the boxes that matter most first; the other screens of the area are one quiet line each. */
+.bd-rest { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.bd-rest li { border-bottom: 1px solid var(--line); }
+.bd-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; width: 100%; min-height: 48px; padding: 8px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bd-line:hover { color: var(--gold); }
+.bd-fold > .bd { margin-top: 8px; }
+
+/* ── Forms and sections kept shut until asked for ── */
+.fold > summary { cursor: pointer; font-weight: 600; }
+.fold.sect { border-top: 1px solid var(--line); }
+.fold.sect > summary { padding: 12px 0; line-height: 20px; }
+.fold.add > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); list-style: none; }
+.fold.add > summary::-webkit-details-marker { display: none; }
+.fold.add[open] > summary { background: var(--raised); border-color: var(--line-strong); color: var(--text); }
+.fold-body { display: grid; gap: 12px; padding: 12px 0; }
+
+/* ── Anotar cita: the day picker reuses the Escritorio calendar; closed, past and full days are dimmed ── */
+.cal.pick .cal-c { height: 44px; }
+.cal.pick .cal-day:disabled { opacity: 0.3; cursor: default; background: transparent; }
+.cal.pick .cal-c.sel .cal-day { background: var(--white); color: var(--on-accent); font-weight: 700; outline: 0; }
+.cal.pick .cal-c.sel .cal-n { background: transparent; color: inherit; }
+.pick-hours { min-height: 5rem; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 8px; }
+.pick-grid .chip { padding: 0 6px; }
+.pick-grid .chip:disabled { opacity: 0.35; cursor: default; }
+.pick-grid .chip:not(:disabled) { color: var(--text); }
+.pick-grid .chip[aria-pressed="true"] { background: var(--white); border-color: var(--white); color: var(--on-accent); font-weight: 700; }
+
+/* ── Wide report tables: the main columns first; "Ver todas las columnas" shows the rest (they scroll sideways) ── */
+.rep-scroll:not(.all) .c-x { display: none; }
+@media (max-width: 719px) {
+  .rep-scroll:not(.all) .c-wide { display: none; }
+  .rep-scroll:not(.all) .rep-table th, .rep-scroll:not(.all) .rep-table td { padding-inline: 6px; white-space: normal; }
+  .rep-scroll:not(.all) .rep-table td { white-space: nowrap; }
+}
+.rep-more { margin-bottom: 12px; }
+
+/* ── The publish notice over a list: one quiet line, not a box ── */
+.banner.slim { margin: 8px 0 12px; padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; justify-content: flex-end; }
+.banner.slim > span:first-child { flex-basis: 8rem; color: var(--muted); }
+.banner.slim.warn > span:first-child { color: var(--gold); }
+/* A fold that is the whole card (Arcade: the gold bar for the winner) needs no rule above its title. */
+.card > .fold.sect:only-child { border-top: 0; }
