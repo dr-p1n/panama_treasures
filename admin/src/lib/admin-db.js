@@ -1418,3 +1418,40 @@ export const setStorage = (db, { id, changes, actor, now }) => db.batch([
 export const sameShopCode = async (db, code, id) => (await db.prepare(
   `SELECT i.id FROM items i LEFT JOIN collectible_specs c ON c.item_id = i.id WHERE i.id <> ? AND (i.shop_code = ? OR c.internal_code = ?) ORDER BY i.id LIMIT 5`,
 ).bind(id, code, code).all()).results.map((r) => r.id);
+
+// ── VIP sign-ups from the public page (personal data: admin only). The public side inserts them (src/lib/vip-signup-logic.ts). ──
+export const listPendingRequestRows = async (db) =>
+  (await db.prepare(`SELECT * FROM vip_requests WHERE status = 'pending' ORDER BY created_at, id LIMIT 300`).all()).results;
+export const getRequestRow = (db, id) => db.prepare(`SELECT * FROM vip_requests WHERE id = ?`).bind(id).first();
+
+// Once decided, the request keeps no personal data.
+const ERASE = `name = '', whatsapp = '', email = '', interests = ''`;
+
+/**
+ * A pending request becomes a VIP client, in one transaction: a double tap cannot make two. The web consent is copied as the client's consent
+ * note and date; e-mail consent only when the person ticked its own box. Returns the new client id, or null when it was no longer pending.
+ */
+export async function approveRequest(db, { row, actor, now }) {
+  const consentDay = panamaToday(row.consent_at);
+  const e = emailColumns({}, { email: row.email, emailConsent: row.email_consent_at != null }, consentDay);
+  if (e.email_consent_on) e.email_consent_version = row.email_consent_version;
+  const note = `Se inscribió en la página web (texto ${row.consent_version})`;
+  const [ins] = await db.batch([
+    db.prepare(
+      `INSERT INTO vip_clients (name, whatsapp, interests, notes, consent_note, consent_on, email, email_consent_on, email_consent_version, email_optout_at, email_token, created_by, created_at, updated_by, updated_at)
+       SELECT name, whatsapp, interests, '', ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ? FROM vip_requests WHERE id = ? AND status = 'pending'`,
+    ).bind(note, consentDay, e.email, e.email_consent_on, e.email_consent_version, e.email_token, actor, now, actor, now, row.id),
+    // last_insert_rowid() is the client just made: nothing else is inserted between the two statements.
+    db.prepare(`UPDATE vip_requests SET status = 'approved', client_id = last_insert_rowid(), decided_by = ?, decided_at = ?, ${ERASE} WHERE id = ? AND status = 'pending'`).bind(actor, now, row.id),
+  ]);
+  if (ins.meta.changes !== 1) return null;
+  const id = Number(ins.meta.last_row_id);
+  await clientEvent(db, id, 'created', actor, now).run();
+  if (e.email_consent_on) await clientEvent(db, id, 'email_consent_recorded', actor, now).run();
+  return id;
+}
+
+export async function rejectRequest(db, { id, actor, now }) {
+  const res = await db.prepare(`UPDATE vip_requests SET status = 'rejected', decided_by = ?, decided_at = ?, ${ERASE} WHERE id = ? AND status = 'pending'`).bind(actor, now, id).run();
+  return res.meta.changes === 1;
+}

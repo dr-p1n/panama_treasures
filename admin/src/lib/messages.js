@@ -20,6 +20,7 @@ export const MESSAGES = {
   invalid: 'Revise los campos marcados.',
   forbidden_field: 'Su rol no permite cambiar ese campo.',
   conflict: 'Otra persona modificó este elemento. Se cargó la versión más reciente; revise y vuelva a intentar.',
+  request_not_pending: 'Esa solicitud ya fue atendida. Recargue la pantalla.',
   invalid_transition: 'Ese cambio de estado no es posible desde el estado actual.',
   slot_taken: 'Ese horario ya tiene 2 citas confirmadas. Elija otra hora.',
   appointment_repeat: 'Esa persona ya tiene una cita a esa hora.',

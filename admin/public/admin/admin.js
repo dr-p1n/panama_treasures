@@ -15,6 +15,7 @@ import { renderJewelryDrafts } from './jewelry-drafts.js';
 import { renderCollectibleDrafts } from './collectible-drafts.js';
 import { renderPipeline } from './pipeline.js';
 import { renderVip } from './vip.js';
+import { renderPeople } from './people.js';
 import { renderPrivateMenu } from './private-menu.js';
 import { renderSalesReport } from './sales-report.js';
 import { renderGameBoards, renderGameLaunches } from './game.js';
@@ -28,7 +29,7 @@ import { TAB_LABEL, badgeCounts, buildNav, firstTab, locate, pageHead, phoneNav 
 import { icon } from './icons.js';
 import { createMoreMenu } from './more-menu.js';
 
-const BUILT = new Set(['summary', 'inventory', 'jewelry', 'collectibles', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'campaign-log', 'sales-report', 'pipeline', 'leads', 'consultas', 'vip', 'private-menu', 'todo', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']); // every other tab says "en construcción" instead of pretending
+const BUILT = new Set(['summary', 'inventory', 'jewelry', 'collectibles', 'approve-all', 'drafts', 'jewelry-drafts', 'gem-drafts', 'collectible-drafts', 'content', 'campaigns', 'campaign-log', 'sales-report', 'pipeline', 'leads', 'consultas', 'people', 'vip', 'private-menu', 'todo', 'loyalty-summary', 'loyalty-purchases', 'loyalty-points', 'loyalty-cards', 'loyalty-wishlists', 'loyalty-reports', 'loyalty-settings', 'loyalty-texts', 'game-launches', 'game-boards']); // every other tab says "en construcción" instead of pretending
 
 const app = document.getElementById('app');
 const PREVIEW = new Proxy({}, { get: (_, tab) => globalThis.__PT_PREVIEW_TABS__?.[tab] }); // read lazily; empty in production
@@ -84,6 +85,7 @@ function render(me) {
     if (tab === 'todo') return renderTodo(body, me, show);
     if (tab === 'leads') return renderAppointments(body);
     if (tab === 'consultas') return renderConsultas(body);
+    if (tab === 'people') return renderPeople(body);
     if (tab === 'vip') return renderVip(body);
     if (tab === 'private-menu') return renderPrivateMenu(body);
     if (tab === 'sales-report') return renderSalesReport(body);
