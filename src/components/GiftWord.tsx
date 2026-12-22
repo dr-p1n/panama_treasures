@@ -1,10 +1,11 @@
 // "Tesoros Navideños" in gift-wrap lettering: a chunky face where every letter is cut from a wrapping paper and tied with
 // a ribbon, with a bow on the first letter of each word. All CSS; screen readers get the plain words.
 import React from 'react';
-import { Lilita_One } from 'next/font/google';
+import { Dancing_Script, Lilita_One } from 'next/font/google';
 import { useLanguage } from '@/context/LanguageContext';
 
 const face = Lilita_One({ weight: '400', subsets: ['latin'], display: 'swap' });
+const script = Dancing_Script({ weight: '700', subsets: ['latin'], display: 'swap' });
 const PAPERS = ['gift-red', 'gift-green', 'gift-champagne', 'gift-silver'];
 
 function Bow() {
@@ -31,6 +32,16 @@ export function GiftNumber({ value, box }: { value: string; box: number }) {
 /** The bow that ties a countdown box like a present. */
 export function GiftBow() {
   return <Bow />;
+}
+
+/** The holiday campaign's name in handwriting, followed by «Catálogo Navideño». */
+export function HolidayTitle({ title }: { title: string }) {
+  const { t } = useLanguage();
+  return (
+    <span className={`holiday-script ${script.className}`}>
+      {title} <span className="inline-block">- {t('Catálogo Navideño', 'Christmas Catalogue')}</span>
+    </span>
+  );
 }
 
 export default function GiftWord() {

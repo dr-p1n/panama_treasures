@@ -1172,7 +1172,10 @@ body {
 @keyframes holidayTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
 
 /* Gift-wrap lettering. Each paper is a ribbon (first layer, down the middle of the letter) over its print. */
-.gift-words { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.45em; font-size: clamp(2.6rem, 9.5vw, 5.5rem); line-height: 1.15; }
+.gift-words { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.45em; font-size: clamp(3.5rem, 15.5vw, 8rem); line-height: 1.12; }
+.holiday-script { line-height: 1.25; }
+/* Under the big gift lettering the handwriting steps down, so the name fits on one line on a phone. */
+h1 > .holiday-script, h2 > .holiday-script { display: block; font-size: 0.74em; }
 .gift-word { display: inline-flex; white-space: nowrap; }
 .gift-letter { position: relative; display: inline-block; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55)); }
 .gift-paper {
