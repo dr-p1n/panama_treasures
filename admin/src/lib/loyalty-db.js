@@ -171,6 +171,8 @@ export async function voidCard(db, { code, reason, actor, now }) {
   const res = await db.batch([
     db.prepare(`UPDATE gift_cards SET status = 'void' WHERE code = ? AND status = 'active'`).bind(code),
     db.prepare(`INSERT INTO loyalty_events (entity, entity_id, field, actor, at) SELECT 'gift_card', (SELECT id FROM gift_cards WHERE code = ?), 'voided', ?, ? WHERE changes() = 1`).bind(code, `${actor}`, now),
+    // a voided certificate that came from a contribution noted by hand stops counting toward its list
+    db.prepare(`UPDATE wishlist_contributions SET status = 'failed' WHERE provider = 'offsite' AND gift_card_id = (SELECT id FROM gift_cards WHERE code = ? AND status = 'void')`).bind(code),
   ]);
   return res[0].meta.changes === 1;
 }
@@ -236,10 +238,42 @@ export async function listWishlists(db, limit = 100) {
   }
 }
 
-export const getWishlistRow = (db, id) => db.prepare(`SELECT id FROM wishlists WHERE id = ?`).bind(id).first();
+export const getWishlistRow = (db, id) =>
+  db.prepare(`SELECT w.id, w.title, w.status, w.goal_cents, w.owner_customer_id, o.name AS owner_name, o.email AS owner_email, o.anonymized_at AS owner_anonymized_at
+                FROM wishlists w JOIN customers o ON o.id = w.owner_customer_id WHERE w.id = ?`).bind(id).first();
 export const listWishlistContributions = async (db, id, limit = 100) =>
-  (await db.prepare(`SELECT k.id, k.amount_cents, k.provider, k.status, k.message, k.created_at, k.confirmed_at, c.name AS contributor_name, c.email AS contributor_email
-                       FROM wishlist_contributions k JOIN customers c ON c.id = k.contributor_customer_id WHERE k.wishlist_id = ? ORDER BY k.created_at DESC, k.id DESC LIMIT ?`).bind(id, limit).all()).results;
+  (await db.prepare(`SELECT k.id, k.amount_cents, k.provider, k.status, k.message, k.created_at, k.confirmed_at, c.name AS contributor_name, c.email AS contributor_email, f.method, f.reference
+                       FROM wishlist_contributions k JOIN customers c ON c.id = k.contributor_customer_id LEFT JOIN gift_card_offsite f ON f.gift_card_id = k.gift_card_id WHERE k.wishlist_id = ? ORDER BY k.created_at DESC, k.id DESC LIMIT ?`).bind(id, limit).all()).results;
+
+export const getContributionByCard = (db, cardId) => db.prepare(`SELECT wishlist_id FROM wishlist_contributions WHERE gift_card_id = ?`).bind(cardId).first();
+
+/**
+ * A contribution charged outside the site, in ONE batch: the lingote in the list owner's Bóveda, how it was charged (its points wait in
+ * gift_card_offsite, like any lingote charged outside), the contribution, the audit line and the "goal reached" mark. All or nothing. Nothing is
+ * written when the list is closed, the contributor is the owner or is gone, or this request id already made a card.
+ */
+export async function createOffsiteContribution(db, o) {
+  const res = await db.batch([
+    db.prepare(`INSERT INTO gift_cards (code, amount_cents, source, buyer_customer_id, recipient_name, recipient_whatsapp, recipient_email, message, owner_customer_id, claimed_at, status, created_at, expires_at)
+                SELECT ?, ?, 'purchase', c.id, o.name, '', o.email, ?, o.id, ?, 'active', ?, ?
+                  FROM wishlists w JOIN customers o ON o.id = w.owner_customer_id JOIN customers c ON c.id = ?
+                 WHERE w.id = ? AND w.status = 'open' AND o.anonymized_at IS NULL AND c.anonymized_at IS NULL AND c.id <> o.id
+                   AND NOT EXISTS (SELECT 1 FROM gift_card_offsite WHERE request_id = ?)`)
+      .bind(o.code, o.amountCents, o.message, o.now, o.now, o.expiresAt, o.customerId, o.wishlistId, o.requestId),
+    db.prepare(`INSERT INTO gift_card_offsite (gift_card_id, request_id, method, reference, points_pending, multiplier, created_by, created_at)
+                SELECT id, ?, ?, ?, ?, ?, ?, ? FROM gift_cards WHERE code = ? AND changes() = 1`)
+      .bind(o.requestId, o.method, o.reference, o.pointsPending, o.multiplier, o.actor, o.now, o.code),
+    db.prepare(`INSERT INTO wishlist_contributions (wishlist_id, contributor_customer_id, amount_cents, provider, status, message, gift_card_id, created_at, confirmed_at)
+                SELECT ?, buyer_customer_id, amount_cents, 'offsite', 'confirmed', ?, id, ?, ? FROM gift_cards WHERE code = ? AND changes() = 1`)
+      .bind(o.wishlistId, o.message, o.now, o.now, o.code),
+    db.prepare(`INSERT INTO loyalty_events (entity, entity_id, field, actor, at) SELECT 'gift_card', (SELECT id FROM gift_cards WHERE code = ?), 'created_offsite_wishlist', ?, ? WHERE changes() = 1`)
+      .bind(o.code, o.actor, o.now),
+    db.prepare(`UPDATE wishlists SET goal_notified_at = ? WHERE id = ? AND goal_notified_at IS NULL AND goal_cents > 0 AND changes() = 1
+                   AND (SELECT COALESCE(SUM(amount_cents),0) FROM wishlist_contributions WHERE wishlist_id = ? AND status = 'confirmed') >= goal_cents`)
+      .bind(o.now, o.wishlistId, o.wishlistId),
+  ]);
+  return { made: res[0].meta.changes === 1, goalReachedNow: res[4].meta.changes === 1 };
+}
 
 // ── reports (read-only): the weekly table and the customers who received points, see loyalty-reports.js ──
 const WEEK_OF = (col) => `date(${col} / 1000 - 18000, 'unixepoch', 'weekday 0', '-6 days')`; // the Monday (Panama time, UTC−5) of the week of a unix-ms column

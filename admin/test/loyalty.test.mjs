@@ -2,6 +2,7 @@
 // point), the ledger only ever grows, a certificate cannot be spent twice or past its balance, and every sensitive action leaves an audit row.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import worker from '../src/index.js';
 import { allowedRoles, can, tabsFor } from '../src/lib/roles.js';
 import { buildNav } from '../public/admin/nav.js';
@@ -9,6 +10,7 @@ import { cardState, earnPoints, normCode, parseUsdToCents, settingsFrom, usd } f
 import { parseAdjust, parsePurchase, parseSettings, parseUse, parseUseDiscount } from '../src/lib/loyalty.js';
 import { levelsFromRows } from '../public/admin/loyalty.js';
 import { memoryDb } from './helpers.mjs';
+import { getPublicWishlist } from '../../src/lib/wishlist-logic.ts';
 import { buildReport, parseOrder, parseWeeks, weekList, weekStartMs, weekStartPanama } from '../src/lib/loyalty-reports.js';
 
 globalThis.document ??= undefined; // loyalty.js only touches the DOM inside its render functions
@@ -596,4 +598,86 @@ test('offsite lingote: before the migration nothing is created and the rest of t
   assert.equal((await post(db, OWNER)).status, 503);
   assert.equal(cards(db), 1);
   assert.equal((await send(db, OWNER, 'GET', '/admin/api/loyalty/cards?code=PT-ABCD-EFGH')).status, 200);
+});
+
+// ── a contribution to a wishlist charged outside the site ──
+const SLUG = 'abcdefghjk';
+function wishFixture(opts) {
+  const db = fixture(opts); // customer 1 (Ana) made the list; customer 2 (Beto) contributes
+  db.raw.prepare(`INSERT INTO wishlists (owner_customer_id, slug, title, occasion, kind, goal_cents, created_at) VALUES (1, ?, 'Mi reloj', 'navidad', 'wallet', 10000, 1)`).run(SLUG);
+  return db;
+}
+const gift = (over = {}) => ({ requestId: 'wish-0000-0000-0001', customerId: 2, amountUsd: '50', message: 'Con cariño', method: 'yappy', reference: 'YP-9', ...over });
+const contribute = (db, over, email = OWNER, list = 1) => send(db, email, 'POST', `/admin/api/loyalty/wishlists/${list}/offsite`, gift(over));
+const count = (db, table) => Number(db.raw.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n);
+
+test('offsite contribution: only an owner, and it lands as a lingote in the list owner’s Bóveda with the points pending', async () => {
+  const db = wishFixture();
+  assert.equal(can('sales', 'POST', '/admin/api/loyalty/wishlists/1/offsite'), false);
+  assert.equal((await contribute(db, {}, SALES)).status, 403);
+  const res = await contribute(db, {});
+  assert.equal(res.status, 201);
+  const card = { ...db.raw.prepare('SELECT amount_cents, buyer_customer_id, owner_customer_id, recipient_email, status FROM gift_cards').get() };
+  assert.deepEqual(card, { amount_cents: 5000, buyer_customer_id: 2, owner_customer_id: 1, recipient_email: 'ana@example.com', status: 'active' });
+  assert.deepEqual({ ...db.raw.prepare('SELECT method, reference, points_pending FROM gift_card_offsite').get() }, { method: 'yappy', reference: 'YP-9', points_pending: 0 }); // 1% of $50, rounded down, with a point worth $1
+  assert.equal(count(db, 'points_ledger'), 0);
+  assert.equal((await getPublicWishlist(db, SLUG)).raisedCents, 5000);
+  const d = await (await send(db, OWNER, 'GET', '/admin/api/loyalty/wishlists/1')).json();
+  assert.deepEqual([d.contributions[0].provider, d.contributions[0].method, d.contributions[0].reference, d.contributions[0].status], ['offsite', 'yappy', 'YP-9', 'confirmed']);
+  assert.deepEqual(events(db), [{ entity: 'gift_card', field: 'created_offsite_wishlist', actor: OWNER }]);
+});
+
+test('offsite contribution: a repeat never counts twice; a changed form is refused; the goal is reached once', async () => {
+  const db = wishFixture();
+  await contribute(db, {});
+  assert.equal((await (await contribute(db, {})).json()).created, false);
+  assert.equal((await contribute(db, { amountUsd: '60' })).status, 409);
+  assert.equal(count(db, 'gift_cards'), 1); assert.equal(count(db, 'wishlist_contributions'), 1);
+  assert.equal((await (await contribute(db, { requestId: 'wish-0000-0000-0002' })).json()).goalReachedNow, true);
+  assert.equal((await (await contribute(db, { requestId: 'wish-0000-0000-0003' })).json()).goalReachedNow, false);
+});
+
+test('offsite contribution: no account, the list owner, a closed list or bad data create nothing', async () => {
+  const db = wishFixture();
+  assert.equal((await contribute(db, { customerId: 99 })).status, 404);
+  assert.equal((await (await contribute(db, { customerId: 1 })).json()).error, 'wishlist_self');
+  assert.equal((await contribute(db, {}, OWNER, 99)).status, 404);
+  assert.equal((await contribute(db, { reference: '' })).status, 400);
+  assert.equal((await contribute(db, { reference: '4111 1111 1111 1111' })).status, 400);
+  db.raw.exec(`UPDATE wishlists SET status = 'closed'`);
+  assert.equal((await (await contribute(db, {})).json()).error, 'wishlist_closed');
+  assert.equal(count(db, 'gift_cards'), 0); assert.equal(count(db, 'wishlist_contributions'), 0);
+});
+
+test('offsite contribution: voiding its lingote takes it off the list', async () => {
+  const db = wishFixture();
+  const { code } = await (await contribute(db, {})).json();
+  assert.equal((await send(db, OWNER, 'POST', '/admin/api/loyalty/cards/void', { code, reason: 'error de monto' })).status, 200);
+  assert.equal((await getPublicWishlist(db, SLUG)).raisedCents, 0);
+});
+
+test('offsite contribution: the list owner gets a mail only when asked, and the goal text when it completes the goal', async () => {
+  const db = wishFixture();
+  const real = globalThis.fetch;
+  const sent = [];
+  globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return new Response('{}', { status: 200 }); };
+  const env = { DEV_ADMIN_EMAIL: 'owner@localhost', DB: db, RESEND_API_KEY: 'test', VIP_MAIL_FROM: 'PT <x@example.com>' };
+  const go = (over) => worker.fetch(new Request('http://localhost:8788/admin/api/loyalty/wishlists/1/offsite', { method: 'POST', headers: { 'X-Dev-Email': OWNER, 'X-Requested-With': 'admin', 'Content-Type': 'application/json' }, body: JSON.stringify(gift(over)) }), env);
+  try {
+    await go({});
+    assert.equal(sent.length, 0);
+    assert.equal((await (await go({ requestId: 'wish-0000-0000-0002', sendEmail: true })).json()).email, 'sent');
+    await go({ requestId: 'wish-0000-0000-0003', sendEmail: true });
+    assert.deepEqual(sent.map((m) => m.to), [['ana@example.com'], ['ana@example.com']]);
+    assert.match(sent[0].subject, /llegó a la meta/); assert.match(sent[1].subject, /Beto le regaló un lingote/);
+  } finally { globalThis.fetch = real; }
+});
+
+test('offsite contribution: before migration 0040 nothing is created', async () => {
+  const db = wishFixture();
+  db.raw.exec('DROP TABLE wishlist_contributions');
+  db.raw.exec(readFileSync(new URL('../../migrations/0031_wishlists.sql', import.meta.url), 'utf8')); // the table as it was
+  const res = await contribute(db, {});
+  assert.equal(res.status, 503);
+  assert.equal(count(db, 'gift_cards'), 0); assert.equal(count(db, 'gift_card_offsite'), 0);
 });

@@ -59,6 +59,27 @@ export function parseOffsite(body) {
   return { requestId, customerId, amountCents, recipientName, recipientEmail, recipientWhatsapp, message, method, reference, sendEmail: body.sendEmail === true };
 }
 
+/** POST /loyalty/wishlists/<id>/offsite: a contribution to a list, charged outside the site. The contributor must have an account. */
+export function parseWishOffsite(body) {
+  const o = only(body, ['requestId', 'customerId', 'amountUsd', 'message', 'method', 'reference', 'sendEmail']);
+  if (o.bad) return err(o.bad);
+  const fields = {};
+  const requestId = typeof body.requestId === 'string' && /^[A-Za-z0-9-]{16,64}$/.test(body.requestId) ? body.requestId : '';
+  if (!requestId) fields.requestId = 'invalid';
+  const customerId = intIn(body.customerId, 1, 1e12);
+  if (!customerId) fields.customerId = 'invalid';
+  const amountCents = parseUsdToCents(body.amountUsd);
+  if (!amountCents) fields.amountUsd = 'invalid';
+  const message = cleanText(body.message, 140).replace(/\s+/g, ' ');
+  const method = Object.hasOwn(OFFSITE_METHOD_LABEL, body.method) ? body.method : '';
+  if (!method) fields.method = 'invalid';
+  const reference = cleanText(body.reference, 60);
+  if (looksLikeCard(reference) || (method && method !== 'cash' && !reference)) fields.reference = 'invalid';
+  if (body.sendEmail !== undefined && typeof body.sendEmail !== 'boolean') fields.sendEmail = 'invalid';
+  if (Object.keys(fields).length) return err(fields);
+  return { requestId, customerId, amountCents, message, method, reference, sendEmail: body.sendEmail === true };
+}
+
 /** { customerId, amountCents, note } from POST /loyalty/purchases, or { err }. */
 export function parsePurchase(body) {
   const o = only(body, ['customerId', 'amountUsd', 'note']);
@@ -272,6 +293,7 @@ export const presentWishlist = (r) => ({
 export const presentWishContribution = (r) => ({
   id: r.id, amountCents: r.amount_cents, provider: r.provider, status: r.status, message: r.message || '', createdAt: r.created_at, confirmedAt: r.confirmed_at ?? null,
   contributorName: r.contributor_name || '', contributorEmail: r.contributor_email || '',
+  method: r.method || '', reference: r.reference || '',
 });
 export const presentOffsite = (r) => ({ method: r.method, reference: r.reference || '', pointsPending: r.points_pending ?? null, createdBy: r.created_by, createdAt: r.created_at });
 export const presentUse = (r) => ({ id: r.id, amountCents: r.amount_cents, appliedBy: r.applied_by, note: r.note || '', at: r.at });

@@ -61,6 +61,8 @@ export const MESSAGES = {
   gift_amount: 'Ese monto no se vende como lingote: revise los montos en Lealtad > Ajustes.',
   gift_request_used: 'Con este formulario ya se había creado un lingote con otros datos. Revíselo antes de crear otro.',
   offsite_not_ready: 'Falta activar esta función en la base de datos. No se creó ningún lingote.',
+  wishlist_closed: 'Esa lista ya está cerrada: no recibe más aportes. No se creó nada.',
+  wishlist_self: 'Quien creó la lista no puede aportar a su propia lista. No se creó nada.',
   card_expired: 'Ese lingote ya venció.',
   card_used: 'Ese lingote ya se usó por completo.',
   discount_not_found: 'No encontramos un descuento con ese código. Revise las letras y los números.',
