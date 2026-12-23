@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import Header from '@/components/Header';
@@ -16,13 +16,22 @@ function InscripcionContent() {
   const [problem, setProblem] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
 
+  // The personal link is /vip/inscripcion#t=CODE. What follows # never reaches a server log. null until it has been read.
+  const [token, setToken] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () => setToken(/(?:^|[#&])t=([0-9A-Za-z-]+)/.exec(window.location.hash)?.[1] ?? '');
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
+
   const label: Record<(typeof INTERESTS)[number], string> = {
     watch: t('Relojes', 'Watches'),
     jewelry: t('Joyas', 'Jewellery'),
     gem: t('Gemas', 'Gems'),
     collectible: t('Coleccionables', 'Collectibles'),
   };
-  const wa = trackedWhatsAppHref({ channel: 'sell-to-us', message: t('Hola, quisiera entrar a la lista VIP.', 'Hello, I would like to join the VIP list.') });
+  const wa = trackedWhatsAppHref({ channel: 'sell-to-us', message: t('Hola, quiero ser un Hunter.', 'Hello, I would like to become a Hunter.') });
   const err = (k: string) =>
     fields[k] ? <p className="mt-1 text-xs text-gold" role="alert">{k === 'consent' ? t('Debe aceptar para continuar.', 'You must accept to continue.') : t('Revise este campo.', 'Please check this field.')}</p> : null;
 
@@ -36,7 +45,7 @@ function InscripcionContent() {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          name: data.get('name'), whatsapp: data.get('whatsapp'), email: data.get('email') ?? '', interests: data.getAll('interests'),
+          token, name: data.get('name'), whatsapp: data.get('whatsapp'), email: data.get('email') ?? '', interests: data.getAll('interests'),
           consent: data.get('consent') === 'on', emailConsent: data.get('emailConsent') === 'on', website: data.get('website') ?? '', lang,
         }),
       });
@@ -45,7 +54,9 @@ function InscripcionContent() {
       setState('error');
       setFields(out.fields ?? {});
       setProblem(
-        res.status === 400
+        res.status === 403
+          ? t('Este enlace no corresponde a ese número de WhatsApp o ya se usó. Revisa el número o escríbenos.', 'This link does not match that WhatsApp number or was already used. Check the number or message us.')
+          : res.status === 400
           ? t('Revise los campos marcados.', 'Please check the marked fields.')
           : res.status === 429
             ? t('Hay muchas solicitudes en este momento. Intente en un minuto o escríbanos por WhatsApp.', 'There are many requests right now. Try again in a minute or message us on WhatsApp.')
@@ -66,13 +77,22 @@ function InscripcionContent() {
       <Header />
       <section className="pt-32 pb-16 px-6">
         <div className="max-w-xl mx-auto">
-          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">{t('Círculo VIP', 'VIP circle')}</p>
-          <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight mb-4">{t('Únase a la lista VIP', 'Join the VIP list')}</h1>
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">Hunters · {t('Solo por invitación', 'By invitation only')}</p>
+          <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight mb-4">{t('Conviértete en un Hunter', 'Become a Hunter')}</h1>
+          <ul className="text-offwhite/80 leading-relaxed mb-5 list-disc pl-5 marker:text-gold space-y-1">
+            <li>{t('Desafío semanal de los Hunters.', 'The Hunters’ weekly challenge.')}</li>
+            <li>{t('Recompensas exclusivas para Hunters.', 'Exclusive rewards for Hunters.')}</li>
+          </ul>
           <p className="text-offwhite/60 leading-relaxed mb-8">
-            {t('Déjenos sus datos. Esto es una solicitud: cuando la tienda la apruebe, le enviará su invitación por WhatsApp.', 'Leave your details. This is a request: once the shop approves it, it will send your invitation on WhatsApp.')}
+            {t('Panama Treasures te invita a formar parte de su corte gracias a tu confianza. Comparte tus datos y te podrás unir al grupo de Hunters, donde tendrás acceso exclusivo al catálogo privado y exclusivo del grupo.', 'Panama Treasures invites you to join its court, thanks to your trust. Share your details and you will be able to join the Hunters group, where you will have exclusive access to the group’s private and exclusive catalogue.')}
           </p>
 
-          {state === 'done' ? (
+          {token === null ? null : token === '' ? (
+            <div className="border border-gold/30 p-6">
+              <p className="text-offwhite/80">{t('La inscripción es solo con el enlace personal que envía Panama Treasures. Si recibiste uno, ábrelo desde ese mensaje.', 'Sign-up works only with the personal link Panama Treasures sends. If you received one, open it from that message.')}</p>
+              <a href={wa} rel="nofollow" className="btn-primary inline-block mt-5 px-6 py-3 text-sm tracking-wide">{t('Escribir por WhatsApp', 'Message us on WhatsApp')}</a>
+            </div>
+          ) : state === 'done' ? (
             <div role="status" className="border border-gold/40 p-6">
               <p className="text-offwhite">{t('Solicitud recibida. La tienda la revisará y le escribirá por WhatsApp.', 'Request received. The shop will review it and message you on WhatsApp.')}</p>
               <a href={wa} rel="nofollow" className="btn-primary inline-block mt-5 px-6 py-3 text-sm tracking-wide">{t('Escribir por WhatsApp', 'Message us on WhatsApp')}</a>

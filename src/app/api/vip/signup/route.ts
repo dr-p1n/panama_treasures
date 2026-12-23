@@ -10,7 +10,7 @@ const reply = (status: number, body: unknown) =>
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' },
   });
 
-// POST: one request to join the VIP list (the team approves it in the admin). Every rule lives in src/lib/vip-signup-logic.ts.
+// POST: one request to join the VIP list, with a personal link (the team approves it in the admin). Every rule lives in src/lib/vip-signup-logic.ts.
 export async function POST(request: Request) {
   // A browser always sends Origin on a cross-site POST; a form on another site must not be able to fill the queue.
   const origin = request.headers.get('origin');

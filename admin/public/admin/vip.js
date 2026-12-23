@@ -11,6 +11,7 @@ const INTEREST_LABEL = { watch: 'Relojes', jewelry: 'Joyas', gem: 'Gemas', colle
 const day = (d) => (d ? new Intl.DateTimeFormat('es', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${d}T00:00:00Z`)) : '—');
 // The staff member sends the invitation from their own WhatsApp: this only opens a prefilled chat, nothing is sent from here.
 export const whatsappHref = (phone, name, link) => `https://wa.me/${phone}?text=${encodeURIComponent(`Hola ${name}, le comparto su invitación privada de Panama Treasures: ${link}`)}`;
+export const signupHref = (phone, name, link) => `https://wa.me/${phone}?text=${encodeURIComponent(`Hola ${name}, Panama Treasures te invita a ser un Hunter. Este enlace es personal: ${link}`)}`;
 const EMAIL_RESULT = {
   sent: 'Se envió también por e-mail.',
   failed: 'No se pudo enviar el e-mail. Copie el enlace y envíelo por WhatsApp.',
@@ -42,7 +43,13 @@ export function renderVip(body) {
   const newInvite = fold('new-invite', '+ Crear invitación', 'add',
     el('div', { class: 'row' }, label, days, el('button', { type: 'button', class: 'btn primary', onclick: createInvite }, 'Crear invitación')));
 
-  const joinBox = el('div');
+  const linkName = el('input', { type: 'text', maxlength: '100', placeholder: 'Nombre del cliente', 'aria-label': 'Nombre del cliente' });
+  const linkPhone = el('input', { type: 'tel', maxlength: '30', placeholder: 'Su WhatsApp', 'aria-label': 'WhatsApp del cliente' });
+  const linkDays = el('input', { type: 'number', min: '1', max: '365', step: '1', inputmode: 'numeric', placeholder: 'Días (vacío = no vence)', 'aria-label': 'Días de vigencia del enlace' });
+  const newLink = fold('join', '+ Enlace de Hunter para un cliente', 'add',
+    el('div', { class: 'row' }, linkName, linkPhone, linkDays, el('button', { type: 'button', class: 'btn primary', onclick: createSignupLink }, 'Crear enlace')));
+  const linkFresh = el('div'); // the one place a new sign-up link is shown
+  const linksBox = el('div');
   const requestsBox = el('div', { class: 'collections' }, el('p', { class: 'muted small' }, 'Cargando…'));
   const approved = el('div'); // the invitation of the request just approved, next to the queue
   const requestsTitle = el('h3', {}, 'Solicitudes de inscripción');
@@ -52,8 +59,8 @@ export function renderVip(body) {
       el('p', { class: 'muted small' }, 'Los clientes invitados al espacio privado. Cada cliente recibe su propio enlace; usted puede revocarlo en cualquier momento. Las piezas que ven están en Inventario > Menú privado.')),
     el('section', { class: 'card' },
       requestsTitle,
-      el('p', { class: 'muted small' }, 'Quien se inscribe con el enlace o el QR queda aquí por aprobar. No está en la lista ni ve el menú privado hasta que usted lo apruebe.'),
-      joinBox, approved, requestsBox),
+      el('p', { class: 'muted small' }, 'Cada enlace es para una sola persona: solo acepta el WhatsApp que usted ponga y sirve una vez. Quien se inscribe queda aquí por aprobar.'),
+      newLink, linkFresh, linksBox, approved, requestsBox),
     el('section', { class: 'card' },
       el('h3', {}, 'Clientes VIP'),
       el('p', { class: 'muted small' }, 'La lista de la tienda. Son datos personales: solo se ven aquí y se borran a solicitud del cliente. Las invitaciones se crean desde cada cliente.'),
@@ -71,7 +78,7 @@ export function renderVip(body) {
       invitesBox.replaceChildren(...(out.invites.length ? out.invites.map(inviteRow) : [el('p', { class: 'muted small' }, 'Todavía no hay invitaciones.')]));
       clients = out.clients;
       drawClients();
-      if (!joinBox.firstChild) joinBox.replaceChildren(joinCard(out.join));
+      linksBox.replaceChildren(...out.signupLinks.map(signupLinkRow));
       requestsTitle.textContent = `Solicitudes de inscripción${out.requests.length ? ` (${out.requests.length})` : ''}`;
       requestsBox.replaceChildren(...(out.requests.length ? out.requests.map(requestRow) : [el('p', { class: 'muted small' }, 'No hay solicitudes por aprobar.')]));
       newClientBox.replaceChildren(fold('new-client', '+ Nuevo cliente', 'add', clientForm(null)));
@@ -104,33 +111,31 @@ export function renderVip(body) {
     } catch (err) { toast(err.message, { tone: 'error' }); }
   }
 
-  async function copyText(text, field, done) {
-    try { await navigator.clipboard.writeText(text); toast(done); } catch { field.select(); toast('Seleccione y copie el enlace.'); }
+  async function createSignupLink() {
+    try {
+      const out = await api(`${BASE}/join-links`, { method: 'POST', body: { name: linkName.value, whatsapp: linkPhone.value, days: linkDays.value } });
+      linkName.value = ''; linkPhone.value = ''; linkDays.value = '';
+      newLink.open = false;
+      const link = el('input', { type: 'text', readonly: true, value: out.link, 'aria-label': 'Enlace de Hunter' });
+      const copy = el('button', { type: 'button', class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(out.link); toast('Enlace copiado.'); } catch { link.select(); toast('Seleccione y copie el enlace.'); } } }, 'Copiar enlace');
+      linkFresh.replaceChildren(el('div', { class: 'notice' },
+        el('p', {}, el('strong', {}, `Enlace para ${out.name}. Envíelo ahora: no se volverá a mostrar.`)),
+        el('p', { class: 'small' }, `Solo sirve con el WhatsApp ${out.whatsapp}${out.expiresAt ? ` · vence ${stamp(out.expiresAt)}` : ''}`),
+        link, el('div', { class: 'row' }, copy,
+          el('a', { class: 'btn primary', href: signupHref(out.whatsapp, out.name, out.link), target: '_blank', rel: 'noopener' }, 'Enviar por WhatsApp'))));
+      await load();
+    } catch (err) { toast(err.message, { tone: 'error' }); }
   }
 
-  // The link to share and its QR to print for the shop. The QR is black on white with its quiet zone, or a phone cannot read it.
-  function joinCard(join) {
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(NS, 'svg');
-    const { d, side } = join.qr;
-    for (const [k, v] of [['xmlns', NS], ['viewBox', `0 0 ${side} ${side}`], ['width', '200'], ['height', '200'], ['role', 'img'], ['aria-label', 'Código QR del enlace de inscripción'], ['shape-rendering', 'crispEdges']]) svg.setAttribute(k, v);
-    const back = document.createElementNS(NS, 'rect');
-    back.setAttribute('width', String(side)); back.setAttribute('height', String(side)); back.setAttribute('fill', '#fff');
-    const dots = document.createElementNS(NS, 'path');
-    dots.setAttribute('d', d); dots.setAttribute('fill', '#000');
-    svg.append(back, dots);
-    const link = el('input', { type: 'text', readonly: true, value: join.link, 'aria-label': 'Enlace de inscripción' });
-    const download = () => {
-      const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
-      const a = el('a', { href: url, download: 'qr-lista-vip.svg' });
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+  function signupLinkRow(l) {
+    const state = { active: 'sin usar', expired: 'vencido', blocked: 'bloqueado: varios números equivocados' }[l.state];
+    const revoke = async () => {
+      if (!globalThis.confirm(`¿Anular el enlace de ${l.name}? Deja de funcionar de inmediato.`)) return;
+      try { await api(`${BASE}/join-links/${l.id}/revoke`, { method: 'POST', body: {} }); await load(); } catch (err) { toast(err.message, { tone: 'error' }); }
     };
-    return fold('join', 'Enlace y QR de inscripción', 'sect', link,
-      el('div', { class: 'row' },
-        el('button', { type: 'button', class: 'btn', onclick: () => copyText(join.link, link, 'Enlace copiado.') }, 'Copiar enlace'),
-        el('button', { type: 'button', class: 'btn', onclick: download }, 'Descargar QR')),
-      svg);
+    return el('div', { class: 'row' },
+      el('p', { class: 'muted small' }, `${l.name} · ${l.whatsapp} · ${state} · creado ${stamp(l.createdAt)}`),
+      el('button', { type: 'button', class: 'btn', onclick: revoke }, 'Anular'));
   }
 
   function requestRow(r) {
