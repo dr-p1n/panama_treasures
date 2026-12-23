@@ -86,7 +86,7 @@ function render(me) {
     if (tab === 'leads') return renderAppointments(body);
     if (tab === 'consultas') return renderConsultas(body);
     if (tab === 'people') return renderPeople(body);
-    if (tab === 'vip') return renderVip(body);
+    if (tab === 'vip') return renderVip(body, show);
     if (tab === 'private-menu') return renderPrivateMenu(body);
     if (tab === 'sales-report') return renderSalesReport(body);
     if (tab === 'loyalty-summary') return renderLoyaltySummary(body, me, show);

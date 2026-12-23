@@ -1470,3 +1470,9 @@ export async function revokeSignupLink(db, { id, now }) {
   const res = await db.prepare(`UPDATE vip_signup_links SET revoked_at = ?, name = '', whatsapp = '' WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL`).bind(now, id).run();
   return res.meta.changes === 1;
 }
+
+/** The private catalog at a glance: what invited clients see today (visible and not past its reservation) and what is hidden from them. */
+export async function countCatalog(db, now) {
+  const r = await db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(active = 1 AND (reserved_until IS NULL OR reserved_until >= ?)), 0) AS visible FROM vip_entries`).bind(now).first();
+  return { visible: Number(r.visible), hidden: Number(r.total) - Number(r.visible) };
+}

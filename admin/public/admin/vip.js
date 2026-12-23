@@ -2,6 +2,7 @@
 // announcement. The Menú privado (the pieces and offers invited clients see) is a screen of Inventario: see private-menu.js.
 // Nothing here is on the public site or in the catalog. Client data is personal: it never leaves the admin.
 import { api, el, fold, toast } from './dom.js';
+import { catalogWindow } from './catalog-window.js';
 import { countBy, filterItems } from './filter-format.js';
 import { filterBar } from './list-filter.js';
 
@@ -20,7 +21,7 @@ const EMAIL_RESULT = {
 };
 const stamp = (ms) => (ms == null ? '—' : new Intl.DateTimeFormat('es', { timeZone: 'America/Panama', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms)));
 
-export function renderVip(body) {
+export function renderVip(body, go) {
   const invitesBox = el('div', { class: 'collections' }, el('p', { class: 'muted small' }, 'Cargando…'));
   const clientsBox = el('div', { class: 'collections' });
   const newClientBox = el('div', { class: 'collections' }); // "Nuevo cliente" stays out of the search: it is not a client yet
@@ -54,9 +55,12 @@ export function renderVip(body) {
   const approved = el('div'); // the invitation of the request just approved, next to the queue
   const requestsTitle = el('h3', {}, 'Solicitudes de inscripción');
 
+  const catalogBox = el('div');
+
   body.replaceChildren(
     el('section', { class: 'card' },
       el('p', { class: 'muted small' }, 'Los clientes invitados al espacio privado. Cada cliente recibe su propio enlace; usted puede revocarlo en cualquier momento. Las piezas que ven están en Inventario > Menú privado.')),
+    catalogBox,
     el('section', { class: 'card' },
       requestsTitle,
       el('p', { class: 'muted small' }, 'Cada enlace es para una sola persona: solo acepta el WhatsApp que usted ponga y sirve una vez. Quien se inscribe queda aquí por aprobar.'),
@@ -78,6 +82,7 @@ export function renderVip(body) {
       invitesBox.replaceChildren(...(out.invites.length ? out.invites.map(inviteRow) : [el('p', { class: 'muted small' }, 'Todavía no hay invitaciones.')]));
       clients = out.clients;
       drawClients();
+      catalogBox.replaceChildren(catalogWindow(out.privateCatalog, () => go('private-menu')));
       linksBox.replaceChildren(...out.signupLinks.map(signupLinkRow));
       requestsTitle.textContent = `Solicitudes de inscripción${out.requests.length ? ` (${out.requests.length})` : ''}`;
       requestsBox.replaceChildren(...(out.requests.length ? out.requests.map(requestRow) : [el('p', { class: 'muted small' }, 'No hay solicitudes por aprobar.')]));

@@ -7,6 +7,7 @@ import { createUpcoming } from './upcoming.js';
 import { createSalesDesk } from './sales-desk.js';
 import { createPublishBar } from './publish-bar.js';
 import { whenPanama } from './campaigns-format.js';
+import { catalogWindow } from './catalog-window.js';
 import { box, brandChart, salesChart } from './charts.js';
 import { brandRows } from './charts-format.js';
 import { SUMMARY_TEXT as T, attentionRows, campaignHeading } from './summary-format.js';
@@ -88,5 +89,6 @@ export async function renderSummary(body, me, go) {
     money || month,
     citas,
     inventory,
+    s.privateCatalog && can('private-menu') ? catalogWindow(s.privateCatalog, () => go('private-menu')) : null,
     rest.length ? el('details', { class: 'bd-fold' }, el('summary', {}, 'Ver más ↓'), el('div', { class: 'bd' }, rest)) : null));
 }
