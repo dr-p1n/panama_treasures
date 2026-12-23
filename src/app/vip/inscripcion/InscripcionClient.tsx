@@ -66,14 +66,14 @@ function InscripcionContent() {
       <Header />
       <section className="pt-32 pb-16 px-6">
         <div className="max-w-xl mx-auto">
-          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">Hunters</p>
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">Hunters · {t('Solo por invitación', 'By invitation only')}</p>
           <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight mb-4">{t('Conviértete en un Hunter', 'Become a Hunter')}</h1>
           <ul className="text-offwhite/80 leading-relaxed mb-5 list-disc pl-5 marker:text-gold space-y-1">
             <li>{t('Desafío semanal de los Hunters.', 'The Hunters’ weekly challenge.')}</li>
             <li>{t('Recompensas exclusivas para Hunters.', 'Exclusive rewards for Hunters.')}</li>
           </ul>
           <p className="text-offwhite/60 leading-relaxed mb-8">
-            {t('Déjenos sus datos. Esto es una solicitud: cuando la tienda la apruebe, le enviará su invitación por WhatsApp.', 'Leave your details. This is a request: once the shop approves it, it will send your invitation on WhatsApp.')}
+            {t('Déjenos sus datos. Cuando la tienda apruebe su solicitud, le escribirá por WhatsApp para sumarle al grupo de Hunters.', 'Leave your details. Once the shop approves your request, it will message you on WhatsApp to add you to the Hunters group.')}
           </p>
 
           {state === 'done' ? (
