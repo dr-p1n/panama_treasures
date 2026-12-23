@@ -172,6 +172,14 @@ test('Por responder: pending requests are announced to owner and editor, never t
   assert.equal(JSON.stringify(sales).includes('Ana Pérez'), false);
 });
 
+test('private catalog window: owner and editor get how many entries invited clients see today; sales gets nothing', async () => {
+  const db = fixture();
+  const add = db.raw.prepare(`INSERT INTO vip_entries (kind, title_es, active, reserved_until, created_at, updated_at, updated_by) VALUES ('piece', 'x', ?, ?, 0, 0, 'x')`);
+  add.run(1, null); add.run(0, null); add.run(1, 1);
+  for (const path of ['/admin/api/summary', '/admin/api/vip']) assert.deepEqual((await get(db, 'ed@x.com', path)).privateCatalog, { visible: 1, hidden: 2 }, path);
+  assert.equal((await get(db, 'sales@x.com', '/admin/api/summary')).privateCatalog, undefined);
+});
+
 // ── Perfiles ──
 const people = () => {
   const db = fixture();

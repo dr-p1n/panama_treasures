@@ -1,7 +1,7 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
-  confirmedInSlot, createAppointment, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, createSignupLink, listSignupLinkRows, revokeSignupLink, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
+  confirmedInSlot, createAppointment, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, countCatalog, createSignupLink, listSignupLinkRows, revokeSignupLink, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, countPendingCollectibleDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, listUpcomingAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
@@ -721,6 +721,7 @@ async function listVip(request, env) {
   return json({
     invites: presented, entries: entries.map(presentEntry), now, emailConsentText: EMAIL_CONSENT_TEXT,
     requests: requests.map((r) => presentRequest(r, clients.filter((c) => c.whatsapp && phoneDigits(c.whatsapp) === r.whatsapp))),
+    privateCatalog: await countCatalog(env.DB, now),
     signupLinks: (await listSignupLinkRows(env.DB)).map((r) => presentSignupLink(r, now)),
     clients: clients.map((c) => presentClient(c, purchases.filter((p) => p.client_id === c.id), byClient(c.id))),
   });
@@ -1033,6 +1034,7 @@ async function getSummary(env, user) {
     };
   }
   if (roleCan('consultas')) out.consultas = { new: await countNewConsultas(env.DB) };
+  if (roleCan('vip')) out.privateCatalog = await countCatalog(env.DB, now);
   // The second catalog (jewelry and gems), apart from the watches above.
   {
     const [jc, jr] = await Promise.all([countJewelsByStatus(env.DB), listRecentNewJewels(env.DB, now - 2 * WEEK_MS)]);
