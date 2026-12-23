@@ -155,21 +155,22 @@ function CuentaContent() {
       <Header />
       <section className="pt-32 pb-20 px-6">
         <div className="max-w-md mx-auto">
-          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">Panama Treasures</p>
-          <h1 className="font-display text-4xl text-offwhite font-light leading-tight mb-6">{phase === 'in' ? 'Mis datos' : 'Mi Bóveda'}</h1>
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">{phase === 'in' ? 'Panama Treasures' : 'Tu Bóveda'}</p>
+          <h1 className="font-display text-4xl text-offwhite font-light leading-tight mb-6">{phase === 'in' ? 'Mis datos' : 'Abona y compra tus tesoros'}</h1>
 
           {phase === 'checking' ? <p className="text-offwhite/60" role="status">Cargando…</p> : null}
 
           {phase === 'form' ? (
             <form onSubmit={sendPin} noValidate className="space-y-5">
-              <p className="leading-relaxed text-offwhite/70">Escriba su correo y le enviamos un código. Si es su primera vez, aquí mismo se crea su cuenta.</p>
+              <p className="leading-relaxed text-offwhite/70">Tu Bóveda es tu wallet digital en Panama Treasures: certificados de regalo, abonos a piezas y metas a largo plazo.</p>
               <label className="block">
                 <span className="text-xs uppercase tracking-widest text-offwhite/60">Correo</span>
                 <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} className="form-input" />
               </label>
               {error ? <p role="alert" className="text-sm text-gold">{error}</p> : null}
               <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? 'Enviando…' : 'Enviarme un código'}</button>
-              <p className="text-xs text-offwhite/50">No necesita contraseña.</p>
+              <p className="text-xs text-offwhite/50">Sin contraseña. Si es tu primera vez, tu cuenta se crea al entrar.</p>
+              <p className="text-xs text-offwhite/50">Al continuar, aceptas nuestra <Link href="/privacy-policy" className="underline hover:text-gold">política de privacidad</Link>.</p>
             </form>
           ) : null}
 
