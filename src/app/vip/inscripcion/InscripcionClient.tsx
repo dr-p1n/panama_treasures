@@ -73,7 +73,7 @@ function InscripcionContent() {
             <li>{t('Recompensas exclusivas para Hunters.', 'Exclusive rewards for Hunters.')}</li>
           </ul>
           <p className="text-offwhite/60 leading-relaxed mb-8">
-            {t('Panama Treasures invita a sus clientes frecuentes. Déjenos sus datos: cuando la tienda los confirme, le escribirá por WhatsApp para sumarle al grupo de Hunters.', 'Panama Treasures invites its regular clients. Leave your details: once the shop confirms them, it will message you on WhatsApp to add you to the Hunters group.')}
+            {t('Panama Treasures invita a sus clientes frecuentes. Déjenos sus datos y la tienda le escribirá por WhatsApp para sumarle al grupo de Hunters.', 'Panama Treasures invites its regular clients. Leave your details and the shop will message you on WhatsApp to add you to the Hunters group.')}
           </p>
 
           {state === 'done' ? (
