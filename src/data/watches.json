@@ -287,7 +287,7 @@
     "brand": "Cartier",
     "model": "tank solo",
     "reference": "3170",
-    "movement": "Automatic",
+    "movement": "Quartz",
     "caseSizeMm": 24,
     "priceUsd": 3950,
     "hasBox": true,
@@ -301,8 +301,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-22"
   },
   {
     "id": "pt-014",
@@ -2567,8 +2568,9 @@
         2772
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-22"
   },
   {
     "id": "pt-114",

@@ -59,11 +59,6 @@
         "wasPriceUsd": null
       },
       {
-        "id": "pt-013",
-        "priceUsd": 3300,
-        "wasPriceUsd": null
-      },
-      {
         "id": "pt-017",
         "priceUsd": 1500,
         "wasPriceUsd": null
@@ -408,16 +403,6 @@
       {
         "id": "pt-012",
         "priceUsd": 4000,
-        "wasPriceUsd": null
-      },
-      {
-        "id": "pt-013",
-        "priceUsd": 3000,
-        "wasPriceUsd": null
-      },
-      {
-        "id": "pt-113",
-        "priceUsd": 1400,
         "wasPriceUsd": null
       },
       {
