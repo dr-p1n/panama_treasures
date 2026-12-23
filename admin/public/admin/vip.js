@@ -5,6 +5,7 @@ import { api, el, fold, toast } from './dom.js';
 import { catalogWindow } from './catalog-window.js';
 import { countBy, filterItems } from './filter-format.js';
 import { filterBar } from './list-filter.js';
+import { EMAIL_RESULT, once } from './invite-result.js';
 
 const BASE = '/admin/api/vip';
 const STATE_LABEL = { active: 'Activa', revoked: 'Revocada', expired: 'Vencida' };
@@ -13,12 +14,6 @@ const day = (d) => (d ? new Intl.DateTimeFormat('es', { timeZone: 'UTC', day: 'n
 // The staff member sends the invitation from their own WhatsApp: this only opens a prefilled chat, nothing is sent from here.
 export const whatsappHref = (phone, name, link, group = '') => `https://wa.me/${phone}?text=${encodeURIComponent(`Hola ${name}, te comparto tu invitación privada de Panama Treasures: ${link}${group ? `\n\nÚnete también al grupo de Hunters: ${group}` : ''}`)}`;
 export const signupHref = (phone, name, link) => `https://wa.me/${phone}?text=${encodeURIComponent(`Hola ${name}, Panama Treasures te invita a ser un Hunter. Este enlace es personal: ${link}`)}`;
-const EMAIL_RESULT = {
-  sent: 'Se envió también por e-mail.',
-  failed: 'No se pudo enviar el e-mail. Copie el enlace y envíelo por WhatsApp.',
-  skipped: 'El envío de e-mails todavía no está configurado: envíe el enlace por WhatsApp.',
-  not_allowed: 'Este cliente no tiene e-mail con consentimiento vigente: no se envió nada por e-mail.',
-};
 const stamp = (ms) => (ms == null ? '—' : new Intl.DateTimeFormat('es', { timeZone: 'America/Panama', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms)));
 
 export function renderVip(body, go) {
@@ -36,13 +31,16 @@ export function renderVip(body, go) {
     onChange: drawClients,
   });
   bar.node.hidden = true;
-  const fresh = el('div'); // the one place a new code is shown
+  // A new code is shown once, where it was created: in the client's card (`notices`, kept in memory so a redraw does not lose it) or here.
+  const fresh = el('div');
+  const notices = new Map(); // client id -> { inviteId, node }
+  const busy = new Set(); // invitations being created
   let consentText = ''; // the fixed e-mail consent wording, read from the server so the screen and the record never drift
   const label = el('input', { type: 'text', maxlength: '100', placeholder: 'Para quién es (nota interna, p. ej. Sr. Pérez)', 'aria-label': 'Nombre o nota de la invitación' });
   const days = el('input', { type: 'number', min: '1', max: '365', step: '1', inputmode: 'numeric', placeholder: 'Días de vigencia (vacío = no vence)', 'aria-label': 'Días de vigencia' });
 
   const newInvite = fold('new-invite', '+ Crear invitación', 'add',
-    el('div', { class: 'row' }, label, days, el('button', { type: 'button', class: 'btn primary', onclick: createInvite }, 'Crear invitación')));
+    el('div', { class: 'row' }, label, days, el('button', { type: 'button', class: 'btn primary', onclick: (e) => createInvite(e.currentTarget) }, 'Crear invitación')));
 
   const linkName = el('input', { type: 'text', maxlength: '100', placeholder: 'Nombre del cliente', 'aria-label': 'Nombre del cliente' });
   const linkPhone = el('input', { type: 'tel', maxlength: '30', placeholder: 'Su WhatsApp', 'aria-label': 'WhatsApp del cliente' });
@@ -108,24 +106,28 @@ export function renderVip(body, go) {
   /** Draws the clients that match the search and the chips; the chips' counts always come from the whole list. */
   function drawClients() {
     const { query, picks } = bar.state;
-    const rows = filterItems(clients, {
+    const matches = new Set(filterItems(clients, {
       query,
       text: (c) => [c.name, c.whatsapp, c.notes, c.consentNote, ...c.interests.map((i) => INTEREST_LABEL[i]), ...c.purchases.map((p) => p.description)],
       checks: [(c) => !picks.interest || c.interests.includes(picks.interest), (c) => !picks.invite || hasInvite(c) === picks.invite],
-    });
+    }));
+    const rows = clients.filter((c) => matches.has(c) || notices.has(c.id)); // a filter never hides a link not yet copied
     clientsBox.replaceChildren(...(clients.length ? rows.map(clientCard) : [el('p', { class: 'muted small' }, 'Todavía no hay clientes en la lista.')]));
     bar.node.hidden = !clients.length;
     bar.update({ countsByGroup: { interest: countBy(clients, (c) => c.interests), invite: countBy(clients, hasInvite) }, shown: rows.length, total: clients.length });
   }
 
-  async function createInvite() {
-    try {
-      const out = await api(`${BASE}/invites`, { method: 'POST', body: { label: label.value, days: days.value } });
-      label.value = ''; days.value = '';
-      newInvite.open = false;
-      showFresh(out, null);
-      await load();
-    } catch (err) { toast(err.message, { tone: 'error' }); }
+  function createInvite(button) {
+    return once(busy, 'new', button, async () => {
+      try {
+        const out = await api(`${BASE}/invites`, { method: 'POST', body: { label: label.value, days: days.value } });
+        label.value = ''; days.value = '';
+        newInvite.open = false;
+        showFresh(out, null);
+        await load();
+        fresh.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      } catch (err) { toast(err.message, { tone: 'error' }); }
+    });
   }
 
   async function saveGroupLink() {
@@ -190,24 +192,25 @@ export function renderVip(body, go) {
   }
 
   // The one place a code is shown. With a client, a WhatsApp button opens a prefilled chat from the staff member's own phone.
+  function freshNotice(out, client) {
+    const link = el('input', { type: 'text', readonly: true, value: out.link, 'aria-label': 'Enlace de la invitación' });
+    const copy = el('button', { type: 'button', class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(out.link); toast('Enlace copiado.'); } catch { link.select(); toast('Seleccione y copie el enlace.'); } } }, 'Copiar enlace');
+    return el('div', { class: 'notice', role: 'status' },
+      el('p', {}, el('strong', {}, 'Invitación creada. Cópiela ahora: no se volverá a mostrar.')),
+      el('p', { class: 'small' }, `Código ${out.code}${out.expiresAt ? ` · vence ${stamp(out.expiresAt)}` : ' · no vence'}`),
+      EMAIL_RESULT[out.email] ? el('p', { class: 'small' }, el('strong', {}, EMAIL_RESULT[out.email])) : null,
+      link, el('div', { class: 'row' }, copy,
+        client?.whatsapp ? el('a', { class: 'btn primary', href: whatsappHref(client.whatsapp, client.name, out.link, groupLink), target: '_blank', rel: 'noopener' }, 'Enviar por WhatsApp') : null));
+  }
+
   function showFresh(out, client, box = fresh) {
-    {
-      const link = el('input', { type: 'text', readonly: true, value: out.link, 'aria-label': 'Enlace de la invitación' });
-      const copy = el('button', { type: 'button', class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(out.link); toast('Enlace copiado.'); } catch { link.select(); toast('Seleccione y copie el enlace.'); } } }, 'Copiar enlace');
-      box.replaceChildren(el('div', { class: 'notice' },
-        el('p', {}, el('strong', {}, 'Invitación creada. Cópiela ahora: no se volverá a mostrar.')),
-        el('p', { class: 'small' }, `Código ${out.code}${out.expiresAt ? ` · vence ${stamp(out.expiresAt)}` : ' · no vence'}`),
-        out.email && out.email !== 'not_requested' ? el('p', { class: 'small' }, EMAIL_RESULT[out.email]) : null,
-        link, el('div', { class: 'row' }, copy,
-          client?.whatsapp ? el('a', { class: 'btn primary', href: whatsappHref(client.whatsapp, client.name, out.link, groupLink), target: '_blank', rel: 'noopener' }, 'Enviar por WhatsApp') : null)));
-      if (box === fresh) globalThis.scrollTo?.({ top: 0, behavior: 'smooth' });
-      else box.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-    }
+    box.replaceChildren(freshNotice(out, client));
+    box.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }
 
   async function revoke(inv) {
     if (!globalThis.confirm(`¿Revocar la invitación de ${inv.label}? Su enlace deja de funcionar de inmediato.`)) return;
-    try { await api(`${BASE}/invites/${inv.id}/revoke`, { method: 'POST', body: {} }); toast('Invitación revocada.'); await load(); } catch (err) { toast(err.message, { tone: 'error' }); }
+    try { await api(`${BASE}/invites/${inv.id}/revoke`, { method: 'POST', body: {} }); toast('Invitación revocada.'); for (const [id, n] of notices) if (n.inviteId === inv.id) notices.delete(id); await load(); } catch (err) { toast(err.message, { tone: 'error' }); }
   }
 
   function inviteRow(inv) {
@@ -217,12 +220,19 @@ export function renderVip(body, go) {
       inv.state === 'active' ? el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn danger', onclick: () => revoke(inv) }, 'Revocar')) : null);
   }
 
-  async function inviteClient(c, daysInput, sendEmail) {
-    try {
-      const out = await api(`${BASE}/invites`, { method: 'POST', body: { clientId: c.id, days: daysInput.value, sendEmail: Boolean(sendEmail) } });
-      showFresh(out, c);
-      await load();
-    } catch (err) { toast(err.message, { tone: 'error' }); }
+  async function inviteClient(c, button, daysInput, sendEmail) {
+    let created = false;
+    await once(busy, c.id, button, async () => {
+      try {
+        const out = await api(`${BASE}/invites`, { method: 'POST', body: { clientId: c.id, days: daysInput.value, sendEmail: Boolean(sendEmail) } });
+        notices.set(c.id, { inviteId: out.id, node: freshNotice(out, c) });
+        created = true;
+      } catch (err) { toast(err.message, { tone: 'error' }); }
+    });
+    drawClients(); // a card drawn while this ran has its button disabled
+    if (!created) return;
+    await load(); // if it fails, the notice is already on screen
+    notices.get(c.id)?.node.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }
 
   function clientCard(c) {
@@ -239,7 +249,8 @@ export function renderVip(body, go) {
     const open = c.invites.filter((i) => i.state === 'active').length;
     const emailBox = el('input', { type: 'checkbox', disabled: !c.emailable, 'aria-label': 'Enviar también por e-mail' });
     const emailLine = c.emailOptOutAt ? `E-mail: se dio de baja el ${stamp(c.emailOptOutAt)}` : c.emailable ? `E-mail ${c.email}: consentimiento del ${day(c.emailConsentOn)}` : c.email ? 'E-mail: falta registrar su consentimiento' : 'E-mail: sin dirección';
-    return el('details', { class: 'para' },
+    const notice = notices.get(c.id)?.node;
+    return el('details', { class: 'para', open: Boolean(notice) },
       el('summary', {}, el('strong', {}, c.name), ' ', ...c.interests.map((i) => el('span', { class: 'badge' }, INTEREST_LABEL[i])), open ? el('span', { class: 'badge' }, `${open} invitación activa`) : null),
       el('p', { class: 'muted small' }, `WhatsApp ${c.whatsapp || '—'} · consentimiento: ${c.consentNote || '—'} (${day(c.consentOn)}) · añadido por ${c.createdBy}`),
       el('p', { class: 'muted small' }, emailLine),
@@ -249,7 +260,8 @@ export function renderVip(body, go) {
       el('div', { class: 'row' }, what, when, el('button', { type: 'button', class: 'btn', onclick: addPurchase }, 'Añadir compra')),
       el('h4', {}, 'Invitación'),
       c.invites.length ? el('p', { class: 'muted small' }, c.invites.map((i) => `${STATE_LABEL[i.state]} · abierta ${i.uses} vez/veces${i.lastSeenAt ? `, la última ${stamp(i.lastSeenAt)}` : ''}`).join(' | ')) : null,
-      el('div', { class: 'row' }, days, el('label', { class: 'check' }, emailBox, ' Enviar también por e-mail'), el('button', { type: 'button', class: 'btn primary', onclick: () => inviteClient(c, days, emailBox.checked) }, 'Crear invitación')),
+      el('div', { class: 'row' }, days, el('label', { class: 'check' }, emailBox, ' Enviar también por e-mail'), el('button', { type: 'button', class: 'btn primary', disabled: busy.has(c.id), onclick: (e) => inviteClient(c, e.currentTarget, days, emailBox.checked) }, 'Crear invitación')),
+      notice,
       clientForm(c));
   }
 
