@@ -62,10 +62,7 @@ function Wallet({ email }: { email: string }) {
         </p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-2xl border border-gold/30 bg-navy-light p-4"><p className="mb-1 text-xs text-offwhite/60">Saldo en lingotes</p><p className="font-display text-3xl font-bold text-gold">{usd(w.certificatesCents)}</p></div>
-        <Link href="/cuenta/puntos" className="rounded-2xl border border-gold/30 bg-navy-light p-4"><p className="mb-1 text-xs text-offwhite/60">Puntos</p><p className="font-display text-3xl font-bold text-offwhite">{w.points.toLocaleString('en-US')}</p></Link>
-      </div>
+      <div className="rounded-2xl border border-gold/30 bg-navy-light p-4"><p className="mb-1 text-xs text-offwhite/60">Saldo en lingotes</p><p className="font-display text-3xl font-bold text-gold">{usd(w.certificatesCents)}</p></div>
 
       <section aria-labelledby="certs">
         <h2 id="certs" className="mb-3 text-sm font-semibold text-offwhite">Sus lingotes</h2>
