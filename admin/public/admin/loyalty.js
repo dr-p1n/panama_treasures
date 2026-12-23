@@ -456,7 +456,7 @@ export function renderLoyaltySettings(body) {
       const mult = el('select', {}, el('option', { value: '1', selected: s.multiplier === 1 }, 'x1 (normal)'), el('option', { value: '2', selected: s.multiplier === 2 }, 'x2 (campaña activa)'));
       const exp = el('input', { type: 'number', min: '1', max: '3650', placeholder: 'Vacío = no vencen', value: s.giftExpiryDays ? String(s.giftExpiryDays) : '' });
       const dexp = el('input', { type: 'number', min: '1', max: '3650', placeholder: 'Vacío = no vencen', value: s.discountExpiryDays ? String(s.discountExpiryDays) : '' });
-      const vipn = el('input', { type: 'number', min: '1', max: '20', inputmode: 'numeric', placeholder: 'Ej.: 2', value: String(s.vipAfterPurchases ?? 2), 'aria-label': 'Compras para entrar a la lista VIP' });
+      const vipn = el('input', { type: 'number', min: '1', max: '20', inputmode: 'numeric', placeholder: 'Ej.: 2', value: String(s.vipAfterPurchases ?? 2), 'aria-label': 'Compras para entrar a la lista de Hunters' });
       const part = el('input', { type: 'checkbox', checked: s.giftPartialUse !== false });
       const g = s.gift || { minCents: 2_500, maxCents: 200_000, quickCents: [10_000, 25_000, 50_000, 100_000] };
       const gmin = el('input', { type: 'number', min: '1', max: '50000', inputmode: 'numeric', placeholder: 'Ej.: 25', value: String(g.minCents / 100), 'aria-label': 'Monto mínimo de un lingote a medida (USD)' });
@@ -496,9 +496,9 @@ export function renderLoyaltySettings(body) {
           el('label', { class: 'field' }, el('span', {}, 'Listas abiertas a la vez por cliente'), wopen, errs.wishMaxOpen),
           el('label', { class: 'field' }, el('span', {}, 'Tope de los botones rápidos de un aporte (USD)'), wcap, errs.wishQuickCapUsd)),
         el('p', { class: 'hint' }, 'Límites de las listas de deseos: el rango de la meta que el cliente puede escribir, cuántas listas puede tener abiertas a la vez y hasta qué monto salen los botones rápidos al aportar (son los montos rápidos de arriba que no pasan de este tope). Los cuatro campos van juntos; si los vacía todos, vuelven los de antes: meta de $100 a $10,000, 5 listas y tope de $500. Cambiarlos no afecta a las listas ya creadas ni a los aportes ya pagados.')),
-      fold('extra', 'Descuentos y lista VIP', 'sect',
+      fold('extra', 'Descuentos y lista de Hunters', 'sect',
         el('label', { class: 'field' }, el('span', {}, 'Días que dura un descuento nuevo'), dexp, el('p', { class: 'hint' }, 'Solo afecta a los descuentos que se canjeen después de guardar. Vacío = no vencen.'), errs.discountExpiryDays),
-        el('label', { class: 'field' }, el('span', {}, 'Compras para entrar a la lista VIP'), vipn, el('p', { class: 'hint' }, 'Quien compra esta cantidad de piezas pasa solo a la lista VIP (Clientes → VIP), con la nota «permiso por confirmar». Empieza en 2.'), errs.vipAfterPurchases)),
+        el('label', { class: 'field' }, el('span', {}, 'Compras para entrar a la lista de Hunters'), vipn, el('p', { class: 'hint' }, 'Quien compra esta cantidad de piezas pasa solo a la lista de Hunters (Clientes → Hunters), con la nota «permiso por confirmar». Empieza en 2.'), errs.vipAfterPurchases)),
       fold('levels', 'Niveles del club', 'sect',
         lv.node, el('p', { class: 'hint' }, 'Los niveles se miden con los puntos ganados en total. Si no hay ninguno, los clientes no ven nivel.'), errs.levels),
       el('div', { class: 'row' }, save));

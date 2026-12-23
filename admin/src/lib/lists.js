@@ -17,7 +17,7 @@ export function clientsCsv(rows) {
 }
 
 export function appointmentsCsv(rows) {
-  const head = ['Solicitada el', 'Horario', 'Tipo', 'Pieza', 'Nombre', 'WhatsApp', 'Correo', 'Mensaje', 'Idioma', 'Estado', 'Consentimiento', 'Versión del texto', 'Atendida por', 'Atendida el', 'Cotización (USD)', 'Nota de la cotización', 'Invitación VIP'];
+  const head = ['Solicitada el', 'Horario', 'Tipo', 'Pieza', 'Nombre', 'WhatsApp', 'Correo', 'Mensaje', 'Idioma', 'Estado', 'Consentimiento', 'Versión del texto', 'Atendida por', 'Atendida el', 'Cotización (USD)', 'Nota de la cotización', 'Invitación Hunter'];
   return toCsv(head, rows.map((r) => [
     panamaTime(r.created_at), panamaTime(r.slot_start), KIND_LABEL[r.kind] || r.kind, r.piece, r.name, r.whatsapp, r.email, r.message, r.lang === 'en' ? 'Inglés' : 'Español',
     APPT_STATUS_LABEL[r.status] || r.status, panamaTime(r.consent_at), isStaffConsent(r.consent_version) ? `Anotada por el equipo (${staffConsentLabel(r.consent_version)})` : r.consent_version, r.handled_by ?? '', panamaTime(r.handled_at), r.quote_usd ?? '', r.quote_note ?? '', r.invite_label ?? '',

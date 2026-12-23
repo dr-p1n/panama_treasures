@@ -58,7 +58,7 @@ test('the prompt body and toast: no name means no buyer yet; an existing buyer w
   assert.deepEqual(buyerBody({ buyerId: '7', name: 'Otro', whatsapp: '1' }), { id: 7 });
   assert.deepEqual(buyerBody({ buyerId: '', name: 'Ana', whatsapp: ' 5076000 ' }), { name: 'Ana', whatsapp: '5076000' });
   assert.match(buyerToast({ sale: { buyerId: null }, vip: { promoted: false } }), /Falta anotar/);
-  assert.match(buyerToast({ sale: { buyerId: 1 }, vip: { promoted: true } }), /lista VIP/);
+  assert.match(buyerToast({ sale: { buyerId: 1 }, vip: { promoted: true } }), /lista de Hunters/);
 });
 
 test('roles: the owner and sales read and set buyers; an editor does not (buyers are personal data)', async () => {

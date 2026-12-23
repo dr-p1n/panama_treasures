@@ -11,7 +11,7 @@ const stamp = (ms) => new Intl.DateTimeFormat('es', { timeZone: 'America/Panama'
 export function downloadLists(tabs) {
   const has = (t) => tabs.includes(t);
   return [
-    has('vip') ? { key: 'vip', label: 'Clientes VIP', href: '/admin/api/vip/clients.csv', file: 'clientes-vip.csv' } : null,
+    has('vip') ? { key: 'vip', label: 'Hunters', href: '/admin/api/vip/clients.csv', file: 'clientes-hunters.csv' } : null,
     has('campaigns') ? { key: 'registrations', label: 'Registros de campañas', href: '/admin/api/campaigns/registrations.csv', file: 'registros-de-campanas.csv' } : null,
     has('leads') ? { key: 'appointments', label: 'Citas', href: '/admin/api/leads/appointments.csv', file: 'citas.csv' } : null,
     has('consultas') ? { key: 'consultas', label: 'Consultas «Comparte tu pieza»', href: '/admin/api/consultas/export', file: 'consultas.csv' } : null,
@@ -52,9 +52,9 @@ export function todoBlocks(t, tabs) {
   if (t.vip?.requests) {
     const q = t.vip.requests;
     blocks.push({
-      key: 'signups', title: plural(q.waiting, 'Solicitud VIP por aprobar', 'Solicitudes VIP por aprobar'), count: q.waiting, empty: 'No hay solicitudes VIP por aprobar.',
+      key: 'signups', title: plural(q.waiting, 'Solicitud de Hunter por aprobar', 'Solicitudes de Hunters por aprobar'), count: q.waiting, empty: 'No hay solicitudes de Hunters por aprobar.',
       items: q.items.map((x) => ({ title: x.name, detail: stamp(x.createdAt) })),
-      button: has('vip') ? { label: q.waiting > q.items.length ? `Ver las ${q.waiting} solicitudes` : 'Abrir VIP', tab: 'vip' } : null,
+      button: has('vip') ? { label: q.waiting > q.items.length ? `Ver las ${q.waiting} solicitudes` : 'Abrir Hunters', tab: 'vip' } : null,
     });
   }
   if (t.appointments) {
@@ -67,8 +67,8 @@ export function todoBlocks(t, tabs) {
   }
   if (t.vip) {
     blocks.push({
-      key: 'vip', title: 'Clientes VIP', count: t.vip.clients, empty: 'Todavía no hay clientes VIP.', items: [],
-      button: has('vip') ? { label: 'Abrir VIP', tab: 'vip' } : null,
+      key: 'vip', title: 'Hunters', count: t.vip.clients, empty: 'Todavía no hay Hunters.', items: [],
+      button: has('vip') ? { label: 'Abrir Hunters', tab: 'vip' } : null,
     });
   }
   return blocks;

@@ -1,18 +1,19 @@
 // The admin JSON API. Authentication, host, role and CSRF are decided in index.js before anything here runs.
 import {
   applyCampaignChange, applyChanges, applyContentChange, createCampaign, createWatch, setWatchPhoto, getCampaignRow, getContentRow, getMeta, getWatchRow, getWatchRowsByIds, getJewelRowsByIds,
-  confirmedInSlot, createAppointment, addPurchase, createClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, countCatalog, createSignupLink, listSignupLinkRows, revokeSignupLink, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
+  confirmedInSlot, createAppointment, addPurchase, createClient, approveIntoClient, deleteClient, deletePurchase, getClientRow, listClientRows, listPurchaseRows, updateClient, createEntry, createInvite, deleteAppointment, deleteEntry, getEntryRow, listEntryRows, listInviteRows, countCatalog, createSignupLink, listSignupLinkRows, revokeSignupLink, logVipImage, revokeInvite, updateEntry, deleteRegistration, getAppointmentRow, getRegistrationRow, listAppointmentRows, setAppointmentQuote, setAppointmentStatus, listCampaignEvents, listCampaignItemRows, listCampaignRows, listContentEvents, listContentRows, listEvents,
   approveDraft, closeDraft, countPendingJewelDrafts, countPendingCollectibleDrafts, deleteWatch, itemInCampaign, madeInPanel, createPipelineItem, deletePipelineItem, getPipelineRow, listPendingBatches, listPipelineRows, updatePipelineItem, countPendingDrafts, getDraftRow, insertDrafts, listDraftRows, setDraftPhoto, takenSlugs,
   listRecentNewPieces, countEmailBlocked, listEmailableClients, logEmailSends, countWatchesByStatus, countWatchesByBrandStatus, listSoldTimes, countJewelsByStatus, listRecentNewJewels, listOpenPurchases, countOpenPurchases, countRequestedAppointments, listCalendarAppointments, listUpcomingAppointments, countNewConsultas, deleteConsulta, getConsultaRow, listConsultaRows, setConsultaStatus, listRegistrationRows, listAllRegistrationRows, listWatchRows, logCampaignEvent, logRegistrationsExport, replaceCampaignItems, setRegistrationStatus, campaignWasReady, countCampaignRegistrations, deleteCampaign,
 } from '../lib/admin-db.js';
 import { approveRequest, getRequestRow, listPendingRequestRows, rejectRequest } from '../lib/admin-db.js';
 import { hashJoinCode, phoneDigits } from '../../../src/lib/vip-signup-logic.ts';
 import { copyJewelsToVip, listJewelRows, vipJewelRefs } from '../lib/admin-db.js';
+import { listSettingRows, saveSettings } from '../lib/loyalty-db.js';
 import { deleteBrandName, disabledBrandKeys, listBrandNames, listBrandUses, setBrandName } from '../lib/admin-db.js';
 import { brandKey, brandList, COUNTRIES, parseBrandName, presentBrand } from '../lib/brands.js';
 import { toJewel } from '../lib/jewelry.js';
 import { MAX_IMAGE_BYTES, WATCH_PHOTO_EXT, WATCH_PHOTO_SIDES, campaignImageKey, readBounded, shortHash, sniffImage, vipImageKey, watchPhotoKey } from '../lib/uploads.js';
-import { joinLink, presentSignupLink, presentRequest, formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
+import { GROUP_KEY, parseGroupLink, joinLink, presentSignupLink, presentRequest, formatCode, hashCode, inviteLink, newCode, parseClient, parseEntry, parseInvite, parsePurchase, presentClient, presentEntry, presentInvite } from '../lib/vip.js';
 import { EMAIL_CONSENT_TEXT, MAX_PER_SEND, announcementMail, inviteMail, isEmailable, maskEmail, parseAnnouncement, sendMail } from '../lib/vip-email.js';
 import { CAPACITY, TRANSITIONS, countByStatus as countApptStatus, parseAppointmentPatch, parseNewAppointment, presentAppointment } from '../lib/appointments.js';
 import { countByStatus, parseRegistrationPatch, presentRegistration, registrationsCsv } from '../lib/registrations.js';
@@ -551,7 +552,7 @@ const logDownload = (list, user, count) => console.log(JSON.stringify({ msg: 'cl
 async function exportClients(request, env, user) {
   const rows = await listClientRows(env.DB);
   logDownload('vip_clients', user, rows.length);
-  return new Response(clientsCsv(rows), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="clientes-vip.csv"' } });
+  return new Response(clientsCsv(rows), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="clientes-hunters.csv"' } });
 }
 
 async function exportAppointments(request, env, user) {
@@ -722,6 +723,7 @@ async function listVip(request, env) {
     invites: presented, entries: entries.map(presentEntry), now, emailConsentText: EMAIL_CONSENT_TEXT,
     requests: requests.map((r) => presentRequest(r, clients.filter((c) => c.whatsapp && phoneDigits(c.whatsapp) === r.whatsapp))),
     privateCatalog: await countCatalog(env.DB, now),
+    groupLink: (await listSettingRows(env.DB)).find((r) => r.key === GROUP_KEY)?.value ?? '',
     signupLinks: (await listSignupLinkRows(env.DB)).map((r) => presentSignupLink(r, now)),
     clients: clients.map((c) => presentClient(c, purchases.filter((p) => p.client_id === c.id), byClient(c.id))),
   });
@@ -737,12 +739,16 @@ async function approveSignup(request, env, id, user) {
   const row = await getRequestRow(env.DB, id);
   if (!row) return fail(404, 'not_found');
   if (row.status !== 'pending') return fail(409, 'request_not_pending');
-  const clientId = await approveRequest(env.DB, { row, actor: user.email, now });
+  // Already in the list (same WhatsApp, however it was typed): the oldest record is used.
+  const known = (await listClientRows(env.DB)).filter((c) => c.whatsapp && phoneDigits(c.whatsapp) === row.whatsapp).sort((a, b) => a.id - b.id)[0];
+  const clientId = known
+    ? ((await approveIntoClient(env.DB, { row, client: known, actor: user.email, now })) ? known.id : null)
+    : await approveRequest(env.DB, { row, actor: user.email, now });
   if (!clientId) return fail(409, 'request_not_pending');
   const client = await getClientRow(env.DB, clientId);
   const code = newCode();
   await createInvite(env.DB, { codeHash: await hashCode(code), label: client.name, clientId, expiresAt: p.expiresAt, actor: user.email, now });
-  return json({ client: presentClient(client), code: formatCode(code), link: inviteLink(code), expiresAt: p.expiresAt, email: 'not_requested' }, 201);
+  return json({ client: presentClient(client), existing: Boolean(known), code: formatCode(code), link: inviteLink(code), expiresAt: p.expiresAt, email: 'not_requested' }, 201);
 }
 
 /** A personal sign-up link: it only accepts the WhatsApp number given here, once. The code is shown once and stored only as a hash. */
@@ -761,6 +767,15 @@ async function postSignupLink(request, env, user) {
 
 async function deleteSignupLink(env, id) {
   return (await revokeSignupLink(env.DB, { id, now: Date.now() })) ? json({ ok: true }) : fail(404, 'not_found');
+}
+
+async function putGroupLink(request, env, user) {
+  const parsed = await readJson(request);
+  if (parsed.err) return parsed.err;
+  const url = parseGroupLink(parsed.body?.url);
+  if (url === null) return fail(400, 'invalid', { fields: { url: 'invalid' } });
+  await saveSettings(env.DB, { sets: url ? { [GROUP_KEY]: url } : {}, clears: url ? [] : [GROUP_KEY], actor: user.email, now: Date.now() });
+  return json({ groupLink: url });
 }
 
 async function rejectSignup(request, env, id, user) {
@@ -1179,6 +1194,7 @@ export async function handleApi(request, env, user, url) {
   const vi = path.match(/^\/admin\/api\/vip\/invites\/(\d{1,12})\/revoke$/);
   if (vi) return method === 'POST' ? revoke(request, env, Number(vi[1]), user) : fail(405, 'method_not_allowed');
   if (path === '/admin/api/vip/announcements' && method === 'POST') return postAnnouncement(request, env, user);
+  if (path === '/admin/api/vip/group-link' && method === 'PUT') return putGroupLink(request, env, user);
   if (path === '/admin/api/vip/join-links' && method === 'POST') return postSignupLink(request, env, user);
   const vj = path.match(/^\/admin\/api\/vip\/join-links\/(\d{1,12})\/revoke$/);
   if (vj && method === 'POST') return deleteSignupLink(env, Number(vj[1]));

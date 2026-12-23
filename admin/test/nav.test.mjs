@@ -11,7 +11,7 @@ test('owner: five entries, the three approval queues are one "Por aprobar" view,
   assert.deepEqual(shape(nav), [
     ['Escritorio', ['Escritorio']],
     ['Inventario', ['Resumen', 'Relojes', 'Joyas y gemas', 'Coleccionables', 'Por aprobar', 'Ventas', 'Menú privado']],
-    ['Clientes', ['Resumen', 'Por responder', 'Citas', 'Consultas', 'Perfiles', 'VIP']],
+    ['Clientes', ['Resumen', 'Por responder', 'Citas', 'Consultas', 'Perfiles', 'Hunters']],
     ['Campañas', ['Resumen', 'Campañas', 'Resultados', 'Próximamente']],
     ['Lealtad', ['Resumen', 'Compras', 'Clientes y puntos', 'Lingotes', 'Listas', 'Reportes', 'Ajustes', 'Textos']],
     ['Arcade', ['Resumen', 'Juegos', 'Tablas por campaña']],
@@ -27,7 +27,7 @@ test('a tab a role does not have is never drawn: sales sees Escritorio, Inventar
 
 test('editor: no Citas, so Clientes holds Por responder and VIP; an empty entry disappears; no role gets an empty menu', () => {
   const nav = buildNav(tabsFor('editor'));
-  assert.deepEqual(nav.find((e) => e.id === 'clients').views.map((v) => v.label), ['Resumen', 'Por responder', 'Perfiles', 'VIP']);
+  assert.deepEqual(nav.find((e) => e.id === 'clients').views.map((v) => v.label), ['Resumen', 'Por responder', 'Perfiles', 'Hunters']);
   assert.deepEqual(buildNav([]), []);
   assert.deepEqual(buildNav(['content']).map((e) => e.id), ['content']);
 });
