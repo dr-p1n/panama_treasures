@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { REPO } from './content-modules.mjs';
 import {
-  CONSENT_VERSION, PIN_MAX_REQUESTS, PIN_MAX_TRIES, PIN_TTL_MS, buildPinMail, customerForToken, handleLogout, handleMe, hashPin, newPin, normEmail,
+  CONSENT_VERSION, PIN_MAX_REQUESTS, PIN_MAX_TRIES, PIN_TTL_MS, buildPinMail, buildWelcomeMail, customerForToken, handleLogout, handleMe, hashPin, newPin, normEmail,
   normWhatsapp, readCookie, requestPin, verifyPin,
 } from '../src/lib/account-logic.ts';
 
@@ -278,4 +278,22 @@ test('Q  after signing in the person goes back only to our own list or account s
   for (const no of ['https://evil.example', '//evil.example', '/\\evil.example', '/lista?c=abc', '/lista?c=abcde23456&x=1', '/cuenta/../admin', '/admin', 'javascript:alert(1)', '/cuenta/billetera\n', '', null, undefined]) {
     assert.equal(safeReturn(no), '', String(no));
   }
+});
+
+test('welcome: only the sign-in that creates the account asks for the e-mail, and the name is escaped', async () => {
+  const db = newDb();
+  const ask = async (now) => {
+    const sent = [];
+    await requestPin({ email: EMAIL, db, pepper: PEPPER, now, send: async (to, mail, pin) => { sent.push(pin); return 'sent'; } });
+    return verifyPin({ email: EMAIL, pin: sent[0], register: REG, db, pepper: PEPPER, now: now + 1000 });
+  };
+  const first = await ask(NOW);
+  assert.equal(first.created.email, EMAIL);
+  assert.equal('created' in first.body, false); // never goes to the browser
+  const again = await ask(NOW + 20 * 60_000);
+  assert.equal(again.status, 200);
+  assert.equal(again.created, undefined);
+  const mail = buildWelcomeMail('<b>Ana</b>');
+  assert.ok(mail.html.includes('&lt;b&gt;Ana') && !mail.html.includes('<b>'));
+  assert.ok(mail.text.includes('https://panamatreasures.com/cuenta'));
 });
