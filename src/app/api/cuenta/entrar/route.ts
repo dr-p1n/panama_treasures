@@ -1,5 +1,5 @@
-import { verifyPin } from '@/lib/account-logic';
-import { getDb, pepper, readJson, reply, sameOrigin, sessionCookie } from '@/lib/account-server';
+import { buildWelcomeMail, verifyPin } from '@/lib/account-logic';
+import { getDb, pepper, readJson, reply, sameOrigin, sendWelcomeMail, sessionCookie } from '@/lib/account-server';
 
 export const runtime = 'edge';
 
@@ -17,5 +17,6 @@ export async function POST(request: Request) {
     pepper: pepper(),
     now: Date.now(),
   });
+  if (r.created) await sendWelcomeMail(r.created.email, buildWelcomeMail(r.created.name));
   return reply(r.status, r.body, r.token ? sessionCookie(r.token) : undefined);
 }

@@ -105,6 +105,23 @@ export function buildPinMail(pin: string, purpose: 'login' | 'change' = 'login')
 
 export type MailStatus = 'sent' | 'failed' | 'skipped';
 
+/** The e-mail sent once, when the account is created. Wording approved by Julio. */
+export function buildWelcomeMail(name: string): { subject: string; text: string; html: string } {
+  const url = 'https://panamatreasures.com/cuenta';
+  const hello = `Hola ${name},`;
+  const open = 'Ya creaste tu Bóveda en Panama Treasures. Ahí ves tus lingotes y aportes, armas tu lista de deseos y la compartes.';
+  const enter = 'Entra cuando quieras con tu correo; te enviamos un código cada vez:';
+  const notYou = 'Si no creaste esta cuenta, responde a este correo.';
+  const sign = 'Panama Treasures · Ciudad de Panamá';
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const p = 'margin:0 0 16px;color:#C9C2B3';
+  const html =
+    `<div style="font-family:Arial,Helvetica,sans-serif;background:#0E0D0B;color:#F3EEE3;padding:32px;max-width:480px">` +
+    `<p style="${p}">${esc(hello)}</p><p style="${p}">${open}</p><p style="${p}">${enter}<br><a href="${url}" style="color:#D9B44A">${url}</a></p>` +
+    `<p style="${p}">${notYou}</p><p style="margin:0;color:#C9C2B3">${sign}</p></div>`;
+  return { subject: 'Tu Bóveda ya está abierta', text: `${hello}\n\n${open}\n\n${enter}\n${url}\n\n${notYou}\n\n${sign}`, html };
+}
+
 const unavailable = (): Result => ({ status: 503, body: { ok: false, error: 'unavailable' } });
 
 export async function findCustomerByEmail(db: Db, email: string): Promise<Customer | null> {
@@ -191,7 +208,7 @@ export async function verifyPin(args: {
   db: Db | undefined;
   pepper: string | undefined;
   now: number;
-}): Promise<Result<{ customer?: Customer }> & { token?: string }> {
+}): Promise<Result<{ customer?: Customer }> & { token?: string; created?: Customer }> {
   const { db, pepper, now } = args;
   const email = normEmail(args.email);
   const pin = typeof args.pin === 'string' ? args.pin.replace(/\s/g, '') : '';
@@ -212,6 +229,7 @@ export async function verifyPin(args: {
       return { status: 400, body: { ok: false, error: 'registration_incomplete' } };
     }
     if (!(await spendPin(db, codeId, now))) return refuse;
+    let created: Customer | undefined;
     if (!customer) {
       const ins = await db
         .prepare(`INSERT INTO customers (email, name, whatsapp, consent_on, consent_version, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
@@ -220,6 +238,7 @@ export async function verifyPin(args: {
       const id = Number(ins.meta?.last_row_id ?? 0);
       if (!id) return unavailable();
       customer = { id, email, name, whatsapp };
+      created = customer;
       await db.prepare(`INSERT INTO loyalty_events (entity, entity_id, field, actor, at) VALUES ('customer', ?, 'registered', 'client', ?)`).bind(String(id), now).run();
     } else {
       await db.prepare(`UPDATE customers SET last_login_at = ? WHERE id = ?`).bind(now, customer.id).run();
@@ -229,7 +248,7 @@ export async function verifyPin(args: {
       .prepare(`INSERT INTO sessions (token_hash, customer_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)`)
       .bind(await hashToken(token), customer.id, now, now + SESSION_TTL_MS, now)
       .run();
-    return { status: 200, body: { ok: true, customer }, token };
+    return { status: 200, body: { ok: true, customer }, token, created };
   } catch {
     return { status: 503, body: { ok: false, error: 'unavailable' } };
   }
