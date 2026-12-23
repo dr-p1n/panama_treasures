@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import Header from '@/components/Header';
@@ -15,6 +15,15 @@ function InscripcionContent() {
   const [state, setState] = useState<FormState>('idle');
   const [problem, setProblem] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
+
+  // The personal link is /vip/inscripcion#t=CODE. What follows # never reaches a server log. null until it has been read.
+  const [token, setToken] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () => setToken(/(?:^|[#&])t=([0-9A-Za-z-]+)/.exec(window.location.hash)?.[1] ?? '');
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
 
   const label: Record<(typeof INTERESTS)[number], string> = {
     watch: t('Relojes', 'Watches'),
@@ -36,7 +45,7 @@ function InscripcionContent() {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          name: data.get('name'), whatsapp: data.get('whatsapp'), email: data.get('email') ?? '', interests: data.getAll('interests'),
+          token, name: data.get('name'), whatsapp: data.get('whatsapp'), email: data.get('email') ?? '', interests: data.getAll('interests'),
           consent: data.get('consent') === 'on', emailConsent: data.get('emailConsent') === 'on', website: data.get('website') ?? '', lang,
         }),
       });
@@ -45,7 +54,9 @@ function InscripcionContent() {
       setState('error');
       setFields(out.fields ?? {});
       setProblem(
-        res.status === 400
+        res.status === 403
+          ? t('Este enlace no corresponde a ese número de WhatsApp o ya se usó. Revisa el número o escríbenos.', 'This link does not match that WhatsApp number or was already used. Check the number or message us.')
+          : res.status === 400
           ? t('Revise los campos marcados.', 'Please check the marked fields.')
           : res.status === 429
             ? t('Hay muchas solicitudes en este momento. Intente en un minuto o escríbanos por WhatsApp.', 'There are many requests right now. Try again in a minute or message us on WhatsApp.')
@@ -76,7 +87,12 @@ function InscripcionContent() {
             {t('Panama Treasures te invita a formar parte de su corte gracias a tu confianza. Comparte tus datos y te podrás unir al grupo de Hunters, donde tendrás acceso exclusivo al catálogo privado y exclusivo del grupo.', 'Panama Treasures invites you to join its court, thanks to your trust. Share your details and you will be able to join the Hunters group, where you will have exclusive access to the group’s private and exclusive catalogue.')}
           </p>
 
-          {state === 'done' ? (
+          {token === null ? null : token === '' ? (
+            <div className="border border-gold/30 p-6">
+              <p className="text-offwhite/80">{t('La inscripción es solo con el enlace personal que envía Panama Treasures. Si recibiste uno, ábrelo desde ese mensaje.', 'Sign-up works only with the personal link Panama Treasures sends. If you received one, open it from that message.')}</p>
+              <a href={wa} rel="nofollow" className="btn-primary inline-block mt-5 px-6 py-3 text-sm tracking-wide">{t('Escribir por WhatsApp', 'Message us on WhatsApp')}</a>
+            </div>
+          ) : state === 'done' ? (
             <div role="status" className="border border-gold/40 p-6">
               <p className="text-offwhite">{t('Solicitud recibida. La tienda la revisará y le escribirá por WhatsApp.', 'Request received. The shop will review it and message you on WhatsApp.')}</p>
               <a href={wa} rel="nofollow" className="btn-primary inline-block mt-5 px-6 py-3 text-sm tracking-wide">{t('Escribir por WhatsApp', 'Message us on WhatsApp')}</a>

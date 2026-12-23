@@ -13,7 +13,7 @@ export const newCode = () => {
 };
 export const formatCode = (code) => code.replace(/(.{4})(?=.)/g, '$1-');
 export const inviteLink = (code) => `${SITE_ORIGIN}/vip#t=${code}`;
-/** The public sign-up page (src/app/vip/inscripcion): the link the shop shares and prints as a QR. */
+/** The public sign-up page (src/app/vip/inscripcion). It only works with a personal link: this address plus #t=CODE. */
 export const JOIN_LINK = `${SITE_ORIGIN}/vip/inscripcion`;
 
 export async function hashCode(code) {
@@ -218,6 +218,12 @@ export const presentClient = (r, purchases = [], invites = []) => ({
 });
 
 /** A pending sign-up as the admin shows it. `matches` are VIP clients with the same WhatsApp: a warning, nothing is merged. */
+export const joinLink = (code) => `${JOIN_LINK}#t=${code}`;
+export const presentSignupLink = (r, now) => ({
+  id: r.id, name: r.name, whatsapp: r.whatsapp, createdAt: r.created_at, expiresAt: r.expires_at ?? null,
+  state: r.expires_at != null && r.expires_at <= now ? 'expired' : r.tries >= 5 ? 'blocked' : 'active',
+});
+
 export const presentRequest = (r, matches = []) => ({
   id: r.id, name: r.name, whatsapp: r.whatsapp, email: r.email, interests: r.interests ? r.interests.split(',') : [], lang: r.lang,
   consentAt: r.consent_at, consentVersion: r.consent_version, emailConsent: r.email_consent_at != null, createdAt: r.created_at,

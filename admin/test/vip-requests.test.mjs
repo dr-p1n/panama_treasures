@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/index.js';
-import { CONSENT_VERSION, MAX_PENDING, RATE_PER_MINUTE, handleSignup, phoneDigits } from '../../src/lib/vip-signup-logic.ts';
+import { CONSENT_VERSION, MAX_PENDING, RATE_PER_MINUTE, handleSignup, hashJoinCode, MAX_TRIES, phoneDigits } from '../../src/lib/vip-signup-logic.ts';
 import { related, withMatches } from '../src/lib/people.js';
 import { todoColumns, waitingTotal } from '../public/admin/todo-format.js';
 import { memoryDb } from './helpers.mjs';
@@ -20,7 +20,18 @@ const fixture = () => {
 };
 const NOW = Date.parse('2026-12-22T15:00:00Z');
 const form = (over = {}) => ({ name: 'Ana Pérez', whatsapp: '6000-0000', email: 'Ana@Correo.com', interests: ['watch'], consent: true, emailConsent: true, ...over });
-const signup = (db, over, now = NOW) => handleSignup({ db, now, body: form(over) });
+let made = 0;
+/** A personal link for `whatsapp`, as the panel would make it; returns its code. */
+async function linkFor(db, whatsapp) {
+  const code = `AAAAAAAA${String(++made).padStart(4, '0')}`;
+  db.raw.prepare(`INSERT INTO vip_signup_links (code_hash, name, whatsapp, created_by, created_at) VALUES (?, 'x', ?, 'x', 0)`).run(await hashJoinCode(code), whatsapp);
+  return code;
+}
+const signup = async (db, over, now = NOW) => {
+  const body = form(over);
+  body.token ??= await linkFor(db, phoneDigits(body.whatsapp));
+  return handleSignup({ db, now, body });
+};
 const count = (db, table) => db.raw.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 
 test('phoneDigits: a Panama number typed without the country code gets it; junk is refused', () => {
@@ -65,10 +76,10 @@ test('sign-up: repeats, bots and numbers already in the list all get the same an
   const insert = db.raw.prepare(`INSERT INTO vip_requests (whatsapp, consent_at, consent_version, created_at) VALUES (?, 0, 'web-v1', 0)`);
   for (let i = count(db, 'vip_requests'); i < MAX_PENDING; i++) insert.run(`5076${String(i).padStart(7, '0')}`);
   assert.equal((await signup(db, { whatsapp: '6999-9999' }, NOW + 3_600_000)).status, 429);
-  assert.equal((await handleSignup({ db: undefined, now: NOW, body: form() })).status, 503);
+  assert.equal((await handleSignup({ db: undefined, now: NOW, body: form({ token: 'AAAAAAAA0000' }) })).status, 503);
 });
 
-test('requests are seen and decided by owner and editor only, with a duplicate warning and the link with its QR', async () => {
+test('requests are seen and decided by owner and editor only, with a duplicate warning', async () => {
   const db = fixture();
   db.raw.exec(`INSERT INTO vip_clients (name, whatsapp, created_by, created_at, updated_by, updated_at) VALUES ('Ana antigua', '60000000', 'x', 0, 'x', 0)`);
   await signup(db);
@@ -79,8 +90,37 @@ test('requests are seen and decided by owner and editor only, with a duplicate w
   assert.equal(out.requests.length, 1);
   assert.deepEqual(out.requests[0].duplicates, [{ id: 1, name: 'Ana antigua' }]);
   assert.equal(out.clients.length, 1, 'a pending request is not a client');
-  assert.equal(out.join.link, 'https://panamatreasures.com/vip/inscripcion');
-  assert.ok(out.join.qr.d.startsWith('M') && out.join.qr.side > 20);
+  assert.deepEqual(out.signupLinks, [], 'the used link is gone');
+});
+
+test('a personal link accepts only its own number, once; a forwarded one gets nowhere', async () => {
+  const db = fixture();
+  assert.equal((await post(db, 'sales@x.com', '/admin/api/vip/join-links', { name: 'Ana', whatsapp: '6000-0000' })).status, 403);
+  assert.equal((await post(db, 'ed@x.com', '/admin/api/vip/join-links', { name: 'Ana', whatsapp: '1' })).status, 400);
+  const res = await post(db, 'ed@x.com', '/admin/api/vip/join-links', { name: 'Ana', whatsapp: '6000-0000' });
+  assert.equal(res.status, 201);
+  const token = (await res.json()).link.match(/\/vip\/inscripcion#t=([0-9A-Z]{12})$/)[1];
+  const send = (over) => handleSignup({ db, now: Date.now(), body: form({ token, ...over }) });
+  assert.equal((await send({ token: undefined })).status, 403);
+  assert.equal((await send({ token: 'ZZZZZZZZZZZZ' })).status, 403);
+  assert.equal((await send({ whatsapp: '6999-9999' })).status, 403, 'someone else');
+  assert.equal(count(db, 'vip_requests'), 0);
+  assert.equal((await send()).status, 200);
+  assert.equal((await send()).status, 403, 'single use');
+  assert.equal(count(db, 'vip_requests'), 1);
+  const row = db.raw.prepare('SELECT name, whatsapp, used_at FROM vip_signup_links').get();
+  assert.deepEqual([row.name, row.whatsapp, row.used_at > 0], ['', '', true]);
+});
+
+test('a link stops after too many wrong numbers, and a revoked one does not work', async () => {
+  const db = fixture();
+  const token = await linkFor(db, '50760000000');
+  for (let i = 0; i < MAX_TRIES; i++) await signup(db, { token, whatsapp: '6999-9999' });
+  assert.equal((await signup(db, { token })).status, 403);
+  const other = await linkFor(db, '50760000000');
+  assert.equal((await post(db, 'boss@x.com', '/admin/api/vip/join-links/2/revoke')).status, 200);
+  assert.equal((await signup(db, { token: other })).status, 403);
+  assert.equal(count(db, 'vip_requests'), 0);
 });
 
 test('approve: client with the web consent, one invitation, request wiped; a second tap makes nothing', async () => {

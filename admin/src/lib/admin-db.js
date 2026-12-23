@@ -1455,3 +1455,18 @@ export async function rejectRequest(db, { id, actor, now }) {
   const res = await db.prepare(`UPDATE vip_requests SET status = 'rejected', decided_by = ?, decided_at = ?, ${ERASE} WHERE id = ? AND status = 'pending'`).bind(actor, now, id).run();
   return res.meta.changes === 1;
 }
+
+// ── Personal sign-up links (Hunters) ──
+export const listSignupLinkRows = async (db) =>
+  (await db.prepare(`SELECT * FROM vip_signup_links WHERE used_at IS NULL AND revoked_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 300`).all()).results;
+
+export async function createSignupLink(db, { codeHash, name, whatsapp, expiresAt, actor, now }) {
+  await db.prepare(`INSERT INTO vip_signup_links (code_hash, name, whatsapp, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(codeHash, name, whatsapp, actor, now, expiresAt).run();
+}
+
+/** Revoke an unused link and erase who it was for. False when it is gone, used or already revoked. */
+export async function revokeSignupLink(db, { id, now }) {
+  const res = await db.prepare(`UPDATE vip_signup_links SET revoked_at = ?, name = '', whatsapp = '' WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL`).bind(now, id).run();
+  return res.meta.changes === 1;
+}

@@ -1,6 +1,6 @@
-// Self sign-up to the VIP list, pure: the consent wording, the validation and the insert. No imports on purpose, so `node --test` runs it
-// without Next (admin/test/vip-requests.test.mjs). A request waits for the team; it opens nothing. The answer to a valid form is always the same,
-// so nobody can learn whether a number is already in the list or already asked. No IP is read or stored; nothing is logged.
+// Sign-up to the Hunters (VIP) list, pure: the consent wording, the validation and the insert. No imports on purpose, so `node --test` runs it
+// without Next (admin/test/vip-requests.test.mjs). Only a personal link opens it: the code in the link and the WhatsApp number the shop made it
+// for must both match, once. A request waits for the team; it opens nothing. No IP is read or stored; nothing is logged.
 import type { Db } from './vip-logic';
 
 export const CONSENT_VERSION = 'web-v2';
@@ -31,6 +31,15 @@ export function phoneDigits(v: unknown): string {
   return d.length >= 8 && d.length <= 15 ? d : '';
 }
 
+export const MAX_TRIES = 5; // wrong numbers before a link stops working
+const LINK_CODE = /^[0-9A-HJKMNP-TV-Z]{12}$/;
+
+/** The stored form of a sign-up link's code; the admin makes the link with this same function. */
+export async function hashJoinCode(code: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`pt-join:${code}`));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export interface SignupResult {
   status: number;
   body: { ok: boolean; error?: string; fields?: Record<string, string> };
@@ -56,6 +65,10 @@ export async function handleSignup({ body, db, now }: { body: unknown; db: Db | 
   if (Object.keys(fields).length) return { status: 400, body: { ok: false, error: 'invalid', fields } };
 
   if (!db) return { status: 503, body: { ok: false, error: 'unavailable' } };
+  // No link, a used or revoked one, and the wrong number all answer the same.
+  const refused: SignupResult = { status: 403, body: { ok: false, error: 'not_invited' } };
+  const code = typeof b.token === 'string' && b.token.length <= 40 ? b.token.toUpperCase().replace(/[\s-]/g, '') : '';
+  if (!LINK_CODE.test(code)) return refused;
   try {
     // The cap answers first and the same for everyone, so a 429 says nothing about this number.
     const load = await db
@@ -63,19 +76,37 @@ export async function handleSignup({ body, db, now }: { body: unknown; db: Db | 
       .bind(now - 60_000)
       .first<{ recent: number; pending: number }>();
     if (Number(load?.recent) >= RATE_PER_MINUTE || Number(load?.pending) >= MAX_PENDING) return { status: 429, body: { ok: false, error: 'rate_limited' } };
+    const link = await db
+      .prepare(`SELECT id, whatsapp FROM vip_signup_links WHERE code_hash = ? AND used_at IS NULL AND revoked_at IS NULL AND tries < ? AND (expires_at IS NULL OR expires_at > ?)`)
+      .bind(await hashJoinCode(code), MAX_TRIES, now)
+      .first<{ id: number; whatsapp: string }>();
+    if (!link) return refused;
+    if (link.whatsapp !== whatsapp) {
+      await db.prepare(`UPDATE vip_signup_links SET tries = tries + 1 WHERE id = ?`).bind(link.id).run();
+      return refused;
+    }
     const agreed = b.emailConsent === true;
-    // A second request from a number that is still waiting changes nothing and answers like the first.
-    await db
-      .prepare(
-        `INSERT INTO vip_requests (name, whatsapp, email, interests, lang, consent_at, consent_version, email_consent_at, email_consent_version, created_at)
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-         WHERE NOT EXISTS (SELECT 1 FROM vip_requests WHERE whatsapp = ? AND status = 'pending')`,
-      )
-      .bind(
-        name, whatsapp, email, INTERESTS.filter((k) => interests.includes(k)).join(','), b.lang === 'en' ? 'en' : 'es',
-        now, CONSENT_VERSION, agreed ? now : null, agreed ? CONSENT_VERSION : '', now, whatsapp,
-      )
-      .run();
+    // Claiming the link first makes it single use: a second tap changes nothing.
+    const claim = await db.prepare(`UPDATE vip_signup_links SET used_at = ?, name = '', whatsapp = '' WHERE id = ? AND used_at IS NULL`).bind(now, link.id).run();
+    if (!claim.meta?.changes) return refused;
+    try {
+      // A number that is still waiting is not queued twice.
+      await db
+        .prepare(
+          `INSERT INTO vip_requests (name, whatsapp, email, interests, lang, consent_at, consent_version, email_consent_at, email_consent_version, created_at)
+           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+           WHERE NOT EXISTS (SELECT 1 FROM vip_requests WHERE whatsapp = ? AND status = 'pending')`,
+        )
+        .bind(
+          name, whatsapp, email, INTERESTS.filter((k) => interests.includes(k)).join(','), b.lang === 'en' ? 'en' : 'es',
+          now, CONSENT_VERSION, agreed ? now : null, agreed ? CONSENT_VERSION : '', now, whatsapp,
+        )
+        .run();
+    } catch (e) {
+      // Nothing was saved: give the link back so the person can try again.
+      await db.prepare(`UPDATE vip_signup_links SET used_at = NULL, whatsapp = ? WHERE id = ?`).bind(whatsapp, link.id).run();
+      throw e;
+    }
     return ok;
   } catch {
     return { status: 503, body: { ok: false, error: 'unavailable' } }; // never echo a database error
