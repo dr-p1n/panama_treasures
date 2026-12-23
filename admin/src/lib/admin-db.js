@@ -757,7 +757,7 @@ export const listClientRows = async (db) => (await db.prepare(`SELECT * FROM vip
 export const getClientRow = (db, id) => db.prepare(`SELECT * FROM vip_clients WHERE id = ?`).bind(id).first();
 export const listPurchaseRows = async (db) => (await db.prepare(`SELECT * FROM vip_purchases ORDER BY COALESCE(bought_on, '') DESC, id DESC LIMIT 5000`).all()).results;
 
-const CLIENT_COLUMN = { name: 'name', whatsapp: 'whatsapp', interests: 'interests', notes: 'notes', consentNote: 'consent_note', consentOn: 'consent_on' };
+const CLIENT_COLUMN = { name: 'name', whatsapp: 'whatsapp', interests: 'interests', notes: 'notes' };
 
 const panamaToday = (now) => new Date(now - 5 * 3_600_000).toISOString().slice(0, 10);
 

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../src/index.js';
-import { endOfPanamaDay, parseClient, parseEntry, parseInvite, parsePurchase, panamaDay } from '../src/lib/vip.js';
+import { CONTACT_CONSENT_NOTE, endOfPanamaDay, parseClient, parseEntry, parseInvite, parsePurchase, panamaDay } from '../src/lib/vip.js';
 import { handleMenu } from '../../src/lib/vip-logic.ts';
 import { memoryDb } from './helpers.mjs';
 
@@ -27,14 +27,18 @@ test('Panama day arithmetic: the reservation ends at the end of that Panama day 
   for (const bad of ['2026-02-30', '27/11/2026', '', null, 20261127]) assert.equal(endOfPanamaDay(bad), null, String(bad));
 });
 
-test('parseClient: name and a plausible phone; interests from the fixed list; consent date must be real; unknown keys refused', () => {
+test('parseClient: name and a plausible phone; interests from the fixed list; a new client needs the consent box; unknown keys refused', () => {
   assert.equal(parseClient({ name: 'A' }).err.fields.name, 'invalid');
   assert.equal(parseClient({ name: 'Ana', whatsapp: '123' }).err.fields.whatsapp, 'invalid');
   assert.equal(parseClient({ name: 'Ana', interests: ['boats'] }).err.fields.interests, 'invalid');
-  assert.equal(parseClient({ name: 'Ana', consentOn: '2026-13-01' }).err.fields.consentOn, 'invalid');
+  assert.equal(parseClient({ name: 'Ana', consentOn: '2026-11-20' }).err.fields.consentOn, 'unknown');
+  for (const consent of [undefined, false, 'true', 1]) assert.equal(parseClient({ name: 'Ana', whatsapp: '50760000000', consent }, { creating: true }).err.fields.consent, 'required');
+  assert.equal(parseClient({ consent: true }, { partial: true }).err.fields.consent, 'unknown');
+  const made = parseClient({ name: 'Ana', whatsapp: '50760000000', consent: true }, { creating: true, today: '2026-12-23' });
+  assert.deepEqual([made.consentNote, made.consentOn], [CONTACT_CONSENT_NOTE, '2026-12-23']);
   assert.equal(parseClient({ name: 'Ana', hax: 1 }).err.fields.hax, 'unknown');
-  assert.deepEqual(parseClient({ name: ' Ana  Pérez ', whatsapp: '+507 6000-0000', interests: ['gem', 'watch'], consentOn: '2026-11-20' }),
-    { name: 'Ana Pérez', whatsapp: '50760000000', interests: 'watch,gem', notes: '', consentNote: '', consentOn: '2026-11-20', email: '', emailConsent: false });
+  assert.deepEqual(parseClient({ name: ' Ana  Pérez ', whatsapp: '+507 6000-0000', interests: ['gem', 'watch'] }),
+    { name: 'Ana Pérez', whatsapp: '50760000000', interests: 'watch,gem', notes: '', email: '', emailConsent: false });
   assert.equal(parseClient({}, { partial: true }).err.fields.body, 'empty');
 });
 
@@ -53,13 +57,13 @@ test('parseInvite: a client replaces the label; without one the label is still r
 test('owner and editor manage clients; sales never see them', async () => {
   const db = fixture();
   assert.equal((await send(db, 'sales@x.com', 'POST', '/admin/api/vip/clients', { name: 'Ana' })).status, 403);
-  for (const who of ['boss@x.com', 'ed@x.com']) assert.equal((await send(db, who, 'POST', '/admin/api/vip/clients', { name: `Cliente ${who}`, whatsapp: '50760001111', consentNote: 'Por WhatsApp' })).status, 201);
+  for (const who of ['boss@x.com', 'ed@x.com']) assert.equal((await send(db, who, 'POST', '/admin/api/vip/clients', { name: `Cliente ${who}`, whatsapp: '50760001111', consent: true })).status, 201);
   assert.equal((await call(db, 'sales@x.com', '/admin/api/vip')).status, 403);
 });
 
 test('client life: create, edit, purchase history, invite through the client, delete on request wipes everything personal', async () => {
   const db = fixture();
-  const { client } = await (await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Sr. Pérez Secreto', whatsapp: '+507 6111-2222', interests: ['watch'], notes: 'Prefiere acero', consentNote: 'Lo pidió en el local', consentOn: '2026-11-20' })).json();
+  const { client } = await (await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Sr. Pérez Secreto', whatsapp: '+507 6111-2222', interests: ['watch'], notes: 'Prefiere acero', consent: true })).json();
   assert.equal((await send(db, 'ed@x.com', 'PATCH', `/admin/api/vip/clients/${client.id}`, { interests: ['watch', 'jewelry'] })).status, 200);
   assert.equal((await send(db, 'ed@x.com', 'PATCH', '/admin/api/vip/clients/999', { notes: 'x' })).status, 404);
   const p = await send(db, 'ed@x.com', 'POST', `/admin/api/vip/clients/${client.id}/purchases`, { description: 'Omega Speedmaster', boughtOn: '2025-12-24' });
@@ -94,8 +98,8 @@ test('client life: create, edit, purchase history, invite through the client, de
 
 test('purchase delete is scoped to its client', async () => {
   const db = fixture();
-  const a = (await (await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Ana', whatsapp: '50760001111', consentNote: 'En el local' })).json()).client.id;
-  const b = (await (await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Beto', whatsapp: '50760002222', consentNote: 'En el local' })).json()).client.id;
+  const a = (await (await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Ana', whatsapp: '50760001111', consent: true })).json()).client.id;
+  const b = (await (await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Beto', whatsapp: '50760002222', consent: true })).json()).client.id;
   const { id } = await (await send(db, 'ed@x.com', 'POST', `/admin/api/vip/clients/${a}/purchases`, { description: 'Seiko' })).json();
   assert.equal((await call(db, 'ed@x.com', `/admin/api/vip/clients/${b}/purchases/${id}`, { method: 'DELETE' })).status, 404);
   assert.equal((await call(db, 'ed@x.com', `/admin/api/vip/clients/${a}/purchases/${id}`, { method: 'DELETE' })).status, 200);
@@ -136,7 +140,7 @@ test('reserved piece validation', () => {
 test('LEAK: a VIP piece never enters items, specs, photos or the approval queue', async () => {
   const db = fixture();
   await send(db, 'ed@x.com', 'POST', '/admin/api/vip/entries', watch({ titleEs: 'PIEZA-SOLO-VIP-9X', image: 'https://media.panamatreasures.com/vip/abc123.jpg' }));
-  await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Cliente-Privado-9X', whatsapp: '50760001111', consentNote: 'Por WhatsApp' });
+  await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: 'Cliente-Privado-9X', whatsapp: '50760001111', consent: true });
   for (const t of ['items', 'watch_specs', 'item_photos', 'catalog_drafts', 'campaigns', 'campaign_items', 'enquiries']) {
     assert.equal(db.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0, t);
   }
