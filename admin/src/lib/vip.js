@@ -145,14 +145,17 @@ export const presentEntry = (r) => ({
 /** What a client can be interested in: the kinds of a private-menu piece plus the collectibles (coins, banknotes, medals). */
 export const INTEREST_KINDS = [...ITEM_KINDS, 'collectible'];
 export const INTEREST_LABEL = { watch: 'Relojes', jewelry: 'Joyas', gem: 'Gemas', collectible: 'Coleccionables' };
-const CLIENT_KEYS = ['name', 'whatsapp', 'interests', 'notes', 'consentNote', 'consentOn', 'email', 'emailConsent'];
+const CLIENT_KEYS = ['name', 'whatsapp', 'interests', 'notes', 'consent', 'email', 'emailConsent'];
+/** What is stored in consent_note when the team ticks the contact-consent box (the box's label is in public/admin/todo-format.js). Change the
+ *  wording only together with the version. */
+export const CONTACT_CONSENT_NOTE = 'La persona aceptó que Panama Treasures la contacte. (texto equipo-v1)';
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[^\s@<>"',;]{2,}$/;
 export const isEmail = (v) => typeof v === 'string' && v.length <= 254 && EMAIL.test(v);
 /** Digits only, 8 to 15 of them (E.164 without the +). A "+507 6000-0000" typed by a person is accepted and cleaned. */
 export const cleanPhone = (v) => (typeof v === 'string' ? v.replace(/\D/g, '') : '');
 
 /** A client from a POST (all fields) or a PATCH (`partial`), or { err }. */
-export function parseClient(body, { partial = false, creating = false } = {}) {
+export function parseClient(body, { partial = false, creating = false, today = panamaDay(Date.now()) } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return bad({ body: 'object' });
   const unknown = Object.keys(body).filter((k) => !CLIENT_KEYS.includes(k));
   if (unknown.length) return bad(Object.fromEntries(unknown.map((k) => [k, 'unknown'])));
@@ -172,14 +175,11 @@ export function parseClient(body, { partial = false, creating = false } = {}) {
     else out.interests = INTEREST_KINDS.filter((k) => list.includes(k)).join(',');
   }
   if (!partial || has('notes')) out.notes = clean(body.notes, 2000);
-  if (!partial || has('consentNote')) {
-    out.consentNote = clean(body.consentNote, 300);
-    if (creating && out.consentNote.length < 3) fields.consentNote = 'required'; // Ley 81 de 2019: how the person agreed to be contacted
-  }
-  if (!partial || has('consentOn')) {
-    if (body.consentOn === undefined || body.consentOn === null || body.consentOn === '') out.consentOn = null;
-    else if (endOfPanamaDay(body.consentOn) !== null) out.consentOn = body.consentOn; else fields.consentOn = 'invalid';
-  }
+  // Ley 81 de 2019: a new client needs the team's tick that the person agreed to be contacted. The wording and the date are set here, and an
+  // edit cannot change what was recorded.
+  if (creating) {
+    if (body.consent === true) Object.assign(out, { consentNote: CONTACT_CONSENT_NOTE, consentOn: today }); else fields.consent = 'required';
+  } else if (has('consent')) fields.consent = 'unknown';
   // E-mail has its own consent (a checkbox the team ticks after the client agreed); the date and the wording version are set by the server.
   if (!partial || has('email')) {
     const e = clean(body.email, 254).toLowerCase();

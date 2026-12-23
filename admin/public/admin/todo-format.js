@@ -77,13 +77,15 @@ export function todoBlocks(t, tabs) {
 /** Everything that needs an answer, added up (the "waiting" blocks), for the all-clear line. */
 export const waitingTotal = (t) => (t.appointments?.waiting || 0) + (t.consultas?.waiting || 0) + (t.registrations?.waiting || 0) + (t.vip?.requests?.waiting || 0);
 
+/** The label of the contact-consent box (Ley 81 de 2019). What gets stored is in src/lib/vip.js. */
+export const CONSENT_LABEL = 'La persona aceptó que Panama Treasures la contacte.';
+
 /** Spanish text for the fields the server refused when adding a client, to show next to each field. */
 export function clientFieldErrors(fields = {}) {
   const TEXT = {
     name: 'Escriba el nombre (2 letras o más).',
     whatsapp: 'Escriba un WhatsApp válido, con código de país (de 8 a 15 números).',
-    consentNote: 'Diga cómo y cuándo aceptó que lo contactemos.',
-    consentOn: 'Esa fecha no es válida.',
+    consent: 'Marque la casilla: sin ella no se puede agregar.',
     interests: 'Elija al menos un interés válido.',
     notes: 'Las notas son demasiado largas.',
   };

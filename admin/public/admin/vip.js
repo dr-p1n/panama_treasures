@@ -6,6 +6,7 @@ import { catalogWindow } from './catalog-window.js';
 import { countBy, filterItems } from './filter-format.js';
 import { filterBar } from './list-filter.js';
 import { EMAIL_RESULT, once } from './invite-result.js';
+import { clientFieldErrors, CONSENT_LABEL } from './todo-format.js';
 
 const BASE = '/admin/api/vip';
 const STATE_LABEL = { active: 'Activa', revoked: 'Revocada', expired: 'Vencida' };
@@ -272,11 +273,11 @@ export function renderVip(body, go) {
     const emailConsent = el('input', { type: 'checkbox', checked: Boolean(c?.emailConsentOn) && c?.emailOptOutAt == null });
     const emailNote = c?.emailOptOutAt ? `El cliente se dio de baja el ${stamp(c.emailOptOutAt)}. Marque la casilla solo si él acepta de nuevo recibir e-mails.` : c?.emailConsentOn ? `Consentimiento registrado el ${day(c.emailConsentOn)} (texto ${c.emailConsentVersion}).` : 'Marque la casilla solo si el cliente ya lo aceptó. Sin ella no se le envía nada por e-mail.';
     const notes = el('textarea', { name: 'notes', rows: '3', maxlength: '2000' }, c?.notes ?? '');
-    const consentNote = f('consentNote', c?.consentNote, 'Cómo y cuándo aceptó que lo contactemos');
-    const consentOn = el('input', { type: 'date', value: c?.consentOn ?? '' });
+    const consent = el('input', { type: 'checkbox', required: true }); // new clients only: an edit never changes the recorded consent
     const boxes = Object.entries(INTEREST_LABEL).map(([k, label]) => [k, el('input', { type: 'checkbox', checked: c ? c.interests.includes(k) : k === 'watch' }), label]);
-    const payload = () => ({ name: name.value, whatsapp: phone.value, email: email.value, emailConsent: emailConsent.checked, interests: boxes.filter(([, b]) => b.checked).map(([k]) => k), notes: notes.value, consentNote: consentNote.value, consentOn: consentOn.value });
+    const payload = () => ({ name: name.value, whatsapp: phone.value, email: email.value, emailConsent: emailConsent.checked, interests: boxes.filter(([, b]) => b.checked).map(([k]) => k), notes: notes.value, ...(c ? {} : { consent: consent.checked }) });
     const save = async () => {
+      if (!c && !consent.checked) { toast(clientFieldErrors({ consent: 'required' }).consent, { tone: 'error' }); consent.focus(); return; }
       try {
         if (c) await api(`${BASE}/clients/${c.id}`, { method: 'PATCH', body: payload() }); else await api(`${BASE}/clients`, { method: 'POST', body: payload() });
         toast('Cliente guardado.'); await load();
@@ -292,7 +293,7 @@ export function renderVip(body, go) {
       el('label', { class: 'check' }, emailConsent, ` Consentimiento de e-mail: ${consentText}`),
       el('p', { class: 'muted small' }, emailNote),
       el('div', { class: 'row' }, ...boxes.map(([, b, label]) => el('label', { class: 'check' }, b, ` ${label}`))),
-      el('label', {}, 'Notas internas ', notes), el('label', {}, 'Consentimiento ', consentNote), el('label', {}, 'Fecha del consentimiento ', consentOn),
+      el('label', {}, 'Notas internas ', notes), c ? null : el('label', { class: 'check' }, consent, ` ${CONSENT_LABEL}`),
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn primary', onclick: save }, c ? 'Guardar' : 'Añadir cliente'), c ? el('button', { type: 'button', class: 'btn danger', onclick: remove }, 'Borrar cliente') : null));
   }
 
