@@ -22,7 +22,7 @@ function InscripcionContent() {
     gem: t('Gemas', 'Gems'),
     collectible: t('Coleccionables', 'Collectibles'),
   };
-  const wa = trackedWhatsAppHref({ channel: 'sell-to-us', message: t('Hola, quisiera entrar a la lista VIP.', 'Hello, I would like to join the VIP list.') });
+  const wa = trackedWhatsAppHref({ channel: 'sell-to-us', message: t('Hola, quiero ser un Hunter.', 'Hello, I would like to become a Hunter.') });
   const err = (k: string) =>
     fields[k] ? <p className="mt-1 text-xs text-gold" role="alert">{k === 'consent' ? t('Debe aceptar para continuar.', 'You must accept to continue.') : t('Revise este campo.', 'Please check this field.')}</p> : null;
 
@@ -66,8 +66,12 @@ function InscripcionContent() {
       <Header />
       <section className="pt-32 pb-16 px-6">
         <div className="max-w-xl mx-auto">
-          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">{t('Círculo VIP', 'VIP circle')}</p>
-          <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight mb-4">{t('Únase a la lista VIP', 'Join the VIP list')}</h1>
+          <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">Hunters</p>
+          <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight mb-4">{t('Conviértete en un Hunter', 'Become a Hunter')}</h1>
+          <ul className="text-offwhite/80 leading-relaxed mb-5 list-disc pl-5 marker:text-gold space-y-1">
+            <li>{t('Desafío semanal de los Hunters.', 'The Hunters’ weekly challenge.')}</li>
+            <li>{t('Recompensas exclusivas para Hunters.', 'Exclusive rewards for Hunters.')}</li>
+          </ul>
           <p className="text-offwhite/60 leading-relaxed mb-8">
             {t('Déjenos sus datos. Esto es una solicitud: cuando la tienda la apruebe, le enviará su invitación por WhatsApp.', 'Leave your details. This is a request: once the shop approves it, it will send your invitation on WhatsApp.')}
           </p>
