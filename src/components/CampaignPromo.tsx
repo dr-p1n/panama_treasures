@@ -51,6 +51,11 @@ function copyFor(promo: Promo | null, t: (es: string, en: string) => string, lan
   };
 }
 
+/** The words on the way into a campaign: the Christmas one is entered to see the gifts. */
+function seeLabel(slug: string, t: (es: string, en: string) => string): string {
+  return isHolidayCampaign(slug) ? t('Ver los regalos', 'See the gifts') : t('Ver la campaña', 'See the campaign');
+}
+
 function useCopy(promo: Promo | null) {
   const { t, lang } = useLanguage();
   return { t, ...copyFor(promo, t, lang) };
@@ -92,7 +97,7 @@ function BannerRow({ promo, index }: { promo: Promo; index: number }) {
         </span>
       ) : null}
       <span aria-hidden="true">→</span>
-      <span className="sr-only">{t('Ver la campaña', 'See the campaign')}</span>
+      <span className="sr-only">{seeLabel(promo.slug, t)}</span>
       </span>
     </Link>
   );
@@ -182,7 +187,7 @@ export function CampaignCountdownBand() {
                   </>
                 ) : null}
                 <span className="text-2xs tracking-widest uppercase text-rosegold-light group-hover:text-offwhite transition-colors">
-                  {t('Ver la campaña', 'See the campaign')} →
+                  {seeLabel(promo.slug, t)} →
                 </span>
               </div>
             </Link>
@@ -243,7 +248,7 @@ export function CampaignSplash() {
         {promo.target != null ? <Countdown target={promo.target} label={label} holiday={promo.phase === 'live' && isHolidayCampaign(promo.slug)} /> : null}
         <div className="mt-10 flex flex-wrap justify-center gap-4">
           <Link ref={primary} href={`/campaigns/${promo.slug}`} onClick={close} className="btn-rose px-8 py-3 text-sm tracking-wide">
-            {t('Ver la campaña', 'See the campaign')}
+            {seeLabel(promo.slug, t)}
           </Link>
           <button type="button" onClick={close} className="border border-rosegold/50 text-rosegold px-8 py-3 text-sm tracking-wide hover:bg-rosegold/10 transition-colors">
             {t('Entrar a la tienda', 'Enter the store')}
