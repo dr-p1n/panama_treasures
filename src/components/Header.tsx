@@ -85,7 +85,7 @@ export default function Header() {
       return (
         <>
           <p className="nav-label">{t('Relojes por marca', 'Watches by brand')}</p>
-          <ul className={`nav-brand-grid ${cls}`}>
+          <ul className={`nav-brand-grid ${cls}`} style={{ gridTemplateRows: `repeat(${Math.ceil(BRANDS.length / 2)}, auto)` }}>
             {BRANDS.map((b) => (
               <li key={b.slug}>
                 <Link href={`/watches/${b.slug}`} className={link} onClick={closeAll}>
