@@ -119,7 +119,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-santos-ronde-19201.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-23",
   },
   {
     id: "pt-007",
@@ -1321,7 +1322,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/mido-ocean-star-tribute-m026-830-21-051-00.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-23",
   },
   {
     id: "pt-088",
@@ -1688,7 +1690,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/frederique-constant-classics-fc-303-310-315x4p4-5-6.jpg"],
     imageSizes: [[1980, 2772]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-23",
   },
   {
     id: "pt-112",

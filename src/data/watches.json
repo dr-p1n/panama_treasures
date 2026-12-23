@@ -137,8 +137,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-23"
   },
   {
     "id": "pt-007",
@@ -1963,8 +1964,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-23"
   },
   {
     "id": "pt-088",
@@ -2522,8 +2524,9 @@
         2772
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-23"
   },
   {
     "id": "pt-112",

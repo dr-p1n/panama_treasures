@@ -39,11 +39,6 @@
         "wasPriceUsd": null
       },
       {
-        "id": "pt-006",
-        "priceUsd": 1800,
-        "wasPriceUsd": null
-      },
-      {
         "id": "pt-010",
         "priceUsd": 2800,
         "wasPriceUsd": null
@@ -239,11 +234,6 @@
         "wasPriceUsd": null
       },
       {
-        "id": "pt-087",
-        "priceUsd": 600,
-        "wasPriceUsd": null
-      },
-      {
         "id": "pt-088",
         "priceUsd": 1800,
         "wasPriceUsd": null
@@ -386,11 +376,6 @@
         "wasPriceUsd": null
       },
       {
-        "id": "pt-006",
-        "priceUsd": 2000,
-        "wasPriceUsd": null
-      },
-      {
         "id": "pt-014",
         "priceUsd": 2800,
         "wasPriceUsd": null
@@ -423,11 +408,6 @@
       {
         "id": "pt-082",
         "priceUsd": 600,
-        "wasPriceUsd": null
-      },
-      {
-        "id": "pt-111",
-        "priceUsd": 550,
         "wasPriceUsd": null
       },
       {
@@ -508,11 +488,6 @@
       {
         "id": "pt-085",
         "priceUsd": 700,
-        "wasPriceUsd": null
-      },
-      {
-        "id": "pt-087",
-        "priceUsd": 600,
         "wasPriceUsd": null
       },
       {
