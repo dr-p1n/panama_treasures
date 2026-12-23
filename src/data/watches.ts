@@ -183,7 +183,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-pasha-2324.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-23",
   },
   {
     id: "pt-011",
@@ -351,7 +352,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/frederique-constant-double-heart-beat-fc-303-310x2p4-5-6.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-23",
   },
   {
     id: "pt-022",
