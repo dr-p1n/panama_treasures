@@ -33,7 +33,7 @@ function InscripcionContent() {
   };
   const wa = trackedWhatsAppHref({ channel: 'sell-to-us', message: t('Hola, quiero ser un Hunter.', 'Hello, I would like to become a Hunter.') });
   const err = (k: string) =>
-    fields[k] ? <p className="mt-1 text-xs text-gold" role="alert">{k === 'consent' ? t('Debe aceptar para continuar.', 'You must accept to continue.') : t('Revise este campo.', 'Please check this field.')}</p> : null;
+    fields[k] ? <p className="mt-1 text-xs text-gold" role="alert">{k === 'consent' ? t('Debes aceptar para continuar.', 'You must accept to continue.') : t('Revisa este campo.', 'Please check this field.')}</p> : null;
 
   async function submit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -57,14 +57,14 @@ function InscripcionContent() {
         res.status === 403
           ? t('Este enlace no corresponde a ese número de WhatsApp o ya se usó. Revisa el número o escríbenos.', 'This link does not match that WhatsApp number or was already used. Check the number or message us.')
           : res.status === 400
-          ? t('Revise los campos marcados.', 'Please check the marked fields.')
+          ? t('Revisa los campos marcados.', 'Please check the marked fields.')
           : res.status === 429
-            ? t('Hay muchas solicitudes en este momento. Intente en un minuto o escríbanos por WhatsApp.', 'There are many requests right now. Try again in a minute or message us on WhatsApp.')
-            : t('No pudimos enviar su solicitud. Intente de nuevo o escríbanos por WhatsApp.', 'We could not send your request. Try again or message us on WhatsApp.')
+            ? t('Hay muchas solicitudes en este momento. Intenta en un minuto o escríbenos por WhatsApp.', 'There are many requests right now. Try again in a minute or message us on WhatsApp.')
+            : t('No pudimos enviar tu solicitud. Intenta de nuevo o escríbenos por WhatsApp.', 'We could not send your request. Try again or message us on WhatsApp.')
       );
     } catch {
       setState('error');
-      setProblem(t('Sin conexión. Intente de nuevo.', 'No connection. Please try again.'));
+      setProblem(t('Sin conexión. Intenta de nuevo.', 'No connection. Please try again.'));
     }
   }
 
@@ -94,7 +94,7 @@ function InscripcionContent() {
             </div>
           ) : state === 'done' ? (
             <div role="status" className="border border-gold/40 p-6">
-              <p className="text-offwhite">{t('Solicitud recibida. La tienda la revisará y le escribirá por WhatsApp.', 'Request received. The shop will review it and message you on WhatsApp.')}</p>
+              <p className="text-offwhite">{t('Solicitud recibida. La tienda la revisará y te escribirá por WhatsApp.', 'Request received. The shop will review it and message you on WhatsApp.')}</p>
               <a href={wa} rel="nofollow" className="btn-primary inline-block mt-5 px-6 py-3 text-sm tracking-wide">{t('Escribir por WhatsApp', 'Message us on WhatsApp')}</a>
             </div>
           ) : (
@@ -115,7 +115,7 @@ function InscripcionContent() {
                 {err('email')}
               </label>
               <fieldset>
-                <legend className={`${caption} mb-2`}>{t('¿Qué le interesa?', 'What are you interested in?')}</legend>
+                <legend className={`${caption} mb-2`}>{t('¿Qué te interesa?', 'What are you interested in?')}</legend>
                 <div className="grid grid-cols-2 gap-3">
                   {INTERESTS.map((k) => (
                     <label key={k} className={check}><input name="interests" type="checkbox" value={k} className={box} /><span>{label[k]}</span></label>

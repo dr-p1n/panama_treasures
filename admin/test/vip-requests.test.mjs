@@ -5,6 +5,7 @@ import worker from '../src/index.js';
 import { CONSENT_VERSION, MAX_PENDING, RATE_PER_MINUTE, handleSignup, hashJoinCode, MAX_TRIES, phoneDigits } from '../../src/lib/vip-signup-logic.ts';
 import { related, withMatches } from '../src/lib/people.js';
 import { todoColumns, waitingTotal } from '../public/admin/todo-format.js';
+import { whatsappHref } from '../public/admin/vip.js';
 import { memoryDb } from './helpers.mjs';
 
 const call = (db, email, path, init = {}) => worker.fetch(
@@ -165,7 +166,7 @@ test('Por responder: pending requests are announced to owner and editor, never t
     assert.equal(waitingTotal(t), 1);
     const waiting = todoColumns(t, ['vip']).find((c) => c.key === 'waiting');
     const block = waiting.blocks.find((b) => b.key === 'signups');
-    assert.deepEqual([block.title, block.count, block.button.tab], ['Solicitud VIP por aprobar', 1, 'vip']);
+    assert.deepEqual([block.title, block.count, block.button.tab], ['Solicitud de Hunter por aprobar', 1, 'vip']);
   }
   const sales = await get(db, 'sales@x.com', '/admin/api/clients/todo');
   assert.equal(sales.vip, undefined);
@@ -178,6 +179,45 @@ test('private catalog window: owner and editor get how many entries invited clie
   add.run(1, null); add.run(0, null); add.run(1, 1);
   for (const path of ['/admin/api/summary', '/admin/api/vip']) assert.deepEqual((await get(db, 'ed@x.com', path)).privateCatalog, { visible: 1, hidden: 2 }, path);
   assert.equal((await get(db, 'sales@x.com', '/admin/api/summary')).privateCatalog, undefined);
+});
+
+test('approve: a number already in the list uses that record; its name stays and no second client is made', async () => {
+  const db = fixture();
+  db.raw.exec(`INSERT INTO vip_clients (id, name, whatsapp, interests, notes, consent_note, email, email_consent_on, email_consent_version, email_token, created_by, created_at, updated_by, updated_at)
+    VALUES (7, 'Sra. Pérez', '60000000', 'jewelry', 'prefiere oro', 'permiso por confirmar', 'vieja@correo.com', '2026-01-01', 'v0', 't', 'x', 0, 'x', 0)`);
+  await signup(db, { emailConsent: false });
+  const res = await post(db, 'ed@x.com', '/admin/api/vip/requests/1/approve');
+  assert.equal(res.status, 201);
+  const out = await res.json();
+  assert.deepEqual([out.existing, out.client.id, out.client.name, out.client.notes, out.client.interests], [true, 7, 'Sra. Pérez', 'prefiere oro', ['jewelry', 'watch']]);
+  assert.ok(out.client.consentNote.includes(CONSENT_VERSION));
+  assert.deepEqual([out.client.email, out.client.emailConsentOn], ['vieja@correo.com', '2026-01-01'], 'an unticked box takes nothing away');
+  assert.equal(count(db, 'vip_clients'), 1);
+  assert.equal(db.raw.prepare('SELECT client_id FROM vip_invites').get().client_id, 7);
+  assert.equal(db.raw.prepare('SELECT client_id, whatsapp FROM vip_requests').get().client_id, 7);
+  assert.equal((await post(db, 'ed@x.com', '/admin/api/vip/requests/1/approve')).status, 409);
+});
+
+test('approve into an existing record: a ticked e-mail box is a new consent for that address', async () => {
+  const db = fixture();
+  db.raw.exec(`INSERT INTO vip_clients (name, whatsapp, email_optout_at, created_by, created_at, updated_by, updated_at) VALUES ('Ana', '50760000000', 5, 'x', 0, 'x', 0)`);
+  await signup(db);
+  const out = await (await post(db, 'ed@x.com', '/admin/api/vip/requests/1/approve')).json();
+  assert.deepEqual([out.client.email, out.client.emailConsentVersion, out.client.emailOptOutAt, out.client.emailable], ['ana@correo.com', CONSENT_VERSION, null, true]);
+});
+
+test('WhatsApp group link: owner and editor save or remove it; only a group invitation address is accepted', async () => {
+  const db = fixture();
+  const put = (who, url) => call(db, who, '/admin/api/vip/group-link', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+  const good = 'https://chat.whatsapp.com/AbCdEf1234567890';
+  assert.equal((await put('sales@x.com', good)).status, 403);
+  for (const bad of ['https://evil.com/AbCdEf1234567890', 'https://chat.whatsapp.com/abc def', 'javascript:alert(1)', 5]) assert.equal((await put('ed@x.com', bad)).status, 400, String(bad));
+  assert.equal((await put('ed@x.com', ` ${good} `)).status, 200);
+  assert.equal((await get(db, 'boss@x.com', '/admin/api/vip')).groupLink, good);
+  assert.ok(decodeURIComponent(whatsappHref('50760000000', 'Ana', 'L', good)).includes(good));
+  assert.equal(decodeURIComponent(whatsappHref('50760000000', 'Ana', 'L')).includes('grupo'), false);
+  assert.equal((await put('boss@x.com', '')).status, 200);
+  assert.equal((await get(db, 'boss@x.com', '/admin/api/vip')).groupLink, '');
 });
 
 // ── Perfiles ──

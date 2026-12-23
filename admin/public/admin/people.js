@@ -8,7 +8,7 @@ import { CARD_STATE_LABEL, DISCOUNT_STATE_LABEL, usd } from './loyalty-format.js
 
 const BASE = '/admin/api/people';
 const SHOWN = 100;
-export const SOURCE_LABEL = { cuenta: 'Mi Bóveda', vip: 'VIP', comprador: 'Comprador' };
+export const SOURCE_LABEL = { cuenta: 'Mi Bóveda', vip: 'Hunter', comprador: 'Comprador' };
 const INTEREST = { watch: 'Relojes', jewelry: 'Joyas', gem: 'Gemas', collectible: 'Coleccionables' };
 const APPT = { requested: 'Por confirmar', confirmed: 'Confirmada', declined: 'Rechazada', cancelled: 'Cancelada', done: 'Realizada' };
 const CONSULTA = { new: 'Nueva', contacted: 'Contactada', closed: 'Cerrada' };
@@ -78,7 +78,7 @@ export function renderPeople(body) {
       ...(blocks.vip ? d.vip.map(vip) : []),
       ...(blocks.buyers ? d.buyers.map(buyer) : []),
       blocks.loyalty && !d.accounts.length ? section('Mi Bóveda', muted('No se encontró una cuenta con estos datos.')) : null,
-      blocks.vip && !d.vip.length ? section('VIP', muted('No se encontró un cliente VIP con estos datos.')) : null,
+      blocks.vip && !d.vip.length ? section('Hunters', muted('No se encontró un Hunter con estos datos.')) : null,
       blocks.buyers && !d.buyers.length ? section('Piezas compradas', muted('No se encontró un comprador con estos datos.')) : null,
       blocks.appointments ? section('Citas', lines(d.appointments.map((a) => `${fmt(a.slotStart)} · ${a.kind === 'sell' ? 'Vender una pieza' : 'Ver una pieza'}${a.piece ? ` (${a.piece})` : ''} · ${APPT[a.status]} · a nombre de ${a.name} · ${viaText(a.via)}`), 'Sin citas con estos datos.')) : null,
       blocks.consultas ? section('Consultas', lines(d.consultas.map((c) => `${fmt(c.at)} · ${[c.product, c.material].filter(Boolean).join(' · ')} · ${CONSULTA[c.status]} · a nombre de ${c.name} · ${viaText(c.via)}`), 'Sin consultas con estos datos.')) : null,
@@ -102,7 +102,7 @@ export function renderPeople(body) {
   }
 
   function vip(v) {
-    return section('VIP',
+    return section('Hunters',
       badge(v.via),
       muted(`Interés: ${v.interests.map((i) => INTEREST[i]).join(', ') || '—'}`),
       muted(`Consentimiento: ${v.consentNote || '—'} (${day(v.consentOn)}) · e-mail: ${v.emailOptOutAt ? 'se dio de baja' : v.emailConsentOn ? `sí, ${day(v.emailConsentOn)}` : 'no'}`),

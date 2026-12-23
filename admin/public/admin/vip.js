@@ -11,7 +11,7 @@ const STATE_LABEL = { active: 'Activa', revoked: 'Revocada', expired: 'Vencida' 
 const INTEREST_LABEL = { watch: 'Relojes', jewelry: 'Joyas', gem: 'Gemas', collectible: 'Coleccionables' };
 const day = (d) => (d ? new Intl.DateTimeFormat('es', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${d}T00:00:00Z`)) : '—');
 // The staff member sends the invitation from their own WhatsApp: this only opens a prefilled chat, nothing is sent from here.
-export const whatsappHref = (phone, name, link) => `https://wa.me/${phone}?text=${encodeURIComponent(`Hola ${name}, le comparto su invitación privada de Panama Treasures: ${link}`)}`;
+export const whatsappHref = (phone, name, link, group = '') => `https://wa.me/${phone}?text=${encodeURIComponent(`Hola ${name}, te comparto tu invitación privada de Panama Treasures: ${link}${group ? `\n\nÚnete también al grupo de Hunters: ${group}` : ''}`)}`;
 export const signupHref = (phone, name, link) => `https://wa.me/${phone}?text=${encodeURIComponent(`Hola ${name}, Panama Treasures te invita a ser un Hunter. Este enlace es personal: ${link}`)}`;
 const EMAIL_RESULT = {
   sent: 'Se envió también por e-mail.',
@@ -28,7 +28,7 @@ export function renderVip(body, go) {
   let clients = [];
   const hasInvite = (c) => (c.invites.some((i) => i.state === 'active') ? 'active' : 'none');
   const bar = filterBar({
-    label: 'Buscar clientes VIP', placeholder: 'Buscar: nombre, nota o compra',
+    label: 'Buscar Hunters', placeholder: 'Buscar: nombre, nota o compra',
     groups: [
       { id: 'interest', label: 'Interés', options: Object.entries(INTEREST_LABEL).map(([value, label]) => ({ value, label })) },
       { id: 'invite', label: 'Invitación', options: [{ value: 'active', label: 'Con invitación activa' }, { value: 'none', label: 'Sin invitación activa' }] },
@@ -57,6 +57,13 @@ export function renderVip(body, go) {
 
   const catalogBox = el('div');
 
+  let groupLink = ''; // the Hunters' WhatsApp group, sent along with each invitation
+  const groupInput = el('input', { type: 'url', maxlength: '200', placeholder: 'https://chat.whatsapp.com/…', 'aria-label': 'Enlace del grupo de WhatsApp de Hunters' });
+  const groupState = el('p', { class: 'muted small' });
+  const groupBox = fold('group', 'Grupo de WhatsApp de Hunters', 'sect',
+    groupState,
+    el('div', { class: 'row' }, groupInput, el('button', { type: 'button', class: 'btn primary', onclick: saveGroupLink }, 'Guardar')));
+
   body.replaceChildren(
     el('section', { class: 'card' },
       el('p', { class: 'muted small' }, 'Los clientes invitados al espacio privado. Cada cliente recibe su propio enlace; usted puede revocarlo en cualquier momento. Las piezas que ven están en Inventario > Menú privado.')),
@@ -64,9 +71,9 @@ export function renderVip(body, go) {
     el('section', { class: 'card' },
       requestsTitle,
       el('p', { class: 'muted small' }, 'Cada enlace es para una sola persona: solo acepta el WhatsApp que usted ponga y sirve una vez. Quien se inscribe queda aquí por aprobar.'),
-      newLink, linkFresh, linksBox, approved, requestsBox),
+      newLink, linkFresh, linksBox, approved, requestsBox, groupBox),
     el('section', { class: 'card' },
-      el('h3', {}, 'Clientes VIP'),
+      el('h3', {}, 'Hunters'),
       el('p', { class: 'muted small' }, 'La lista de la tienda. Son datos personales: solo se ven aquí y se borran a solicitud del cliente. Las invitaciones se crean desde cada cliente.'),
       newClientBox, bar.node, clientsBox),
     el('section', { class: 'card' },
@@ -79,6 +86,11 @@ export function renderVip(body, go) {
     try {
       const out = await api(BASE);
       consentText = out.emailConsentText || '';
+      groupLink = out.groupLink || '';
+      groupInput.value = groupLink;
+      groupState.textContent = groupLink
+        ? 'Va incluido en el mensaje de WhatsApp de cada invitación.'
+        : 'Pegue aquí el enlace de invitación del grupo y se incluirá en el mensaje de cada invitación. Quien tenga ese enlace puede entrar al grupo.';
       invitesBox.replaceChildren(...(out.invites.length ? out.invites.map(inviteRow) : [el('p', { class: 'muted small' }, 'Todavía no hay invitaciones.')]));
       clients = out.clients;
       drawClients();
@@ -116,6 +128,14 @@ export function renderVip(body, go) {
     } catch (err) { toast(err.message, { tone: 'error' }); }
   }
 
+  async function saveGroupLink() {
+    try {
+      await api(`${BASE}/group-link`, { method: 'PUT', body: { url: groupInput.value } });
+      toast('Enlace del grupo guardado.');
+      await load();
+    } catch (err) { toast(err.status === 400 ? 'Pegue el enlace completo del grupo: empieza por https://chat.whatsapp.com/' : err.message, { tone: 'error' }); }
+  }
+
   async function createSignupLink() {
     try {
       const out = await api(`${BASE}/join-links`, { method: 'POST', body: { name: linkName.value, whatsapp: linkPhone.value, days: linkDays.value } });
@@ -147,9 +167,7 @@ export function renderVip(body, go) {
     const days = el('input', { type: 'number', min: '1', max: '365', step: '1', inputmode: 'numeric', placeholder: 'Días (vacío = no vence)', 'aria-label': 'Días de vigencia' });
     const dup = r.duplicates.map((d) => d.name).join(', ');
     const act = async (approve) => {
-      const question = approve
-        ? (dup ? `Ya hay un cliente VIP con ese WhatsApp (${dup}). ¿Aprobar de todos modos y crear otro cliente?` : null)
-        : `¿Rechazar la solicitud de ${r.name}? Sus datos se borran. No se puede deshacer.`;
+      const question = approve ? null : `¿Rechazar la solicitud de ${r.name}? Sus datos se borran. No se puede deshacer.`;
       if (question && !globalThis.confirm(question)) return;
       buttons.forEach((b) => { b.disabled = true; });
       try {
@@ -163,11 +181,11 @@ export function renderVip(body, go) {
       el('button', { type: 'button', class: 'btn danger', onclick: () => act(false) }, 'Rechazar'),
     ];
     return el('div', { class: 'para' },
-      el('div', { class: 'reg-head' }, el('strong', {}, r.name), dup ? el('span', { class: 'badge warn' }, 'Posible duplicado') : null),
+      el('div', { class: 'reg-head' }, el('strong', {}, r.name), dup ? el('span', { class: 'badge' }, 'Ya está en su lista') : null),
       el('p', { class: 'muted small' }, `WhatsApp +${r.whatsapp}${r.email ? ` · ${r.email}` : ''}`),
       el('p', { class: 'muted small' }, `Interés: ${r.interests.map((i) => INTEREST_LABEL[i]).join(', ') || '—'}`),
       el('p', { class: 'muted small' }, `Se inscribió ${stamp(r.createdAt)} · aceptó el texto ${r.consentVersion} · e-mail: ${r.emailConsent ? 'sí' : 'no'}`),
-      dup ? el('p', { class: 'small' }, `Mismo WhatsApp que el cliente VIP: ${dup}.`) : null,
+      dup ? el('p', { class: 'small' }, `Mismo WhatsApp que ${dup}: al aprobar se usa esa ficha, sin crear otra.`) : null,
       el('div', { class: 'row' }, days, ...buttons));
   }
 
@@ -181,7 +199,7 @@ export function renderVip(body, go) {
         el('p', { class: 'small' }, `Código ${out.code}${out.expiresAt ? ` · vence ${stamp(out.expiresAt)}` : ' · no vence'}`),
         out.email && out.email !== 'not_requested' ? el('p', { class: 'small' }, EMAIL_RESULT[out.email]) : null,
         link, el('div', { class: 'row' }, copy,
-          client?.whatsapp ? el('a', { class: 'btn primary', href: whatsappHref(client.whatsapp, client.name, out.link), target: '_blank', rel: 'noopener' }, 'Enviar por WhatsApp') : null)));
+          client?.whatsapp ? el('a', { class: 'btn primary', href: whatsappHref(client.whatsapp, client.name, out.link, groupLink), target: '_blank', rel: 'noopener' }, 'Enviar por WhatsApp') : null)));
       if (box === fresh) globalThis.scrollTo?.({ top: 0, behavior: 'smooth' });
       else box.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     }

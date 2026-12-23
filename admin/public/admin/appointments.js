@@ -128,7 +128,7 @@ export function renderAppointments(body) {
         : el('p', { class: 'small' }, `Trae: ${a.piece || 'no indicó la pieza'}`);
     return el('div', { class: 'para' },
       el('div', { class: 'reg-head' }, el('strong', {}, when(a.slotStart)), el('span', { class: `badge ${open ? 'warn' : ''}` }, STATUS_LABEL[a.status])),
-      a.invite ? el('p', { class: 'small' }, el('span', { class: 'badge' }, 'Invitación VIP'), ` ${a.invite.label}`) : null,
+      a.invite ? el('p', { class: 'small' }, el('span', { class: 'badge' }, 'Invitación Hunter'), ` ${a.invite.label}`) : null,
       el('p', { class: 'small' }, `${KIND_LABEL[a.kind]} · ${a.name}`),
       open ? el('p', { class: 'muted small' }, `Ese horario tiene ${taken} de 2 citas confirmadas.`) : null,
       el('p', {}, el('a', { href: waLink(a), target: '_blank', rel: 'noopener noreferrer' }, `WhatsApp ${a.whatsapp}`),

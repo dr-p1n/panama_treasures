@@ -32,7 +32,7 @@ export function openAddClient({ onAdded } = {}) {
         consentNote: consent.value, consentOn: consentOn.value, notes: notes.value,
       } });
       dlg.close();
-      toast('Cliente agregado a la lista VIP.');
+      toast('Cliente agregado a la lista de Hunters.');
       onAdded?.();
     } catch (e) {
       if (e.data?.fields) {
@@ -54,7 +54,7 @@ export function openAddClient({ onAdded } = {}) {
   el('div', { class: 'dlg-actions' }, cancel, save));
 
   const dlg = el('dialog', { class: 'dlg', 'aria-labelledby': 'ac-title' }, el('h2', { id: 'ac-title' }, 'Agregar cliente'),
-    el('p', { class: 'muted small' }, 'Entra a la lista VIP. Solo el equipo la ve.'), form);
+    el('p', { class: 'muted small' }, 'Entra a la lista de Hunters. Solo el equipo la ve.'), form);
   dlg.addEventListener('close', () => { dlg.remove(); if (opener?.isConnected) opener.focus(); });
   cancel.addEventListener('click', () => dlg.close());
   document.body.append(dlg);

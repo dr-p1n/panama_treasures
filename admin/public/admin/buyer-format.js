@@ -13,7 +13,7 @@ export function buyerBody({ buyerId, name, whatsapp, hadBuyer }) {
   return hadBuyer ? null : undefined;
 }
 
-export const buyerOption = (b) => `${b.name}${b.whatsapp ? ` · +${b.whatsapp}` : ''} (${b.sales} ${b.sales === 1 ? 'compra' : 'compras'}${b.vip ? ', VIP' : ''})`;
+export const buyerOption = (b) => `${b.name}${b.whatsapp ? ` · +${b.whatsapp}` : ''} (${b.sales} ${b.sales === 1 ? 'compra' : 'compras'}${b.vip ? ', Hunter' : ''})`;
 
 export const BUYER_ERROR = {
   buyerName: 'Escriba el nombre del comprador (al menos 2 letras), o déjelo vacío para anotarlo después.',
@@ -23,7 +23,7 @@ export const BUYER_ERROR = {
 
 export const BUYER_TEXT = {
   title: 'Comprador de la venta',
-  intro: 'Anote quién compró. Así salen bien los reportes y, si repite, pasa solo a la lista VIP.',
+  intro: 'Anote quién compró. Así salen bien los reportes y, si repite, pasa solo a la lista de Hunters.',
   label: 'Comprador',
   fresh: 'Comprador nuevo',
   nameLabel: 'Nombre del comprador',
@@ -31,5 +31,5 @@ export const BUYER_TEXT = {
 };
 
 export const buyerToast = (r) => (r.vip?.promoted
-  ? 'Venta guardada. El comprador pasó a la lista VIP: confirme su permiso antes de escribirle.'
+  ? 'Venta guardada. El comprador pasó a la lista de Hunters: confirme su permiso antes de escribirle.'
   : r.sale?.buyerId ? 'Venta guardada.' : 'Venta guardada. Falta anotar el comprador.');

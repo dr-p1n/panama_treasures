@@ -217,12 +217,20 @@ export const presentClient = (r, purchases = [], invites = []) => ({
   invites,
 });
 
-/** A pending sign-up as the admin shows it. `matches` are VIP clients with the same WhatsApp: a warning, nothing is merged. */
 export const joinLink = (code) => `${JOIN_LINK}#t=${code}`;
 export const presentSignupLink = (r, now) => ({
   id: r.id, name: r.name, whatsapp: r.whatsapp, createdAt: r.created_at, expiresAt: r.expires_at ?? null,
   state: r.expires_at != null && r.expires_at <= now ? 'expired' : r.tries >= 5 ? 'blocked' : 'active',
 });
+
+/** A pending sign-up as the admin shows it. `matches` are clients with the same WhatsApp: approving uses that record. */
+/** The Hunters' WhatsApp group, as the shop sets it: a chat.whatsapp.com invitation address, '' to remove it, null when it is neither. */
+export const GROUP_KEY = 'hunters_group_url';
+export function parseGroupLink(v) {
+  if (typeof v !== 'string') return null;
+  const url = v.trim();
+  return url === '' || /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40}(\?[A-Za-z0-9_=&.-]{0,100})?$/.test(url) ? url : null;
+}
 
 export const presentRequest = (r, matches = []) => ({
   id: r.id, name: r.name, whatsapp: r.whatsapp, email: r.email, interests: r.interests ? r.interests.split(',') : [], lang: r.lang,

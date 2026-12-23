@@ -1451,6 +1451,37 @@ export async function approveRequest(db, { row, actor, now }) {
   return id;
 }
 
+/**
+ * The same, for a number that is already in the list: their record is used, never a second one. The shop's name and notes stay; the web
+ * consent and the interests are added. E-mail consent already given is never taken away by a request that did not tick the box.
+ * Returns false when the request was no longer pending.
+ */
+export async function approveIntoClient(db, { row, client, actor, now }) {
+  const consentDay = panamaToday(row.consent_at);
+  const sets = {
+    consent_note: `Se inscribió en la página web (texto ${row.consent_version})`,
+    consent_on: consentDay,
+    interests: [...new Set([...client.interests.split(','), ...row.interests.split(',')])].filter(Boolean).join(','),
+  };
+  const agreed = row.email_consent_at != null && row.email !== '';
+  if (agreed) {
+    const e = emailColumns(client, { email: row.email, emailConsent: true }, consentDay);
+    Object.assign(sets, e, { email_consent_on: consentDay, email_consent_version: row.email_consent_version, email_optout_at: null });
+  } else if (row.email && !client.email) {
+    Object.assign(sets, emailColumns(client, { email: row.email, emailConsent: false }, consentDay));
+  }
+  const cols = Object.keys(sets);
+  const [upd] = await db.batch([
+    db.prepare(`UPDATE vip_clients SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ?, updated_by = ? WHERE id = ? AND EXISTS (SELECT 1 FROM vip_requests WHERE id = ? AND status = 'pending')`)
+      .bind(...Object.values(sets), now, actor, client.id, row.id),
+    db.prepare(`UPDATE vip_requests SET status = 'approved', client_id = ?, decided_by = ?, decided_at = ?, ${ERASE} WHERE id = ? AND status = 'pending'`).bind(client.id, actor, now, row.id),
+  ]);
+  if (upd.meta.changes !== 1) return false;
+  await clientEvent(db, client.id, 'updated', actor, now).run();
+  if (agreed) await clientEvent(db, client.id, 'email_consent_recorded', actor, now).run();
+  return true;
+}
+
 export async function rejectRequest(db, { id, actor, now }) {
   const res = await db.prepare(`UPDATE vip_requests SET status = 'rejected', decided_by = ?, decided_at = ?, ${ERASE} WHERE id = ? AND status = 'pending'`).bind(actor, now, id).run();
   return res.meta.changes === 1;

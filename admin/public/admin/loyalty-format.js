@@ -183,7 +183,7 @@ export const LOYALTY_FIELD_ERROR = {
   wishGoalMaxUsd: 'Escriba la meta máxima en dólares enteros (hasta 50,000), mayor o igual a la mínima.',
   wishMaxOpen: 'Escriba cuántas listas puede tener abiertas a la vez un cliente: un número entero de 1 a 50.',
   wishQuickCapUsd: 'Escriba el tope de los botones rápidos en dólares enteros (de 1 a 50,000).',
-  vipAfterPurchases: 'Escriba cuántas compras hacen falta para entrar a la lista VIP: un número entero de 1 a 20.',
+  vipAfterPurchases: 'Escriba cuántas compras hacen falta para entrar a la lista de Hunters: un número entero de 1 a 20.',
   discountExpiryDays: 'Los días de vigencia son un número entero, o déjelo vacío para que no venzan.',
   levels: 'Cada nivel necesita un nombre y los puntos desde los que empieza.',
   recipientName: 'Escriba el nombre de quien recibe el lingote.',
