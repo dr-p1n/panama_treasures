@@ -1,4 +1,5 @@
 'use client';
+import { isHolidayCampaign } from '@/lib/campaign-logic';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
@@ -249,7 +250,9 @@ function ProductDetailContent({ watch, related }: Props) {
                   </p>
                   <p className="mt-2 text-2xs tracking-widest uppercase text-rosegold">
                     <Link href={`/campaigns/${offer.slug}`} className="underline underline-offset-4 hover:text-rosegold-light">
-                      {t('Precio especial de la campaña · Ver la campaña', 'Special campaign price · See the campaign')}
+                      {isHolidayCampaign(offer.slug)
+                        ? t('Precio especial de la campaña · Ver los regalos', 'Special campaign price · See the gifts')
+                        : t('Precio especial de la campaña · Ver la campaña', 'Special campaign price · See the campaign')}
                     </Link>
                   </p>
                 </>
