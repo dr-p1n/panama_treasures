@@ -297,7 +297,7 @@ export function buildWalletView(rows: CardRow[], sent: WalletView['sent'], point
     code: c.code,
     title: c.source === 'reward' ? (c.reward_title || 'Premio del juego') : 'Lingote',
     amountCents: c.amount_cents, balanceCents: cardBalance(c), state: cardState(c, now),
-    from: c.source === 'reward' ? (c.reward_title ? 'Canjeado con puntos' : 'Premio del #1 de la tabla') : c.buyer_name ? `De: ${c.buyer_name}` : '',
+    from: c.source === 'reward' ? (c.reward_title ? 'Recompensa' : 'Premio del #1 de la tabla') : c.buyer_name ? `De: ${c.buyer_name}` : '',
     message: c.message, expiresAt: c.expires_at,
   }));
   const order: Record<CardState, number> = { active: 0, expired: 1, used: 2, void: 3 };
@@ -491,19 +491,19 @@ export async function createGiftCardFromPayment(args: { db: DbBatch; paymentId: 
 /** E-mail to the person who receives the gift. DRAFT wording: Julio approves it before it is sent to anyone. */
 export function buildGiftMail(c: { recipientName: string; buyerName: string; amountCents: number; message: string; expiresAt: number | null }, siteUrl: string): { subject: string; text: string; html: string } {
   const amount = usd(c.amountCents);
-  const from = c.buyerName ? `${c.buyerName} le ha regalado` : 'Le han regalado';
+  const from = c.buyerName ? `${c.buyerName} te ha regalado` : 'Te han regalado';
   const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string);
   const note = c.message ? `\n\n«${c.message}»` : '';
   const until = c.expiresAt ? `\n\nVálido hasta el ${formatDate(c.expiresAt)}.` : '';
-  const text = `${c.recipientName}: ${from} un lingote de ${amount} en Panama Treasures.${note}\n\nPara verlo, entre a su Bóveda con este mismo correo: ${siteUrl}/cuenta/billetera${until}\n\nPanama Treasures · Ciudad de Panamá`;
+  const text = `${c.recipientName}: ${from} un lingote de ${amount} en Panama Treasures.${note}\n\nPara verlo, entra a tu Bóveda con este mismo correo: ${siteUrl}/cuenta/billetera${until}\n\nPanama Treasures · Ciudad de Panamá`;
   const html =
     `<div style="font-family:Arial,Helvetica,sans-serif;background:#0E0D0B;color:#F3EEE3;padding:32px;max-width:480px">` +
     `<p style="margin:0 0 16px;color:#C9C2B3">${esc(c.recipientName)}: ${esc(from)} un lingote de</p>` +
     `<p style="margin:0 0 16px;font-size:34px;color:#D9B44A;font-weight:bold">${esc(amount)}</p>` +
     (c.message ? `<p style="margin:0 0 16px;color:#F3EEE3">«${esc(c.message)}»</p>` : '') +
-    `<p style="margin:0 0 16px;color:#C9C2B3">Para verlo, entre a su Bóveda con este mismo correo.</p>` +
+    `<p style="margin:0 0 16px;color:#C9C2B3">Para verlo, entra a tu Bóveda con este mismo correo.</p>` +
     `<p style="margin:0"><a href="${esc(siteUrl)}/cuenta/billetera" style="color:#D9B44A">Abrir mi Bóveda</a></p></div>`;
-  return { subject: `${c.buyerName || 'Alguien'} le regaló un lingote de ${amount}`, text, html };
+  return { subject: `${c.buyerName || 'Alguien'} te regaló un lingote de ${amount}`, text, html };
 }
 
 // ───────────────────────────── formatting ─────────────────────────────

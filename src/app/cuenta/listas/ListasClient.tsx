@@ -13,14 +13,14 @@ import { useTopOnChange } from '../use-top-on-change';
 // catalog or a contribution to my Bóveda; friends contribute from the public page (/lista). DRAFT TEXTS (usted): Julio approves them.
 
 const FIELD_ERRORS: Record<string, string> = {
-  kind: 'Elija qué desea pedir.',
-  occasion: 'Elija la ocasión.',
-  pieceId: 'Elija una pieza del catálogo.',
+  kind: 'Elige qué deseas pedir.',
+  occasion: 'Elige la ocasión.',
+  pieceId: 'Elige una pieza del catálogo.',
   title: 'Póngale un nombre a la lista.',
 };
 const tooMany = (n: number) => `Ya tiene ${n} ${n === 1 ? 'lista abierta' : 'listas abiertas'}. Cierre una para crear otra.`;
 const KIND_LABEL: Record<ListKind, string> = { piece: 'Una pieza', wallet: 'Aporte a mi Bóveda', open: 'Regalos de Panama Treasures' };
-const UNAVAILABLE = 'No pudimos conectar en este momento. Intente de nuevo en un minuto.';
+const UNAVAILABLE = 'No pudimos conectar en este momento. Intenta de nuevo en un minuto.';
 
 function Lists() {
   const { wish, copy: texts } = useShopLimits(); // goal range and open-lists limit the shop set (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
@@ -30,7 +30,7 @@ function Lists() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState('');
   const [canShare, setCanShare] = useState(false); // the phone's own share menu
-  const [ready, setReady] = useState(''); // slug of the list just made: shows «Su lista está lista»
+  const [ready, setReady] = useState(''); // slug of the list just made: shows «Tu lista está lista»
   const [kind, setKind] = useState<ListKind>('piece');
   const [occasion, setOccasion] = useState<string>('cumpleanos');
   const [pieceId, setPieceId] = useState('');
@@ -48,7 +48,7 @@ function Lists() {
   const forgetPiece = () => window.history.replaceState(window.history.state, '', '/cuenta/listas'); // so a reload does not open the form again
 
   const load = () => getJson<{ lists?: MyWishlist[] }>('/api/cuenta/listas')
-    .then(({ status, out }) => { if (status === 200 && out.ok && out.lists) setLists(out.lists); else setError(out.error === 'no_session' ? 'Su sesión venció. Vuelva a entrar.' : UNAVAILABLE); })
+    .then(({ status, out }) => { if (status === 200 && out.ok && out.lists) setLists(out.lists); else setError(out.error === 'no_session' ? 'Tu sesión venció. Vuelve a entrar.' : UNAVAILABLE); })
     .catch(() => setError(UNAVAILABLE));
   useEffect(() => { load(); setCanShare(typeof navigator.share === 'function'); }, []);
 
@@ -74,16 +74,16 @@ function Lists() {
     try {
       const { status, out } = await postJson<{ fields?: string[]; slug?: string }>('/api/cuenta/listas', { kind, occasion, pieceId: kind === 'piece' ? pieceId : '', title, goalCents: kind === 'wallet' ? Number(goal.replace(/\D/g, '')) * 100 : 0, message });
       if (status === 200 && out.ok) { setCreating(false); setTitle(''); setGoal(''); setMessage(''); setPieceId(''); forgetPiece(); await load(); setReady(out.slug ?? ''); }
-      else if (status === 400 && out.fields?.length) setError(out.fields[0] === 'goalCents' ? `Escriba una meta entre ${usd(wish.goalMinCents)} y ${usd(wish.goalMaxCents)}, en dólares enteros.` : FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos de la lista.');
+      else if (status === 400 && out.fields?.length) setError(out.fields[0] === 'goalCents' ? `Escribe una meta entre ${usd(wish.goalMinCents)} y ${usd(wish.goalMaxCents)}, en dólares enteros.` : FIELD_ERRORS[out.fields[0]] ?? 'Revisa los datos de la lista.');
       else if (status === 409) setError(tooMany(wish.maxOpen));
-      else if (out.error === 'no_session') setError('Su sesión venció. Vuelva a entrar.');
+      else if (out.error === 'no_session') setError('Tu sesión venció. Vuelve a entrar.');
       else setError(UNAVAILABLE);
     } catch { setError(UNAVAILABLE); }
     setBusy(false);
   }
 
   async function close(slug: string) {
-    if (!window.confirm('¿Cerrar esta lista? Ya no recibirá más aportes. Lo reunido se queda en su Bóveda.')) return;
+    if (!window.confirm('¿Cerrar esta lista? Ya no recibirá más aportes. Lo reunido se queda en tu Bóveda.')) return;
     const { status } = await postJson('/api/cuenta/listas/cerrar', { slug });
     if (status === 200) await load(); else setError(UNAVAILABLE);
   }
@@ -101,7 +101,7 @@ function Lists() {
     return (
       <div className="space-y-4">
         {error ? <p role="alert" className="text-sm text-gold">{error}</p> : null}
-        <div role="status" className="space-y-1 text-center"><h2 className="font-display text-2xl text-offwhite">Su lista está lista</h2><p className="text-sm leading-relaxed text-offwhite/70">«{made.title}». Compártala para que sus amigos aporten.</p></div>
+        <div role="status" className="space-y-1 text-center"><h2 className="font-display text-2xl text-offwhite">Tu lista está lista</h2><p className="text-sm leading-relaxed text-offwhite/70">«{made.title}». Compártela para que tus amigos aporten.</p></div>
         <div className="grid grid-cols-2 gap-2">
           {shareButtons(made.slug)}
           <Link href={`/lista?c=${made.slug}`} className="col-span-2 flex min-h-[44px] items-center justify-center rounded-xl border border-gold/30 text-sm text-offwhite">Ver mi lista</Link>
@@ -154,13 +154,13 @@ function Lists() {
         <form onSubmit={create} noValidate className="space-y-5 rounded-2xl border border-gold/20 bg-navy-mid p-4">
           <h2 className="text-sm font-semibold text-offwhite">Nueva lista</h2>
           <div className="grid gap-2">
-            {([['piece', 'Una pieza del catálogo', 'Sus amigos reúnen el precio de un reloj.'], ['wallet', 'Un aporte a mi Bóveda', 'Usted pone una meta en dólares.'], ['open', 'Regalos de Panama Treasures', 'Sin una cifra: cada aporte suma.']] as const).map(([k, label, sub]) => (
+            {([['piece', 'Una pieza del catálogo', 'Tus amigos reúnen el precio de un reloj.'], ['wallet', 'Un aporte a mi Bóveda', 'Tú pones una meta en dólares.'], ['open', 'Regalos de Panama Treasures', 'Sin una cifra: cada aporte suma.']] as const).map(([k, label, sub]) => (
               <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`min-h-[56px] rounded-xl border px-4 text-left ${pick(kind === k)}`}><span className="block text-sm font-semibold text-offwhite">{label}</span><span className="block text-xs text-offwhite/60">{sub}</span></button>
             ))}
           </div>
           {kind === 'piece' ? (
             <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Pieza</span>
-              <select value={pieceId} onChange={(e) => setPieceId(e.target.value)} className="form-input"><option value="">Elija una pieza</option>{pieces.map((p) => <option key={p.id} value={p.id}>{p.title} — {usd(p.priceCents)}</option>)}</select>
+              <select value={pieceId} onChange={(e) => setPieceId(e.target.value)} className="form-input"><option value="">Elige una pieza</option>{pieces.map((p) => <option key={p.id} value={p.id}>{p.title} — {usd(p.priceCents)}</option>)}</select>
               <span className="mt-1 block text-xs text-offwhite/50">La meta es el precio de la pieza.</span></label>
           ) : null}
           {chosen ? (
@@ -172,7 +172,7 @@ function Lists() {
           {kind === 'piece' ? null : (
             <>
               <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Nombre de la lista</span><input value={title} onChange={(e) => setTitle(e.target.value)} type="text" maxLength={60} placeholder={texts.wish_title_ph} className="form-input" /></label>
-              {kind === 'open' ? <p className="text-xs text-offwhite/50">Cada aporte llega a su Bóveda como un lingote. La lista sigue abierta hasta que usted la cierre.</p> : (
+              {kind === 'open' ? <p className="text-xs text-offwhite/50">Cada aporte llega a tu Bóveda como un lingote. La lista sigue abierta hasta que la cierres.</p> : (
               <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Meta en dólares</span><input value={goal} onChange={(e) => setGoal(e.target.value.replace(/\D/g, '').slice(0, 5))} type="text" inputMode="numeric" placeholder="500" className="form-input" /><span className="mt-1 block text-xs text-offwhite/50">Desde {usd(wish.goalMinCents)} hasta {usd(wish.goalMaxCents)}, en dólares enteros.</span></label>)}
             </>
           )}

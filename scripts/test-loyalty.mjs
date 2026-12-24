@@ -251,7 +251,7 @@ test('I  wallet: states, balances after partial use, only active cards count, ne
   ], [], 195, NOW);
   assert.equal(v.certificatesCents, 15_000 + 5_000); // the active ones only
   assert.deepEqual(v.cards.map((c) => c.state), ['active', 'active', 'expired', 'used']);
-  assert.equal(v.cards.find((c) => c.code === 'PT-GGGG-HHHH').from, 'Canjeado con puntos');
+  assert.equal(v.cards.find((c) => c.code === 'PT-GGGG-HHHH').from, 'Recompensa');
   assert.equal(v.cards.find((c) => c.code === 'PT-AAAA-BBBB').from, 'De: Daniela');
 });
 
@@ -361,7 +361,7 @@ test('K4 customer-screen texts: the admin\'s plain-JS copy and the site agree; e
   assert.deepEqual(siteCopy.copyFrom(rows), { wish_reached: 'Llegamos' });
   const all = siteCopy.resolveCopy({ wish_reached: 'Llegamos', wish_thanks: 5, wish_share_text: 'sin enlace' });
   assert.equal(all.wish_reached, 'Llegamos');
-  assert.equal(all.wish_thanks, '¡Gracias por su aporte!');           // not a string: the draft
+  assert.equal(all.wish_thanks, '¡Gracias por tu aporte!');           // not a string: the draft
   assert.equal(all.wish_share_text, 'Te comparto mi wishlist de Panama Treasures: {enlace}'); // invalid: the draft
   assert.deepEqual(adminCopy.resolveCopy({ wish_reached: 'Llegamos' }), siteCopy.resolveCopy({ wish_reached: 'Llegamos' }));
   assert.deepEqual(siteCopy.DEFAULT_COPY, siteCopy.resolveCopy({}));
@@ -416,7 +416,7 @@ test('M  without a point value the certificate is still issued (the buyer paid) 
 
 test('N  the gift e-mail names the amount and the sender, escapes what people typed, and points to the wallet', () => {
   const m = buildGiftMail({ recipientName: 'María <b>', buyerName: 'Daniela', amountCents: 25_000, message: '¡Feliz "Navidad"!', expiresAt: NOW }, 'https://panamatreasures.com');
-  assert.match(m.subject, /Daniela le regaló un lingote de \$250/);
+  assert.match(m.subject, /Daniela te regaló un lingote de \$250/);
   assert.match(m.text, /https:\/\/panamatreasures\.com\/cuenta\/billetera/);
   assert.ok(!m.html.includes('<b>')); assert.ok(m.html.includes('&lt;b&gt;'));
   assert.ok(!m.text.includes('PT-')); // the code itself is never e-mailed: the recipient sees it signed in

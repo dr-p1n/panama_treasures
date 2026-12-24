@@ -15,19 +15,19 @@ import { useTopOnChange } from '../use-top-on-change';
 
 type Method = 'yappy' | 'paguelofacil';
 const METHODS: Array<{ id: Method; name: string; sub: string }> = [
-  { id: 'yappy', name: 'Yappy', sub: 'Pague desde su banca móvil' },
+  { id: 'yappy', name: 'Yappy', sub: 'Paga desde tu banca móvil' },
   { id: 'paguelofacil', name: 'Tarjeta', sub: 'Crédito o débito, con PagueloFacil' },
 ];
 const FIELD_ERRORS: Record<string, string> = {
-  recipientName: 'Escriba el nombre de quien lo recibe.',
-  recipientEmail: 'Revise el correo de quien lo recibe: es donde le llegará el regalo.',
-  recipientWhatsapp: 'Revise el WhatsApp (con código de país) o déjelo en blanco.',
-  method: 'Elija cómo desea pagar.',
+  recipientName: 'Escribe el nombre de quien lo recibe.',
+  recipientEmail: 'Revisa el correo de quien lo recibe: es donde le llegará el regalo.',
+  recipientWhatsapp: 'Revisa el WhatsApp (con código de país) o déjalo en blanco.',
+  method: 'Elige cómo deseas pagar.',
 };
 
 function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boolean) => void }) {
   const { gift: limits, copy, payments } = useShopLimits(); // the shop's quick amounts and "Otro" range (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
-  const amountError = `Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`;
+  const amountError = `Escribe un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`;
   const [step, setStep] = useState(1);
   const stepTop = useTopOnChange<HTMLParagraphElement>(step);
   const [amount, setAmount] = useState<number>(25_000);
@@ -70,11 +70,11 @@ function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boole
     try {
       const { status, out } = await postJson<{ code?: string; fields?: string[] }>('/api/cuenta/regalo', { amountCents: amount, recipientName: self ? me.name : name, recipientEmail: self ? me.email : email, recipientWhatsapp: self ? '' : wa, message: self ? '' : message, method });
       if (status === 200 && out.ok && out.code) { setCode(out.code); setStep(4); }
-      else if (status === 400 && out.fields?.length) setError(out.fields[0] === 'amount' ? amountError : FIELD_ERRORS[out.fields[0]] ?? 'Revise los datos del regalo.');
+      else if (status === 400 && out.fields?.length) setError(out.fields[0] === 'amount' ? amountError : FIELD_ERRORS[out.fields[0]] ?? 'Revisa los datos del regalo.');
       else if (out.error === 'payments_unavailable') setError(copy.pay_unavailable_gift);
-      else if (out.error === 'no_session') setError('Su sesión venció. Vuelva a entrar.');
-      else setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.');
-    } catch { setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.'); }
+      else if (out.error === 'no_session') setError('Tu sesión venció. Vuelve a entrar.');
+      else setError('No pudimos conectar en este momento. Intenta de nuevo en un minuto.');
+    } catch { setError('No pudimos conectar en este momento. Intenta de nuevo en un minuto.'); }
     setBusy(false);
   }
 
@@ -109,7 +109,7 @@ function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boole
       ) : null}
 
       {closed ? null : (
-        <div className="flex aspect-[1.6] flex-col justify-between rounded-2xl border border-gold/40 bg-navy-light p-5" role="img" aria-label={`Lingote de ${usd(amount)}${self ? ' para usted' : step >= 2 && name ? ` para ${name}` : ''}`}>
+        <div className="flex aspect-[1.6] flex-col justify-between rounded-2xl border border-gold/40 bg-navy-light p-5" role="img" aria-label={`Lingote de ${usd(amount)}${self ? ' para ti' : step >= 2 && name ? ` para ${name}` : ''}`}>
           <div className="flex items-center justify-between"><span className="font-display text-lg text-gold">Panama Treasures</span><span className="text-2xs uppercase tracking-wide-lg text-offwhite/60">Lingote</span></div>
           <div><p className="font-display text-4xl font-bold leading-none text-offwhite">{amount > 0 ? usd(amount) : '$—'}</p><p className="mt-1 text-sm text-offwhite/70">Para: {self ? me.name : step >= 2 && name.trim() ? name.trim() : '—'}</p></div>
         </div>
@@ -117,7 +117,7 @@ function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boole
 
       {step === 1 ? (
         <div>
-          <h2 className="mb-3 text-sm font-semibold text-offwhite">Elija el monto</h2>
+          <h2 className="mb-3 text-sm font-semibold text-offwhite">Elige el monto</h2>
           <div className="grid grid-cols-2 gap-2">
             {limits.quickCents.map((a) => (
               <button key={a} type="button" aria-pressed={!custom && a === amount} onClick={() => { setCustom(false); setAmount(a); setError(''); }} className={`min-h-[52px] rounded-xl border text-base font-semibold text-offwhite ${pick(!custom && a === amount)}`}>{usd(a)}</button>
@@ -131,7 +131,7 @@ function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boole
             </label>
           ) : null}
           {closed && !self ? <div className="mt-5 space-y-5">{recipientFields}</div> : null}
-          {self ? null : <p className="mt-5 text-sm leading-relaxed text-offwhite/60">¿Prefiere una lista de deseos para que entre varios le regalen? <Link href="/cuenta/listas" className="inline-flex min-h-[44px] items-center text-gold underline">Crear mi lista</Link></p>}
+          {self ? null : <p className="mt-5 text-sm leading-relaxed text-offwhite/60">¿Prefieres una lista de deseos para que entre varios te regalen? <Link href="/cuenta/listas" className="inline-flex min-h-[44px] items-center text-gold underline">Crear mi lista</Link></p>}
         </div>
       ) : null}
 
@@ -191,5 +191,5 @@ function Gift({ me, self, setSelf }: { me: Me; self: boolean; setSelf: (v: boole
 export default function RegalarClient() {
   const [self, setSelf] = useState(false);
   useEffect(() => { setSelf(new URLSearchParams(window.location.search).get('para') === 'mi'); }, []);
-  return <ClubShell active="regalar" eyebrow="Panama Treasures" title={self ? 'Su lingote' : 'Regale un lingote'}>{(me) => <Gift me={me} self={self} setSelf={setSelf} />}</ClubShell>;
+  return <ClubShell active="regalar" eyebrow="Panama Treasures" title={self ? 'Tu lingote' : 'Regala un lingote'}>{(me) => <Gift me={me} self={self} setSelf={setSelf} />}</ClubShell>;
 }

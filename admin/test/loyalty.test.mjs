@@ -669,7 +669,7 @@ test('offsite contribution: the list owner gets a mail only when asked, and the 
     assert.equal((await (await go({ requestId: 'wish-0000-0000-0002', sendEmail: true })).json()).email, 'sent');
     await go({ requestId: 'wish-0000-0000-0003', sendEmail: true });
     assert.deepEqual(sent.map((m) => m.to), [['ana@example.com'], ['ana@example.com']]);
-    assert.match(sent[0].subject, /llegó a la meta/); assert.match(sent[1].subject, /Beto le regaló un lingote/);
+    assert.match(sent[0].subject, /llegó a la meta/); assert.match(sent[1].subject, /Beto te regaló un lingote/);
   } finally { globalThis.fetch = real; }
 });
 
@@ -687,7 +687,7 @@ test('offsite lingote: «Avisar por WhatsApp» writes to whoever receives it, on
   const d = await (await post(db, OWNER)).json();
   const url = new URL(d.offsite.notifyUrl);
   assert.equal(url.origin + url.pathname, 'https://wa.me/50760001111');
-  assert.match(url.searchParams.get('text'), /^Hola Caro: tiene un lingote de \$250 .*caro@example\.com: https:\/\/\S+\/cuenta\/billetera$/);
+  assert.match(url.searchParams.get('text'), /^Hola Caro: tienes un lingote de \$250 .*caro@example\.com: https:\/\/\S+\/cuenta\/billetera$/);
   const none = await (await post(db, OWNER, { requestId: 'req-0000-0000-0002', recipientWhatsapp: '' })).json();
   assert.equal(none.offsite.notifyUrl, undefined);
   const local = await (await post(db, OWNER, { requestId: 'req-0000-0000-0003', recipientWhatsapp: '6000-1111' })).json();

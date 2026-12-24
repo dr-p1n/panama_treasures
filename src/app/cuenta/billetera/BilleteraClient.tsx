@@ -21,9 +21,9 @@ function Wallet({ email }: { email: string }) {
           const active = out.wallet.cards.filter((c) => c.state === 'active');
           setW(out.wallet); setSel(active.length === 1 ? active[0].code : ''); // with a single one there is nothing to choose: its code is already open
         }
-        else setError(out.error === 'no_session' ? 'Su sesión venció. Vuelva a entrar.' : 'No pudimos conectar en este momento. Intente de nuevo en un minuto.');
+        else setError(out.error === 'no_session' ? 'Tu sesión venció. Vuelve a entrar.' : 'No pudimos conectar en este momento. Intenta de nuevo en un minuto.');
       })
-      .catch(() => setError('No pudimos conectar en este momento. Intente de nuevo en un minuto.'));
+      .catch(() => setError('No pudimos conectar en este momento. Intenta de nuevo en un minuto.'));
   }, []);
 
   if (!w) return error ? <p role="alert" className="text-sm text-gold">{error}</p> : <p role="status" className="text-offwhite/60">Cargando…</p>;
@@ -45,7 +45,7 @@ function Wallet({ email }: { email: string }) {
             <QrCode text={c.code} label={`Código QR del lingote ${c.code}, para usar en tienda`} />
             <div className="space-y-1">
               <p className="text-sm font-semibold text-offwhite">Usar en tienda</p>
-              <p className="text-xs leading-snug text-offwhite/70">Muestre este código en caja.</p>
+              <p className="text-xs leading-snug text-offwhite/70">Muestra este código en caja.</p>
               <p className="text-xs tracking-wide-md text-gold">{c.code}</p>
             </div>
           </div>
@@ -58,21 +58,21 @@ function Wallet({ email }: { email: string }) {
     <div className="space-y-8">
       {w.claimedNow > 0 ? (
         <p role="status" className="rounded-xl border border-gold/40 bg-navy-light p-3 text-sm text-offwhite">
-          {w.claimedNow === 1 ? 'Agregamos a su Bóveda el lingote que le enviaron' : `Agregamos a su Bóveda los ${w.claimedNow} lingotes que le enviaron`} a {email}.
+          {w.claimedNow === 1 ? 'Agregamos a tu Bóveda el lingote que te enviaron' : `Agregamos a tu Bóveda los ${w.claimedNow} lingotes que te enviaron`} a {email}.
         </p>
       ) : null}
 
       <div className="rounded-2xl border border-gold/30 bg-navy-light p-4"><p className="mb-1 text-xs text-offwhite/60">Saldo en lingotes</p><p className="font-display text-3xl font-bold text-gold">{usd(w.certificatesCents)}</p></div>
 
       <section aria-labelledby="certs">
-        <h2 id="certs" className="mb-3 text-sm font-semibold text-offwhite">Sus lingotes</h2>
+        <h2 id="certs" className="mb-3 text-sm font-semibold text-offwhite">Tus lingotes</h2>
         {w.cards.length === 0 ? (
-          <p className="text-sm leading-relaxed text-offwhite/60">Todavía no tiene lingotes. Puede comprar uno, o recibirlo como regalo en {email}.</p>
+          <p className="text-sm leading-relaxed text-offwhite/60">Todavía no tienes lingotes. Puedes comprar uno, o recibirlo como regalo en {email}.</p>
         ) : current.length === 0 ? (
-          <p className="text-sm leading-relaxed text-offwhite/60">No tiene lingotes vigentes.</p>
+          <p className="text-sm leading-relaxed text-offwhite/60">No tienes lingotes vigentes.</p>
         ) : (
           <>
-            <p className="mb-3 text-xs text-offwhite/60">Toque un lingote para ver su código y usarlo en tienda.</p>
+            <p className="mb-3 text-xs text-offwhite/60">Toca un lingote para ver su código y usarlo en tienda.</p>
             <ul className="space-y-2.5">{current.map(card)}</ul>
           </>
         )}
@@ -86,7 +86,7 @@ function Wallet({ email }: { email: string }) {
 
       {w.sent.length ? (
         <section aria-labelledby="sent">
-          <h2 id="sent" className="mb-3 text-sm font-semibold text-offwhite">Lingotes que usted envió</h2>
+          <h2 id="sent" className="mb-3 text-sm font-semibold text-offwhite">Lingotes que enviaste</h2>
           <ul>
             {w.sent.map((s, i) => (
               <li key={i} className="flex items-baseline justify-between gap-3 border-b border-gold/10 py-2.5 text-sm last:border-b-0">
