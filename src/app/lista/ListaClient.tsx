@@ -26,7 +26,8 @@ const METHODS: Array<{ id: Method; name: string; sub: string }> = [
 const UNAVAILABLE = 'No pudimos conectar en este momento. Intente de nuevo en un minuto.';
 const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
 
-function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn: boolean; onDone: () => void }) {
+// `preview`: the owner sees the same box their friends see, switched off (they cannot give to their own list).
+function Contribute({ list, signedIn, onDone, preview = false }: { list: PublicWishlist; signedIn: boolean; onDone: () => void; preview?: boolean }) {
   const { gift: limits, wish, copy, payments } = useShopLimits(); // the shop's quick amounts, "Otro" range and quick-button cap (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
   const quick = wishQuickAmounts(limits, wish);
   const [amount, setAmount] = useState<number>(quick[1] ?? quick[0] ?? limits.minCents);
@@ -71,7 +72,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
 
   const waText = encodeURIComponent(fillCopy(copy.wa_contribute_text, { monto: usd(amount), lista: list.title, dueno: list.ownerName }));
   return (
-    <div className="space-y-5 rounded-2xl border border-gold/20 bg-navy-mid p-4">
+    <fieldset disabled={preview} className={`min-w-0 space-y-5 rounded-2xl border border-gold/20 bg-navy-mid p-4 ${preview ? 'opacity-50' : ''}`}>
       <h2 className="text-sm font-semibold text-offwhite">Haga su aporte</h2>
       {closed ? <p className="text-sm leading-relaxed text-offwhite/80">{copy.pay_unavailable_wish}</p> : null}
       <div className="grid grid-cols-3 gap-2">
@@ -88,9 +89,9 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
       {closed ? (
         <>
           {error ? <p role="alert" className="text-sm text-gold">{error}</p> : null}
-          <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer"
+          {preview ? <button type="button" className="min-h-[50px] w-full rounded-xl bg-gold text-sm font-semibold text-navy">Aportar por WhatsApp</button> : <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer"
             onClick={(e) => { if (!isContributionAmount(amount, limits, wish)) { e.preventDefault(); setError(`Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`); } }}
-            className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Aportar por WhatsApp</a>
+            className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Aportar por WhatsApp</a>}
         </>
       ) : (<>
       <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Mensaje (opcional)</span>
@@ -111,7 +112,7 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
       ) : null}
       <button type="button" disabled={busy} onClick={pay} className="min-h-[50px] w-full rounded-xl bg-gold text-sm font-semibold text-navy">{busy ? 'Un momento…' : `Aportar ${usd(amount)}`}</button>
       </>)}
-    </div>
+    </fieldset>
   );
 }
 
@@ -182,6 +183,8 @@ function Lista() {
           ))}
         </ul>
       ) : <p className="text-sm text-offwhite/60">{copy.wish_no_contributions}</p>}
+
+      {own && list.open ? <Contribute list={list} signedIn={signedIn} onDone={() => {}} preview /> : null}
 
       {own === null ? null : own ? (
         <div className="space-y-3 rounded-2xl border border-gold/20 bg-navy-mid p-4">
