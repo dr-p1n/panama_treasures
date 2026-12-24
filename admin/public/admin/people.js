@@ -105,7 +105,7 @@ export function renderPeople(body) {
     return section('Hunters',
       badge(v.via),
       muted(`Interés: ${v.interests.map((i) => INTEREST[i]).join(', ') || '—'}`),
-      muted(`Consentimiento: ${v.consentNote || '—'} (${day(v.consentOn)}) · e-mail: ${v.emailOptOutAt ? 'se dio de baja' : v.emailConsentOn ? `sí, ${day(v.emailConsentOn)}` : 'no'}`),
+      muted(`Consentimiento: ${v.consentNote || '—'} · e-mail: ${v.emailOptOutAt ? 'se dio de baja' : v.emailConsentOn ? `sí, ${day(v.emailConsentOn)}` : 'no'}`),
       v.notes ? el('p', { class: 'small' }, v.notes) : null,
       el('h4', {}, 'Historial de compras'),
       lines(v.purchases.map((p) => `${day(p.boughtOn)} · ${p.description}`), 'Sin compras registradas.'),
