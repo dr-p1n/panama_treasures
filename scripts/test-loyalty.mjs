@@ -362,7 +362,7 @@ test('K4 customer-screen texts: the admin\'s plain-JS copy and the site agree; e
   const all = siteCopy.resolveCopy({ wish_reached: 'Llegamos', wish_thanks: 5, wish_share_text: 'sin enlace' });
   assert.equal(all.wish_reached, 'Llegamos');
   assert.equal(all.wish_thanks, '¡Gracias por su aporte!');           // not a string: the draft
-  assert.equal(all.wish_share_text, 'Mire mi lista de deseos en Panama Treasures: {enlace}'); // invalid: the draft
+  assert.equal(all.wish_share_text, 'Te comparto mi wishlist de Panama Treasures: {enlace}'); // invalid: the draft
   assert.deepEqual(adminCopy.resolveCopy({ wish_reached: 'Llegamos' }), siteCopy.resolveCopy({ wish_reached: 'Llegamos' }));
   assert.deepEqual(siteCopy.DEFAULT_COPY, siteCopy.resolveCopy({}));
   assert.equal(siteCopy.DEFAULT_COPY.whatsapp_number, '50767313004');
