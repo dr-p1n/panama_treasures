@@ -116,7 +116,7 @@ function Lists() {
       {formOpen ? null : (<>
       <p className="text-sm leading-relaxed text-offwhite/70">{texts.wish_intro}</p>
 
-      {lists.length === 0 ? <p className="text-sm text-offwhite/60">Todavía no tiene listas.</p> : null}
+      {lists.length === 0 ? <p className="text-sm text-offwhite/60">Todavía no tienes listas.</p> : null}
 
       <ul className="space-y-3">
         {lists.map((l) => (
