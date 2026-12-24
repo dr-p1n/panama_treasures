@@ -1,13 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
 
-// The tabs of Mi Bóveda. Puntos has no tab (owner's decision): its screen stays at /cuenta/puntos. DRAFT labels (usted): Julio approves them.
+// The tabs of Mi Bóveda. Puntos and Arcade have no tab (owner's decision): their screens stay at /cuenta/puntos and /cuenta/juego. DRAFT labels (usted): Julio approves them.
 export type ClubTab = 'datos' | 'puntos' | 'billetera' | 'regalar' | 'listas' | 'juego';
 const TABS: Array<{ id: ClubTab; href: string; label: string }> = [
   { id: 'billetera', href: '/cuenta/billetera', label: 'Bóveda' },
   { id: 'regalar', href: '/cuenta/regalar', label: 'Regalar' },
   { id: 'listas', href: '/cuenta/listas', label: 'Listas' },
-  { id: 'juego', href: '/cuenta/juego', label: 'Arcade' },
   { id: 'datos', href: '/cuenta?ver=datos', label: 'Mis datos' },
 ];
 
