@@ -253,7 +253,7 @@ export function renderVip(body, go) {
     const notice = notices.get(c.id)?.node;
     return el('details', { class: 'para', open: Boolean(notice) },
       el('summary', {}, el('strong', {}, c.name), ' ', ...c.interests.map((i) => el('span', { class: 'badge' }, INTEREST_LABEL[i])), open ? el('span', { class: 'badge' }, `${open} invitación activa`) : null),
-      el('p', { class: 'muted small' }, `WhatsApp ${c.whatsapp || '—'} · consentimiento: ${c.consentNote || '—'} (${day(c.consentOn)}) · añadido por ${c.createdBy}`),
+      el('p', { class: 'muted small' }, `WhatsApp ${c.whatsapp || '—'} · consentimiento: ${c.consentNote || '—'} · añadido por ${c.createdBy}`),
       el('p', { class: 'muted small' }, emailLine),
       c.notes ? el('p', { class: 'small' }, c.notes) : null,
       el('h4', {}, 'Historial de compras'),
