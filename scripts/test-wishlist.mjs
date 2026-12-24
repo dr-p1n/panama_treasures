@@ -198,7 +198,7 @@ test('I  the "goal reached" notice fires once, on the contribution that complete
   assert.equal(v.raisedCents, 45_000);
   const mail = buildGoalMail({ ownerName: second.ownerName, title: second.title, goalCents: second.goalCents }, 'https://panamatreasures.com');
   assert.match(mail.subject, /Boda/);
-  assert.match(mail.text, /^Ana: su lista «Boda» llegó a su meta de \$300/);
+  assert.match(mail.text, /^Ana: tu lista «Boda» llegó a su meta de \$300/);
 });
 
 test('I2 the goal e-mail: the draft wording, the shop\'s edited wording, and a send that never undoes the contribution', async () => {
@@ -206,12 +206,12 @@ test('I2 the goal e-mail: the draft wording, the shop\'s edited wording, and a s
   const c = { ownerName: 'Ana María Pérez', title: 'Boda', goalCents: 30_000 };
   // no edit = the draft (what the owner would get today)
   const draft = buildGoalMail(c, site);
-  assert.equal(draft.subject, '¡Su lista «Boda» llegó a la meta!');
-  assert.equal(draft.text, 'Ana: su lista «Boda» llegó a su meta de $300. Los aportes ya están en su Bóveda como lingotes. Para verlos, entre con su correo: https://panamatreasures.com/cuenta/billetera\n\nPanama Treasures · Ciudad de Panamá');
+  assert.equal(draft.subject, '¡Tu lista «Boda» llegó a la meta!');
+  assert.equal(draft.text, 'Ana: tu lista «Boda» llegó a su meta de $300. Los aportes ya están en tu Bóveda como lingotes. Para verlos, entra con tu correo: https://panamatreasures.com/cuenta/billetera\n\nPanama Treasures · Ciudad de Panamá');
   assert.deepEqual(buildGoalMail(c, site, {}), draft);
   assert.deepEqual(buildGoalMail(c, site, null), draft);
   // an owner with no name gets "Hola"
-  assert.match(buildGoalMail({ ...c, ownerName: '  ' }, site).text, /^Hola: su lista/);
+  assert.match(buildGoalMail({ ...c, ownerName: '  ' }, site).text, /^Hola: tu lista/);
   // the shop's edited texts are used; an invalid one (here: the subject without {lista}, the body without {enlace}) falls back to the draft
   const edited = buildGoalMail(c, site, { goal_mail_subject: 'Meta lograda: {lista}', goal_mail_body: 'Felicidades {nombre}, {lista} reunió {monto}. Entre en {enlace}' });
   assert.equal(edited.subject, 'Meta lograda: Boda');
@@ -237,7 +237,7 @@ test('I2 the goal e-mail: the draft wording, the shop\'s edited wording, and a s
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, 'ana@example.com');
   assert.equal(sent[0].subject, 'Meta: Boda');
-  assert.match(sent[0].text, /^Ana: su lista «Boda»/);
+  assert.match(sent[0].text, /^Ana: tu lista «Boda»/);
   // the repeated webhook says goalReachedNow = false: nothing is sent twice
   assert.equal(await notifyGoalReached(await confirmContribution({ db, contributionId: k2, now: NOW }), site, deps()), 'not_needed');
   assert.equal(sent.length, 1);

@@ -20,10 +20,10 @@ import { signInHref } from '@/lib/return-path';
 
 type Method = 'yappy' | 'paguelofacil';
 const METHODS: Array<{ id: Method; name: string; sub: string }> = [
-  { id: 'yappy', name: 'Yappy', sub: 'Pague desde su banca móvil' },
+  { id: 'yappy', name: 'Yappy', sub: 'Paga desde tu banca móvil' },
   { id: 'paguelofacil', name: 'Tarjeta', sub: 'Crédito o débito, con PagueloFacil' },
 ];
-const UNAVAILABLE = 'No pudimos conectar en este momento. Intente de nuevo en un minuto.';
+const UNAVAILABLE = 'No pudimos conectar en este momento. Intenta de nuevo en un minuto.';
 const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
 
 // `preview`: the owner sees the same box their friends see, switched off (they cannot give to their own list).
@@ -47,7 +47,7 @@ function Contribute({ list, signedIn, onDone, preview = false }: { list: PublicW
   if (!closed && !signedIn) {
     return (
       <div className="space-y-3 rounded-2xl border border-gold/20 bg-navy-mid p-4">
-        <p className="text-sm leading-relaxed text-offwhite/80">Entre a Mi Bóveda para aportar. Cada aporte le suma puntos a usted.</p>
+        <p className="text-sm leading-relaxed text-offwhite/80">Entra a Mi Bóveda para aportar.</p>
         <Link href={signInHref(`/lista?c=${list.slug}`)} className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Entrar a Mi Bóveda</Link>
       </div>
     );
@@ -55,16 +55,16 @@ function Contribute({ list, signedIn, onDone, preview = false }: { list: PublicW
 
   async function pay() {
     setError(''); setFallback(false);
-    if (!isContributionAmount(amount, limits, wish)) return setError(`Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`);
+    if (!isContributionAmount(amount, limits, wish)) return setError(`Escribe un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`);
     setBusy(true);
     try {
       const { status, out } = await postJson('/api/lista/aportar', { slug: list.slug, amountCents: amount, message, method });
       if (status === 200 && out.ok) onDone();
       else if (out.error === 'payments_unavailable') { setFallback(true); setError(copy.pay_unavailable_wish); }
       else if (out.error === 'closed') setError('Esta lista ya está cerrada.');
-      else if (out.error === 'own_list') setError('Esta es su propia lista. Comparta el enlace para que otras personas aporten.');
-      else if (out.error === 'no_session') setError('Su sesión venció. Entre de nuevo a Mi Bóveda.');
-      else if (status === 400) setError('Revise el monto y el método de pago.');
+      else if (out.error === 'own_list') setError('Esta es tu propia lista. Comparte el enlace para que otras personas aporten.');
+      else if (out.error === 'no_session') setError('Tu sesión venció. Entra de nuevo a Mi Bóveda.');
+      else if (status === 400) setError('Revisa el monto y el método de pago.');
       else setError(UNAVAILABLE);
     } catch { setError(UNAVAILABLE); }
     setBusy(false);
@@ -73,7 +73,7 @@ function Contribute({ list, signedIn, onDone, preview = false }: { list: PublicW
   const waText = encodeURIComponent(fillCopy(copy.wa_contribute_text, { monto: usd(amount), lista: list.title, dueno: list.ownerName }));
   return (
     <fieldset disabled={preview} className={`min-w-0 space-y-5 rounded-2xl border border-gold/20 bg-navy-mid p-4 ${preview ? 'opacity-50' : ''}`}>
-      <h2 className="text-sm font-semibold text-offwhite">Haga su aporte</h2>
+      <h2 className="text-sm font-semibold text-offwhite">Haz tu aporte</h2>
       {closed ? <p className="text-sm leading-relaxed text-offwhite/80">{copy.pay_unavailable_wish}</p> : null}
       <div className="grid grid-cols-3 gap-2">
         {quick.map((a) => (
@@ -90,7 +90,7 @@ function Contribute({ list, signedIn, onDone, preview = false }: { list: PublicW
         <>
           {error ? <p role="alert" className="text-sm text-gold">{error}</p> : null}
           {preview ? <button type="button" className="min-h-[50px] w-full rounded-xl bg-gold text-sm font-semibold text-navy">Aportar por WhatsApp</button> : <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer"
-            onClick={(e) => { if (!isContributionAmount(amount, limits, wish)) { e.preventDefault(); setError(`Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`); } }}
+            onClick={(e) => { if (!isContributionAmount(amount, limits, wish)) { e.preventDefault(); setError(`Escribe un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`); } }}
             className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Aportar por WhatsApp</a>}
         </>
       ) : (<>
@@ -144,7 +144,7 @@ function Lista() {
   }, []);
 
   if (phase === 'loading') return <p role="status" className="text-offwhite/60">Cargando…</p>;
-  if (phase === 'missing') return <div className="space-y-4"><h1 className="font-display text-3xl font-light text-offwhite">No encontramos esta lista</h1><p className="text-sm leading-relaxed text-offwhite/70">Revise que el enlace esté completo, o pídaselo de nuevo a quien se lo compartió.</p></div>;
+  if (phase === 'missing') return <div className="space-y-4"><h1 className="font-display text-3xl font-light text-offwhite">No encontramos esta lista</h1><p className="text-sm leading-relaxed text-offwhite/70">Revisa que el enlace esté completo, o pídeselo de nuevo a quien te lo compartió.</p></div>;
   if (phase === 'error' || !list) return <p role="alert" className="text-sm text-gold">{UNAVAILABLE}</p>;
 
   return (
@@ -188,7 +188,7 @@ function Lista() {
 
       {own === null ? null : own ? (
         <div className="space-y-3 rounded-2xl border border-gold/20 bg-navy-mid p-4">
-          <p className="text-sm leading-relaxed text-offwhite/80">{list.open ? 'Así ven su lista sus amigos. Ellos encuentran aquí cómo aportar.' : 'Esta lista ya está cerrada.'}</p>
+          <p className="text-sm leading-relaxed text-offwhite/80">{list.open ? 'Así ven tu lista tus amigos. Ellos encuentran aquí cómo aportar.' : 'Esta lista ya está cerrada.'}</p>
           <Link href="/cuenta/listas" className="flex min-h-[50px] items-center justify-center rounded-xl bg-gold text-sm font-semibold text-navy">Volver a mis listas</Link>
         </div>
       ) : thanks ? (

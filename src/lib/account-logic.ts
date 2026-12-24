@@ -89,18 +89,18 @@ function sameText(a: string, b: string): boolean {
 /** The e-mail with the PIN. DRAFT wording: Julio approves it before anything is committed. */
 export function buildPinMail(pin: string, purpose: 'login' | 'change' = 'login'): { subject: string; text: string; html: string } {
   const minutes = PIN_TTL_MS / 60_000;
-  const what = purpose === 'change' ? 'confirmar su nuevo correo en Mi Bóveda' : 'entrar a Panama Treasures';
+  const what = purpose === 'change' ? 'confirmar tu nuevo correo en Mi Bóveda' : 'entrar a Panama Treasures';
   const text =
-    `Su código para ${what} es ${pin}\n\n` +
-    `Vence en ${minutes} minutos y sirve una sola vez. Si usted no lo pidió, ignore este correo: sin el código nadie puede entrar a su cuenta.\n\n` +
+    `Tu código para ${what} es ${pin}\n\n` +
+    `Vence en ${minutes} minutos y sirve una sola vez. Si no lo pediste, ignora este correo: sin el código nadie puede entrar a tu cuenta.\n\n` +
     `Panama Treasures · Ciudad de Panamá`;
   const html =
     `<div style="font-family:Arial,Helvetica,sans-serif;background:#0E0D0B;color:#F3EEE3;padding:32px;max-width:480px">` +
-    `<p style="margin:0 0 16px;color:#C9C2B3">Su código para ${what}:</p>` +
+    `<p style="margin:0 0 16px;color:#C9C2B3">Tu código para ${what}:</p>` +
     `<p style="margin:0 0 24px;font-size:34px;letter-spacing:8px;color:#D9B44A;font-weight:bold">${pin}</p>` +
     `<p style="margin:0 0 8px;color:#C9C2B3">Vence en ${minutes} minutos y sirve una sola vez.</p>` +
-    `<p style="margin:0;color:#C9C2B3">Si usted no lo pidió, ignore este correo: sin el código nadie puede entrar a su cuenta.</p></div>`;
-  return { subject: purpose === 'change' ? `Confirme su nuevo correo: ${pin}` : `Su código de acceso: ${pin}`, text, html };
+    `<p style="margin:0;color:#C9C2B3">Si no lo pediste, ignora este correo: sin el código nadie puede entrar a tu cuenta.</p></div>`;
+  return { subject: purpose === 'change' ? `Confirma tu nuevo correo: ${pin}` : `Tu código de acceso: ${pin}`, text, html };
 }
 
 export type MailStatus = 'sent' | 'failed' | 'skipped';

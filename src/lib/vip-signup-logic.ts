@@ -3,11 +3,11 @@
 // for must both match, once. A request waits for the team; it opens nothing. No IP is read or stored; nothing is logged.
 import type { Db } from './vip-logic';
 
-export const CONSENT_VERSION = 'web-v2';
+export const CONSENT_VERSION = 'web-v3';
 /** Fixed in code, like every consent line: nobody edits legal text from the admin. Change the wording only with a new version. */
 export const CONSENT_TEXT = {
-  es: 'Acepto que Panama Treasures guarde mis datos y me contacte por WhatsApp sobre su lista de Hunters, piezas e invitaciones, conforme a la Ley 81 de 2019. Puedo ejercer mis derechos de acceso, rectificación, cancelación y oposición (ARCO) escribiendo a la tienda.',
-  en: 'I agree that Panama Treasures may keep my details and contact me on WhatsApp about its Hunters list, pieces and invitations, in line with Law 81 of 2019. I can exercise my access, rectification, cancellation and opposition (ARCO) rights by writing to the shop.',
+  es: 'Acepto que Panama Treasures guarde mis datos y me contacte por WhatsApp sobre su lista de Hunters, piezas e invitaciones, y me agregue a su grupo de WhatsApp de Hunters, donde otros miembros podrán ver mi número, conforme a la Ley 81 de 2019. Puedo ejercer mis derechos de acceso, rectificación, cancelación y oposición (ARCO) escribiendo a la tienda.',
+  en: 'I agree that Panama Treasures may keep my details and contact me on WhatsApp about its Hunters list, pieces and invitations, and add me to its Hunters WhatsApp group, where other members will be able to see my number, in line with Law 81 of 2019. I can exercise my access, rectification, cancellation and opposition (ARCO) rights by writing to the shop.',
 } as const;
 export const EMAIL_CONSENT_TEXT = {
   es: 'Acepto recibir por e-mail invitaciones y avisos de catálogos de Panama Treasures. Puedo darme de baja cuando quiera.',

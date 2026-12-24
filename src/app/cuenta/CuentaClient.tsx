@@ -21,15 +21,15 @@ type Phase = 'checking' | 'form' | 'pin' | 'new' | 'in';
 interface Customer { name: string; email: string; whatsapp: string }
 
 const ERRORS: Record<string, string> = {
-  invalid: 'Revise el correo y vuelva a intentar.',
-  too_many: 'Pidió varios códigos seguidos. Espere unos minutos e intente de nuevo.',
-  mail: 'No pudimos enviar el correo en este momento. Intente de nuevo en un minuto.',
-  unavailable: 'No pudimos conectar en este momento. Intente de nuevo en un minuto.',
-  invalid_pin: 'Ese código no es válido o ya venció. Revíselo o pida uno nuevo.',
-  registration_incomplete: 'Revise su nombre y su WhatsApp (con código de país).',
-  same_email: 'Ese ya es su correo actual.',
-  taken: 'Ese correo no se pudo usar. Pruebe con otro.',
-  no_session: 'Su sesión venció. Vuelva a entrar.',
+  invalid: 'Revisa el correo y vuelve a intentar.',
+  too_many: 'Pediste varios códigos seguidos. Espera unos minutos e intenta de nuevo.',
+  mail: 'No pudimos enviar el correo en este momento. Intenta de nuevo en un minuto.',
+  unavailable: 'No pudimos conectar en este momento. Intenta de nuevo en un minuto.',
+  invalid_pin: 'Ese código no es válido o ya venció. Revísalo o pide uno nuevo.',
+  registration_incomplete: 'Revisa tu nombre y tu WhatsApp (con código de país).',
+  same_email: 'Ese ya es tu correo actual.',
+  taken: 'Ese correo no se pudo usar. Prueba con otro.',
+  no_session: 'Tu sesión venció. Vuelve a entrar.',
 };
 
 /** Where a signed-in person belongs: back where they came from, or the Bóveda. */
@@ -94,7 +94,7 @@ function CuentaContent() {
     e.preventDefault();
     setError('');
     if (register && (!name.trim() || whatsapp.replace(/\D/g, '').length < 8 || !consent)) {
-      setError('Complete su nombre, su WhatsApp y acepte el tratamiento de datos para crear la cuenta.');
+      setError('Completa tu nombre, tu WhatsApp y acepta el tratamiento de datos para crear la cuenta.');
       return;
     }
     setBusy(true);
@@ -116,7 +116,7 @@ function CuentaContent() {
     try {
       const { status, out } = await post('/api/cuenta/perfil', { name: pName, whatsapp: pWa });
       if (status === 200 && out.ok) { setCustomer(out.customer as Customer); setEditing(false); setNote('Datos guardados.'); }
-      else if (status === 400) setError('Revise su nombre y su WhatsApp (con código de país).');
+      else if (status === 400) setError('Revisa tu nombre y tu WhatsApp (con código de país).');
       else fail(out);
     } catch { fail({}); }
     setBusy(false);
@@ -139,7 +139,7 @@ function CuentaContent() {
       const { status, out } = await post('/api/cuenta/correo', { correo: newMail, pin: mailPin });
       if (status === 200 && out.ok) {
         setCustomer(out.customer as Customer); setMailStep('idle'); setNewMail(''); setMailPin('');
-        setNote('Correo actualizado. Por seguridad cerramos sus sesiones en otros dispositivos.');
+        setNote('Correo actualizado. Por seguridad cerramos tus sesiones en otros dispositivos.');
       } else fail(out);
     } catch { fail({}); }
     setBusy(false);
@@ -176,7 +176,7 @@ function CuentaContent() {
 
           {phase === 'pin' ? (
             <form onSubmit={(e) => enter(e)} noValidate className="space-y-5">
-              <p className="text-offwhite/70 leading-relaxed">Le enviamos un código de 6 dígitos a <span className="text-offwhite">{email}</span>. Vence en 10 minutos.</p>
+              <p className="text-offwhite/70 leading-relaxed">Te enviamos un código de 6 dígitos a <span className="text-offwhite">{email}</span>. Vence en 10 minutos.</p>
               <label className="block">
                 <span className="text-xs uppercase tracking-widest text-offwhite/60">Código</span>
                 <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} placeholder="000000" className="form-input tracking-ultra text-center text-2xl" autoFocus />
@@ -189,7 +189,7 @@ function CuentaContent() {
 
           {phase === 'new' ? (
             <form onSubmit={(e) => enter(e, { name, whatsapp, consent })} noValidate className="space-y-5">
-              <p className="leading-relaxed text-offwhite/70">Es su primera vez. Complete estos datos para crear su cuenta.</p>
+              <p className="leading-relaxed text-offwhite/70">Es tu primera vez. Completa estos datos para crear tu cuenta.</p>
               <label className="block">
                 <span className="text-xs uppercase tracking-widest text-offwhite/60">Nombre</span>
                 <input value={name} onChange={(e) => setName(e.target.value)} type="text" autoComplete="name" maxLength={80} className="form-input" />
@@ -257,7 +257,7 @@ function CuentaContent() {
               ) : null}
               {mailStep === 'pin' ? (
                 <form onSubmit={confirmMail} noValidate className="space-y-5 mb-10">
-                  <p className="text-offwhite/70 leading-relaxed">Si el correo está disponible, le enviamos un código de 6 dígitos a <span className="text-offwhite">{newMail}</span>. Hasta que lo confirme, sigue valiendo su correo actual.</p>
+                  <p className="text-offwhite/70 leading-relaxed">Si el correo está disponible, te enviamos un código de 6 dígitos a <span className="text-offwhite">{newMail}</span>. Hasta que lo confirmes, sigue valiendo tu correo actual.</p>
                   <label className="block">
                     <span className="text-xs uppercase tracking-widest text-offwhite/60">Código</span>
                     <input value={mailPin} onChange={(e) => setMailPin(e.target.value.replace(/\D/g, '').slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} placeholder="000000" className="form-input tracking-ultra text-center text-2xl" autoFocus />

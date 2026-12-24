@@ -35,7 +35,7 @@ function Frame({ active, eyebrow, title, children }: { active: ClubTab; eyebrow:
           {phase === 'checking' ? <p role="status" className="text-offwhite/60">Cargando…</p> : null}
           {phase === 'out' ? (
             <div>
-              <p className="mb-6 leading-relaxed text-offwhite/70">Para ver esta página, entre primero a Mi Bóveda con su correo.</p>
+              <p className="mb-6 leading-relaxed text-offwhite/70">Para ver esta página, entra primero a Mi Bóveda con tu correo.</p>
               <Link href={signInHref(window.location.pathname + window.location.search)} className="btn-primary inline-block">Entrar a Mi Bóveda</Link>
             </div>
           ) : null}
