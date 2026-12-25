@@ -1770,9 +1770,9 @@
     "reference": "WSBB0044",
     "movement": "Automatic",
     "caseSizeMm": 33,
-    "priceUsd": 6000,
-    "hasBox": false,
-    "hasPapers": false,
+    "priceUsd": 5500,
+    "hasBox": true,
+    "hasPapers": true,
     "images": [
       "/images/watches/catalog/cartier-ballon-bleu-wsbb0044.png"
     ],
