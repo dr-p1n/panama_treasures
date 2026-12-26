@@ -896,7 +896,8 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/rolex-yachtmaster-116655-2.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-26",
   },
   {
     id: "pt-057",
@@ -1508,7 +1509,8 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/rolex-oyster-perpetual-126000.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-26",
   },
   {
     id: "pt-100",

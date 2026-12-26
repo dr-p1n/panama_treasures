@@ -1314,8 +1314,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-26"
   },
   {
     "id": "pt-057",
@@ -2246,8 +2247,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-26"
   },
   {
     "id": "pt-100",
