@@ -264,12 +264,12 @@
     "id": "pt-012",
     "slug": "cartier-tank-reversible-2324",
     "brand": "Cartier",
-    "model": "tank reversible",
-    "reference": "2324",
+    "model": "Tank Basculante",
+    "reference": "2386",
     "movement": "Quartz",
     "caseSizeMm": 25,
-    "priceUsd": 6000,
-    "hasBox": false,
+    "priceUsd": 5000,
+    "hasBox": true,
     "hasPapers": false,
     "images": [
       "/images/watches/catalog/cartier-tank-reversible-2324.png"
