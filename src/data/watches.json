@@ -102,8 +102,8 @@
     "reference": "2701",
     "movement": "Quartz",
     "caseSizeMm": 26,
-    "priceUsd": 6000,
-    "hasBox": false,
+    "priceUsd": 5500,
+    "hasBox": true,
     "hasPapers": false,
     "images": [
       "/images/watches/catalog/cartier-santos-demoiselle-2701.png"
@@ -2260,8 +2260,8 @@
     "movement": "Automatic",
     "caseSizeMm": 45,
     "priceUsd": 3000,
-    "hasBox": false,
-    "hasPapers": false,
+    "hasBox": true,
+    "hasPapers": true,
     "images": [
       "/images/watches/catalog/tag-heuer-carrera-cbg2a1z.png"
     ],
@@ -2331,8 +2331,8 @@
     "movement": "Automatic",
     "caseSizeMm": 45,
     "priceUsd": 3000,
-    "hasBox": false,
-    "hasPapers": false,
+    "hasBox": true,
+    "hasPapers": true,
     "images": [
       "/images/watches/catalog/tag-heuer-carrera-car2a8a.png"
     ],
