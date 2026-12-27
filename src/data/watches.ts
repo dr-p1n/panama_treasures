@@ -57,7 +57,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/cartier-santos-1170902.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-27",
   },
   {
     id: "pt-003",
@@ -72,8 +73,7 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/cartier-santos-1057930.png"],
     imageSizes: [[800, 800]],
-    status: 'Sold',
-    soldAt: "2026-12-11",
+    status: 'Available',
   },
   {
     id: "pt-004",
