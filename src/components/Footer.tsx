@@ -26,7 +26,7 @@ export default function Footer() {
     <footer className="bg-navy border-t border-gold/10 py-16 px-6">
       <div className="max-w-7xl mx-auto">
         {/* Main row: logo+tagline left, links right */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 mb-10">
+        <div className="flex flex-col md:flex-row justify-between items-start gap-10 mb-10">
           {/* Left: Logo + tagline */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center">
