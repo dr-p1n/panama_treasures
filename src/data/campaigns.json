@@ -119,11 +119,6 @@
         "wasPriceUsd": null
       },
       {
-        "id": "pt-052",
-        "priceUsd": 25000,
-        "wasPriceUsd": null
-      },
-      {
         "id": "pt-058",
         "priceUsd": 1300,
         "wasPriceUsd": null
@@ -161,11 +156,6 @@
       {
         "id": "pt-074",
         "priceUsd": 450,
-        "wasPriceUsd": null
-      },
-      {
-        "id": "pt-075",
-        "priceUsd": 2800,
         "wasPriceUsd": null
       },
       {
@@ -298,11 +288,6 @@
       {
         "id": "pt-074",
         "priceUsd": 400,
-        "wasPriceUsd": null
-      },
-      {
-        "id": "pt-075",
-        "priceUsd": 3000,
         "wasPriceUsd": null
       },
       {
@@ -553,11 +538,6 @@
       {
         "id": "pt-118",
         "priceUsd": 7900,
-        "wasPriceUsd": null
-      },
-      {
-        "id": "pt-052",
-        "priceUsd": 24500,
         "wasPriceUsd": null
       },
       {

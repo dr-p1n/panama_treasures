@@ -833,7 +833,8 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/rolex-yachtmaster-116655.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-28",
   },
   {
     id: "pt-053",
@@ -1144,7 +1145,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/breitling-avenger-gmt-44-night-mission-s3232010b1x1.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-28",
   },
   {
     id: "pt-076",
