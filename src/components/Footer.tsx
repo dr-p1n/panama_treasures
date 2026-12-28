@@ -23,10 +23,10 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="bg-navy border-t border-gold/10 py-16 px-6">
+    <footer className="bg-navy border-t border-gold/10 pt-16 pb-8 px-6">
       <div className="max-w-7xl mx-auto">
         {/* Main row: logo+tagline left, links right */}
-        <div className="flex flex-col md:flex-row justify-between items-start gap-10 mb-10">
+        <div className={`flex flex-col md:flex-row justify-between items-start gap-10 ${showReviews ? 'mb-10' : 'mb-6'}`}>
           {/* Left: Logo + tagline */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center">
@@ -136,7 +136,7 @@ export default function Footer() {
         {/* Google reviews — visible text only. No Review/AggregateRating markup:
             Google disallows a business marking up reviews of itself. */}
         {showReviews && (
-          <div className="border-t border-gold/10 py-10 mb-8">
+          <div className="border-t border-gold/10 py-10 mb-6">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-x-6 gap-y-3 mb-8">
             <div className="flex items-center gap-3">
               <span className="text-gold text-2xl font-light leading-none">{GOOGLE_RATING}</span>
@@ -193,14 +193,12 @@ export default function Footer() {
           </div>
         )}
 
-        {/* Bottom row */}
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-offwhite/60 text-2xs tracking-ultra uppercase">
+        {/* Fine print: one quiet block, so it does not read as a heading. */}
+        <div className="text-center text-offwhite/50 text-2xs tracking-normal font-light leading-relaxed">
+          <p>
             © {year} Panama Treasures. {t('Todos los derechos reservados.', 'All rights reserved.')}
           </p>
-          <p className="text-offwhite/60 text-2xs tracking-wide uppercase">
-            {t('Protegido bajo Ley 81 de 2019', 'Protected under Ley 81 de 2019')}
-          </p>
+          <p>{t('Protegido bajo Ley 81 de 2019', 'Protected under Ley 81 de 2019')}</p>
         </div>
       </div>
     </footer>
