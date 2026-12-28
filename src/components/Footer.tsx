@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import AppLogo from '@/components/ui/AppLogo';
 import { useLanguage } from '@/context/LanguageContext';
 import { trackedWhatsAppHref } from '@/lib/tracking';
@@ -14,6 +15,8 @@ import { googleReviews, GOOGLE_RATING, GOOGLE_REVIEW_COUNT, GOOGLE_REVIEWS_URL }
 export default function Footer() {
   const { t } = useLanguage();
   const [year, setYear] = useState('2026');
+  // The client's own screens (Mi Bóveda and Hunters) carry no Google reviews.
+  const showReviews = !/^\/(cuenta|vip)(\/|$)/.test(usePathname() ?? '');
 
   useEffect(() => {
     setYear(new Date()?.getFullYear()?.toString());
@@ -138,61 +141,63 @@ export default function Footer() {
 
         {/* Google reviews — visible text only. No Review/AggregateRating markup:
             Google disallows a business marking up reviews of itself. */}
-        <div className="border-t border-gold/10 py-10 mb-8">
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-x-6 gap-y-3 mb-8">
-          <div className="flex items-center gap-3">
-            <span className="text-gold text-2xl font-light leading-none">{GOOGLE_RATING}</span>
-            <span className="flex gap-0.5 text-gold" aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <svg key={i} width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className={i === 4 ? 'opacity-40' : undefined}>
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
-                </svg>
-              ))}
-            </span>
-            <span className="text-offwhite/70 text-xs tracking-wide">
-              {t(`${GOOGLE_REVIEW_COUNT} reseñas en Google`, `${GOOGLE_REVIEW_COUNT} Google reviews`)}
-            </span>
+        {showReviews && (
+          <div className="border-t border-gold/10 py-10 mb-8">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-x-6 gap-y-3 mb-8">
+            <div className="flex items-center gap-3">
+              <span className="text-gold text-2xl font-light leading-none">{GOOGLE_RATING}</span>
+              <span className="flex gap-0.5 text-gold" aria-hidden="true">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <svg key={i} width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className={i === 4 ? 'opacity-40' : undefined}>
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
+                  </svg>
+                ))}
+              </span>
+              <span className="text-offwhite/70 text-xs tracking-wide">
+                {t(`${GOOGLE_REVIEW_COUNT} reseñas en Google`, `${GOOGLE_REVIEW_COUNT} Google reviews`)}
+              </span>
+            </div>
+            <div className="flex items-center gap-6">
+              <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="nav-link text-xs">
+                {t('Leer reseñas', 'Read reviews')}
+              </a>
+              <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="nav-link text-xs">
+                {t('Escribe una reseña', 'Write a review')}
+              </a>
+            </div>
           </div>
-          <div className="flex items-center gap-6">
-            <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="nav-link text-xs">
-              {t('Leer reseñas', 'Read reviews')}
-            </a>
-            <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="nav-link text-xs">
-              {t('Escribe una reseña', 'Write a review')}
-            </a>
-          </div>
-        </div>
 
-        <ul className="grid grid-cols-1 md:grid-cols-3 gap-4 list-none p-0 m-0">
-          {googleReviews.map((r) => (
-            <li key={r.name} className="flex flex-col justify-between gap-5 panel-glass p-6">
-              <div>
-                <span className="flex gap-0.5 text-gold mb-4" role="img" aria-label={t(`${r.stars} de 5 estrellas`, `${r.stars} out of 5 stars`)}>
-                  {Array.from({ length: r.stars }).map((_, i) => (
-                    <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
-                    </svg>
-                  ))}
-                </span>
-                <p className="text-offwhite/75 text-sm leading-relaxed font-light" lang={t('es', 'en')}>
-                  “{t(r.es, r.en)}”
+          <ul className="grid grid-cols-1 md:grid-cols-3 gap-4 list-none p-0 m-0">
+            {googleReviews.map((r) => (
+              <li key={r.name} className="flex flex-col justify-between gap-5 panel-glass p-6">
+                <div>
+                  <span className="flex gap-0.5 text-gold mb-4" role="img" aria-label={t(`${r.stars} de 5 estrellas`, `${r.stars} out of 5 stars`)}>
+                    {Array.from({ length: r.stars }).map((_, i) => (
+                      <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
+                      </svg>
+                    ))}
+                  </span>
+                  <p className="text-offwhite/75 text-sm leading-relaxed font-light" lang={t('es', 'en')}>
+                    “{t(r.es, r.en)}”
+                  </p>
+                </div>
+                <p className="text-offwhite/60 text-2xs tracking-wide-md uppercase">
+                  {r.name}
+                  <span className="text-offwhite/60"> · {t('Reseña de Google', 'Google review')}</span>
+                  <span className="text-offwhite/60">
+                    {r.originalLanguage === 'es'
+                      ? t('', ' · translated from Spanish')
+                      : r.originalLanguage === 'en'
+                        ? t(' · traducida del inglés', '')
+                        : t(' · traducida', ' · translated')}
+                  </span>
                 </p>
-              </div>
-              <p className="text-offwhite/60 text-2xs tracking-wide-md uppercase">
-                {r.name}
-                <span className="text-offwhite/60"> · {t('Reseña de Google', 'Google review')}</span>
-                <span className="text-offwhite/60">
-                  {r.originalLanguage === 'es'
-                    ? t('', ' · translated from Spanish')
-                    : r.originalLanguage === 'en'
-                      ? t(' · traducida del inglés', '')
-                      : t(' · traducida', ' · translated')}
-                </span>
-              </p>
-            </li>
-          ))}
-        </ul>
-        </div>
+              </li>
+            ))}
+          </ul>
+          </div>
+        )}
 
         {/* Bottom row */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
@@ -202,22 +207,6 @@ export default function Footer() {
           <p className="text-offwhite/60 text-2xs tracking-wide uppercase">
             {t('Protegido bajo Ley 81 de 2019', 'Protected under Ley 81 de 2019')}
           </p>
-          {/* For the shop's own staff. The admin is behind Cloudflare Access: a visitor who follows this link meets a sign-in wall, nothing else. */}
-          <a
-            href="https://admin.panamatreasures.com"
-            rel="nofollow noopener noreferrer"
-            className="inline-flex items-center gap-2 border border-gold/70 px-3 py-1.5 text-offwhite/60 hover:text-gold hover:bg-gold/10 hover:border-gold text-2xs font-bold tracking-ultra uppercase transition-colors"
-            aria-label={t('STAFF: acceso del equipo', 'STAFF: team access')}
-          >
-            {/* Treasure chest */}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 11V8a5 5 0 015-5h8a5 5 0 015 5v3" />
-              <rect x="3" y="11" width="18" height="9" rx="1" />
-              <path d="M3 14h18" />
-              <rect x="10.5" y="12.5" width="3" height="3.5" rx="0.6" fill="currentColor" />
-            </svg>
-            STAFF
-          </a>
         </div>
       </div>
     </footer>
