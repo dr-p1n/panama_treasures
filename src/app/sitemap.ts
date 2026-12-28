@@ -196,6 +196,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.3,
     },
     {
+      url: `${base}/cumplimiento`,
+      lastModified: new Date(),
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
+    {
       url: `${base}/arco-rights`,
       lastModified: new Date(),
       changeFrequency: 'yearly',
