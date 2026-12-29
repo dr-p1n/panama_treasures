@@ -1205,8 +1205,8 @@ export const watches: Watch[] = [
     priceUsd: 5500,
     hasBox: true,
     hasPapers: true,
-    images: ["/images/watches/catalog/cartier-ballon-bleu-wsbb0044.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/cartier-ballon-bleu-wsbb0044.jpg", "/images/watches/catalog/cartier-ballon-bleu-wsbb0044.back.jpg"],
+    imageSizes: [[1980, 3520], [1980, 3520]],
     status: 'Available',
   },
   {
