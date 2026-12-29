@@ -1880,6 +1880,21 @@ export const watches: Watch[] = [
     imageSizes: [[2066, 3672], [2066, 3672]],
     status: 'Available',
   },
+  {
+    id: "pt-124",
+    slug: "tag-heuer-alter-ego-wp1312",
+    brand: "TAG Heuer",
+    model: "Alter Ego",
+    reference: "WP1312",
+    movement: 'Quartz',
+    caseSizeMm: 28,
+    priceUsd: 400,
+    hasBox: false,
+    hasPapers: false,
+    images: ["/images/watches/catalog/tag-heuer-alter-ego-wp1312.jpg", "/images/watches/catalog/tag-heuer-alter-ego-wp1312.back.jpg"],
+    imageSizes: [[1980, 3520], [1980, 3520]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
