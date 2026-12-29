@@ -1865,6 +1865,21 @@ export const watches: Watch[] = [
     imageSizes: [[1783, 2496]],
     status: 'Available',
   },
+  {
+    id: "pt-123",
+    slug: "tag-heuer-aquaracer-wbp1451",
+    brand: "TAG Heuer",
+    model: "Aquaracer",
+    reference: "WBP1451",
+    movement: 'Quartz',
+    caseSizeMm: 30,
+    priceUsd: 4000,
+    hasBox: true,
+    hasPapers: true,
+    images: ["/images/watches/catalog/tag-heuer-aquaracer-wbp1451.jpg", "/images/watches/catalog/tag-heuer-aquaracer-wbp1451.back.jpg"],
+    imageSizes: [[2066, 3672], [2066, 3672]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
