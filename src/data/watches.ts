@@ -1955,6 +1955,21 @@ export const watches: Watch[] = [
     imageSizes: [[1980, 3520], [1980, 3520]],
     status: 'Available',
   },
+  {
+    id: "pt-129",
+    slug: "rolex-gmt-master-ii-126711chnr",
+    brand: "Rolex",
+    model: "GMT-MASTER II",
+    reference: "126711CHNR",
+    movement: 'Automatic',
+    caseSizeMm: 40,
+    priceUsd: 21000,
+    hasBox: true,
+    hasPapers: true,
+    images: ["/images/watches/catalog/rolex-gmt-master-ii-126711chnr.jpg", "/images/watches/catalog/rolex-gmt-master-ii-126711chnr.back.jpg"],
+    imageSizes: [[1980, 3520], [1980, 3520]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
