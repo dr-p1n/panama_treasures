@@ -1970,6 +1970,21 @@ export const watches: Watch[] = [
     imageSizes: [[1980, 3520], [1980, 3520]],
     status: 'Available',
   },
+  {
+    id: "pt-130",
+    slug: "oris-big-crown-pro-pilot-7697",
+    brand: "Oris",
+    model: "Big Crown Pro Pilot",
+    reference: "7697",
+    movement: 'Automatic',
+    caseSizeMm: 41,
+    priceUsd: 1000,
+    hasBox: false,
+    hasPapers: false,
+    images: ["/images/watches/catalog/oris-big-crown-pro-pilot-7697.jpg", "/images/watches/catalog/oris-big-crown-pro-pilot-7697.back.jpg"],
+    imageSizes: [[1980, 3520], [1980, 3520]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
