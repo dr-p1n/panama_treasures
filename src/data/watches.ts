@@ -1940,6 +1940,21 @@ export const watches: Watch[] = [
     imageSizes: [[1980, 3520], [1980, 3520]],
     status: 'Available',
   },
+  {
+    id: "pt-128",
+    slug: "rolex-submariner-126610ln",
+    brand: "Rolex",
+    model: "Submariner",
+    reference: "126610LN",
+    movement: 'Automatic',
+    caseSizeMm: 41,
+    priceUsd: 14500,
+    hasBox: true,
+    hasPapers: true,
+    images: ["/images/watches/catalog/rolex-submariner-126610ln.jpg", "/images/watches/catalog/rolex-submariner-126610ln.back.jpg"],
+    imageSizes: [[1980, 3520], [1980, 3520]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
