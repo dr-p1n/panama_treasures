@@ -1925,6 +1925,21 @@ export const watches: Watch[] = [
     imageSizes: [[1980, 3520], [1980, 3520]],
     status: 'Available',
   },
+  {
+    id: "pt-127",
+    slug: "rolex-submariner-14060",
+    brand: "Rolex",
+    model: "Submariner",
+    reference: "14060",
+    movement: 'Automatic',
+    caseSizeMm: 40,
+    priceUsd: 8300,
+    hasBox: false,
+    hasPapers: false,
+    images: ["/images/watches/catalog/rolex-submariner-14060.jpg", "/images/watches/catalog/rolex-submariner-14060.back.jpg"],
+    imageSizes: [[1980, 3520], [1980, 3520]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
