@@ -2843,5 +2843,33 @@
     ],
     "status": "Available",
     "featured": false
+  },
+  {
+    "id": "pt-125",
+    "slug": "rolex-datejust-116300",
+    "brand": "Rolex",
+    "model": "Datejust",
+    "reference": "116300",
+    "movement": "Automatic",
+    "caseSizeMm": 41,
+    "priceUsd": 9500,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/rolex-datejust-116300.jpg",
+      "/images/watches/catalog/rolex-datejust-116300.back.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        3520
+      ],
+      [
+        1980,
+        3520
+      ]
+    ],
+    "status": "Available",
+    "featured": false
   }
 ]
