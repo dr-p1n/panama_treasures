@@ -39,7 +39,7 @@ test('roles: owner and editor manage the names; sales never; unknown methods are
   assert.deepEqual(allowedRoles('DELETE', '/admin/api/brands'), ['owner', 'editor']);
 });
 
-test('the migration seeds the importer\'s own map, and the committed export matches: drift fails here', () => {
+test('the migration seeds the importer\'s own map: drift fails here', () => {
   const py = readFileSync(new URL('../../scripts/import-catalog-csv.py', import.meta.url), 'utf8');
   const block = py.match(/BRAND_DISPLAY = \{([^}]*)\}/)[1];
   const builtIn = Object.fromEntries([...block.matchAll(/'([^']+)':\s*'([^']+)'/g)].map((m) => [m[1], m[2]]));
@@ -48,7 +48,17 @@ test('the migration seeds the importer\'s own map, and the committed export matc
   const want = Object.fromEntries(Object.entries(builtIn).map(([k, display]) => [k, { display, enabled: !off.includes(k) }]));
   const seeded = Object.fromEntries(db.raw.prepare(`SELECT key, display, enabled FROM brand_names WHERE updated_by = 'seed'`).all().map((r) => [r.key, { display: r.display, enabled: Boolean(r.enabled) }]));
   assert.deepEqual(seeded, want, 'migrations 0020 + 0021 seed the built-in names and switch the excluded brands off');
-  assert.deepEqual(JSON.parse(readFileSync(new URL('../../scripts/_brand-names.json', import.meta.url), 'utf8')), want, 'the committed export is the same seed');
+});
+
+// The committed export follows what people edit in the panel (the publish job rewrites it), so it is not compared to the seed.
+test('the committed brand export is something the importer and the panel can read', () => {
+  const rows = Object.entries(JSON.parse(readFileSync(new URL('../../scripts/_brand-names.json', import.meta.url), 'utf8')));
+  assert.ok(rows.length > 0);
+  for (const [key, { display, enabled }] of rows) {
+    assert.equal(brandKey(key), key);
+    assert.equal(parseBrandName({ name: key, display, enabled }).err, undefined, key);
+    assert.equal(typeof enabled, 'boolean', key);
+  }
 });
 
 test('GET lists the names with the built-in ones first marked as not custom', async () => {
