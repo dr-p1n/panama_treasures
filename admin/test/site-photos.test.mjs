@@ -5,13 +5,13 @@ import { readFileSync } from 'node:fs';
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 // The panel lives on another origin than the public site. The site sends `Cross-Origin-Resource-Policy: same-origin`
-// on everything, so any folder of piece photos must detach it or the browser blocks the photo in the panel.
+// on everything, so any folder of piece photos must send `same-site` or the browser blocks the photo in the panel.
 test('the public site lets the panel show its piece photos: watches, jewelry and collectibles', () => {
-  const detached = read('../../public/_headers')
+  const opened = read('../../public/_headers')
     .split(/\n(?=\/)/)
-    .filter((block) => /^\s*! Cross-Origin-Resource-Policy\s*$/m.test(block))
+    .filter((block) => /^\s*Cross-Origin-Resource-Policy: same-site\s*$/m.test(block))
     .map((block) => block.split('\n')[0].trim());
-  const covered = (path) => detached.some((rule) => (rule.endsWith('*') ? path.startsWith(rule.slice(0, -1)) : path === rule));
+  const covered = (path) => opened.some((rule) => (rule.endsWith('*') ? path.startsWith(rule.slice(0, -1)) : path === rule));
 
   // every site photo address the Worker hands to the panel, plus the folders the publish job fills
   const fromWorker = [...read('../src/lib/inventory.js').matchAll(/https:\/\/panamatreasures\.com(\/images\/[a-z/]+\/)/g)].map((m) => m[1]);

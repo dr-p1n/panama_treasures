@@ -10,6 +10,8 @@
   ! Cross-Origin-Resource-Policy
 
 # El panel (admin.panamatreasures.com) muestra fotos de este sitio (relojes, joyas y coleccionables). Con
-# same-origin el navegador las bloquea y salen "Sin foto". Lo vigila admin/test/site-photos.test.mjs.
+# same-origin el navegador las bloquea y salen "Sin foto".
+# Se pone same-site (no basta con quitarla): así las copias ya guardadas en caché la reemplazan al revalidar. Lo vigila admin/test/site-photos.test.mjs.
 /images/*
   ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: same-site
