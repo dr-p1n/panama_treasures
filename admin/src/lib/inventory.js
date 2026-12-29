@@ -65,6 +65,8 @@ export function parsePatch(body, role) {
 }
 
 const SITE_IMAGE_EXTS = ['png', 'jpg'];
+// Cambie este número si cambian las cabeceras de las fotos del sitio: el navegador y Cloudflare guardan las copias viejas.
+const V = '?v=2';
 
 /** Current piece in API shape (camelCase) from a joined D1 row. */
 export const toItem = (r) => ({
@@ -81,13 +83,13 @@ export const toItem = (r) => ({
   // The side view and the detail (optional too): shown after the back in the gallery of the piece's page.
   photoSide: r.photo_side_key ? { key: r.photo_side_key, url: `${MEDIA_BASE}/${r.photo_side_key}`, uploadedAt: r.photo_side_at } : null,
   photoDetail: r.photo_detail_key ? { key: r.photo_detail_key, url: `${MEDIA_BASE}/${r.photo_detail_key}`, uploadedAt: r.photo_detail_at } : null,
-  siteImage: `https://panamatreasures.com/images/watches/catalog/${r.slug}.png`,
+  siteImage: `https://panamatreasures.com/images/watches/catalog/${r.slug}.png${V}`,
   // The importer keeps a site photo as .png or .jpg (16 old pieces are .jpg), so a preview has to try both, for each side.
-  siteImages: SITE_IMAGE_EXTS.map((e) => `https://panamatreasures.com/images/watches/catalog/${r.slug}.${e}`),
-  siteImageBack: `https://panamatreasures.com/images/watches/catalog/${r.slug}.back.png`,
-  siteImagesBack: SITE_IMAGE_EXTS.map((e) => `https://panamatreasures.com/images/watches/catalog/${r.slug}.back.${e}`),
-  siteImagesSide: SITE_IMAGE_EXTS.map((e) => `https://panamatreasures.com/images/watches/catalog/${r.slug}.side.${e}`),
-  siteImagesDetail: SITE_IMAGE_EXTS.map((e) => `https://panamatreasures.com/images/watches/catalog/${r.slug}.detail.${e}`),
+  siteImages: SITE_IMAGE_EXTS.map((e) => `https://panamatreasures.com/images/watches/catalog/${r.slug}.${e}${V}`),
+  siteImageBack: `https://panamatreasures.com/images/watches/catalog/${r.slug}.back.png${V}`,
+  siteImagesBack: SITE_IMAGE_EXTS.map((e) => `https://panamatreasures.com/images/watches/catalog/${r.slug}.back.${e}${V}`),
+  siteImagesSide: SITE_IMAGE_EXTS.map((e) => `https://panamatreasures.com/images/watches/catalog/${r.slug}.side.${e}${V}`),
+  siteImagesDetail: SITE_IMAGE_EXTS.map((e) => `https://panamatreasures.com/images/watches/catalog/${r.slug}.detail.${e}${V}`),
 });
 
 /** The importer's slug for a piece: kebab(brand)-kebab(model)-kebab(reference), empty parts dropped. */
