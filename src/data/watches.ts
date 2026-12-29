@@ -1910,6 +1910,21 @@ export const watches: Watch[] = [
     imageSizes: [[1980, 3520], [1980, 3520]],
     status: 'Available',
   },
+  {
+    id: "pt-126",
+    slug: "rolex-air-king-126900",
+    brand: "Rolex",
+    model: "Air King",
+    reference: "126900",
+    movement: 'Automatic',
+    caseSizeMm: 40,
+    priceUsd: 9000,
+    hasBox: true,
+    hasPapers: true,
+    images: ["/images/watches/catalog/rolex-air-king-126900.jpg", "/images/watches/catalog/rolex-air-king-126900.back.jpg"],
+    imageSizes: [[1980, 3520], [1980, 3520]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
