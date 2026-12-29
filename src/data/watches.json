@@ -2986,8 +2986,9 @@
         3520
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-29"
   },
   {
     "id": "pt-130",

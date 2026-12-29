@@ -1968,7 +1968,8 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/rolex-gmt-master-ii-126711chnr.jpg", "/images/watches/catalog/rolex-gmt-master-ii-126711chnr.back.jpg"],
     imageSizes: [[1980, 3520], [1980, 3520]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-29",
   },
   {
     id: "pt-130",
