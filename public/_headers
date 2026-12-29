@@ -8,3 +8,8 @@
 
 /staff-seal.png
   ! Cross-Origin-Resource-Policy
+
+# El panel (admin.panamatreasures.com) muestra fotos de este sitio (relojes, joyas y coleccionables). Con
+# same-origin el navegador las bloquea y salen "Sin foto". Lo vigila admin/test/site-photos.test.mjs.
+/images/*
+  ! Cross-Origin-Resource-Policy
