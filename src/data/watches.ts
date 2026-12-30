@@ -197,8 +197,8 @@ export const watches: Watch[] = [
     priceUsd: 3200,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/cartier-pasha-2378.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/cartier-pasha-2378.jpg", "/images/watches/catalog/cartier-pasha-2378.back.jpg"],
+    imageSizes: [[1143, 1600], [1143, 1600]],
     status: 'Available',
   },
   {
@@ -1494,8 +1494,8 @@ export const watches: Watch[] = [
     priceUsd: 5800,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/rolex-date-15203.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/rolex-date-15203.jpg", "/images/watches/catalog/rolex-date-15203.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
     status: 'Available',
   },
   {
@@ -1758,7 +1758,8 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/seiko-prospex-62mas-6r15-04f0.jpg"],
     imageSizes: [[1980, 2772]],
-    status: 'Available',
+    status: 'Sold',
+    soldAt: "2026-12-30",
   },
   {
     id: "pt-116",
