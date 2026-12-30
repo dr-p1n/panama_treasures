@@ -52,7 +52,7 @@ export async function generateMetadata({
   const longTitle = `Relojes ${brand} usados en Panamá | Panama Treasures`;
   const title = longTitle.length > 60 ? `${brand} usados en Panamá | Panama Treasures` : longTitle;
   const watchesWord = count === 1 ? 'reloj' : 'relojes';
-  const description = `${count} ${watchesWord} ${brand} de segunda mano en Ciudad de Panamá, verificados por expertos. Precio en USD, tienda física y envío internacional.`;
+  const description = `${count} ${watchesWord} ${brand} de segunda mano en Ciudad de Panamá, verificados por expertos. Precio en USD, tienda física y envío en Panamá.`;
   const canonical = `/watches/${brandSlug}`;
   return {
     title: { absolute: title },
@@ -128,7 +128,7 @@ export default async function Page({ params }: { params: Promise<{ brand: string
     ...webPage({
       path: `/watches/${brandSlug}`,
       name: `${brand} watches in Panama City — Panama Treasures`,
-      description: `Pre-owned ${brand} watches available at Panama Treasures, Vía Belisario Porras, Panama City. Authenticated, with international shipping.`,
+      description: `Pre-owned ${brand} watches available at Panama Treasures, Vía Belisario Porras, Panama City. Authenticated, with shipping within Panama.`,
       type: 'CollectionPage',
       breadcrumbId,
     }),

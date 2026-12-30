@@ -13,39 +13,43 @@ const SECTIONS = {
       content: `Aceptamos devoluciones y cambios de productos defectuosos y no defectuosos dentro de los siete (7) días posteriores a la entrega. Aplica a piezas de segunda mano (relojes de lujo, oro, plata, joyería y monedas antiguas) entregadas en Panamá. Los detalles completos están a continuación.`,
     },
     {
-      title: '2. Plazo de Devolución',
+      title: '2. Cancelación antes de la Entrega',
+      content: `Puede cancelar su compra en cualquier momento antes de que la pieza salga de la tienda o le sea entregada. Le reembolsamos el precio pagado menos el costo de procesamiento del pago, al mismo método utilizado, dentro de los siete (7) días siguientes. No aplica cargo por reposición.`,
+    },
+    {
+      title: '3. Plazo de Devolución',
       content: `Usted dispone de siete (7) días calendario desde la fecha de entrega para solicitar una devolución, ya sea por defecto o por cambio de opinión. Pasado ese plazo la venta se considera final.`,
     },
     {
-      title: '3. Cambios',
+      title: '4. Cambios',
       content: `Aceptamos cambios por otra pieza de valor equivalente dentro del mismo plazo de siete (7) días. Si la pieza elegida tiene un precio mayor, deberá pagar la diferencia; si tiene un precio menor, la diferencia se acreditará para una compra futura.`,
     },
     {
-      title: '4. Condición del Producto',
+      title: '5. Condición del Producto',
       content: `Todas las piezas que vendemos son de segunda mano (used). Para que una devolución sea aceptada, la pieza debe regresarse en las mismas condiciones en que fue entregada, con todos los accesorios, cajas, papeles y etiquetas que la acompañaban.`,
     },
     {
-      title: '5. Método de Devolución',
+      title: '6. Método de Devolución',
       content: `Puede devolver la pieza por cualquiera de los siguientes métodos:\n• En tienda: tráigala personalmente a Panama Treasures, Al lado de Repostería Aida, Casa 97, Vía Belisario Porras, Frente a C. Belén, Panamá.\n• Por correo: incluimos una etiqueta de devolución prepagada y gratuita dentro del paquete original. Adhiérala al exterior del paquete y entréguelo al transportista indicado.`,
     },
     {
-      title: '6. Cargo por Reposición y Reembolso',
+      title: '7. Cargo por Reposición y Reembolso',
       content: `Las devoluciones por cambio de opinión están sujetas a un cargo por reposición (restocking fee) del treinta por ciento (30%) del precio del producto. Las devoluciones por defecto material no divulgado o por falta de autenticidad están exentas del cargo y se reembolsan al 100%.\n\nUna vez recibida e inspeccionada la pieza, procesamos el reembolso dentro de los siete (7) días siguientes al mismo método de pago utilizado en la compra.`,
     },
     {
-      title: '7. Garantía de Autenticidad',
+      title: '8. Garantía de Autenticidad',
       content: `Independientemente del plazo anterior, garantizamos la autenticidad de cada pieza. Si dentro de los treinta (30) días posteriores a la compra un experto independiente reconocido demuestra por escrito que la pieza no es auténtica, le reembolsaremos el 100% del precio pagado, sin cargo por reposición.`,
     },
     {
-      title: '8. Países Aplicables',
+      title: '9. Países Aplicables',
       content: `Esta política aplica a compras entregadas en Panamá.`,
     },
     {
-      title: '9. Derechos del Consumidor',
+      title: '10. Derechos del Consumidor',
       content: `Esta política no limita ni excluye los derechos que le otorga la Ley 45 de 2007 de Protección al Consumidor de la República de Panamá ni la jurisdicción de la Autoridad de Protección al Consumidor y Defensa de la Competencia (ACODECO).`,
     },
     {
-      title: '10. Cómo Contactarnos',
+      title: '11. Cómo Contactarnos',
       content: `Para iniciar una devolución o un cambio:\n• Correo: info@panamatreasures.com\n• WhatsApp: +507 6731-3004\n• Dirección: Al lado de Repostería Aida, Casa 97, Vía Belisario Porras, Frente a C. Belén, Panamá\n\nIncluya en su mensaje: nombre, fecha de compra, descripción de la pieza y el motivo de su solicitud. Respondemos en horario comercial dentro de los dos (2) días hábiles siguientes.`,
     },
   ],
@@ -55,39 +59,43 @@ const SECTIONS = {
       content: `We accept returns and exchanges of both defective and non-defective products within seven (7) days of delivery. This policy applies to preowned items (luxury watches, gold, silver, fine jewelry and antique coins) delivered in Panama. Full details below.`,
     },
     {
-      title: '2. Return Window',
+      title: '2. Cancellation Before Delivery',
+      content: `You may cancel your purchase at any time before the piece leaves the store or is handed to you. We refund the price paid minus the payment processing cost, to the same method used, within seven (7) days. No restocking fee applies.`,
+    },
+    {
+      title: '3. Return Window',
       content: `You have seven (7) calendar days from the date of delivery to request a return, whether for a defect or simply for change of mind. After that period, the sale is considered final.`,
     },
     {
-      title: '3. Exchanges',
+      title: '4. Exchanges',
       content: `We accept exchanges for another piece of equivalent value within the same seven (7) day window. If the new piece is more expensive, you pay the difference; if it is less expensive, the difference is credited toward a future purchase.`,
     },
     {
-      title: '4. Product Condition',
+      title: '5. Product Condition',
       content: `Every piece we sell is preowned (used). For a return to be accepted, the piece must be sent back in the same condition in which it was delivered, with all accessories, box, papers and tags that accompanied it.`,
     },
     {
-      title: '5. Return Method',
+      title: '6. Return Method',
       content: `You can return the piece via either of the following methods:\n• In store: bring it in person to Panama Treasures, next to Repostería Aida, House 97, Vía Belisario Porras, in front of C. Belén, Panama City.\n• By mail: a prepaid, free return label is included inside the original package. Attach it to the outside of the package and hand it to the indicated carrier.`,
     },
     {
-      title: '6. Restocking Fee and Refund',
+      title: '7. Restocking Fee and Refund',
       content: `Change-of-mind returns are subject to a restocking fee of thirty percent (30%) of the product price. Returns for undisclosed material defects or lack of authenticity are exempt from the fee and refunded at 100%.\n\nOnce the piece is received and inspected, we process the refund within seven (7) days to the same payment method used in the purchase.`,
     },
     {
-      title: '7. Authenticity Guarantee',
+      title: '8. Authenticity Guarantee',
       content: `Regardless of the window above, we guarantee the authenticity of every piece we sell. If within thirty (30) days of purchase a recognized independent expert demonstrates in writing that the piece is not authentic, we will refund 100% of the price paid, with no restocking fee.`,
     },
     {
-      title: '8. Eligible Countries',
+      title: '9. Eligible Countries',
       content: `This policy applies to purchases delivered in Panama.`,
     },
     {
-      title: '9. Consumer Rights',
+      title: '10. Consumer Rights',
       content: `This policy does not limit or exclude any rights granted to you under Law 45 of 2007 (Consumer Protection Law) of the Republic of Panama, nor the jurisdiction of the Authority for Consumer Protection and Defense of Competition (ACODECO).`,
     },
     {
-      title: '10. How to Contact Us',
+      title: '11. How to Contact Us',
       content: `To open a return or an exchange:\n• Email: info@panamatreasures.com\n• WhatsApp: +507 6731-3004\n• Address: Next to Repostería Aida, House 97, Vía Belisario Porras, in front of C. Belén, Panama City\n\nPlease include in your message: name, date of purchase, description of the piece and the reason for your request. We reply during business hours within two (2) business days.`,
     },
   ],
@@ -103,7 +111,7 @@ const returnPolicySchema = {
   inLanguage: ['es', 'en'],
   isPartOf: { '@id': 'https://panamatreasures.com/#website' },
   publisher: { '@id': 'https://panamatreasures.com/#organization' },
-  dateModified: '2026-05-27',
+  dateModified: '2026-12-30',
   breadcrumb: {
     '@type': 'BreadcrumbList',
     itemListElement: [
@@ -146,7 +154,7 @@ function ReturnPolicyContent() {
               {t('Política de Devoluciones', 'Return Policy')}
             </h1>
             <p className="text-offwhite/60 text-xs tracking-wide">
-              {t('Última actualización: mayo 2026', 'Last updated: May 2026')}
+              {t('Última actualización: diciembre 2026', 'Last updated: December 2026')}
             </p>
           </div>
         </div>

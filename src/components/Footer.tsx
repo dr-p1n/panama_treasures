@@ -103,6 +103,12 @@ export default function Footer() {
               <Link href="/privacy-policy" className="nav-link py-2 text-xs">
                 {t('Privacidad', 'Privacy')}
               </Link>
+              <Link href="/terms" className="nav-link py-2 text-xs">
+                {t('Términos y Condiciones', 'Terms and Conditions')}
+              </Link>
+              <Link href="/delivery-policy" className="nav-link py-2 text-xs">
+                {t('Entregas', 'Delivery')}
+              </Link>
               <Link href="/return-policy" className="nav-link py-2 text-xs">
                 {t('Devoluciones', 'Returns')}
               </Link>

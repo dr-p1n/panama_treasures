@@ -215,7 +215,7 @@ export const CONTACT_POINTS = [
     telephone: '+507-6731-3004',
     email: 'info@panamatreasures.com',
     availableLanguage: ['es', 'en'],
-    areaServed: ['PA', 'US', 'CA', 'MX'],
+    areaServed: ['PA'],
     contactOption: 'TollFree',
   },
   {

@@ -54,8 +54,8 @@ const BRAND_INTROS: Record<string, { es: string; en: string }> = {
 
 function genericIntro(brand: string): { es: string; en: string } {
   return {
-    es: `Selección curada de ${brand} pre-owned en Ciudad de Panamá. Cada pieza es autenticada por los expertos de Panama Treasures antes de venderse. Tienda física, envío internacional disponible.`,
-    en: `Curated selection of pre-owned ${brand} in Panama City. Every piece is authenticated by Panama Treasures experts before sale. Physical store, international shipping available.`,
+    es: `Selección curada de ${brand} pre-owned en Ciudad de Panamá. Cada pieza es autenticada por los expertos de Panama Treasures antes de venderse. Tienda física, envío dentro de Panamá.`,
+    en: `Curated selection of pre-owned ${brand} in Panama City. Every piece is authenticated by Panama Treasures experts before sale. Physical store, shipping within Panama.`,
   };
 }
 

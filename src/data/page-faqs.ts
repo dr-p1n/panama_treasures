@@ -48,8 +48,8 @@ export const SERVICES_FAQ: PageFaqItem[] = [
   {
     qEs: '¿Qué venden?',
     qEn: 'What do you sell?',
-    aEs: 'Relojes de lujo, joyería y gemas, verificados en nuestra tienda de Ciudad de Panamá. Enviamos a Panamá, Estados Unidos, Canadá y México sin costo de envío.',
-    aEn: 'Luxury watches, jewelry and gems, verified at our Panama City store. We ship to Panama, the United States, Canada and Mexico at no shipping cost.',
+    aEs: 'Relojes de lujo, joyería y gemas, verificados en nuestra tienda de Ciudad de Panamá. Enviamos dentro de Panamá sin costo de envío.',
+    aEn: 'Luxury watches, jewelry and gems, verified at our Panama City store. We ship within Panama at no shipping cost.',
   },
   {
     qEs: '¿Cómo verifican las piezas?',
@@ -131,8 +131,8 @@ export function brandFaq(brand: string): PageFaqItem[] {
     {
       qEs: `¿Envían relojes ${brand} fuera de Panamá? ¿Incluyen caja y papeles?`,
       qEn: `Do you ship ${brand} watches abroad? Do they include box and papers?`,
-      aEs: 'Enviamos a Panamá, Estados Unidos, Canadá y México sin costo de envío. La ficha de cada reloj indica si incluye caja y papeles.',
-      aEn: 'We ship to Panama, the United States, Canada and Mexico at no shipping cost. Each watch listing states whether box and papers are included.',
+      aEs: 'Enviamos dentro de Panamá sin costo de envío. La ficha de cada reloj indica si incluye caja y papeles.',
+      aEn: 'We ship within Panama at no shipping cost. Each watch listing states whether box and papers are included.',
     },
   ];
 }

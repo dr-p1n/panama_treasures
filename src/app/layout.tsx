@@ -124,9 +124,6 @@ const organizationSchema = {
   contactPoint: CONTACT_POINTS,
   areaServed: [
     { '@type': 'Country', name: 'Panama' },
-    { '@type': 'Country', name: 'United States' },
-    { '@type': 'Country', name: 'Canada' },
-    { '@type': 'Country', name: 'Mexico' },
   ],
   knowsLanguage: ['es', 'en'],
   slogan: 'Compra y venta de relojes de alta gama, joyas, piedras preciosas y oro.',

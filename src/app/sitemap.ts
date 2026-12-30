@@ -189,6 +189,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'yearly',
       priority: 0.3,
     },
+    ...['terms', 'delivery-policy'].map((slug) => ({
+      url: `${base}/${slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'yearly' as const,
+      priority: 0.3,
+    })),
     {
       url: `${base}/return-policy`,
       lastModified: new Date(),
