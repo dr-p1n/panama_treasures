@@ -170,7 +170,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       url: `${SITE_URL}/product/${watch.slug}`,
       description: descriptionEn,
       seller: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Panama Treasures' },
-      areaServed: 'Worldwide',
+      areaServed: 'PA',
       // The real terms from /return-policy, not a generic stub.
       hasMerchantReturnPolicy: MERCHANT_RETURN_POLICY,
       shippingDetails: {
@@ -182,9 +182,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         },
         shippingDestination: [
           { '@type': 'DefinedRegion', addressCountry: 'PA' },
-          { '@type': 'DefinedRegion', addressCountry: 'US' },
-          { '@type': 'DefinedRegion', addressCountry: 'CA' },
-          { '@type': 'DefinedRegion', addressCountry: 'MX' },
         ],
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',

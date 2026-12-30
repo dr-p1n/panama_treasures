@@ -97,6 +97,8 @@ const llms = `# Panama Treasures
 - [Catalog feed](${SITE}/catalog.json): every available piece as JSON-LD — ${available.length} pieces, ${brands.length} brands, one fetch. Prefer this over crawling the product pages.
 - [Sitemap](${SITE}/sitemap.xml): every indexable URL.
 - [FAQ](${SITE}/faq): hours, location, authenticity, returns, shipping, payment, in both languages.
+- [Terms and conditions](${SITE}/terms): one-off payments in USD, Panama law.
+- [Delivery policy](${SITE}/delivery-policy): store pickup or free shipping within Panama.
 - [Return policy](${SITE}/return-policy): seven-day window, 30% restocking fee on change of mind, full refund on a defect or a failure of authenticity within thirty days.
 
 ## Pages
@@ -118,8 +120,8 @@ ${soldLine}- [Schedule a session](${SITE}/sell-to-us): selling or consigning a p
 - Phone and WhatsApp: +507 6731-3004
 - Email: info@panamatreasures.com
 - Instagram: https://instagram.com/panama.treasures
-- Ships to: Panama, United States, Canada, Mexico. No shipping charge.
-- Payment: credit and debit cards, in USD.
+- Ships to: Panama only. No shipping charge.
+- Payment: credit and debit cards and Yappy, in USD.
 
 ## Inventory at last build (${new Date().toISOString().slice(0, 10)})
 
