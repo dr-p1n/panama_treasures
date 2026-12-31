@@ -1341,8 +1341,8 @@ export const watches: Watch[] = [
     priceUsd: 2100,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/montblanc-ice-sea-date-7578.jpg"],
-    imageSizes: [[2066, 2892]],
+    images: ["/images/watches/catalog/montblanc-ice-sea-date-7578.jpg", "/images/watches/catalog/montblanc-ice-sea-date-7578.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
     status: 'Available',
   },
   {
