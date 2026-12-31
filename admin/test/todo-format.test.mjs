@@ -39,8 +39,8 @@ test('blocks: a role the API sent nothing for draws nothing, and an empty block 
 });
 
 test('Agregar cliente: the server\'s field codes become one Spanish line per field', () => {
-  assert.deepEqual(clientFieldErrors({ whatsapp: 'required', consentNote: 'required', name: 'invalid' }), {
-    whatsapp: 'Falta el WhatsApp.', consentNote: 'Diga cómo y cuándo aceptó que lo contactemos.', name: 'Escriba el nombre (2 letras o más).',
+  assert.deepEqual(clientFieldErrors({ whatsapp: 'required', consent: 'required', name: 'invalid' }), {
+    whatsapp: 'Falta el WhatsApp.', consent: 'Marque la casilla: sin ella no se puede agregar.', name: 'Escriba el nombre (2 letras o más).',
   });
   assert.equal(clientFieldErrors({ whatsapp: 'invalid' }).whatsapp, 'Escriba un WhatsApp válido, con código de país (de 8 a 15 números).');
   assert.equal(clientFieldErrors({ zzz: 'unknown' }).zzz, 'Revise este campo.');

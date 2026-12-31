@@ -57,7 +57,7 @@ function VipContent() {
       e.hasBox ? t('Con caja', 'With box') : '',
       e.hasPapers ? t('Con papeles', 'With papers') : '',
     ].filter(Boolean).join(' · ');
-  const wa = trackedWhatsAppHref({ channel: 'sell-to-us', message: t('Hola, recibí una invitación VIP y quisiera consultar.', 'Hello, I received a VIP invitation and would like to enquire.') });
+  const wa = trackedWhatsAppHref({ channel: 'sell-to-us', message: t('Hola, recibí una invitación de Hunter y quisiera consultar.', 'Hello, I received a Hunter invitation and would like to enquire.') });
 
   return (
     <div className="page-enter min-h-screen bg-navy">
@@ -65,7 +65,7 @@ function VipContent() {
       <section className="pt-32 pb-20 px-6">
         <div className="max-w-3xl mx-auto">
           <p className="text-2xs text-gold-dark tracking-ultra uppercase mb-5">{t('Solo por invitación', 'By invitation only')}</p>
-          <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight mb-4">{t('Círculo VIP', 'VIP circle')}</h1>
+          <h1 className="font-display text-4xl md:text-5xl text-offwhite font-light leading-tight mb-4">Hunters</h1>
 
           {phase !== 'menu' ? (
             <div className="max-w-md">
@@ -118,7 +118,7 @@ function VipContent() {
                       <div className="md:text-right">
                         <p className="text-gold text-xl font-display">{e.priceUsd != null ? formatPrice(e.priceUsd) : t('Consultar', 'Ask')}</p>
                         <a
-                          href={trackedWhatsAppHref({ channel: 'sell-to-us', message: `${t('Hola, me interesa de la invitación VIP:', 'Hello, I am interested in this from the VIP invitation:')} ${pick(e.titleEs, e.titleEn)}` })}
+                          href={trackedWhatsAppHref({ channel: 'sell-to-us', message: `${t('Hola, me interesa de la invitación de Hunter:', 'Hello, I am interested in this from the Hunter invitation:')} ${pick(e.titleEs, e.titleEn)}` })}
                           rel="nofollow" target="_blank" className="text-2xs text-gold tracking-wide-lg uppercase hover:text-offwhite transition-colors inline-block mt-3"
                         >{t('Consultar →', 'Enquire →')}</a>
                       </div>

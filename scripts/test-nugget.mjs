@@ -373,7 +373,7 @@ test('Q  the board says which skin, which campaign and which prize (the prize is
 
 test('R  parity: the admin copy of the rules (game-format.js) and the customer copy (nugget-logic.ts) agree', () => {
   for (const n of ['María Pérez Gómez', 'Juan', '', '  ana   prueba ', 'Ana\n\u0007 Ruiz']) assert.equal(adminFmt.publicName(n), publicName(n), n);
-  const good = JSON.parse(readFileSync(join(REPO, 'migrations', '0024_game_themes_seed.sql'), 'utf8').match(/'(\{"label":"Navidad".*?\})'/)[1]);
+  const good = JSON.parse(readFileSync(join(REPO, 'migrations', '0030_game_themes_seed.sql'), 'utf8').match(/'(\{"label":"Navidad".*?\})'/)[1]);
   const cases = [good, { ...good, bg: 'red' }, { ...good, hat: 'crown' }, { ...good, parts: [] }, { ...good, top: ['dragon'] }, { ...good, partAlpha: 5 }, { ...good, label: '' }, null, '{bad', JSON.stringify(good)];
   for (const c of cases) assert.deepEqual(adminFmt.parseThemeConfig(c), parseThemeConfig(c), JSON.stringify(c)?.slice(0, 60));
 });

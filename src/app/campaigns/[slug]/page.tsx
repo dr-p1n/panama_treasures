@@ -5,6 +5,7 @@ import { getWatchBySlug, watches } from '@/data/watches';
 import { jewelry } from '@/data/jewelry';
 import { CATEGORY_ONE, jewelryTitle } from '@/lib/jewelry-catalog';
 import CampaignClient, { type CampaignPieceView } from './CampaignClient';
+import { campaignTitles, isHolidayCampaign } from '@/lib/campaign-logic';
 import { MERCHANT_RETURN_POLICY, SITE_URL, absolute, brandEntity, watchImages, webPage } from '@/lib/schema';
 
 // One page per `ready` campaign in src/data/campaigns.json (written by the publish job from D1). Nothing else is routable.
@@ -25,7 +26,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const c = getCampaignBySlug(slug);
   if (!c) return { title: { absolute: '404 — Panama Treasures' }, robots: { index: false } };
-  const title = clip(`${c.titleEn || c.titleEs} — Panama Treasures`, 60);
+  const names = campaignTitles(c);
+  // The holiday campaign's tab carries the Spanish name, as the shop says it.
+  const tabName = isHolidayCampaign(c.slug) ? names.es : names.en || names.es;
+  const title = clip(`${tabName} — Panama Treasures`, 60);
   const description = clip(c.subtitleEn || c.introEn[0] || c.subtitleEs || c.introEs[0] || 'A seasonal selection of luxury watches at Panama Treasures, Panama City.', 155);
   const canonical = `/campaigns/${c.slug}`;
   // The hero is the share image only when the shop uploaded one; otherwise the site default applies.
@@ -34,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: { absolute: title },
     description,
     alternates: { canonical },
-    openGraph: { title, description, url: canonical, type: 'website', siteName: 'Panama Treasures', ...(hero ? { images: [{ url: hero, alt: c.titleEn || c.titleEs }] } : {}) },
+    openGraph: { title, description, url: canonical, type: 'website', siteName: 'Panama Treasures', ...(hero ? { images: [{ url: hero, alt: tabName }] } : {}) },
     twitter: { card: 'summary_large_image', title, description, ...(hero ? { images: [hero] } : {}) },
   };
 }
@@ -66,7 +70,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     }];
   });
 
-  const title = campaign.titleEn || campaign.titleEs;
+  const names = campaignTitles(campaign);
+  const title = names.en || names.es;
   const description = campaign.subtitleEn || campaign.introEn[0] || campaign.subtitleEs || title;
   const path = `/campaigns/${campaign.slug}`;
   const breadcrumbId = `${SITE_URL}${path}#breadcrumb`;

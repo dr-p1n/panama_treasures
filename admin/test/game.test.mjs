@@ -51,7 +51,7 @@ test('roles: everyone with the boards tab reads them; only an owner launches, re
   assert.deepEqual(tabsFor('owner').filter((t) => t.startsWith('game')), ['game-launches', 'game-boards']);
   const game = buildNav(tabsFor('owner')).find((e) => e.id === 'game');
   assert.equal(game.label, 'Arcade');
-  assert.deepEqual(game.views.map((v) => v.label), ['Juegos', 'Tablas por campaña']);
+  assert.deepEqual(game.views.map((v) => v.label), ['Resumen', 'Juegos', 'Tablas por campaña']);
   assert.deepEqual(buildNav(tabsFor('sales')).find((e) => e.id === 'game').views.map((v) => v.label), ['Tablas por campaña']);
 });
 

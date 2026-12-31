@@ -11,7 +11,7 @@ const stamp = (ms) => new Intl.DateTimeFormat('es', { timeZone: 'America/Panama'
 export function downloadLists(tabs) {
   const has = (t) => tabs.includes(t);
   return [
-    has('vip') ? { key: 'vip', label: 'Clientes VIP', href: '/admin/api/vip/clients.csv', file: 'clientes-vip.csv' } : null,
+    has('vip') ? { key: 'vip', label: 'Hunters', href: '/admin/api/vip/clients.csv', file: 'clientes-hunters.csv' } : null,
     has('campaigns') ? { key: 'registrations', label: 'Registros de campañas', href: '/admin/api/campaigns/registrations.csv', file: 'registros-de-campanas.csv' } : null,
     has('leads') ? { key: 'appointments', label: 'Citas', href: '/admin/api/leads/appointments.csv', file: 'citas.csv' } : null,
     has('consultas') ? { key: 'consultas', label: 'Consultas «Comparte tu pieza»', href: '/admin/api/consultas/export', file: 'consultas.csv' } : null,
@@ -49,6 +49,14 @@ export function todoBlocks(t, tabs) {
       button: has('campaigns') ? { label: 'Abrir campañas', tab: 'campaigns' } : null, // each campaign's registrations are inside its own screen
     });
   }
+  if (t.vip?.requests) {
+    const q = t.vip.requests;
+    blocks.push({
+      key: 'signups', title: plural(q.waiting, 'Solicitud de Hunter por aprobar', 'Solicitudes de Hunters por aprobar'), count: q.waiting, empty: 'No hay solicitudes de Hunters por aprobar.',
+      items: q.items.map((x) => ({ title: x.name, detail: stamp(x.createdAt) })),
+      button: has('vip') ? { label: q.waiting > q.items.length ? `Ver las ${q.waiting} solicitudes` : 'Abrir Hunters', tab: 'vip' } : null,
+    });
+  }
   if (t.appointments) {
     const a = t.appointments;
     blocks.push({
@@ -59,23 +67,25 @@ export function todoBlocks(t, tabs) {
   }
   if (t.vip) {
     blocks.push({
-      key: 'vip', title: 'Clientes VIP', count: t.vip.clients, empty: 'Todavía no hay clientes VIP.', items: [],
-      button: has('vip') ? { label: 'Abrir VIP', tab: 'vip' } : null,
+      key: 'vip', title: 'Hunters', count: t.vip.clients, empty: 'Todavía no hay Hunters.', items: [],
+      button: has('vip') ? { label: 'Abrir Hunters', tab: 'vip' } : null,
     });
   }
   return blocks;
 }
 
-/** Everything that needs an answer, added up (the three "waiting" blocks), for the all-clear line. */
-export const waitingTotal = (t) => (t.appointments?.waiting || 0) + (t.consultas?.waiting || 0) + (t.registrations?.waiting || 0);
+/** Everything that needs an answer, added up (the "waiting" blocks), for the all-clear line. */
+export const waitingTotal = (t) => (t.appointments?.waiting || 0) + (t.consultas?.waiting || 0) + (t.registrations?.waiting || 0) + (t.vip?.requests?.waiting || 0);
+
+/** The label of the contact-consent box (Ley 81 de 2019). What gets stored is in src/lib/vip.js. */
+export const CONSENT_LABEL = 'La persona aceptó que Panama Treasures la contacte.';
 
 /** Spanish text for the fields the server refused when adding a client, to show next to each field. */
 export function clientFieldErrors(fields = {}) {
   const TEXT = {
     name: 'Escriba el nombre (2 letras o más).',
     whatsapp: 'Escriba un WhatsApp válido, con código de país (de 8 a 15 números).',
-    consentNote: 'Diga cómo y cuándo aceptó que lo contactemos.',
-    consentOn: 'Esa fecha no es válida.',
+    consent: 'Marque la casilla: sin ella no se puede agregar.',
     interests: 'Elija al menos un interés válido.',
     notes: 'Las notas son demasiado largas.',
   };
@@ -93,7 +103,7 @@ export function todoColumns(t, tabs) {
   const blocks = todoBlocks(t, tabs);
   const by = Object.fromEntries(blocks.map((b) => [b.key, b]));
   const cols = [];
-  const waiting = ['appointments', 'consultas', 'registrations'].map((k) => by[k]).filter(Boolean);
+  const waiting = ['appointments', 'consultas', 'registrations', 'signups'].map((k) => by[k]).filter(Boolean);
   if (waiting.length) cols.push({ key: 'waiting', title: 'Por responder', hint: 'Respóndales por WhatsApp o correo y márquelo en su pantalla.', count: waitingTotal(t), blocks: waiting, actions: [] });
   if (by.upcoming) cols.push({ key: 'upcoming', title: 'Próximas citas', hint: 'Citas confirmadas que todavía no llegan.', count: by.upcoming.count, blocks: [by.upcoming], actions: [] });
   const lists = downloadLists(tabs);

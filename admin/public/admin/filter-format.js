@@ -37,3 +37,9 @@ export function shownLine(shown, total, filtered) {
   if (!shown) return 'Ninguno coincide con la búsqueda. Quite el filtro o pruebe otra palabra.';
   return `Mostrando ${shown} de ${total}.`;
 }
+
+/** The phone's "Filtros" button says what is chosen, so a folded filter is never forgotten: "Filtros · Por confirmar". */
+export function filtersLabel(groups, picks) {
+  const chosen = groups.map((g) => g.options.find((o) => o.value === picks[g.id])?.label).filter(Boolean);
+  return chosen.length ? `Filtros · ${chosen.join(', ')}` : 'Filtros';
+}

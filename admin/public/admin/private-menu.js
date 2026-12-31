@@ -1,7 +1,7 @@
 // Menú privado (Inventario): the reserved pieces and offers only invited clients see. It lives apart from the catalog and the inventory:
 // nothing here is on the public site, and it opens only with an invite code (the invitations are made in Clientes > VIP).
 // Same API as the VIP screen (/admin/api/vip, owner and editor): the entries come with the list.
-import { api, el, toast, uploadFile } from './dom.js';
+import { api, el, fold, openFolds, reopen, toast, uploadFile } from './dom.js';
 
 const BASE = '/admin/api/vip';
 
@@ -16,11 +16,19 @@ export function renderPrivateMenu(body) {
   async function load() {
     try {
       const out = await api(BASE);
-      entriesBox.replaceChildren(...out.entries.map(entryForm), entryForm(null));
+      const open = openFolds(entriesBox).filter((id) => id !== 'new'); // a saved entry stays open; the new one shuts
+      entriesBox.replaceChildren(
+        fold('new', '+ Nueva entrada', 'add', entryForm(null)),
+        ...(out.entries.length
+          ? out.entries.map((e) => fold(`entry-${e.id}`, `${nameOf(e)}${e.active ? '' : ' · oculta'}`, 'sect', entryForm(e)))
+          : [el('p', { class: 'muted small' }, 'Todavía no hay entradas.')]));
+      reopen(entriesBox, open);
     } catch (err) {
       entriesBox.replaceChildren(el('p', { class: 'notice error' }, err.message));
     }
   }
+
+  const nameOf = (e) => `${e.kind === 'offer' ? 'Oferta' : 'Pieza'}: ${e.titleEs || e.titleEn || [e.brand, e.model].filter(Boolean).join(' ')}`;
 
   function entryForm(e) {
     const f = (name, v = '') => el('input', { type: 'text', name, value: v ?? '', maxlength: '300' });
@@ -57,7 +65,7 @@ export function renderPrivateMenu(body) {
       if (!globalThis.confirm('¿Eliminar esta entrada del menú privado? No se puede deshacer. (Para solo ocultarla, desmarque “Visible”.)')) return;
       try { await api(`${BASE}/entries/${e.id}`, { method: 'DELETE' }); toast('Entrada eliminada.'); await load(); } catch (err) { toast(err.message, { tone: 'error' }); }
     }
-    return el('fieldset', { class: 'pair' }, el('legend', {}, e ? `${e.kind === 'offer' ? 'Oferta' : 'Pieza'}: ${e.titleEs || e.titleEn}` : 'Nueva entrada'),
+    return el('fieldset', { class: 'pair' }, el('legend', {}, e ? nameOf(e) : 'Nueva entrada'),
       el('label', {}, 'Tipo ', kind), el('label', {}, 'Categoría ', itemKind),
       el('label', {}, 'Marca ', brand), el('label', {}, 'Modelo ', model), el('label', {}, 'Referencia ', reference),
       el('label', {}, 'Movimiento ', movement), el('label', {}, 'Tamaño de caja (mm) ', size),

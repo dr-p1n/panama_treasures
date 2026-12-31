@@ -10,12 +10,14 @@ import { REPO } from './content-modules.mjs';
 import { qrModules } from '../src/lib/qr.ts';
 import {
   buildGiftMail, buildPointsView, buildWalletView, cardBalance, cardState, createGiftCardFromPayment, earnForPurchase, formatDate, getPointsView, getWalletView,
-  discountScanUrl, discountState, levelFor, loadSettings, newDiscountCode, newGiftCode, normCode, normDiscountCode, parseGiftOrder, parseLevels, redeemDiscount, settingsFrom, usd, DAY_MS, DEFAULT_GIFT_LIMITS,
+  discountScanUrl, discountState, levelFor, loadSettings, newDiscountCode, newGiftCode, normCode, normDiscountCode, isGiftAmount, parseGiftOrder, parseLevels, redeemDiscount, settingsFrom, usd, DAY_MS, DEFAULT_GIFT_LIMITS,
 } from '../src/lib/loyalty-logic.ts';
 
 import * as adminFmt from '../admin/public/admin/loyalty-format.js';
 import * as adminCopy from '../admin/public/admin/client-copy-format.js';
 import * as siteCopy from '../src/lib/client-copy-logic.ts';
+import { giftMail } from '../admin/src/lib/gift-mail.js';
+import { createOffsiteCard } from '../admin/src/lib/loyalty-db.js';
 
 const NOW = 1_800_000_000_000;
 
@@ -249,7 +251,7 @@ test('I  wallet: states, balances after partial use, only active cards count, ne
   ], [], 195, NOW);
   assert.equal(v.certificatesCents, 15_000 + 5_000); // the active ones only
   assert.deepEqual(v.cards.map((c) => c.state), ['active', 'active', 'expired', 'used']);
-  assert.equal(v.cards.find((c) => c.code === 'PT-GGGG-HHHH').from, 'Canjeado con puntos');
+  assert.equal(v.cards.find((c) => c.code === 'PT-GGGG-HHHH').from, 'Recompensa');
   assert.equal(v.cards.find((c) => c.code === 'PT-AAAA-BBBB').from, 'De: Daniela');
 });
 
@@ -273,6 +275,13 @@ test('J  wallet from the database: the recipient claims by signing in with the e
   db.raw.prepare(`INSERT INTO gift_card_uses (gift_card_id, amount_cents, applied_by, at) VALUES (?, 10000, 'caja@pt.com', ?)`).run(gid, NOW + 5);
   const used = await getWalletView(db, { id: maria, email: 'maria@example.com' }, NOW + 6);
   assert.equal(used.cards[0].balanceCents, 15_000); assert.equal(used.certificatesCents, 15_000);
+});
+
+test('J2 a lingote bought for oneself says no «De:» (it would name its own owner)', async () => {
+  const db = newDb();
+  const me = addCustomer(db, 'ana@example.com', 'Ana Prueba');
+  db.raw.prepare(`INSERT INTO gift_cards (code, amount_cents, source, buyer_customer_id, owner_customer_id, created_at) VALUES ('PT-AAAA-CCCC', 10000, 'purchase', ?, ?, ?)`).run(me, me, NOW);
+  assert.equal((await getWalletView(db, { id: me, email: 'ana@example.com' }, NOW + 1)).cards[0].from, '');
 });
 
 test('K  gift order: the configured amounts, e-mail required, WhatsApp optional, text cleaned and capped', () => {
@@ -352,8 +361,8 @@ test('K4 customer-screen texts: the admin\'s plain-JS copy and the site agree; e
   assert.deepEqual(siteCopy.copyFrom(rows), { wish_reached: 'Llegamos' });
   const all = siteCopy.resolveCopy({ wish_reached: 'Llegamos', wish_thanks: 5, wish_share_text: 'sin enlace' });
   assert.equal(all.wish_reached, 'Llegamos');
-  assert.equal(all.wish_thanks, '¡Gracias por su aporte!');           // not a string: the draft
-  assert.equal(all.wish_share_text, 'Mire mi lista de deseos en Panama Treasures: {enlace}'); // invalid: the draft
+  assert.equal(all.wish_thanks, '¡Gracias por tu aporte!');           // not a string: the draft
+  assert.equal(all.wish_share_text, 'Te comparto mi wishlist de Panama Treasures: {enlace}'); // invalid: the draft
   assert.deepEqual(adminCopy.resolveCopy({ wish_reached: 'Llegamos' }), siteCopy.resolveCopy({ wish_reached: 'Llegamos' }));
   assert.deepEqual(siteCopy.DEFAULT_COPY, siteCopy.resolveCopy({}));
   assert.equal(siteCopy.DEFAULT_COPY.whatsapp_number, '50767313004');
@@ -407,10 +416,26 @@ test('M  without a point value the certificate is still issued (the buyer paid) 
 
 test('N  the gift e-mail names the amount and the sender, escapes what people typed, and points to the wallet', () => {
   const m = buildGiftMail({ recipientName: 'María <b>', buyerName: 'Daniela', amountCents: 25_000, message: '¡Feliz "Navidad"!', expiresAt: NOW }, 'https://panamatreasures.com');
-  assert.match(m.subject, /Daniela le regaló un lingote de \$250/);
+  assert.match(m.subject, /Daniela te regaló un lingote de \$250/);
   assert.match(m.text, /https:\/\/panamatreasures\.com\/cuenta\/billetera/);
   assert.ok(!m.html.includes('<b>')); assert.ok(m.html.includes('&lt;b&gt;'));
   assert.ok(!m.text.includes('PT-')); // the code itself is never e-mailed: the recipient sees it signed in
+});
+
+test('N2 the admin sends the same gift e-mail as the site, and sells the same amounts', () => {
+  const c = { recipientName: 'María <b>', buyerName: 'Daniela', amountCents: 25_000, message: '¡Feliz "Navidad"!', expiresAt: NOW };
+  for (const x of [c, { ...c, buyerName: '', message: '', expiresAt: null }]) assert.deepEqual(giftMail(x, 'https://panamatreasures.com'), buildGiftMail(x, 'https://panamatreasures.com'));
+  for (const cents of [0, 2_400, 2_500, 2_550, 25_000, 200_000, 200_100]) assert.equal(adminFmt.isGiftAmount(cents, DEFAULT_GIFT_LIMITS), isGiftAmount(cents, DEFAULT_GIFT_LIMITS), String(cents));
+});
+
+test('N3 a lingote created in the admin lands in the Bóveda of the person who receives it', async () => {
+  const db = newDb();
+  const c = db.raw.prepare(`INSERT INTO customers (email, name, whatsapp, consent_on, consent_version, created_at) VALUES (?,?,'',1,'v',1)`);
+  c.run('beto@example.com', 'Beto'); c.run('caro@example.com', 'Caro');
+  assert.equal(await createOffsiteCard(db, { code: 'PT-ABCD-EFGH', amountCents: 25_000, recipientName: 'Caro', recipientWhatsapp: '', recipientEmail: 'caro@example.com', message: '', now: NOW, expiresAt: null, customerId: 1, requestId: 'req-0000-0000-0001', method: 'cash', reference: '', pointsPending: 2, multiplier: 1, actor: 'duena@x.com' }), true);
+  const w = await getWalletView(db, { id: 2, email: 'caro@example.com' }, NOW + 1);
+  assert.equal(w.claimedNow, 1); assert.equal(w.certificatesCents, 25_000); assert.equal(w.points, 0);
+  assert.equal((await getWalletView(db, { id: 1, email: 'beto@example.com' }, NOW + 2)).sent.length, 1);
 });
 
 test('O  formatting: dollars without cents when whole, Panama dates (UTC-5)', () => {
@@ -434,4 +459,12 @@ test('P  parity: the admin (plain JS) and the customer site (TypeScript) compute
   for (const [st, exp] of [['ready', null], ['ready', NOW + 1], ['ready', NOW], ['used', NOW - 5], ['expired', null]]) assert.equal(adminFmt.discountState({ status: st, expiresAt: exp }, NOW), discountState({ status: st, expires_at: exp }, NOW), `${st} ${exp}`);
   const card = { amountCents: 25_000, usedCents: 5_000, status: 'active', expiresAt: NOW + 5 };
   for (const now of [NOW, NOW + 10]) assert.equal(adminFmt.cardState(card, now), cardState({ amount_cents: 25_000, used_cents: 5_000, status: 'active', expires_at: NOW + 5 }, now));
+});
+
+test('gift by WhatsApp: the message always names who receives it, even with a text the shop edited', async () => {
+  const { giftWaText, DEFAULT_COPY } = await import('../src/lib/client-copy-logic.ts');
+  const v = { monto: '$250', nombre: 'Caro Ruiz', correo: 'caro@example.com' };
+  assert.equal(giftWaText(DEFAULT_COPY.wa_gift_text, v), 'Hola, quiero regalar un lingote de $250 a Caro Ruiz (caro@example.com).');
+  assert.equal(giftWaText('Quiero un lingote de {monto} para {nombre}.', v), 'Quiero un lingote de $250 para Caro Ruiz. Lo recibe: caro@example.com.');
+  assert.equal(giftWaText('Quiero regalar {monto}.', v), 'Quiero regalar $250. Lo recibe: Caro Ruiz, caro@example.com.');
 });

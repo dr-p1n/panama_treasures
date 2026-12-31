@@ -17,13 +17,13 @@ export const countUsd = (k) => (k && k.n ? `${k.n} · ${usd(k.usd)}` : '—');
 /** The ROAS as "3.2×"; "—" without a ratio. */
 export const roasText = (r) => (r == null ? '—' : `${Number(r).toLocaleString('en-US', { maximumFractionDigits: 2 })}×`);
 
-/** The body of PUT /sales-report/ad-spend for one typed cell. An empty box clears the cell. */
-export const adSpendBody = (weekStart, platform, raw) => ({ weekStart, platform, amountUsd: String(raw ?? '').trim() === '' ? null : Number(String(raw).trim()) });
-
 export const REPORT_PERIODS = [[4, '4 semanas'], [12, '12 semanas'], [26, '6 meses']];
 
 export const SALES_TEXT = {
-  adError: 'Escriba el gasto en dólares enteros, por ejemplo 350, o deje la casilla vacía para borrarlo.',
-  platformError: 'Escriba el nombre de la plataforma (al menos 2 letras), por ejemplo Meta o Google.',
-  notReady: 'Esta parte todavía no está activada en esta base de datos (falta la migración de ventas).',
+  caption: 'Una fila por semana, de lunes a domingo (hora de Panamá). La más reciente arriba. El gasto sale de lo que se anota en cada campaña (Campañas → Resultados).',
+  formulas: 'Total vendido = relojes + joyería y gemas + coleccionables (al precio de cada venta) + lingotes comprados. Costo por venta = gasto en anuncios ÷ piezas vendidas. Costo por cliente nuevo = gasto ÷ compradores cuya primera compra cae esa semana. ROAS = total vendido ÷ gasto en anuncios.',
+  lingotes: 'Lingotes comprados salen en «—» hasta que entren los pagos.',
+  noSpend: 'Gasto en anuncios «—»: todavía no se anotó gasto en ninguna campaña de ese periodo, así que no hay costo por venta ni ROAS.',
+  estimated: (n) => `${n} ${n === 1 ? 'venta no tiene' : 'ventas no tienen'} el precio cobrado confirmado (o son anteriores al registro): aquí cuentan con su precio de lista. Confírmelo en Campañas → Resultados o al marcar la pieza Vendida.`,
+  noBuyer: '«Sin comprador»: ventas sin comprador anotado. No cuentan como clientes nuevos. Se anota con «Anotar o cambiar el comprador» en la pieza.',
 };

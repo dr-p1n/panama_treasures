@@ -4,7 +4,7 @@ import { el } from './dom.js';
 import { photoSources, previewLines } from './piece-preview-format.js';
 
 /** An <img> that walks through `urls` until one loads; calls `onNone` when none does. */
-function photoImg(urls, { alt, cls, onNone }) {
+export function photoImg(urls, { alt, cls, onNone }) {
   const img = el('img', { class: cls, alt, loading: 'lazy' });
   let i = 0;
   const next = () => {

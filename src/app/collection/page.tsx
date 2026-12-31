@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import { webPage } from '@/lib/schema';
 import CollectionClient from './CollectionClient';
+import { watches } from '@/data/watches';
 
-const TITLE = 'Luxury Watches in Panama City — Rolex, Cartier, Omega | Panama Treasures';
-const DESCRIPTION = '75+ verified pre-owned luxury watches in Panama City: Rolex, Cartier, Omega, Longines, TAG Heuer, Tudor & more. Authenticated by experts.';
+// The count comes from the inventory at build time, never a fixed figure.
+const AVAILABLE = watches.filter((w) => w.status === 'Available').length;
+const TITLE = 'Relojes de lujo usados en Panamá | Panama Treasures';
+const DESCRIPTION = `${AVAILABLE} relojes de lujo de segunda mano en Ciudad de Panamá: Rolex, Cartier, Omega, TAG Heuer, Tudor y más. Verificados por expertos, tienda física.`;
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

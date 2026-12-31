@@ -3,8 +3,10 @@
 // decision to each one with its own ids. Importing a file stays in Relojes / Joyas / Gemas, where the template for each kind is.
 // Texts are Spanish DRAFTS until approved.
 import { api, el, toast, uploadFile } from './dom.js';
+import { withWhiteBackground } from './white-bg.js';
 import { createPublishBar } from './publish-bar.js';
 import { draftThumb } from './piece-preview.js';
+import { photoImg } from './piece-preview.js';
 import { DRAFT_STATUS_LABEL, MOVEMENT_LABEL, approvalFailure, formatMoney, formatWhen, itemTitle, reasonLabel } from './format.js';
 import { CATEGORY_LABEL, draftTitle, jewelApprovalFailure, jewelDetail } from './jewelry-format.js';
 import { approvedMessage, catalogCards, groupBatches, indexItems, kindLabel, mergeDecided, mergePending, missingCount, onlyMissing, photoPath, splitSelection, vipAddedMessage, vipBarText, vipCandidates, vipCode, vipMissingItems } from './drafts-all-format.js';
@@ -23,7 +25,7 @@ export async function renderDraftsAll(root, me) {
   const isOwner = me.role === 'owner';
   const canVip = me.tabs.includes('vip'); // the private (invite-only) menu: owner and editor
   const has = { watch: me.tabs.includes('drafts'), jewel: me.tabs.includes('jewelry-drafts') };
-  const bar = createPublishBar();
+  const bar = createPublishBar({ slim: true });
   const state = { pending: [], decided: [], selected: new Set(), items: new Map(), view: readView(), missingOnly: false,
     jewelItems: [], vipRefs: new Set(), vipKnown: false, vipSel: new Set(), addToVip: true };
   const queueBox = el('div', {});
@@ -81,12 +83,16 @@ export async function renderDraftsAll(root, me) {
     await load().catch(() => {});
   }
 
-  async function sendPhoto(d, file, card = { state: 'pending', type: d.type, id: d.id }) {
+  async function sendPhoto(d, file, card = { state: 'pending', type: d.type, id: d.id }, side = 'front') {
     if (!/^image\/(jpeg|png)$/.test(file.type)) return toast('La foto debe ser JPG o PNG.', { tone: 'error' });
     if (file.size > PHOTO_MAX) return toast('La imagen pesa más de 6 MB. Reduzca su tamaño e intente de nuevo.', { tone: 'error' });
     try {
-      await uploadFile(photoPath(card), file);
-      toast(card.state === 'pending' ? 'Foto guardada. Se adjunta a la pieza cuando se apruebe.' : 'Foto guardada. Saldrá en el sitio con el próximo Publicar.');
+      // Watches only: jewelry and gems keep the photo as it was taken.
+      const chosen = d.type === 'watch' ? await withWhiteBackground(file) : file;
+      if (!chosen) return;
+      await uploadFile(photoPath(card, side), chosen);
+      const which = { back: 'Foto de atrás', side: 'Foto lateral', detail: 'Foto de detalle' }[side] ?? (d.type === 'watch' ? 'Foto de frente' : 'Foto');
+      toast(card.state === 'pending' ? `${which} guardada. Se adjunta a la pieza cuando se apruebe.` : `${which} guardada. Saldrá en el sitio con el próximo Publicar.`);
       await load();
     } catch (err) { toast(err.message, { tone: 'error' }); }
   }
@@ -122,9 +128,15 @@ export async function renderDraftsAll(root, me) {
 
   function row(d) {
     const detail = d.type === 'watch'
-      ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ')
+      ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.material || null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null].filter(Boolean).join(' · ')
       : jewelDetail(d);
-    const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto de ${title(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f); } });
+    const isWatch = d.type === 'watch'; // a watch has a front and a back; jewelry and gems keep their single photo
+    const photoInput = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `${isWatch ? 'Foto de frente' : 'Foto'} de ${title(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f); } });
+    // A watch has up to four photos (front and back required, side and detail optional); the buttons after the front are only for watches.
+    const more = isWatch ? [['back', 'atrás', d.photoBack], ['side', 'lateral', d.photoSide], ['detail', 'de detalle', d.photoDetail]].map(([side, name, have]) => {
+      const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `Foto ${name} de ${title(d)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) sendPhoto(d, f, undefined, side); } });
+      return el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, `${have ? 'Cambiar' : 'Agregar'} foto ${side === 'back' ? 'de ' : ''}${name}${side === 'side' || side === 'detail' ? ' (opcional)' : ''}`), input);
+    }) : [];
     return el('li', { class: 'dr-row', 'data-key': d.key },
       isOwner ? el('label', { class: 'dr-pick' }, el('input', {
         type: 'checkbox', class: 'dr-check', checked: state.selected.has(d.key), 'aria-label': `Elegir ${title(d)}`,
@@ -135,9 +147,10 @@ export async function renderDraftsAll(root, me) {
         el('p', { class: 'muted small' }, [formatMoney(d.priceUsd), detail].filter(Boolean).join(' · ')),
         d.warnings?.length ? el('p', { class: 'badge off' }, `No saldría en el sitio: ${d.warnings.map((w) => reasonLabel(String(w).split(':')[1])).join(', ')}`) : null,
         draftThumb(d, { title: title(d), price: formatMoney(d.priceUsd), detail }),
-        d.photo ? null : el('p', { class: 'hint' }, 'Sin foto todavía: sin foto no sale en el sitio.'),
+        d.photo ? null : el('p', { class: 'hint' }, `Sin foto${isWatch ? ' de frente' : ''} todavía: sin foto no sale en el sitio.`),
         canTouch(d) ? el('div', { class: 'dr-actions' },
-          el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, d.photo ? 'Cambiar foto' : 'Agregar foto'), photoInput),
+          el('label', { class: 'dr-photo' }, el('span', { class: 'btn sm' }, `${d.photo ? 'Cambiar foto' : 'Agregar foto'}${isWatch ? ' de frente' : ''}`), photoInput),
+          ...more,
           el('button', { type: 'button', class: 'btn sm', onclick: () => withdraw(d) }, 'Retirar')) : null));
   }
 
@@ -159,7 +172,7 @@ export async function renderDraftsAll(root, me) {
 
   // ── Catálogo view: cards three to a row, like the public catalog ──
   const cardDetail = (d) => (d.type === 'watch'
-    ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null]
+    ? [d.movement && MOVEMENT_LABEL[d.movement], d.caseSizeMm ? `${d.caseSizeMm} mm` : null, d.material || null, d.hasBox ? 'caja' : null, d.hasPapers ? 'papeles' : null]
     : [jewelDetail(d)]).filter(Boolean).join(' · ');
   const cardFile = (c, label, after) => {
     const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', 'aria-label': `${label} de ${title(c.draft)}`, onchange: (e) => { const f = e.target.files?.[0]; if (f) { after?.(); sendPhoto(c.draft, f, c); } } });
@@ -171,7 +184,7 @@ export async function renderDraftsAll(root, me) {
     const d = c.draft;
     const t = title(d);
     const media = el('button', { type: 'button', class: 'cg-media', 'aria-label': `Vista previa de ${t}`, onclick: () => preview(c) },
-      c.photoUrl ? el('img', { src: c.photoUrl, alt: '', loading: 'lazy' }) : el('span', { class: 'cg-none' }, 'Sin foto'));
+      c.photoUrls?.length ? photoImg(c.photoUrls, { alt: '', cls: '', onNone: () => media.replaceChildren(el('span', { class: 'cg-none' }, 'Sin foto')) }) : el('span', { class: 'cg-none' }, 'Sin foto'));
     const pick = c.state === 'pending' && isOwner ? el('label', { class: 'dr-pick cg-pick' }, el('input', {
       type: 'checkbox', class: 'dr-check', checked: state.selected.has(c.key), 'aria-label': `Elegir ${t}`,
       onchange: (e) => { e.target.checked ? state.selected.add(c.key) : state.selected.delete(c.key); drawToolbar(); },
@@ -230,7 +243,7 @@ export async function renderDraftsAll(root, me) {
     const menu = vipControls(c, () => dlg.close());
     const dlg = el('dialog', { class: 'dlg cg-dlg', 'aria-labelledby': 'cg-title' },
       el('h2', { id: 'cg-title' }, t),
-      c.photoUrl ? el('img', { class: 'cg-pv-img', src: c.photoUrl, alt: `Foto de ${t}` }) : el('p', { class: 'cg-none cg-pv-none' }, 'Sin foto: esta pieza no saldría en el sitio hasta que tenga una.'),
+      c.photoUrls?.length ? photoImg(c.photoUrls, { alt: `Foto de ${t}`, cls: 'cg-pv-img', onNone: () => dlg.querySelector('.cg-pv-img')?.replaceWith(el('p', { class: 'cg-none cg-pv-none' }, 'No se pudo mostrar la foto aquí.')) }) : el('p', { class: 'cg-none cg-pv-none' }, 'Sin foto: esta pieza no saldría en el sitio hasta que tenga una.'),
       el('p', {}, [kindLabel(d, CATEGORY_LABEL), formatMoney(d.priceUsd)].join(' · ')),
       cardDetail(d) ? el('p', { class: 'muted small' }, cardDetail(d)) : null,
       d.warnings?.length ? el('p', { class: 'badge off' }, `No saldría en el sitio: ${d.warnings.map((w) => reasonLabel(String(w).split(':')[1])).join(', ')}`) : null,

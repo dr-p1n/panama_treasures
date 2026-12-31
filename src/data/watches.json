@@ -21,7 +21,7 @@
     ],
     "status": "Sold",
     "featured": false,
-    "soldAt": "2026-11-26"
+    "soldAt": "2026-12-12"
   },
   {
     "id": "pt-002",
@@ -43,8 +43,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-27"
   },
   {
     "id": "pt-003",
@@ -101,8 +102,8 @@
     "reference": "2701",
     "movement": "Quartz",
     "caseSizeMm": 26,
-    "priceUsd": 6000,
-    "hasBox": false,
+    "priceUsd": 5500,
+    "hasBox": true,
     "hasPapers": false,
     "images": [
       "/images/watches/catalog/cartier-santos-demoiselle-2701.png"
@@ -136,8 +137,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-23"
   },
   {
     "id": "pt-007",
@@ -231,8 +233,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-23"
   },
   {
     "id": "pt-011",
@@ -246,12 +249,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/cartier-pasha-2378.png"
+      "/images/watches/catalog/cartier-pasha-2378.jpg",
+      "/images/watches/catalog/cartier-pasha-2378.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        1143,
+        1600
+      ],
+      [
+        1143,
+        1600
       ]
     ],
     "status": "Available",
@@ -261,12 +269,12 @@
     "id": "pt-012",
     "slug": "cartier-tank-reversible-2324",
     "brand": "Cartier",
-    "model": "tank reversible",
-    "reference": "2324",
+    "model": "Tank Basculante",
+    "reference": "2386",
     "movement": "Quartz",
     "caseSizeMm": 25,
-    "priceUsd": 6000,
-    "hasBox": false,
+    "priceUsd": 5000,
+    "hasBox": true,
     "hasPapers": false,
     "images": [
       "/images/watches/catalog/cartier-tank-reversible-2324.png"
@@ -286,8 +294,8 @@
     "brand": "Cartier",
     "model": "tank solo",
     "reference": "3170",
-    "movement": "Automatic",
-    "caseSizeMm": 38,
+    "movement": "Quartz",
+    "caseSizeMm": 24,
     "priceUsd": 3950,
     "hasBox": true,
     "hasPapers": true,
@@ -300,8 +308,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-22"
   },
   {
     "id": "pt-014",
@@ -486,8 +495,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-23"
   },
   {
     "id": "pt-022",
@@ -602,8 +612,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-15"
   },
   {
     "id": "pt-027",
@@ -684,7 +695,7 @@
     "reference": "L3.659.4",
     "movement": "Quartz",
     "caseSizeMm": 41,
-    "priceUsd": 900,
+    "priceUsd": 800,
     "hasBox": false,
     "hasPapers": false,
     "images": [
@@ -696,9 +707,8 @@
         800
       ]
     ],
-    "status": "Sold",
-    "featured": false,
-    "soldAt": "2026-11-30"
+    "status": "Available",
+    "featured": false
   },
   {
     "id": "pt-031",
@@ -1026,8 +1036,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-04"
   },
   {
     "id": "pt-045",
@@ -1213,8 +1224,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-28"
   },
   {
     "id": "pt-053",
@@ -1308,8 +1320,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-26"
   },
   {
     "id": "pt-057",
@@ -1425,8 +1438,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-04"
   },
   {
     "id": "pt-062",
@@ -1588,8 +1602,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-08"
   },
   {
     "id": "pt-069",
@@ -1611,8 +1626,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-08"
   },
   {
     "id": "pt-070",
@@ -1680,8 +1696,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-28"
   },
   {
     "id": "pt-076",
@@ -1691,7 +1708,7 @@
     "reference": "2300",
     "movement": "Quartz",
     "caseSizeMm": 20,
-    "priceUsd": 3500,
+    "priceUsd": 3000,
     "hasBox": false,
     "hasPapers": false,
     "images": [
@@ -1761,16 +1778,21 @@
     "reference": "WSBB0044",
     "movement": "Automatic",
     "caseSizeMm": 33,
-    "priceUsd": 6000,
-    "hasBox": false,
-    "hasPapers": false,
+    "priceUsd": 5500,
+    "hasBox": true,
+    "hasPapers": true,
     "images": [
-      "/images/watches/catalog/cartier-ballon-bleu-wsbb0044.png"
+      "/images/watches/catalog/cartier-ballon-bleu-wsbb0044.jpg",
+      "/images/watches/catalog/cartier-ballon-bleu-wsbb0044.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        1980,
+        3520
+      ],
+      [
+        1980,
+        3520
       ]
     ],
     "status": "Available",
@@ -1784,7 +1806,7 @@
     "reference": "3886",
     "movement": "Automatic",
     "caseSizeMm": 42,
-    "priceUsd": 4500,
+    "priceUsd": 4000,
     "hasBox": false,
     "hasPapers": false,
     "images": [
@@ -1957,8 +1979,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-23"
   },
   {
     "id": "pt-088",
@@ -2027,8 +2050,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-03"
   },
   {
     "id": "pt-091",
@@ -2096,8 +2120,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-04"
   },
   {
     "id": "pt-094",
@@ -2203,12 +2228,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/rolex-date-15203.png"
+      "/images/watches/catalog/rolex-date-15203.jpg",
+      "/images/watches/catalog/rolex-date-15203.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        2066,
+        2892
+      ],
+      [
+        2066,
+        2892
       ]
     ],
     "status": "Available",
@@ -2234,8 +2264,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-26"
   },
   {
     "id": "pt-100",
@@ -2246,8 +2277,8 @@
     "movement": "Automatic",
     "caseSizeMm": 45,
     "priceUsd": 3000,
-    "hasBox": false,
-    "hasPapers": false,
+    "hasBox": true,
+    "hasPapers": true,
     "images": [
       "/images/watches/catalog/tag-heuer-carrera-cbg2a1z.png"
     ],
@@ -2317,8 +2348,8 @@
     "movement": "Automatic",
     "caseSizeMm": 45,
     "priceUsd": 3000,
-    "hasBox": false,
-    "hasPapers": false,
+    "hasBox": true,
+    "hasPapers": true,
     "images": [
       "/images/watches/catalog/tag-heuer-carrera-car2a8a.png"
     ],
@@ -2351,8 +2382,9 @@
         800
       ]
     ],
-    "status": "Available",
-    "featured": false
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-16"
   },
   {
     "id": "pt-105",
@@ -2372,6 +2404,626 @@
       [
         800,
         800
+      ]
+    ],
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-08"
+  },
+  {
+    "id": "pt-106",
+    "slug": "cartier-ballon-bleu-3765",
+    "brand": "Cartier",
+    "model": "Ballon Bleu",
+    "reference": "3765",
+    "movement": "Automatic",
+    "caseSizeMm": 42,
+    "priceUsd": 5000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-ballon-bleu-3765.jpg"
+    ],
+    "imageSizes": [
+      [
+        1946,
+        2725
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-107",
+    "slug": "bvlgari-diagono-magnesium-dg-42-smc-ch",
+    "brand": "Bvlgari",
+    "model": "Diagono Magnesium",
+    "reference": "DG 42 SMC CH",
+    "movement": "Automatic",
+    "caseSizeMm": 42,
+    "priceUsd": 2500,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/bvlgari-diagono-magnesium-dg-42-smc-ch.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        2772
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-108",
+    "slug": "raymond-weil-freelancer-2770",
+    "brand": "Raymond Weil",
+    "model": "Freelancer",
+    "reference": "2770",
+    "movement": "Automatic",
+    "caseSizeMm": 38,
+    "priceUsd": 1350,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/raymond-weil-freelancer-2770.jpg"
+    ],
+    "imageSizes": [
+      [
+        1970,
+        2759
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-109",
+    "slug": "hamilton-jazzmaster-thinline-h385250",
+    "brand": "Hamilton",
+    "model": "Jazzmaster Thinline",
+    "reference": "H385250",
+    "movement": "Automatic",
+    "caseSizeMm": 0,
+    "priceUsd": 600,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/hamilton-jazzmaster-thinline-h385250.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        2772
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-110",
+    "slug": "hamilton-jazzmaster-viewmatic-h325150",
+    "brand": "Hamilton",
+    "model": "Jazzmaster Viewmatic",
+    "reference": "H325150",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 400,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/hamilton-jazzmaster-viewmatic-h325150.jpg"
+    ],
+    "imageSizes": [
+      [
+        1881,
+        2633
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-111",
+    "slug": "frederique-constant-classics-fc-303-310-315x4p4-5-6",
+    "brand": "Frederique Constant",
+    "model": "Classics",
+    "reference": "FC-303/310/315X4P4/5/6",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 700,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/frederique-constant-classics-fc-303-310-315x4p4-5-6.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        2772
+      ]
+    ],
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-23"
+  },
+  {
+    "id": "pt-112",
+    "slug": "cartier-must-21-9011",
+    "brand": "Cartier",
+    "model": "Must 21",
+    "reference": "9011",
+    "movement": "Quartz",
+    "caseSizeMm": 35,
+    "priceUsd": 1200,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-must-21-9011.jpg"
+    ],
+    "imageSizes": [
+      [
+        1851,
+        2592
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-113",
+    "slug": "cartier-tank-vermeil-590005",
+    "brand": "Cartier",
+    "model": "Tank Vermeil",
+    "reference": "590005",
+    "movement": "Quartz",
+    "caseSizeMm": 22,
+    "priceUsd": 1800,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/cartier-tank-vermeil-590005.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        2772
+      ]
+    ],
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-22"
+  },
+  {
+    "id": "pt-114",
+    "slug": "breitling-chronomat-a32398",
+    "brand": "Breitling",
+    "model": "Chronomat",
+    "reference": "A32398",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 3500,
+    "hasBox": true,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/breitling-chronomat-a32398.jpg"
+    ],
+    "imageSizes": [
+      [
+        1689,
+        2365
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-115",
+    "slug": "seiko-prospex-62mas-6r15-04f0",
+    "brand": "Seiko",
+    "model": "Prospex 62MAS",
+    "reference": "6R15-04F0",
+    "movement": "Automatic",
+    "caseSizeMm": 42.6,
+    "priceUsd": 750,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/seiko-prospex-62mas-6r15-04f0.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        2772
+      ]
+    ],
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-30"
+  },
+  {
+    "id": "pt-116",
+    "slug": "seiko-marinemaster-8l4500g0",
+    "brand": "Seiko",
+    "model": "Marinemaster",
+    "reference": "8l4500G0",
+    "movement": "Automatic",
+    "caseSizeMm": 42.6,
+    "priceUsd": 2800,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/seiko-marinemaster-8l4500g0.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        2772
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-117",
+    "slug": "rolex-datejust-116233",
+    "brand": "Rolex",
+    "model": "Datejust",
+    "reference": "116233",
+    "movement": "Automatic",
+    "caseSizeMm": 36,
+    "priceUsd": 13000,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/rolex-datejust-116233.jpg"
+    ],
+    "imageSizes": [
+      [
+        1879,
+        2631
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-118",
+    "slug": "rolex-submariner-1680",
+    "brand": "Rolex",
+    "model": "Submariner",
+    "reference": "1680",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 8500,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-submariner-1680.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        2772
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-119",
+    "slug": "rolex-gmt-master-16750",
+    "brand": "Rolex",
+    "model": "GMT-MASTER",
+    "reference": "16750",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 10000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-gmt-master-16750.jpg"
+    ],
+    "imageSizes": [
+      [
+        1867,
+        2614
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-120",
+    "slug": "hamilton-khaki-navy-scuba-h823150",
+    "brand": "Hamilton",
+    "model": "Khaki Navy Scuba",
+    "reference": "H823150",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 650,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/hamilton-khaki-navy-scuba-h823150.jpg"
+    ],
+    "imageSizes": [
+      [
+        1881,
+        2633
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-121",
+    "slug": "u-boat-capsoil-chrono-ss-8111",
+    "brand": "U-Boat",
+    "model": "Capsoil Chrono Ss",
+    "reference": "8111/E",
+    "movement": "Automatic",
+    "caseSizeMm": 45,
+    "priceUsd": 1350,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/u-boat-capsoil-chrono-ss-8111.png"
+    ],
+    "imageSizes": [
+      [
+        1060,
+        1484
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-122",
+    "slug": "rolex-datejust-69173",
+    "brand": "Rolex",
+    "model": "Datejust",
+    "reference": "69173",
+    "movement": "Automatic",
+    "caseSizeMm": 26,
+    "priceUsd": 4500,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-datejust-69173.jpg"
+    ],
+    "imageSizes": [
+      [
+        1783,
+        2496
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-123",
+    "slug": "tag-heuer-aquaracer-wbp1451",
+    "brand": "TAG Heuer",
+    "model": "Aquaracer",
+    "reference": "WBP1451",
+    "movement": "Quartz",
+    "caseSizeMm": 30,
+    "priceUsd": 4000,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/tag-heuer-aquaracer-wbp1451.jpg",
+      "/images/watches/catalog/tag-heuer-aquaracer-wbp1451.back.jpg"
+    ],
+    "imageSizes": [
+      [
+        2066,
+        3672
+      ],
+      [
+        2066,
+        3672
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-124",
+    "slug": "tag-heuer-alter-ego-wp1312",
+    "brand": "TAG Heuer",
+    "model": "Alter Ego",
+    "reference": "WP1312",
+    "movement": "Quartz",
+    "caseSizeMm": 28,
+    "priceUsd": 400,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/tag-heuer-alter-ego-wp1312.jpg",
+      "/images/watches/catalog/tag-heuer-alter-ego-wp1312.back.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        3520
+      ],
+      [
+        1980,
+        3520
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-125",
+    "slug": "rolex-datejust-116300",
+    "brand": "Rolex",
+    "model": "Datejust",
+    "reference": "116300",
+    "movement": "Automatic",
+    "caseSizeMm": 41,
+    "priceUsd": 9500,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/rolex-datejust-116300.jpg",
+      "/images/watches/catalog/rolex-datejust-116300.back.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        3520
+      ],
+      [
+        1980,
+        3520
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-126",
+    "slug": "rolex-air-king-126900",
+    "brand": "Rolex",
+    "model": "Air King",
+    "reference": "126900",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 9000,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/rolex-air-king-126900.jpg",
+      "/images/watches/catalog/rolex-air-king-126900.back.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        3520
+      ],
+      [
+        1980,
+        3520
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-127",
+    "slug": "rolex-submariner-14060",
+    "brand": "Rolex",
+    "model": "Submariner",
+    "reference": "14060",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 8300,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/rolex-submariner-14060.jpg",
+      "/images/watches/catalog/rolex-submariner-14060.back.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        3520
+      ],
+      [
+        1980,
+        3520
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-128",
+    "slug": "rolex-submariner-126610ln",
+    "brand": "Rolex",
+    "model": "Submariner",
+    "reference": "126610LN",
+    "movement": "Automatic",
+    "caseSizeMm": 41,
+    "priceUsd": 14500,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/rolex-submariner-126610ln.jpg",
+      "/images/watches/catalog/rolex-submariner-126610ln.back.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        3520
+      ],
+      [
+        1980,
+        3520
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-129",
+    "slug": "rolex-gmt-master-ii-126711chnr",
+    "brand": "Rolex",
+    "model": "GMT-MASTER II",
+    "reference": "126711CHNR",
+    "movement": "Automatic",
+    "caseSizeMm": 40,
+    "priceUsd": 21000,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/rolex-gmt-master-ii-126711chnr.jpg",
+      "/images/watches/catalog/rolex-gmt-master-ii-126711chnr.back.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        3520
+      ],
+      [
+        1980,
+        3520
+      ]
+    ],
+    "status": "Sold",
+    "featured": false,
+    "soldAt": "2026-12-29"
+  },
+  {
+    "id": "pt-130",
+    "slug": "oris-big-crown-pro-pilot-7697",
+    "brand": "Oris",
+    "model": "Big Crown Pro Pilot",
+    "reference": "7697",
+    "movement": "Automatic",
+    "caseSizeMm": 41,
+    "priceUsd": 1000,
+    "hasBox": false,
+    "hasPapers": false,
+    "images": [
+      "/images/watches/catalog/oris-big-crown-pro-pilot-7697.jpg",
+      "/images/watches/catalog/oris-big-crown-pro-pilot-7697.back.jpg"
+    ],
+    "imageSizes": [
+      [
+        1980,
+        3520
+      ],
+      [
+        1980,
+        3520
       ]
     ],
     "status": "Available",

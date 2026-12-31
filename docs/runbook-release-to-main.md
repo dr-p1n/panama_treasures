@@ -10,8 +10,7 @@ Production: public site = Pages project `panamatreasures-ecommerce` (Dario's acc
 git fetch origin
 git log origin/main..origin/staging --oneline          # what would ship
 git diff --stat origin/main...origin/staging           # by file; read every file
-git show origin/staging:src/data/campaigns.json        # must be []  (or only slugs in the allow-list, see 5)
-cat .github/release-allowed-campaigns.txt              # empty today
+git show origin/staging:src/data/campaigns.json        # must be [] (test campaigns live only on staging)
 gh pr checks <n>                                       # after step 2: all green, or say why one is red
 CI=1 npx --yes wrangler@4.69.0 d1 migrations list DB --remote --config wrangler.d1.toml   # production: "No migrations to apply"
 ```
@@ -22,7 +21,7 @@ A pending migration is a separate **OK**: apply on the real D1 first, then deplo
 
 ## 2. Open the PR
 
-`staging` to `main`, merge commit (not squash, so history stays), **no auto-merge**. Title "Release: <what ships>"; body lists the PRs and the files by area. Julio's OK before the merge. Checks that run on this PR: `Release gate (PRs to main)` (campaigns check + staging-never-reaches-main guard), `Admin Worker tests`, and the dev preview "Cloudflare Pages".
+`staging` to `main`, merge commit (not squash, so history stays), **no auto-merge**. Title "Release: <what ships>"; body lists the PRs and the files by area. Julio's OK before the merge. Checks that run on this PR: `Release gate (PRs to main)` (jewelry check + staging-never-reaches-main guard), `Admin Worker tests`, and the dev preview "Cloudflare Pages".
 
 Branch protection is not available on this private free-plan repo (the API answers 403). A red check turns the PR red but does not block the merge button: the human gate is "no merge on red without saying so".
 
@@ -64,7 +63,7 @@ Write down in the hand-off: the **new version id** and the **rollback target** (
 
 After the deploys: press Publicar in the admin (or Actions, "Publish inventory (D1 to site)", branch `main`). Read the run in Actions: self-test green, "Campaigns check (production only)" green, exports counted, either "Snapshot unchanged" or a bot commit, "Record the publish in D1" green. The admin then says "El sitio está al día".
 
-**Campaigns.** Production carries no campaign unless its slug is in `.github/release-allowed-campaigns.txt`. Launching one = a PR (against `staging`, then released) that adds the slug; Julio approves it. The check runs in two places: on the PR to `main` (`release-gate.yml`) and inside Publicar on `main` (before its commit, because Publicar commits to `main` with the bot and no PR). If a `ready` campaign in D1 is not listed, Publicar on `main` stops with the slug named; set it to draft in the admin or add it to the list through the PR. It does not run on `staging` (test campaigns such as Calibre 102 live there).
+**Campaigns.** There is no allow-list: whoever can publish in the admin decides. In a campaign, «Publicar campaña» offers to keep it as a draft or to send it to production now.
 
 **Jewelry and gems (second catalog).** Production carries no jewelry piece unless `.github/release-allowed-jewelry.txt` has the line `public`. It is one switch, not a list: while it is absent, `src/data/jewelry.json` must be `[]` (no piece of any status). The first piece loaded in the admin therefore cannot open `/jewelry` by accident: the PR to `main` goes red (`release-gate.yml`) and Publicar on `main` stops before its commit (`publish-inventory.yml`), naming the file. Opening the catalog = a PR (against `staging`, then released) that adds the line `public`, with real pieces and photos loaded; Julio approves it. Staging is not gated. Before opening: migrations 0013 and 0014 on the real D1, the admin deploy, and a look at `/jewelry` on staging.
 

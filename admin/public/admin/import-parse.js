@@ -172,10 +172,11 @@ const HEADERS = {
   hasBox: ['caja', 'box', 'concaja', 'conbox', 'hasbox'],
   hasPapers: ['papeles', 'papers', 'conpapeles', 'conpapers', 'haspapers'],
   status: ['estado', 'status'],
+  material: ['metal', 'material'],
 };
 const FIELD_OF = Object.fromEntries(Object.entries(HEADERS).flatMap(([f, names]) => names.map((n) => [fold(n), f])));
 export const REQUIRED = ['brand', 'model', 'priceUsd'];
-export const FIELD_LABEL = { brand: 'Marca', model: 'Modelo', reference: 'Referencia', priceUsd: 'Precio', movement: 'Movimiento', caseSizeMm: 'Tamaño', hasBox: 'Caja', hasPapers: 'Papeles', status: 'Estado' };
+export const FIELD_LABEL = { brand: 'Marca', model: 'Modelo', reference: 'Referencia', priceUsd: 'Precio', movement: 'Movimiento', caseSizeMm: 'Tamaño', hasBox: 'Caja', hasPapers: 'Papeles', status: 'Estado', material: 'Metal' };
 
 /**
  * Find the header row (the first of the top 10 with at least two known column names) and map each column to a field.
@@ -232,6 +233,7 @@ export function toPiece(cells, columns) {
     const k = fold(get(f));
     out[f] = YES.has(k) ? true : NO.has(k) ? false : get(f);
   }
+  if (get('material')) out.material = get('material');
   const st = get('status');
   if (st) out.status = STATUS[fold(st)] || st;
   return out;
@@ -247,6 +249,6 @@ export function importPlan(table) {
 }
 
 /** A starter file for the shop: the legacy CSV's columns in Spanish, two example rows, with a BOM so Excel reads the accents. */
-export const TEMPLATE_CSV = '﻿Marca,Modelo,Referencia,Precio,Movimiento,Tamaño (mm),Caja,Papeles,Estado\r\n'
-  + 'Rolex,Datejust,116200,"8,500",Automático,36,Sí,Sí,Disponible\r\n'
-  + 'Omega,Seamaster,2531.80,3200,Cuarzo,36,No,No,Disponible\r\n';
+export const TEMPLATE_CSV = '﻿Marca,Modelo,Referencia,Precio,Movimiento,Tamaño (mm),Metal,Caja,Papeles,Estado\r\n'
+  + 'Rolex,Datejust,116200,"8,500",Automático,36,Acero,Sí,Sí,Disponible\r\n'
+  + 'Omega,Seamaster,2531.80,3200,Cuarzo,36,Acero,No,No,Disponible\r\n';

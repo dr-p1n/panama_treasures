@@ -48,7 +48,7 @@ const contactPageSchema = {
   email: 'info@panamatreasures.com',
   contactOption: 'https://schema.org/TollFree',
   contactType: 'customer service',
-  areaServed: ['PA', 'US', 'CA', 'MX', 'ES'],
+  areaServed: ['PA'],
   availableLanguage: [
     { '@type': 'Language', name: 'Spanish' },
     { '@type': 'Language', name: 'English' },

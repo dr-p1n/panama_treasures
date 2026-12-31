@@ -48,8 +48,8 @@ export const SERVICES_FAQ: PageFaqItem[] = [
   {
     qEs: '¿Qué venden?',
     qEn: 'What do you sell?',
-    aEs: 'Relojes de lujo, joyería y gemas, verificados en nuestra tienda de Ciudad de Panamá. Enviamos a Panamá, Estados Unidos, Canadá y México sin costo de envío.',
-    aEn: 'Luxury watches, jewelry and gems, verified at our Panama City store. We ship to Panama, the United States, Canada and Mexico at no shipping cost.',
+    aEs: 'Relojes de lujo, joyería y gemas, verificados en nuestra tienda de Ciudad de Panamá. Enviamos dentro de Panamá sin costo de envío.',
+    aEn: 'Luxury watches, jewelry and gems, verified at our Panama City store. We ship within Panama at no shipping cost.',
   },
   {
     qEs: '¿Cómo verifican las piezas?',
@@ -92,6 +92,27 @@ export const JEWELRY_FAQ: PageFaqItem[] = [
   },
 ];
 
+export const COLLECTIBLES_FAQ: PageFaqItem[] = [
+  {
+    qEs: '¿Dónde puedo ver las monedas, billetes y medallas?',
+    qEn: 'Where can I see the coins, banknotes and medals?',
+    aEs: 'En nuestra tienda de San Francisco, Ciudad de Panamá, sin cita, o escríbanos por WhatsApp.',
+    aEn: 'At our store in San Francisco, Panama City, no appointment needed, or message us on WhatsApp.',
+  },
+  {
+    qEs: '¿Compran monedas?',
+    qEn: 'Do you buy coins?',
+    aEs: 'Sí, compramos monedas antiguas. La tasación es gratuita.',
+    aEn: 'Yes, we buy antique coins. The appraisal is free.',
+  },
+  {
+    qEs: '¿En qué moneda están los precios y cómo se paga?',
+    qEn: 'Which currency are prices in, and how do I pay?',
+    aEs: 'Los precios están en dólares estadounidenses. Aceptamos tarjeta de crédito y de débito.',
+    aEn: 'Prices are in US dollars. We accept credit and debit cards.',
+  },
+];
+
 // One template for every brand page; only the brand name changes.
 export function brandFaq(brand: string): PageFaqItem[] {
   return [
@@ -110,8 +131,8 @@ export function brandFaq(brand: string): PageFaqItem[] {
     {
       qEs: `¿Envían relojes ${brand} fuera de Panamá? ¿Incluyen caja y papeles?`,
       qEn: `Do you ship ${brand} watches abroad? Do they include box and papers?`,
-      aEs: 'Enviamos a Panamá, Estados Unidos, Canadá y México sin costo de envío. La ficha de cada reloj indica si incluye caja y papeles.',
-      aEn: 'We ship to Panama, the United States, Canada and Mexico at no shipping cost. Each watch listing states whether box and papers are included.',
+      aEs: 'Enviamos dentro de Panamá sin costo de envío. La ficha de cada reloj indica si incluye caja y papeles.',
+      aEn: 'We ship within Panama at no shipping cost. Each watch listing states whether box and papers are included.',
     },
   ];
 }

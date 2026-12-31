@@ -28,10 +28,10 @@ export const STORE = {
 
 // ── Hub ──
 export const HUB = {
-  title: 'Consulta digital de joyas, gemas y relojes | Panama Treasures',
+  title: 'Consulta digital de joyas y relojes | Panama Treasures',
   description:
-    'Lee de qué está hecha tu joya con Quilate y qué define el valor de tu pieza con Buril. Daniel y Dario la confirman en el local de Panama Treasures, en Ciudad de Panamá.',
-  h1: 'Consulta digital: lee tu joya, gema o reloj antes de visitarnos',
+    'Lea de qué está hecha su joya con Quilate y qué define el valor de su pieza con Buril. Lo confirmamos en la tienda, en Ciudad de Panamá.',
+  h1: 'Consulta digital: lea su joya, gema o reloj antes de visitarnos',
   intro:
     '¿No tienes tiempo de pasarte por el local? Comparte lo que tienes y te respondemos. Aquí hay dos formas de leer una pieza: Quilate, el algoritmo de Daniel, dice de qué está hecha; Buril, el workshop de Dario, dice qué define su valor. Las dos dan una primera lectura y la confirmación es en persona.',
   steps: [
@@ -43,10 +43,10 @@ export const HUB = {
 
 // ── Quilate ──
 export const QUILATE = {
-  title: 'Cómo leer el sello de tu joya de oro, plata o platino | Quilate',
+  title: 'Quilate: de qué está hecha su joya | Panama Treasures',
   description:
-    'Quilate es el algoritmo de Daniel, joyero de Panama Treasures: elige de qué crees que está hecha tu pieza, añade el sello y obtén una primera lectura. Daniel la confirma en el local.',
-  h1: '¿De qué está hecha tu joya? Lee el sello y la gema',
+    'Quilate es el algoritmo de Daniel, joyero de Panama Treasures: elija de qué cree que está hecha su pieza, añada el sello y obtenga una primera lectura.',
+  h1: '¿De qué está hecha su joya? Lea el sello y la gema',
   eyebrow: 'Quilate · el algoritmo de Daniel',
   intro:
     'Quilate es el algoritmo de Daniel, el joyero de Panama Treasures. Eliges de qué crees que está hecha tu pieza, añades el sello si lo tiene y obtienes una primera lectura que cambia con cada respuesta. Daniel la confirma con la pieza en la mano, en el local.',
@@ -99,9 +99,9 @@ export const QUILATE = {
 
 // ── Buril ──
 export const BURIL = {
-  title: '¿Qué define el valor de una joya o un reloj? | Buril · Panama Treasures',
+  title: 'Buril: qué define el valor de su pieza | Panama Treasures',
   description:
-    'Buril es el workshop de Dario, relojero de Panama Treasures: responde sobre oficio, exclusividad, demanda e historia y ubica tu joya o reloj en uno de cuatro niveles. Dario lo confirma en el local.',
+    'Buril es el workshop de Dario, relojero de Panama Treasures: ubique su joya o reloj en uno de cuatro niveles: oficio, exclusividad, demanda e historia.',
   h1: '¿Qué define el valor de una joya o un reloj? El workshop de Dario',
   eyebrow: 'Buril · el workshop de Dario',
   intro:

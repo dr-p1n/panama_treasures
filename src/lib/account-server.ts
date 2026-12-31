@@ -65,6 +65,27 @@ export async function sendPinMail(to: string, mail: { subject: string; text: str
   }
 }
 
+/** Sends the welcome e-mail after the response, so signing in never waits for it or fails because of it. A failure logs the HTTP code only. */
+export async function sendWelcomeMail(to: string, mail: { subject: string; text: string; html: string }): Promise<void> {
+  const key = readEnv('RESEND_API_KEY');
+  const from = readEnv('ACCOUNT_MAIL_FROM');
+  if (!key || !from) return;
+  const send = fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ from, to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
+    signal: AbortSignal.timeout(8000),
+  }).then(
+    (r) => { if (!r.ok) console.error('welcome mail failed', r.status); },
+    () => { console.error('welcome mail failed', 'no response'); },
+  );
+  try {
+    getRequestContext().ctx.waitUntil(send);
+  } catch {
+    await send; // no request context (next dev): wait for it
+  }
+}
+
 /** The "your list reached its goal" e-mail through Resend (same secrets as the PIN). Never prints anything; 'skipped' when the key or sender is missing. */
 export async function sendGoalMail(to: string, mail: { subject: string; text: string }): Promise<MailStatus> {
   const key = readEnv('RESEND_API_KEY');

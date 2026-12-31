@@ -42,7 +42,7 @@ export const PUBLISH_TEXT = {
   loading: 'Revisando los cambios…',
   unknown: 'Todavía no hay registro de la última publicación, así que no se puede listar qué cambia.',
   none: 'No hay cambios de relojes para listar.',
-  footnote: 'También se publican los cambios de joyas y gemas, contenido y campañas; aquí no se listan.',
+  footnote: 'También se publican los cambios de joyas y gemas, coleccionables, contenido y campañas; aquí no se listan.',
   failed: 'No se pudo revisar los cambios. Puede publicar igual o intentar de nuevo.',
   again: 'Publicar de nuevo',
   againNote: 'No hay cambios sin publicar. Publicar de nuevo vuelve a generar el sitio con lo que hay ahora; sirve, por ejemplo, después de una mejora del sistema.',

@@ -7,26 +7,12 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { CSP_BASE, YAPPY_SCRIPTS } from '../src/lib/csp-base.mjs';
 
 const ROOT = process.cwd();
 const STATIC_DIR = join(ROOT, '.vercel/output/static');
 const TEMPLATE = join(ROOT, 'public/_headers');
 const OUT = join(STATIC_DIR, '_headers');
-
-const CSP_BASE = [
-  `default-src 'self'`,
-  // script-src is filled in per-route with hashes
-  `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
-  `font-src 'self' https://fonts.gstatic.com`,
-  `img-src 'self' data: https:`,
-  `connect-src 'self'`,
-  `frame-src https://www.google.com https://maps.google.com`,
-  `object-src 'none'`,
-  `base-uri 'self'`,
-  `form-action 'self'`,
-  `frame-ancestors 'none'`,
-  `upgrade-insecure-requests`,
-];
 
 function walkHtml(dir, acc = []) {
   for (const name of readdirSync(dir)) {
@@ -73,7 +59,7 @@ function htmlPathToRoute(htmlAbsPath) {
 }
 
 function buildCsp(hashes) {
-  const scriptSrc = [`'self'`, ...hashes.map((h) => `'sha256-${h}'`)].join(' ');
+  const scriptSrc = [`'self'`, YAPPY_SCRIPTS, ...hashes.map((h) => `'sha256-${h}'`)].join(' ');
   return [`script-src ${scriptSrc}`, ...CSP_BASE].join('; ');
 }
 
