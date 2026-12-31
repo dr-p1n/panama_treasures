@@ -102,8 +102,8 @@ export const watches: Watch[] = [
     priceUsd: 5500,
     hasBox: true,
     hasPapers: false,
-    images: ["/images/watches/catalog/cartier-santos-demoiselle-2701.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/cartier-santos-demoiselle-2701.jpg", "/images/watches/catalog/cartier-santos-demoiselle-2701.back.jpg"],
+    imageSizes: [[2050, 2870], [2066, 2892]],
     status: 'Available',
   },
   {
@@ -552,8 +552,8 @@ export const watches: Watch[] = [
     priceUsd: 1200,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/longines-la-grande-classique-women-l4-241-0.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/longines-la-grande-classique-women-l4-241-0.jpg", "/images/watches/catalog/longines-la-grande-classique-women-l4-241-0.back.jpg"],
+    imageSizes: [[1550, 2170], [2066, 2892]],
     status: 'Available',
   },
   {
@@ -567,8 +567,8 @@ export const watches: Watch[] = [
     priceUsd: 1300,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/longines-la-grand-classique-l4-918-1.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/longines-la-grand-classique-l4-918-1.jpg", "/images/watches/catalog/longines-la-grand-classique-l4-918-1.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
     status: 'Available',
   },
   {

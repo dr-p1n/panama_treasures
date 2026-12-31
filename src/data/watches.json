@@ -106,12 +106,17 @@
     "hasBox": true,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/cartier-santos-demoiselle-2701.png"
+      "/images/watches/catalog/cartier-santos-demoiselle-2701.jpg",
+      "/images/watches/catalog/cartier-santos-demoiselle-2701.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        2050,
+        2870
+      ],
+      [
+        2066,
+        2892
       ]
     ],
     "status": "Available",
@@ -793,12 +798,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/longines-la-grande-classique-women-l4-241-0.png"
+      "/images/watches/catalog/longines-la-grande-classique-women-l4-241-0.jpg",
+      "/images/watches/catalog/longines-la-grande-classique-women-l4-241-0.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        1550,
+        2170
+      ],
+      [
+        2066,
+        2892
       ]
     ],
     "status": "Available",
@@ -816,12 +826,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/longines-la-grand-classique-l4-918-1.png"
+      "/images/watches/catalog/longines-la-grand-classique-l4-918-1.jpg",
+      "/images/watches/catalog/longines-la-grand-classique-l4-918-1.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        2066,
+        2892
+      ],
+      [
+        2066,
+        2892
       ]
     ],
     "status": "Available",
