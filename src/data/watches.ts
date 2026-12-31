@@ -1250,8 +1250,8 @@ export const watches: Watch[] = [
     priceUsd: 750,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/frederique-constant-classic-gmt-fc-252ss5b6.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/frederique-constant-classic-gmt-fc-252ss5b6.jpg", "/images/watches/catalog/frederique-constant-classic-gmt-fc-252ss5b6.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
     status: 'Available',
   },
   {
