@@ -537,8 +537,8 @@ export const watches: Watch[] = [
     priceUsd: 800,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/longines-hydro-conquest-l3-643-4.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/longines-hydro-conquest-l3-643-4.jpg", "/images/watches/catalog/longines-hydro-conquest-l3-643-4.back.jpg"],
+    imageSizes: [[1980, 2771], [2066, 2892]],
     status: 'Available',
   },
   {
