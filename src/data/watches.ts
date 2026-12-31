@@ -2032,6 +2032,21 @@ export const watches: Watch[] = [
     imageSizes: [[2066, 2892], [2066, 2892]],
     status: 'Available',
   },
+  {
+    id: "pt-134",
+    slug: "edox-skydiver-date-80126-357rnm-nirb",
+    brand: "Edox",
+    model: "Skydiver Date",
+    reference: "80126-357RNM-NIRB",
+    movement: 'Automatic',
+    caseSizeMm: 42,
+    priceUsd: 1100,
+    hasBox: true,
+    hasPapers: true,
+    images: ["/images/watches/catalog/edox-skydiver-date-80126-357rnm-nirb.jpg", "/images/watches/catalog/edox-skydiver-date-80126-357rnm-nirb.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
