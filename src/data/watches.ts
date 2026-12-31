@@ -412,9 +412,9 @@ export const watches: Watch[] = [
     priceUsd: 700,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/hamilton-khaki-x-wind-h776860.png"],
-    imageSizes: [[800, 800]],
-    status: 'Reserved',
+    images: ["/images/watches/catalog/hamilton-khaki-x-wind-h776860.jpg", "/images/watches/catalog/hamilton-khaki-x-wind-h776860.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
+    status: 'Available',
   },
   {
     id: "pt-026",

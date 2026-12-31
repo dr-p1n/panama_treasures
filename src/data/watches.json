@@ -601,15 +601,20 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/hamilton-khaki-x-wind-h776860.png"
+      "/images/watches/catalog/hamilton-khaki-x-wind-h776860.jpg",
+      "/images/watches/catalog/hamilton-khaki-x-wind-h776860.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        2066,
+        2892
+      ],
+      [
+        2066,
+        2892
       ]
     ],
-    "status": "Reserved",
+    "status": "Available",
     "featured": false
   },
   {
