@@ -479,12 +479,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/frederique-constant-slimline-fc-306g4s6b3.png"
+      "/images/watches/catalog/frederique-constant-slimline-fc-306g4s6b3.jpg",
+      "/images/watches/catalog/frederique-constant-slimline-fc-306g4s6b3.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        1980,
+        2771
+      ],
+      [
+        1980,
+        2771
       ]
     ],
     "status": "Available",
@@ -1622,12 +1627,12 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/tag-heuer-formula-1-caz101p.png"
+      "/images/watches/catalog/tag-heuer-formula-1-caz101p.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        2066,
+        2892
       ]
     ],
     "status": "Available",
