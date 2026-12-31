@@ -648,7 +648,8 @@ export const watches: Watch[] = [
     hasPapers: false,
     images: ["/images/watches/catalog/omega-de-ville-vintage.png"],
     imageSizes: [[800, 800]],
-    status: 'Reserved',
+    status: 'Sold',
+    soldAt: "2026-12-31",
   },
   {
     id: "pt-041",
@@ -1113,8 +1114,8 @@ export const watches: Watch[] = [
     priceUsd: 1350,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/tudor-princess-oysterdate-9321-0.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/tudor-princess-oysterdate-9321-0.jpg", "/images/watches/catalog/tudor-princess-oysterdate-9321-0.back.jpg"],
+    imageSizes: [[1980, 2475], [1980, 2772]],
     status: 'Available',
   },
   {
