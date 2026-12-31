@@ -2017,6 +2017,21 @@ export const watches: Watch[] = [
     imageSizes: [[2066, 2892], [2066, 2892]],
     status: 'Available',
   },
+  {
+    id: "pt-133",
+    slug: "rolex-submariner-126613ln",
+    brand: "Rolex",
+    model: "Submariner",
+    reference: "126613LN",
+    movement: 'Automatic',
+    caseSizeMm: 41,
+    priceUsd: 18500,
+    hasBox: true,
+    hasPapers: true,
+    images: ["/images/watches/catalog/rolex-submariner-126613ln.jpg", "/images/watches/catalog/rolex-submariner-126613ln.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
