@@ -1464,15 +1464,15 @@
     "movement": "Automatic",
     "caseSizeMm": 43,
     "priceUsd": 2500,
-    "hasBox": false,
+    "hasBox": true,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/tag-heuer-carrera-cv2a1ac.png"
+      "/images/watches/catalog/tag-heuer-carrera-cv2a1ac.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        2066,
+        2892
       ]
     ],
     "status": "Available",
@@ -1537,12 +1537,12 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/tag-heuer-carrera-war5013.png"
+      "/images/watches/catalog/tag-heuer-carrera-war5013.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        2066,
+        2892
       ]
     ],
     "status": "Available",
