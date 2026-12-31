@@ -1987,6 +1987,21 @@ export const watches: Watch[] = [
     imageSizes: [[1980, 3520], [1980, 3520]],
     status: 'Available',
   },
+  {
+    id: "pt-131",
+    slug: "rolex-datejust-116333",
+    brand: "Rolex",
+    model: "Datejust",
+    reference: "116333",
+    movement: 'Automatic',
+    caseSizeMm: 41,
+    priceUsd: 13200,
+    hasBox: true,
+    hasPapers: true,
+    images: ["/images/watches/catalog/rolex-datejust-116333.jpg", "/images/watches/catalog/rolex-datejust-116333.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
+    status: 'Available',
+  },
 ];
 
 export function getFeaturedWatches(): Watch[] {
