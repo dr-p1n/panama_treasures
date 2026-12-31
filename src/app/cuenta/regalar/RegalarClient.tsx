@@ -5,9 +5,10 @@ import { isGiftAmount, usd } from '@/lib/loyalty-logic';
 import { fillCopy } from '@/lib/client-copy-logic';
 import { useShopLimits } from '@/lib/use-gift-limits';
 import ClubShell, { postJson } from '../ClubShell';
+import YappyPay from '@/components/YappyPay';
 
 // "Regale un lingote": the 4 steps of the design (monto → personalizar → pago → confirmación). The certificate is created by the SERVER only after
-// the payment is confirmed; this page never creates it. Until Yappy and PagueloFacil are wired, step 3 answers that online payment is not open yet.
+// the payment is confirmed; this page never creates it. While a method is off (no credentials; PagueloFacil has no adapter yet), step 3 answers that online payment is not open yet.
 // DRAFT TEXTS (usted): Julio approves them.
 
 type Method = 'yappy' | 'paguelofacil';
@@ -23,7 +24,7 @@ const FIELD_ERRORS: Record<string, string> = {
 };
 
 function Gift({ buyerEmail }: { buyerEmail: string }) {
-  const { gift: limits, copy } = useShopLimits(); // the shop's quick amounts and "Otro" range (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
+  const { gift: limits, copy, yappyScript } = useShopLimits(); // the shop's quick amounts and "Otro" range (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
   const amountError = `Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`;
   const [step, setStep] = useState(1);
   const [amount, setAmount] = useState<number>(25_000);
@@ -40,6 +41,8 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
   const [code, setCode] = useState('');
 
   const waText = encodeURIComponent(fillCopy(copy.wa_gift_text, { monto: usd(amount), nombre: name || 'un amigo' }));
+
+  const yappy = step === 3 && method === 'yappy' && yappyScript; // Yappy brings its own button in place of "Pagar"
 
   function next() {
     setError('');
@@ -126,7 +129,7 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gold"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></div>
           <h2 className="font-display text-2xl text-offwhite">{copy.gift_done_title}</h2>
           <p className="text-sm leading-relaxed text-offwhite/70">{fillCopy(copy.gift_done_body, { nombre: name })}</p>
-          <p className="text-sm tracking-wide-md text-gold">CÓDIGO {code}</p>
+          {code ? <p className="text-sm tracking-wide-md text-gold">CÓDIGO {code}</p> : null}
         </div>
       ) : null}
 
@@ -137,9 +140,14 @@ function Gift({ buyerEmail }: { buyerEmail: string }) {
         </div>
       ) : null}
 
+      {yappy ? (
+        <YappyPay scriptUrl={yappy} url="/api/cuenta/regalo" body={{ amountCents: amount, recipientName: name, recipientEmail: email, recipientWhatsapp: wa, message }}
+          check={() => (isGiftAmount(amount, limits) ? null : amountError)} onPaid={(c) => { setCode(c ?? ''); setStep(4); }} />
+      ) : null}
+
       <div className="flex gap-2">
         {step > 1 && step < 4 ? <button type="button" onClick={() => { setStep(step - 1); setError(''); }} className="min-h-[50px] rounded-xl border border-gold/30 px-5 text-sm text-offwhite">Atrás</button> : null}
-        <button type="button" disabled={busy} onClick={next} className="min-h-[50px] flex-1 rounded-xl bg-gold text-sm font-semibold text-navy">{busy ? 'Un momento…' : step === 3 ? `Pagar ${usd(amount)}` : step === 4 ? 'Regalar otro' : 'Continuar'}</button>
+        {yappy ? null : <button type="button" disabled={busy} onClick={next} className="min-h-[50px] flex-1 rounded-xl bg-gold text-sm font-semibold text-navy">{busy ? 'Un momento…' : step === 3 ? `Pagar ${usd(amount)}` : step === 4 ? 'Regalar otro' : 'Continuar'}</button>}
       </div>
       {step === 4 ? <Link href="/cuenta/billetera" className="block min-h-[44px] text-center text-sm text-offwhite/60 underline hover:text-gold">Volver a mi Bóveda</Link> : null}
     </div>

@@ -77,6 +77,7 @@
     "test:nugget": "node --test scripts/test-nugget.mjs",
     "test:wishlist": "node --test scripts/test-wishlist.mjs",
     "test:payments": "node --test scripts/test-payments.mjs",
+    "test:yappy": "node --test scripts/test-yappy.mjs",
     "test:qr": "node --test scripts/test-qr.mjs",
     "test:consulta-share": "node --test scripts/test-consulta-share.mjs",
     "test:consulta": "node --test scripts/test-consulta-digital.mjs scripts/arqueo-tests/*.test.mjs",

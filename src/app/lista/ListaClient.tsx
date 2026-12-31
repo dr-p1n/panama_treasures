@@ -10,9 +10,10 @@ import { usd } from '@/lib/loyalty-logic';
 import { useShopLimits } from '@/lib/use-gift-limits';
 import { isContributionAmount, wishQuickAmounts, type PublicWishlist } from '@/lib/wishlist-logic';
 import { getJson, postJson } from '../cuenta/ClubShell';
+import YappyPay from '@/components/YappyPay';
 
 // The PUBLIC page of a wishlist (/lista?c=<slug>): anybody with the link sees the list and how much it has raised (names as "Nombre I.", nothing else);
-// to contribute, the person must be signed in to Mi Bóveda. The payment is not wired yet: the server answers `payments_unavailable`.
+// to contribute, the person must be signed in to Mi Bóveda. While a method is off the server answers `payments_unavailable`.
 // DRAFT TEXTS (usted): Julio approves them.
 
 type Method = 'yappy' | 'paguelofacil';
@@ -24,7 +25,7 @@ const UNAVAILABLE = 'No pudimos conectar en este momento. Intente de nuevo en un
 const pick = (on: boolean) => (on ? 'border-gold bg-navy-light ring-1 ring-gold' : 'border-gold/20 bg-navy-mid');
 
 function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn: boolean; onDone: () => void }) {
-  const { gift: limits, wish, copy } = useShopLimits(); // the shop's quick amounts, "Otro" range and quick-button cap (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
+  const { gift: limits, wish, copy, yappyScript } = useShopLimits(); // the shop's quick amounts, "Otro" range and quick-button cap (Admin → Lealtad → Ajustes) and its texts (Admin → Lealtad → Textos)
   const quick = wishQuickAmounts(limits, wish);
   const [amount, setAmount] = useState<number>(quick[1] ?? quick[0] ?? limits.minCents);
   const [custom, setCustom] = useState(false);
@@ -45,9 +46,11 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
     );
   }
 
+  const amountError = `Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`;
+
   async function pay() {
     setError(''); setFallback(false);
-    if (!isContributionAmount(amount, limits, wish)) return setError(`Escriba un monto entre ${usd(limits.minCents)} y ${usd(limits.maxCents)}, en dólares enteros.`);
+    if (!isContributionAmount(amount, limits, wish)) return setError(amountError);
     setBusy(true);
     try {
       const { status, out } = await postJson('/api/lista/aportar', { slug: list.slug, amountCents: amount, message, method });
@@ -93,7 +96,12 @@ function Contribute({ list, signedIn, onDone }: { list: PublicWishlist; signedIn
           {fallback ? <a href={`https://wa.me/${copy.whatsapp_number}?text=${waText}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center underline">Escribir por WhatsApp</a> : null}
         </div>
       ) : null}
-      <button type="button" disabled={busy} onClick={pay} className="min-h-[50px] w-full rounded-xl bg-gold text-sm font-semibold text-navy">{busy ? 'Un momento…' : `Aportar ${usd(amount)}`}</button>
+      {method === 'yappy' && yappyScript ? (
+        <YappyPay scriptUrl={yappyScript} url="/api/lista/aportar" body={{ slug: list.slug, amountCents: amount, message }}
+          check={() => (isContributionAmount(amount, limits, wish) ? null : amountError)} onPaid={onDone} />
+      ) : (
+        <button type="button" disabled={busy} onClick={pay} className="min-h-[50px] w-full rounded-xl bg-gold text-sm font-semibold text-navy">{busy ? 'Un momento…' : `Aportar ${usd(amount)}`}</button>
+      )}
     </div>
   );
 }

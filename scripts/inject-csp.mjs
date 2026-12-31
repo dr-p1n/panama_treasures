@@ -13,14 +13,19 @@ const STATIC_DIR = join(ROOT, '.vercel/output/static');
 const TEMPLATE = join(ROOT, 'public/_headers');
 const OUT = join(STATIC_DIR, '_headers');
 
+// Yappy's button (src/components/YappyPay.tsx). On every route: moving between pages keeps the first page's policy. Its documentation does not list
+// the addresses the button calls, so connect/frame allow Yappy's own domains; check the browser console in Preview.
+const YAPPY_SCRIPTS = 'https://bt-cdn.yappy.cloud https://bt-cdn-uat.yappycloud.com';
+const YAPPY_HOSTS = 'https://*.yappy.cloud https://*.yappycloud.com https://*.bgeneral.cloud';
+
 const CSP_BASE = [
   `default-src 'self'`,
   // script-src is filled in per-route with hashes
   `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
   `font-src 'self' https://fonts.gstatic.com`,
   `img-src 'self' data: https:`,
-  `connect-src 'self'`,
-  `frame-src https://www.google.com https://maps.google.com`,
+  `connect-src 'self' ${YAPPY_HOSTS}`,
+  `frame-src https://www.google.com https://maps.google.com ${YAPPY_HOSTS}`,
   `object-src 'none'`,
   `base-uri 'self'`,
   `form-action 'self'`,
@@ -73,7 +78,7 @@ function htmlPathToRoute(htmlAbsPath) {
 }
 
 function buildCsp(hashes) {
-  const scriptSrc = [`'self'`, ...hashes.map((h) => `'sha256-${h}'`)].join(' ');
+  const scriptSrc = [`'self'`, YAPPY_SCRIPTS, ...hashes.map((h) => `'sha256-${h}'`)].join(' ');
   return [`script-src ${scriptSrc}`, ...CSP_BASE].join('; ');
 }
 

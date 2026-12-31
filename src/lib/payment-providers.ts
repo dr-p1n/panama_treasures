@@ -1,18 +1,23 @@
 // The registry of payment providers. Panama Treasures takes Yappy and PagueloFacil (USD only).
 //
-// NO ADAPTER EXISTS YET on purpose: how a checkout is created and how a notice is authenticated come from each provider's OFFICIAL documentation and the
-// shop's own credentials (sandbox first), and neither has been supplied. Nothing here guesses an endpoint. When an adapter is written it implements
-// PaymentProvider (src/lib/payments-logic.ts), reads its secrets with readEnv (never from the browser, never logged) and is returned below; the routes
-// and settle() need no change.
+// Yappy is wired (src/lib/yappy.ts). It answers null, so payments stay off, unless YAPPY_MERCHANT_ID, YAPPY_SECRET_KEY, YAPPY_DOMAIN and YAPPY_ENV
+// ("prod" | "uat") are all set. Secrets are never sent to the browser, never logged. PagueloFacil has no adapter yet.
 import { isProvider, type PaymentProvider, type Provider } from './payments-logic.ts';
+import { createYappyProvider, readYappyConfig } from './yappy.ts';
 
-const ADAPTERS: Partial<Record<Provider, () => PaymentProvider | null>> = {
-  // yappy: () => ...,        // pending: official docs + Yappy Comercial sandbox
-  // paguelofacil: () => ..., // pending: official docs + sandbox credentials
+/** How the caller reads configuration (routes pass readEnv), so this module also loads under `node --test`. */
+type ReadEnv = (name: string) => string | undefined;
+
+const ADAPTERS: Partial<Record<Provider, (read: ReadEnv) => PaymentProvider | null>> = {
+  yappy: (read) => {
+    const config = readYappyConfig(read);
+    return config ? createYappyProvider(config) : null;
+  },
+  // paguelofacil: (read) => ..., // pending: official docs + sandbox credentials
 };
 
 /** The adapter for a method, or null when it is not available (no adapter yet, or its credentials are not configured). Routes answer `payments_unavailable` on null. */
-export function getProvider(method: unknown): PaymentProvider | null {
+export function getProvider(method: unknown, read: ReadEnv): PaymentProvider | null {
   if (!isProvider(method)) return null;
-  return ADAPTERS[method]?.() ?? null;
+  return ADAPTERS[method]?.(read) ?? null;
 }

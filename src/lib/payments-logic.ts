@@ -6,7 +6,8 @@
 //    settle() confirms the order ONCE and only if the provider, the order and the AMOUNT match; then the lingote / contribution is created through the same
 //    idempotent functions as before (createGiftCardFromPayment, confirmContribution). The same notice twice, or a crash between the two steps and a retry, never
 //    issues twice and never loses a paid order.
-//  * A confirmed order is never downgraded by a later "failed" notice. An order that expired on our side but was paid anyway IS confirmed (the money arrived).
+//  * A confirmed order is never downgraded by a later "failed" notice. An order that expired on our side but was paid anyway IS confirmed (the money arrived),
+//    except with Yappy: a payment notice for a failed or expired Yappy order issues nothing and is recorded as 'manual_review' for the shop (Julio, 2026-12-31).
 //  * Mails (recipient of a lingote, "goal reached") are sent only on the FIRST confirmation and never undo it if they fail.
 //
 // NOT here (needs the providers' OFFICIAL documentation and the shop's credentials, see src/lib/payment-providers.ts): how a checkout is created, how a notice is
@@ -22,7 +23,7 @@ export type Provider = (typeof GIFT_METHODS)[number];
 export type PaymentKind = 'gift_card' | 'contribution';
 export const isProvider = (v: unknown): v is Provider => (GIFT_METHODS as readonly unknown[]).includes(v);
 
-/** DRAFT: how long a checkout may stay pending before we mark it expired (a payment that arrives later is still honoured). Julio approves the figure. */
+/** DRAFT: how long a checkout may stay pending before we mark it expired (a payment that arrives later is still honoured; Yappy: manual review). Julio approves the figure. */
 export const PENDING_TTL_MS = 2 * 60 * 60 * 1000;
 
 /** What an adapter hands to settle() once it has verified the provider's notice. `id` is OUR id (payments.id or wishlist_contributions.id). */
@@ -36,13 +37,16 @@ export interface ProviderEvent {
   providerRef: string;   // the provider's order/transaction id ('' if none)
 }
 
-/** The contract an adapter must fulfil. DRAFT: the real fields come from each provider's official documentation. */
+/** Finds OUR order by the provider's order id, for notices that carry nothing else (see findOrderByRef). */
+export type OrderLookup = (provider: Provider, providerRef: string) => Promise<{ kind: PaymentKind; id: number; amountCents: number } | null>;
+
+/** The contract an adapter must fulfil. */
 export interface PaymentProvider {
   id: Provider;
   /** Start a payment for an order we already wrote as pending. `checkout` is passed to the browser as is (url, token, whatever the provider needs). */
-  createCheckout(args: { kind: PaymentKind; id: number; amountCents: number; description: string }): Promise<{ providerRef: string | null; checkout: Record<string, unknown> }>;
+  createCheckout(args: { kind: PaymentKind; id: number; amountCents: number; description: string; payerPhone?: string; notifyUrl?: string }): Promise<{ providerRef: string | null; checkout: Record<string, unknown> }>;
   /** Verify and read a notice from the provider. null when it is not authentic or not about a payment of ours. Must not trust anything unsigned. */
-  readEvent(request: Request): Promise<ProviderEvent | null>;
+  readEvent(request: Request, lookup: OrderLookup): Promise<ProviderEvent | null>;
 }
 
 const TABLE: Record<PaymentKind, 'payments' | 'wishlist_contributions'> = { gift_card: 'payments', contribution: 'wishlist_contributions' };
@@ -83,7 +87,16 @@ export async function attachProviderRef(db: Db, kind: PaymentKind, id: number, r
   }
 }
 
-/** Mark old pending orders as expired. Returns how many. A payment that still arrives later is confirmed by settle(). */
+/** The order that owns a provider's order id (unique per provider in each table), with the amount frozen when it was created. */
+export async function findOrderByRef(db: Db, provider: Provider, providerRef: string): ReturnType<OrderLookup> {
+  for (const [kind, table] of Object.entries(TABLE) as [PaymentKind, string][]) {
+    const r = await prep(db, `SELECT id, amount_cents FROM ${table} WHERE provider = ? AND provider_ref = ?`).bind(provider, providerRef).first<{ id: number; amount_cents: number }>();
+    if (r) return { kind, id: Number(r.id), amountCents: Number(r.amount_cents) };
+  }
+  return null;
+}
+
+/** Mark old pending orders as expired. Returns how many. A payment that still arrives later is confirmed by settle() (Yappy: manual review). */
 export async function expireStalePending(db: Db, now: number, ttlMs: number = PENDING_TTL_MS): Promise<number> {
   let n = 0;
   for (const t of Object.values(TABLE)) {
@@ -97,7 +110,7 @@ export async function expireStalePending(db: Db, now: number, ttlMs: number = PE
 
 export type SettleResult =
   | { ok: true; outcome: 'confirmed'; duplicate: boolean; gift?: CreatedCard; contribution?: Extract<ConfirmResult, { ok: true }>; problem?: string }
-  | { ok: true; outcome: 'failed' | 'pending' | 'expired'; duplicate: boolean }
+  | { ok: true; outcome: 'failed' | 'pending' | 'expired'; duplicate: boolean; problem?: 'manual_review' }
   | { ok: false; error: 'not_found' | 'provider_mismatch' | 'amount_mismatch' | 'ref_conflict' };
 
 const isUnique = (e: unknown) => /UNIQUE constraint failed/i.test(String((e as Error)?.message ?? e));
@@ -117,6 +130,8 @@ export async function settle(args: { db: DbBatch; event: ProviderEvent; now: num
   if (ev.outcome === 'confirmed' && Number(ev.amountCents) !== Number(row.amount_cents)) { await record('amount_mismatch').run(); return { ok: false, error: 'amount_mismatch' }; }
 
   let duplicate = false;
+  let seenBefore = false;
+  const payable = ev.provider === 'yappy' ? `('pending')` : `('pending','expired')`; // statuses a payment notice may still confirm
   let extra = false; // a NEW transaction for an order that was already paid: the second payment is not issued again, the shop must look at it (refund or not)
   if (ev.outcome === 'confirmed' && row.status === 'confirmed') {
     const seen = await prep(db, `SELECT 1 AS x FROM payment_events WHERE provider = ? AND event_id = ?`).bind(ev.provider, ev.eventId).first();
@@ -126,9 +141,10 @@ export async function settle(args: { db: DbBatch; event: ProviderEvent; now: num
     try {
       const out = await db.batch([
         record('confirmed'),
-        prep(db, `UPDATE ${table} SET status = 'confirmed', provider_ref = COALESCE(provider_ref, ?), confirmed_at = ? WHERE id = ? AND status IN ('pending','expired')`).bind(ev.providerRef || null, now, ev.id),
+        prep(db, `UPDATE ${table} SET status = 'confirmed', provider_ref = COALESCE(provider_ref, ?), confirmed_at = ? WHERE id = ? AND status IN ${payable}`).bind(ev.providerRef || null, now, ev.id),
       ]);
-      duplicate = Number(out[0]?.meta?.changes ?? 0) === 0;
+      seenBefore = Number(out[0]?.meta?.changes ?? 0) === 0;
+      duplicate = Number(out[1]?.meta?.changes ?? 0) === 0;
     } catch (e) {
       if (isUnique(e)) return { ok: false, error: 'ref_conflict' }; // the batch rolled back: that provider id already belongs to another order
       throw e;
@@ -144,7 +160,13 @@ export async function settle(args: { db: DbBatch; event: ProviderEvent; now: num
 
   const now2 = await prep(db, `SELECT status FROM ${table} WHERE id = ?`).bind(ev.id).first<{ status: string }>();
   const status = now2?.status ?? row.status;
-  if (status !== 'confirmed') return { ok: true, outcome: status as 'failed' | 'pending' | 'expired', duplicate };
+  if (status !== 'confirmed') {
+    const unpaid = status as 'failed' | 'pending' | 'expired';
+    if (ev.outcome !== 'confirmed') return { ok: true, outcome: unpaid, duplicate };
+    // the provider says it was paid but our order could no longer be confirmed: nothing is issued, the shop looks at it
+    await prep(db, `UPDATE payment_events SET outcome = 'manual_review' WHERE provider = ? AND event_id = ?`).bind(ev.provider, ev.eventId).run();
+    return { ok: true, outcome: unpaid, duplicate: seenBefore, problem: 'manual_review' };
+  }
 
   // created through the idempotent functions: a repeat (or a retry after a crash right here) returns the same lingote and writes nothing more
   if (ev.kind === 'gift_card') {
@@ -184,6 +206,28 @@ export async function settleAndNotify(args: { db: DbBatch; event: ProviderEvent;
     return { ...r, mail: 'failed' };
   }
   return { ...r, mail: 'not_needed' };
+}
+
+/**
+ * A provider's notice, end to end: verify it (the adapter), find our order, settle, send the mails. `known: false` means it is not authentic or not about
+ * an order of ours. A verified notice for an order we do not have is still recorded ('unknown_order'): money may have been taken for it.
+ */
+export async function receiveNotice(args: { db: DbBatch; provider: PaymentProvider; request: Request; now: number; code?: string }, deps: SettleDeps): Promise<{ known: boolean; result?: SettleResult }> {
+  const { db, provider, request, now, code } = args;
+  let missing = '';
+  const event = await provider.readEvent(request, async (id, ref) => {
+    const order = await findOrderByRef(db, id, ref);
+    if (!order) missing = ref; // the adapter only looks up after verifying the signature
+    return order;
+  });
+  if (!event) {
+    if (missing) {
+      const status = new URL(request.url).searchParams.get('status') ?? '';
+      await prep(db, `INSERT OR IGNORE INTO payment_events (payment_id, provider, event_id, outcome, at) VALUES (?, ?, ?, 'unknown_order', ?)`).bind(null, provider.id, `${missing}:${status}`, now).run();
+    }
+    return { known: false };
+  }
+  return { known: true, result: await settleAndNotify({ db, event, now, code }, deps) };
 }
 
 // ───────────────────────────── what the customer sees ─────────────────────────────

@@ -45,6 +45,7 @@ const AREAS = [
   ['loyalty/cards/void', ['owner']],
   ['loyalty/reports', ['owner']], // numbers per week and the customers who received points (names and e-mails): read-only, owner
   ['loyalty/wishlists', ['owner']], // the lists customers made (their names and contributions): read-only, owner
+  ['loyalty/payments-review', ['owner']], // online payments to look at (customers' names, e-mails and amounts): read-only, owner
   ['loyalty/settings', ['owner']],
   ['loyalty/rewards', ['owner']],
   ['loyalty', ALL],

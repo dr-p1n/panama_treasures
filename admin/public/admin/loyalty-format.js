@@ -180,3 +180,14 @@ export const LOYALTY_FIELD_ERROR = {
   levels: 'Cada nivel necesita un nombre y los puntos desde los que empieza.',
 };
 export const loyaltyFieldErrors = (fields) => Object.fromEntries(Object.keys(fields || {}).map((k) => [k, LOYALTY_FIELD_ERROR[k] || 'Revise este campo.']));
+
+// Online payments to look at (DRAFT texts until Julio approves them).
+export const PAYMENT_ISSUE_LABEL = {
+  no_certificate: 'Pagado, sin lingote',
+  manual_review: 'Pago llegó tarde o sobre una orden fallida: sin lingote',
+  unknown_order: 'Aviso de pago de una orden que no tenemos',
+  amount_mismatch: 'El monto no coincide',
+  extra_payment: 'Pagado dos veces',
+};
+export const PAYMENT_KIND_LABEL = { gift_card: 'Lingote', contribution: 'Aporte a una lista' };
+export const PROVIDER_LABEL = { yappy: 'Yappy', paguelofacil: 'PagueloFacil' };

@@ -3,6 +3,8 @@ import { getPublicWishlist, parseContribution } from '@/lib/wishlist-logic';
 import { readJson } from '@/lib/account-server';
 import { reply, sameOrigin, withCustomer } from '@/lib/loyalty-server';
 import { getProvider } from '@/lib/payment-providers';
+import { readEnv } from '@/lib/runtime-env';
+import { YappyError, yappyPhone } from '@/lib/yappy';
 import { attachProviderRef, createPendingContribution, expireStalePending, markCheckoutFailed } from '@/lib/payments-logic';
 
 export const runtime = 'edge';
@@ -23,19 +25,24 @@ export async function POST(request: Request) {
     if (!list.open) return reply(409, { ok: false, error: 'closed' });
     const mine = await db.prepare(`SELECT 1 AS x FROM wishlists WHERE slug = ? AND owner_customer_id = ?`).bind(p.contribution.slug, c.id).first();
     if (mine) return reply(409, { ok: false, error: 'own_list' });
-    const provider = getProvider(p.contribution.method);
+    const provider = getProvider(p.contribution.method, readEnv);
     if (!provider) return reply(503, { ok: false, error: 'payments_unavailable' });
+    // Yappy sends the charge request to this number: asked for on every payment, never guessed from the account. Not stored.
+    const payerPhone = yappyPhone(body.body.phone);
+    if (p.contribution.method === 'yappy' && !payerPhone) return reply(400, { ok: false, error: 'invalid', fields: ['phone'] });
+    // the notice comes back to the same site that took the order (a preview keeps its own database)
+    const notifyUrl = `${new URL(request.url).origin}/api/yappy/ipn`;
     const now = Date.now();
     await expireStalePending(db, now);
     const id = await createPendingContribution({ db, customerId: c.id, contribution: p.contribution, now });
     if (id === null) return reply(409, { ok: false, error: 'closed' });
     try {
-      const started = await provider.createCheckout({ kind: 'contribution', id, amountCents: p.contribution.amountCents, description: 'Aporte a lista de deseos Panama Treasures' });
+      const started = await provider.createCheckout({ kind: 'contribution', id, amountCents: p.contribution.amountCents, payerPhone: payerPhone ?? undefined, notifyUrl, description: 'Aporte a lista de deseos Panama Treasures' });
       if (!(await attachProviderRef(db, 'contribution', id, started.providerRef))) throw new Error('ref');
       return reply(200, { ok: true, kind: 'contribution', id, provider: p.contribution.method, checkout: started.checkout });
-    } catch {
+    } catch (e) {
       await markCheckoutFailed(db, 'contribution', id);
-      return reply(502, { ok: false, error: 'provider_error' });
+      return reply(502, { ok: false, error: 'provider_error', ...(e instanceof YappyError ? { code: e.code } : {}) });
     }
   });
 }

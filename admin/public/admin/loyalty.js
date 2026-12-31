@@ -4,7 +4,7 @@
 import { api, el, toast } from './dom.js';
 import { formatWhen } from './format.js';
 import { CLIENT_COPY, COPY_GROUPS, COPY_MAX, cleanCopy } from './client-copy-format.js';
-import { CARD_SOURCE_LABEL, CARD_STATE_LABEL, DISCOUNT_STATE_LABEL, PURCHASE_STATUS_LABEL, REASON_LABEL, WISH_CONTRIB_LABEL, WISH_KIND_LABEL, WISH_OCCASION_LABEL, loyaltyFieldErrors, normDiscountCode, parseUsdToCents, usd } from './loyalty-format.js';
+import { CARD_SOURCE_LABEL, CARD_STATE_LABEL, DISCOUNT_STATE_LABEL, PAYMENT_ISSUE_LABEL, PAYMENT_KIND_LABEL, PROVIDER_LABEL, PURCHASE_STATUS_LABEL, REASON_LABEL, WISH_CONTRIB_LABEL, WISH_KIND_LABEL, WISH_OCCASION_LABEL, loyaltyFieldErrors, normDiscountCode, parseUsdToCents, usd } from './loyalty-format.js';
 
 const BASE = '/admin/api/loyalty';
 const when = (ms) => formatWhen(ms);
@@ -51,6 +51,18 @@ function customerPicker({ onPick, label = 'Cliente' }) {
   return { node: el('div', { class: 'field' }, el('span', {}, label), input, msg, hits), input };
 }
 
+// Online payments a person has to look at. Read only: there are no refund buttons (no refund policy yet).
+function paymentsReviewCard() {
+  const card = el('section', { class: 'card' }, el('h2', {}, 'Pagos en línea por revisar'), el('p', { class: 'muted' }, 'Cargando…'));
+  api(`${BASE}/payments-review`).then(({ payments }) => put(card, el('h2', {}, 'Pagos en línea por revisar'),
+    payments.length ? el('p', { class: 'muted small' }, 'Confirme cada uno en Yappy Comercial antes de hacer algo. Esta lista es solo para ver.') : el('p', {}, 'No hay pagos por revisar.'),
+    payments.length ? el('ul', { class: 'sum-list' }, ...payments.map((p) => el('li', {},
+      el('span', {}, [PAYMENT_ISSUE_LABEL[p.issue] || p.issue, p.amountCents == null ? 'monto desconocido' : usd(p.amountCents), PAYMENT_KIND_LABEL[p.kind]].filter(Boolean).join(' · ')),
+      el('span', { class: 'muted small' }, [p.name, p.email, p.whatsapp ? `+${p.whatsapp}` : '', `${PROVIDER_LABEL[p.provider] || p.provider}${p.ref ? ` ${p.ref}` : ''}`, when(p.at)].filter(Boolean).join(' · '))))) : null))
+    .catch((e) => put(card, el('h2', {}, 'Pagos en línea por revisar'), el('p', { class: 'notice error' }, e.message)));
+  return card;
+}
+
 // ───────────────────────────── Resumen ─────────────────────────────
 export function renderLoyaltySummary(body, me, show) {
   const box = el('div', {}, el('p', { class: 'muted' }, 'Cargando…'));
@@ -66,6 +78,7 @@ export function renderLoyaltySummary(body, me, show) {
       put(box,
         d.settings.pointValueCents === null ? el('div', { class: 'notice error' }, 'Falta definir cuánto vale un punto. Hasta entonces no se pueden aprobar compras. ',
           owner ? el('button', { type: 'button', class: 'btn sm', onclick: () => show('loyalty-settings') }, 'Definirlo ahora') : 'Pídaselo a un propietario.') : null,
+        owner ? paymentsReviewCard() : null,
         el('section', { class: 'card' }, el('h2', {}, 'Puntos'),
           el('div', { class: 'stats' }, stat('en circulación', d.points.circulating.toLocaleString('en-US'), `${d.customers} clientes con cuenta`), stat('emitidos, últimos 30 días', d.points.issued30.toLocaleString('en-US')), stat('canjeados, últimos 30 días', d.points.redeemed30.toLocaleString('en-US')))),
         el('section', { class: 'card' }, el('h2', {}, 'Lingotes'),

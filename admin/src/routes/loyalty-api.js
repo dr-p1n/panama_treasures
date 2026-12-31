@@ -3,7 +3,7 @@
 // Returns null when the path is not one of its, so api.js keeps matching.
 import {
   adjustPoints, approvePurchase, createReward, getCardByCode, getCustomer, getDiscountByCode, listCustomerDiscounts, listDiscounts, useDiscount, getPurchase, getRewardRow, insertPurchase, listCardUses, listCards, listCustomerCards, listLedger,
-  listPurchases, listRecentUses, getWishlistRow, listWishlistContributions, listWishlists, loyaltyReportRows, reportCustomers, listRewardRows, listSettingRows, loyaltySummary, rejectPurchase, saveSettings, searchCustomers, updateReward, useCard, voidCard,
+  listPaymentsToReview, listPurchases, listRecentUses, getWishlistRow, listWishlistContributions, listWishlists, loyaltyReportRows, reportCustomers, listRewardRows, listSettingRows, loyaltySummary, rejectPurchase, saveSettings, searchCustomers, updateReward, useCard, voidCard,
 } from '../lib/loyalty-db.js';
 import { parseAdjust, parseDecision, parsePurchase, parseReward, parseSettings, parseUse, parseUseDiscount, parseVoid, presentCard, presentCustomer, presentDiscount, presentLedger, presentPurchase, presentUse, presentWishContribution, presentWishlist } from '../lib/loyalty.js';
 import { cardState, discountState, earnPoints, normCode, normDiscountCode, settingsFrom } from '../../public/admin/loyalty-format.js';
@@ -245,6 +245,14 @@ async function wishlistGet(env, id) {
   return json({ contributions: (await listWishlistContributions(env.DB, id)).map(presentWishContribution) });
 }
 
+async function paymentsReview(env) {
+  const rows = await listPaymentsToReview(env.DB);
+  return json({ payments: rows.map((r) => ({
+    issue: r.issue, provider: r.provider, ref: r.ref || '', at: r.at, amountCents: r.amount_cents ?? null, kind: r.kind || null,
+    name: r.name || '', email: r.email || '', whatsapp: r.whatsapp || '',
+  })) });
+}
+
 export async function handleLoyalty(request, env, user, path, url) {
   if (path !== '/admin/api/loyalty' && !path.startsWith('/admin/api/loyalty/')) return null;
   const method = request.method;
@@ -268,6 +276,7 @@ export async function handleLoyalty(request, env, user, path, url) {
   if (sub === '/wishlists' && GET) return wishlistsList(env);
   const wl = sub.match(/^\/wishlists\/(\d{1,12})$/);
   if (wl && GET) return wishlistGet(env, Number(wl[1]));
+  if (sub === '/payments-review') return GET ? paymentsReview(env) : fail(405, 'method_not_allowed');
   if (sub === '/settings') return GET ? settingsGet(env) : method === 'PUT' ? settingsPut(request, env, user) : fail(405, 'method_not_allowed');
   if (sub === '/rewards') return POST ? rewardPost(request, env) : fail(405, 'method_not_allowed');
   const rw = sub.match(/^\/rewards\/(\d{1,12})$/);

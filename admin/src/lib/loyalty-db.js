@@ -246,3 +246,29 @@ export async function reportCustomers(db, order, limit = 100) {
   ]);
   return { rows: rows.results, total: Number(count?.n || 0) };
 }
+
+/** Online payments a person has to look at. Read only. Money came in (or a provider says so) and no lingote came out, or something does not add up. */
+export async function listPaymentsToReview(db) {
+  // our order id at the provider: Yappy's event id is "<orderId>:<status>"
+  const ref = `CASE WHEN instr(e.event_id, ':') > 0 THEN substr(e.event_id, 1, instr(e.event_id, ':') - 1) ELSE e.event_id END`;
+  const events = await db.prepare(`
+    SELECT e.outcome AS issue, e.provider, ${ref} AS ref, e.at, COALESCE(p.amount_cents, k.amount_cents) AS amount_cents,
+           CASE WHEN p.id IS NOT NULL THEN 'gift_card' WHEN k.id IS NOT NULL THEN 'contribution' END AS kind, c.name, c.email, c.whatsapp
+      FROM payment_events e
+      LEFT JOIN payments p ON p.id = e.payment_id OR (e.payment_id IS NULL AND p.provider = e.provider AND p.provider_ref = ${ref})
+      LEFT JOIN wishlist_contributions k ON e.payment_id IS NULL AND k.provider = e.provider AND k.provider_ref = ${ref}
+      LEFT JOIN customers c ON c.id = COALESCE(p.customer_id, k.contributor_customer_id)
+     WHERE e.outcome IN ('manual_review', 'amount_mismatch', 'extra_payment')
+        OR (e.outcome = 'unknown_order' AND (instr(e.event_id, ':') = 0 OR e.event_id LIKE '%:E')) -- a cancelled or expired notice moved no money
+     ORDER BY e.at DESC LIMIT 100`).all();
+  const unissued = await db.prepare(`
+    SELECT 'no_certificate' AS issue, p.provider, p.provider_ref AS ref, COALESCE(p.confirmed_at, p.created_at) AS at, p.amount_cents, 'gift_card' AS kind, c.name, c.email, c.whatsapp
+      FROM payments p JOIN customers c ON c.id = p.customer_id
+     WHERE p.status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM gift_cards g WHERE g.payment_id = p.id)
+    UNION ALL
+    SELECT 'no_certificate', k.provider, k.provider_ref, COALESCE(k.confirmed_at, k.created_at), k.amount_cents, 'contribution', c.name, c.email, c.whatsapp
+      FROM wishlist_contributions k JOIN customers c ON c.id = k.contributor_customer_id
+     WHERE k.status = 'confirmed' AND k.gift_card_id IS NULL AND k.provider_ref IS NOT NULL
+     ORDER BY at DESC LIMIT 100`).all();
+  return [...unissued.results, ...events.results].sort((a, b) => b.at - a.at);
+}

@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { createHmac } from 'node:crypto';
 import { REPO } from './content-modules.mjs';
 import {
-  PENDING_TTL_MS, attachProviderRef, createPendingContribution, createPendingGiftPayment, expireStalePending, getPaymentStatus, markCheckoutFailed, settle, settleAndNotify,
+  PENDING_TTL_MS, attachProviderRef, createPendingContribution, createPendingGiftPayment, expireStalePending, getPaymentStatus, markCheckoutFailed, receiveNotice, settle, settleAndNotify,
 } from '../src/lib/payments-logic.ts';
 import { getProvider } from '../src/lib/payment-providers.ts';
 import { createWishlist } from '../src/lib/wishlist-logic.ts';
@@ -61,11 +62,11 @@ async function withList(db) {
 }
 const CONTRIB = (slug, o = {}) => ({ slug, amountCents: 25_000, message: 'Felicidades', method: 'yappy', ...o });
 
-test('P1 no adapter exists yet: getProvider answers null for every method (the routes keep saying payments_unavailable)', () => {
-  assert.equal(getProvider('yappy'), null);
-  assert.equal(getProvider('paguelofacil'), null);
-  assert.equal(getProvider('paypal'), null);
-  assert.equal(getProvider(undefined), null);
+test('P1 with no configuration getProvider answers null for every method (the routes keep saying payments_unavailable)', () => {
+  assert.equal(getProvider('yappy', () => undefined), null);
+  assert.equal(getProvider('paguelofacil', () => undefined), null);
+  assert.equal(getProvider('paypal', () => undefined), null);
+  assert.equal(getProvider(undefined, () => undefined), null);
 });
 
 test('P2 a pending purchase writes a pending row and issues nothing', async () => {
@@ -119,14 +120,14 @@ test('P5 a failed notice closes a pending order but never undoes a confirmed one
   assert.equal(db.raw.prepare(`SELECT outcome FROM payment_events WHERE event_id = 'f2'`).get().outcome, 'ignored');
 });
 
-test('P6 an order we expired but that was paid anyway IS confirmed; expireStalePending only touches old pending rows', async () => {
+test('P6 an order we expired but that was paid anyway IS confirmed (not Yappy, see P15); expireStalePending only touches old pending rows', async () => {
   const { db, buyer } = await setup();
-  const old = await createPendingGiftPayment({ db, customerId: buyer, order: ORDER, now: NOW });
+  const old = await createPendingGiftPayment({ db, customerId: buyer, order: { ...ORDER, method: 'paguelofacil' }, now: NOW });
   const fresh = await createPendingGiftPayment({ db, customerId: buyer, order: ORDER, now: NOW + PENDING_TTL_MS });
   assert.equal(await expireStalePending(db, NOW + PENDING_TTL_MS + 1), 1);
   assert.equal(db.raw.prepare('SELECT status FROM payments WHERE id = ?').get(old).status, 'expired');
   assert.equal(db.raw.prepare('SELECT status FROM payments WHERE id = ?').get(fresh).status, 'pending');
-  const r = await settle({ db, event: evGift(old), now: NOW + PENDING_TTL_MS + 5 });
+  const r = await settle({ db, event: evGift(old, { provider: 'paguelofacil' }), now: NOW + PENDING_TTL_MS + 5 });
   assert.equal(r.outcome, 'confirmed'); assert.equal(r.gift.created, true);
   await markCheckoutFailed(db, 'gift_card', old); // never touches a confirmed one
   assert.equal(db.raw.prepare('SELECT status FROM payments WHERE id = ?').get(old).status, 'confirmed');
@@ -237,3 +238,39 @@ test('P14 the stored order re-creates the same lingote the buyer asked for (reci
   assert.equal(r.gift.buyerName, 'Daniela');
 });
 void DEFAULT_WISH_LIMITS;
+
+test('P15 Yappy: a payment for a failed or expired order issues nothing and goes to manual review', async () => {
+  const { db, buyer } = await setup();
+  const failed = await createPendingGiftPayment({ db, customerId: buyer, order: ORDER, now: NOW });
+  await settle({ db, event: evGift(failed, { outcome: 'failed', eventId: 'r1' }), now: NOW });
+  const expired = await createPendingGiftPayment({ db, customerId: buyer, order: ORDER, now: NOW });
+  await expireStalePending(db, NOW + PENDING_TTL_MS + 1);
+  for (const [id, status] of [[failed, 'failed'], [expired, 'expired']]) {
+    const event = evGift(id);
+    assert.deepEqual(await settle({ db, event, now: NOW + PENDING_TTL_MS + 5 }), { ok: true, outcome: status, duplicate: false, problem: 'manual_review' });
+    assert.deepEqual(await settle({ db, event, now: NOW + PENDING_TTL_MS + 9 }), { ok: true, outcome: status, duplicate: true, problem: 'manual_review' });
+    assert.equal(db.raw.prepare('SELECT status FROM payments WHERE id = ?').get(id).status, status);
+    assert.equal(db.raw.prepare('SELECT outcome FROM payment_events WHERE event_id = ?').get(event.eventId).outcome, 'manual_review');
+  }
+  assert.equal(count(db, 'gift_cards'), 0); assert.equal(balance(db, buyer), 0);
+});
+
+test('P16 a signed notice settles our order; a forged one changes nothing; a signed one for an unknown order is recorded', async () => {
+  const { db, buyer } = await setup();
+  const id = await createPendingGiftPayment({ db, customerId: buyer, order: ORDER, now: NOW });
+  await attachProviderRef(db, 'gift_card', id, 'PTORDER1');
+  const secret = Buffer.from('fake-key.rest').toString('base64');
+  const provider = getProvider('yappy', (n) => ({ YAPPY_MERCHANT_ID: 'm', YAPPY_SECRET_KEY: secret, YAPPY_DOMAIN: 'https://pt.test', YAPPY_ENV: 'uat' })[n]);
+  const req = (orderId, hash = createHmac('sha256', 'fake-key').update(`${orderId}Ehttps://pt.test`).digest('hex')) =>
+    new Request(`https://pt.test/api/yappy/ipn?${new URLSearchParams({ orderId, status: 'E', domain: 'https://pt.test', Hash: hash })}`);
+  const deps = { siteUrl: 'https://pt.test', copy: async () => ({}), sendGiftMail: async () => 'sent', sendGoalMail: async () => 'sent' };
+  const go = (request) => receiveNotice({ db, provider, request, now: NOW + 1 }, deps);
+  assert.deepEqual(await go(req('PTORDER1', 'f'.repeat(64))), { known: false });
+  assert.equal(count(db, 'payment_events'), 0);
+  assert.deepEqual(await go(req('PTNOBODY')), { known: false });
+  assert.equal(db.raw.prepare(`SELECT outcome FROM payment_events WHERE event_id = 'PTNOBODY:E'`).get().outcome, 'unknown_order');
+  const paid = await go(req('PTORDER1'));
+  assert.equal(paid.result.outcome, 'confirmed'); assert.equal(count(db, 'gift_cards'), 1);
+  await go(req('PTORDER1'));
+  assert.equal(count(db, 'gift_cards'), 1);
+});
