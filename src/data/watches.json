@@ -1234,12 +1234,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/raymond-weil-millesime-2925.png"
+      "/images/watches/catalog/raymond-weil-millesime-2925.jpg",
+      "/images/watches/catalog/raymond-weil-millesime-2925.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        1980,
+        2771
+      ],
+      [
+        2066,
+        2892
       ]
     ],
     "status": "Available",

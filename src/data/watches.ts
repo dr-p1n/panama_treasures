@@ -800,8 +800,8 @@ export const watches: Watch[] = [
     priceUsd: 1700,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/raymond-weil-millesime-2925.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/raymond-weil-millesime-2925.jpg", "/images/watches/catalog/raymond-weil-millesime-2925.back.jpg"],
+    imageSizes: [[1980, 2771], [2066, 2892]],
     status: 'Available',
   },
   {
