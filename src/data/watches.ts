@@ -1527,7 +1527,7 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/tag-heuer-carrera-cbg2a1z.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Reserved',
   },
   {
     id: "pt-101",
@@ -1574,7 +1574,7 @@ export const watches: Watch[] = [
     hasPapers: true,
     images: ["/images/watches/catalog/tag-heuer-carrera-car2a8a.png"],
     imageSizes: [[800, 800]],
-    status: 'Available',
+    status: 'Reserved',
   },
   {
     id: "pt-104",
