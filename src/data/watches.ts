@@ -212,8 +212,8 @@ export const watches: Watch[] = [
     priceUsd: 5000,
     hasBox: true,
     hasPapers: false,
-    images: ["/images/watches/catalog/cartier-tank-reversible-2324.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/cartier-tank-reversible-2324.jpg", "/images/watches/catalog/cartier-tank-reversible-2324.back.jpg"],
+    imageSizes: [[2011, 2817], [1879, 2630]],
     status: 'Available',
   },
   {
@@ -243,8 +243,8 @@ export const watches: Watch[] = [
     priceUsd: 3000,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/cartier-tank-francaise-2465.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/cartier-tank-francaise-2465.jpg", "/images/watches/catalog/cartier-tank-francaise-2465.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
     status: 'Available',
   },
   {
@@ -1159,8 +1159,8 @@ export const watches: Watch[] = [
     priceUsd: 3000,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/cartier-tank-francaise-2300.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/cartier-tank-francaise-2300.jpg", "/images/watches/catalog/cartier-tank-francaise-2300.back.jpg"],
+    imageSizes: [[1977, 2768], [1916, 2684]],
     status: 'Available',
   },
   {
@@ -1174,8 +1174,8 @@ export const watches: Watch[] = [
     priceUsd: 4500,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/cartier-santos-octagon-0907.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/cartier-santos-octagon-0907.jpg", "/images/watches/catalog/cartier-santos-octagon-0907.back.jpg"],
+    imageSizes: [[1926, 2697], [1980, 2772]],
     status: 'Available',
   },
   {
