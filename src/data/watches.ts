@@ -459,8 +459,8 @@ export const watches: Watch[] = [
     priceUsd: 950,
     hasBox: true,
     hasPapers: true,
-    images: ["/images/watches/catalog/longines-conquest-l3-659-4.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/longines-conquest-l3-659-4.jpg", "/images/watches/catalog/longines-conquest-l3-659-4.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
     status: 'Available',
   },
   {
