@@ -54,7 +54,7 @@ function SoldPieceContent({ watch, related }: Props) {
 
       <div className="max-w-7xl mx-auto px-6 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-          <div className="relative overflow-hidden bg-navy-light aspect-square max-h-[50vh] lg:max-h-none">
+          <div className="relative overflow-hidden bg-white aspect-square max-h-[50vh] lg:max-h-none">
             <AppImage
               src={watch.images[0]}
               alt={`${watch.brand} ${watch.model} ${watch.reference}`}

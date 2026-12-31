@@ -129,7 +129,7 @@ def build_watches(rows):
             price = float(cells.get(8) or 0)
         except (TypeError, ValueError):
             price = 0
-        if price < 50 or price > 50000:
+        if price < 50:
             continue
 
         brand = BRAND_DISPLAY.get(raw_brand.upper(), raw_brand.title())

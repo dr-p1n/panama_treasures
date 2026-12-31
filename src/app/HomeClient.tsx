@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import Header from '@/components/Header';
-import { CampaignSplash } from '@/components/CampaignPromo';
+import { CampaignSplash, CampaignCountdownBand } from '@/components/CampaignPromo';
 import Footer from '@/components/Footer';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieBanner from '@/components/CookieBanner';
@@ -113,6 +113,9 @@ function HomepageContent() {
               instead balances it against what's actually visible. */}
           <div className="shrink-0 h-36" aria-hidden="true" />
 
+          {/* Countdown of every campaign that is on or about to start; renders nothing while there is none. */}
+          <CampaignCountdownBand />
+
           {/* Hero content — centered as a symmetrical block, not pinned to
               the left third of the frame */}
           <div className="relative z-10 flex-1 flex items-center">
@@ -123,7 +126,7 @@ function HomepageContent() {
                 className="font-display text-offwhite leading-[1.05] tracking-tight text-balance text-4xl md:text-6xl lg:text-7xl xl:text-[5.25rem] font-light mb-8 max-w-5xl"
                 style={{ fontFamily: 'var(--font-nunito), Nunito, sans-serif' }}>
                 {t(
-                  'La casa de relojes de colección, oro y piedras preciosas.',
+                  'Compra y venta de relojes de colección, oro y piedras preciosas',
                   'The house of collector watches, gold and precious stones.'
                 )}
               </h1>

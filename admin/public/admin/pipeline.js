@@ -1,6 +1,6 @@
 // Próximamente: what is coming up, in one list: campaigns (read from Campañas), new catalogs waiting in Por aprobar, and the team's
 // own entries (videos to publish, catalogs that are planned but not imported). Only the team's own entries can be changed here.
-import { api, el, toast } from './dom.js';
+import { api, el, fold, toast } from './dom.js';
 import { KIND_LABEL, PHASE_LABEL, STATUS_LABEL, dayLabel, group, relative, toEntries } from './pipeline-format.js';
 import { fieldErrors } from './format.js';
 
@@ -13,7 +13,7 @@ export async function renderPipeline(body, me, go) {
   const formBox = el('div');
   const intro = el('section', { class: 'card' },
     el('p', { class: 'muted small' }, 'Lo que viene, en orden de fecha: las campañas, los catálogos que esperan aprobación y lo que el equipo anota aquí (videos por publicar, catálogos por llegar). Las campañas se editan en Campañas y las piezas en Por aprobar; esta lista solo las muestra.'));
-  body.replaceChildren(intro, el('section', { class: 'card' }, formBox), list);
+  body.replaceChildren(intro, formBox, list);
 
   async function load() {
     try { data = await api(BASE); } catch (err) { return list.replaceChildren(el('p', { class: 'notice error' }, err.message)); }
@@ -46,13 +46,15 @@ export async function renderPipeline(body, me, go) {
       }
     }
 
-    formBox.replaceChildren(
-      el('h3', {}, editing ? 'Editar entrada' : 'Anotar algo que viene'),
-      el('div', { class: 'pipe-form' }, kind, title, due, link, notes, editing ? status : null),
-      msg,
-      el('div', { class: 'row' },
-        el('button', { type: 'button', class: 'btn primary', onclick: save }, editing ? 'Guardar' : 'Añadir'),
-        editing ? el('button', { type: 'button', class: 'btn', onclick: () => { editing = null; drawForm(); } }, 'Cancelar') : null));
+    const form = fold('pipe-form', editing ? 'Editar entrada' : '+ Anotar algo que viene', 'add',
+      el('section', { class: 'card' },
+        el('div', { class: 'pipe-form' }, kind, title, due, link, notes, editing ? status : null),
+        msg,
+        el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'btn primary', onclick: save }, editing ? 'Guardar' : 'Añadir'),
+          editing ? el('button', { type: 'button', class: 'btn', onclick: () => { editing = null; drawForm(); } }, 'Cancelar') : null)));
+    form.open = !!editing; // shut until asked for; "Editar" opens it
+    formBox.replaceChildren(form);
   }
 
   async function setStatus(item, next) {
@@ -89,7 +91,7 @@ export async function renderPipeline(body, me, go) {
 
   function drawList() {
     const groups = group(toEntries(data), data.today);
-    if (!groups.length) return list.replaceChildren(el('section', { class: 'card' }, el('p', { class: 'muted' }, 'Todavía no hay nada anotado. Añada arriba el próximo video o el próximo catálogo.')));
+    if (!groups.length) return list.replaceChildren(el('section', { class: 'card' }, el('p', { class: 'muted' }, 'Todavía no hay nada anotado. Anote con el botón de arriba el próximo video o el próximo catálogo.')));
     list.replaceChildren(...groups.map((g) => {
       const items = el('ul', { class: 'pipe-list' }, ...g.entries.map((e) => row(e, data.today)));
       if (g.id === 'done') return el('details', { class: 'card' }, el('summary', {}, `${g.label} (${g.entries.length})`), items);

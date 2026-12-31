@@ -22,7 +22,7 @@ const fixture = () => {
 let phoneSeq = 0;
 const newClient = async (db, over = {}) => {
   const whatsapp = over.whatsapp || `+507 6000-${String(1000 + phoneSeq++)}`;
-  return (await (await post(db, '/admin/api/vip/clients', { name: 'Ana Pérez', consentNote: 'Lo pidió por WhatsApp', email: 'ana@example.test', emailConsent: true, ...over, whatsapp })).json()).client;
+  return (await (await post(db, '/admin/api/vip/clients', { name: 'Ana Pérez', consent: true, email: 'ana@example.test', emailConsent: true, ...over, whatsapp })).json()).client;
 };
 const row = (db, id) => db.raw.prepare('SELECT * FROM vip_clients WHERE id = ?').get(id);
 

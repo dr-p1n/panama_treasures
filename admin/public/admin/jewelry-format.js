@@ -19,7 +19,7 @@ export function filterJewels(items, { q = '', status = 'all', category = 'all' }
   return items.filter((i) => {
     if (status !== 'all' && i.status !== status) return false;
     if (category !== 'all' && i.category !== category) return false;
-    const hay = `${i.id} ${i.titleEs} ${i.titleEn} ${i.reference} ${i.material} ${i.stones} ${i.slug}`.toLowerCase();
+    const hay = `${i.id} ${i.titleEs} ${i.titleEn} ${i.reference} ${i.material} ${i.stones} ${i.shopCode || ''} ${i.slug}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
 }
@@ -31,6 +31,7 @@ export const jewelDetail = (i) =>
 const FIELD_LABEL = {
   created: 'Alta', photo: 'Foto', status: 'Estado', price_usd: 'Precio', has_box: 'Estuche', has_certificate: 'Certificado',
   category: 'Tipo', title_es: 'Título (español)', title_en: 'Título (inglés)', reference: 'Referencia', material: 'Material', weight_g: 'Peso (g)', stones: 'Piedras',
+  location: 'Ubicación', shop_code: 'Código de la tienda',
 };
 const yesNo = (v) => (v === '1' ? 'Sí' : 'No');
 function valueOf(field, v) {

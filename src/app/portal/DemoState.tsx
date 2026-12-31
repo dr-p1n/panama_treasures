@@ -20,8 +20,7 @@ import catalogSource from '../../../scripts/_catalog-source.json';
 // file written to the catalog image folder on the same staging branch.
 export type EditField = 'price' | 'status' | 'hasBox' | 'hasPapers' | 'photo';
 
-const MIN_PRICE = 50;
-const MAX_PRICE = 50000;
+const MIN_PRICE = 50; // no ceiling: the importer only drops a price under this floor
 
 export const CATALOG_CSV_PATH: string = catalogSource.csv;
 export const STATUS_OVERRIDES_PATH = 'scripts/_status-overrides.json';
@@ -200,12 +199,12 @@ export function DemoProvider({ watches, children }: { watches: Watch[]; children
       if (!raw || !Number.isFinite(amount)) {
         return { ok: false, message: tr(`El precio debe ser numérico (recibido: "${String(value)}").`, `Price must be numeric, got "${String(value)}".`) };
       }
-      if (amount < MIN_PRICE || amount > MAX_PRICE) {
+      if (amount < MIN_PRICE) {
         return {
           ok: false,
           message: tr(
-            `El precio debe estar entre $${MIN_PRICE} y $${MAX_PRICE.toLocaleString('en-US')}. El importador del catálogo descarta las filas fuera de ese rango, así que la pieza desaparecería del sitio en lugar de cambiar de precio.`,
-            `Price must be between $${MIN_PRICE} and $${MAX_PRICE.toLocaleString('en-US')}. The catalog importer drops rows outside that range, so this piece would disappear from the site instead of being repriced.`
+            `El precio debe ser de al menos $${MIN_PRICE}. El importador del catálogo descarta las filas con un precio menor, así que la pieza desaparecería del sitio en lugar de cambiar de precio.`,
+            `Price must be at least $${MIN_PRICE}. The catalog importer drops rows priced lower, so this piece would disappear from the site instead of being repriced.`
           ),
         };
       }

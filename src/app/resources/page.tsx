@@ -2,19 +2,19 @@ import type { Metadata } from 'next';
 import ResourcesClient from './ResourcesClient';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Resources — Care, Authentication & Buyer Guides — Panama Treasures' },
-  description: 'Care guides, authentication tips, and buyer resources for luxury watches, gold, and silver from Panama Treasures.',
+  title: { absolute: 'Guías de relojes y metales preciosos | Panama Treasures' },
+  description: 'Guías para comprar, cuidar y autenticar relojes de lujo, oro y plata, de la tienda física de Panama Treasures en Ciudad de Panamá.',
   alternates: { canonical: '/resources' },
   openGraph: {
-    title: 'Resources — Care, Authentication & Buyer Guides',
-    description: 'Care guides, authentication tips, and buyer resources for luxury watches, gold, and silver from Panama Treasures.',
+    title: 'Guías de relojes y metales preciosos | Panama Treasures',
+    description: 'Guías para comprar, cuidar y autenticar relojes de lujo, oro y plata, de la tienda física de Panama Treasures en Ciudad de Panamá.',
     url: '/resources',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Resources — Panama Treasures',
-    description: 'Care guides, authentication tips, and buyer resources for luxury watches, gold, and silver.',
+    title: 'Guías de relojes y metales preciosos | Panama Treasures',
+    description: 'Guías para comprar, cuidar y autenticar relojes de lujo, oro y plata, de la tienda física de Panama Treasures en Ciudad de Panamá.',
   },
 };
 

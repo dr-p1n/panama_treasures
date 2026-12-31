@@ -13,6 +13,8 @@ export const newCode = () => {
 };
 export const formatCode = (code) => code.replace(/(.{4})(?=.)/g, '$1-');
 export const inviteLink = (code) => `${SITE_ORIGIN}/vip#t=${code}`;
+/** The public sign-up page (src/app/vip/inscripcion). It only works with a personal link: this address plus #t=CODE. */
+export const JOIN_LINK = `${SITE_ORIGIN}/vip/inscripcion`;
 
 export async function hashCode(code) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`pt-vip:${code}`));
@@ -140,15 +142,20 @@ export const presentEntry = (r) => ({
 });
 
 // ── VIP clients: the shop's own list. Personal data: admin only, never in an event or a log. ──
-export const INTEREST_LABEL = { watch: 'Relojes', jewelry: 'Joyas', gem: 'Gemas' };
-const CLIENT_KEYS = ['name', 'whatsapp', 'interests', 'notes', 'consentNote', 'consentOn', 'email', 'emailConsent'];
+/** What a client can be interested in: the kinds of a private-menu piece plus the collectibles (coins, banknotes, medals). */
+export const INTEREST_KINDS = [...ITEM_KINDS, 'collectible'];
+export const INTEREST_LABEL = { watch: 'Relojes', jewelry: 'Joyas', gem: 'Gemas', collectible: 'Coleccionables' };
+const CLIENT_KEYS = ['name', 'whatsapp', 'interests', 'notes', 'consent', 'email', 'emailConsent'];
+/** What is stored in consent_note when the team ticks the contact-consent box (the box's label is in public/admin/todo-format.js). Change the
+ *  wording only together with the version. */
+export const CONTACT_CONSENT_NOTE = 'La persona aceptó que Panama Treasures la contacte. (texto equipo-v1)';
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[^\s@<>"',;]{2,}$/;
 export const isEmail = (v) => typeof v === 'string' && v.length <= 254 && EMAIL.test(v);
 /** Digits only, 8 to 15 of them (E.164 without the +). A "+507 6000-0000" typed by a person is accepted and cleaned. */
 export const cleanPhone = (v) => (typeof v === 'string' ? v.replace(/\D/g, '') : '');
 
 /** A client from a POST (all fields) or a PATCH (`partial`), or { err }. */
-export function parseClient(body, { partial = false, creating = false } = {}) {
+export function parseClient(body, { partial = false, creating = false, today = panamaDay(Date.now()) } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return bad({ body: 'object' });
   const unknown = Object.keys(body).filter((k) => !CLIENT_KEYS.includes(k));
   if (unknown.length) return bad(Object.fromEntries(unknown.map((k) => [k, 'unknown'])));
@@ -164,18 +171,15 @@ export function parseClient(body, { partial = false, creating = false } = {}) {
   }
   if (!partial || has('interests')) {
     const list = Array.isArray(body.interests) ? body.interests : body.interests === undefined && !partial ? [] : null;
-    if (list === null || !list.every((i) => ITEM_KINDS.includes(i))) fields.interests = 'invalid';
-    else out.interests = ITEM_KINDS.filter((k) => list.includes(k)).join(',');
+    if (list === null || !list.every((i) => INTEREST_KINDS.includes(i))) fields.interests = 'invalid';
+    else out.interests = INTEREST_KINDS.filter((k) => list.includes(k)).join(',');
   }
   if (!partial || has('notes')) out.notes = clean(body.notes, 2000);
-  if (!partial || has('consentNote')) {
-    out.consentNote = clean(body.consentNote, 300);
-    if (creating && out.consentNote.length < 3) fields.consentNote = 'required'; // Ley 81 de 2019: how the person agreed to be contacted
-  }
-  if (!partial || has('consentOn')) {
-    if (body.consentOn === undefined || body.consentOn === null || body.consentOn === '') out.consentOn = null;
-    else if (endOfPanamaDay(body.consentOn) !== null) out.consentOn = body.consentOn; else fields.consentOn = 'invalid';
-  }
+  // Ley 81 de 2019: a new client needs the team's tick that the person agreed to be contacted. The wording and the date are set here, and an
+  // edit cannot change what was recorded.
+  if (creating) {
+    if (body.consent === true) Object.assign(out, { consentNote: CONTACT_CONSENT_NOTE, consentOn: today }); else fields.consent = 'required';
+  } else if (has('consent')) fields.consent = 'unknown';
   // E-mail has its own consent (a checkbox the team ticks after the client agreed); the date and the wording version are set by the server.
   if (!partial || has('email')) {
     const e = clean(body.email, 254).toLowerCase();
@@ -211,4 +215,25 @@ export const presentClient = (r, purchases = [], invites = []) => ({
   emailable: Boolean(r.email && r.email_consent_on && r.email_token && r.email_optout_at == null), createdBy: r.created_by, createdAt: r.created_at, updatedBy: r.updated_by, updatedAt: r.updated_at,
   purchases: purchases.map((p) => ({ id: p.id, description: p.description, boughtOn: p.bought_on ?? null, notes: p.notes, createdBy: p.created_by, createdAt: p.created_at })),
   invites,
+});
+
+export const joinLink = (code) => `${JOIN_LINK}#t=${code}`;
+export const presentSignupLink = (r, now) => ({
+  id: r.id, name: r.name, whatsapp: r.whatsapp, createdAt: r.created_at, expiresAt: r.expires_at ?? null,
+  state: r.expires_at != null && r.expires_at <= now ? 'expired' : r.tries >= 5 ? 'blocked' : 'active',
+});
+
+/** A pending sign-up as the admin shows it. `matches` are clients with the same WhatsApp: approving uses that record. */
+/** The Hunters' WhatsApp group, as the shop sets it: a chat.whatsapp.com invitation address, '' to remove it, null when it is neither. */
+export const GROUP_KEY = 'hunters_group_url';
+export function parseGroupLink(v) {
+  if (typeof v !== 'string') return null;
+  const url = v.trim();
+  return url === '' || /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40}(\?[A-Za-z0-9_=&.-]{0,100})?$/.test(url) ? url : null;
+}
+
+export const presentRequest = (r, matches = []) => ({
+  id: r.id, name: r.name, whatsapp: r.whatsapp, email: r.email, interests: r.interests ? r.interests.split(',') : [], lang: r.lang,
+  consentAt: r.consent_at, consentVersion: r.consent_version, emailConsent: r.email_consent_at != null, createdAt: r.created_at,
+  duplicates: matches.map((c) => ({ id: c.id, name: c.name })),
 });

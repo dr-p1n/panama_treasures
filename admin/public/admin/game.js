@@ -1,7 +1,7 @@
 // Arcade: the two screens of the game admin (Juegos, Tablas por campaña). Panels with sub-panels that open under the row they belong to.
 // The server decides everything that matters (roles, who is #1, the campaign being over, one award per launch, one live launch per game); these screens
 // guide the person and show what the server answered. Texts are Spanish DRAFTS until Julio approves them. Player names and e-mails use textContent only.
-import { api, el, toast } from './dom.js';
+import { api, el, fold, toast } from './dom.js';
 import { formatWhen } from './format.js';
 import { RUN_STATUS_LABEL, gameFieldErrors } from './game-format.js';
 import { usd } from './loyalty-format.js';
@@ -64,8 +64,8 @@ export function renderGameLaunches(body) {
 
   function draw(d) {
     put(box,
-      prizeGiftCard(d.prizeGift),
       ...d.games.map((g) => gameCard(g, d)),
+      prizeGiftCard(d.prizeGift),
       el('section', { class: 'card' }, el('h2', {}, '¿Un juego nuevo?'), el('p', { class: 'muted' }, 'Cuando se instale un juego nuevo, aparece aquí para lanzarlo en una campaña.')));
   }
 
@@ -75,7 +75,8 @@ export function renderGameLaunches(body) {
     const amount = el('input', { type: 'text', inputmode: 'numeric', maxlength: '6', autocomplete: 'off', placeholder: 'Ej.: 250', value: pg?.amountCents ? String(pg.amountCents / 100) : '', 'aria-label': 'Monto del lingote (USD)' });
     const errs = { enabled: errLine(''), amountUsd: errLine('') };
     const save = el('button', { type: 'submit', class: 'btn primary' }, 'Guardar');
-    return el('section', { class: 'card' }, el('h2', {}, 'Lingote para el #1'),
+    const state = pg?.enabled && pg.amountCents ? `encendido, $${(pg.amountCents / 100).toLocaleString('en-US')}` : 'apagado';
+    return el('section', { class: 'card' }, fold('prize-gift', `Lingote para el #1 · ${state}`, 'sect',
       el('p', { class: 'muted small' }, 'Al marcar al ganador como premiado, el sistema puede crear además un lingote en su billetera, con la vigencia que se fija en Lealtad → Ajustes.'),
       el('form', { class: 'panel', novalidate: true, onsubmit: async (ev) => {
         ev.preventDefault(); save.disabled = true;
@@ -84,7 +85,7 @@ export function renderGameLaunches(body) {
       } },
       el('label', { class: 'check' }, on, el('span', {}, 'El #1 de cada campaña gana un lingote')),
       el('label', { class: 'field' }, el('span', {}, 'Monto del lingote (USD, dólares enteros)'), amount, el('p', { class: 'hint' }, 'Apagado, el premio sigue siendo solo el texto de cada lanzamiento. Solo cuenta para los ganadores que se marquen después de guardar.'), errs.amountUsd), errs.enabled,
-      el('div', { class: 'row' }, save)));
+      el('div', { class: 'row' }, save))));
   }
 
   function gameCard(g, d) {

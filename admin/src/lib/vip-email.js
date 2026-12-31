@@ -60,6 +60,9 @@ export function announcementMail(client, a) {
   return { to: client.email, subject: a.subject, text, html: html(text), headers: headers(client.email_token) };
 }
 
+// Only an HTTP code and an error name reach the log: never the address, the link, the key or Resend's message (it can quote the address).
+const errorName = (v) => (typeof v === 'string' && /^[A-Za-z_]{1,60}$/.test(v) ? v : 'unknown');
+
 /** 'sent' | 'failed' | 'skipped' (no key or sender configured). Never throws. */
 export async function sendMail(env, m, doFetch = (u, i) => globalThis.fetch(u, i)) {
   if (!env.RESEND_API_KEY || !env.VIP_MAIL_FROM) return 'skipped';
@@ -70,8 +73,12 @@ export async function sendMail(env, m, doFetch = (u, i) => globalThis.fetch(u, i
       body: JSON.stringify({ from: env.VIP_MAIL_FROM, to: [m.to], subject: m.subject, html: m.html, text: m.text, headers: m.headers }),
       signal: AbortSignal.timeout(8000),
     });
-    return r.ok ? 'sent' : 'failed';
-  } catch {
+    if (r.ok) return 'sent';
+    const body = await r.json?.().catch(() => null);
+    console.error('vip mail failed', r.status, errorName(body?.name));
+    return 'failed';
+  } catch (err) {
+    console.error('vip mail failed', 'no response', errorName(err?.name));
     return 'failed';
   }
 }

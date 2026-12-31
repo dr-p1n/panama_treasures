@@ -119,7 +119,7 @@ function AppointmentsContent() {
             </div>
           ) : (
             <form onSubmit={submit} noValidate className="space-y-6">
-              {vip ? <p className="text-xs text-gold tracking-wide-lg uppercase">{t('Invitación VIP: su solicitud llegará marcada a la tienda.', 'VIP invitation: your request will reach the shop marked as an invitation.')}</p> : null}
+              {vip ? <p className="text-xs text-gold tracking-wide-lg uppercase">{t('Invitación de Hunter: su solicitud llegará marcada a la tienda.', 'Hunter invitation: your request will reach the shop marked as an invitation.')}</p> : null}
               <fieldset>
                 <legend className="text-xs uppercase tracking-widest text-offwhite/60 mb-2">{t('Tipo de cita', 'Kind of appointment')}</legend>
                 <div className="grid grid-cols-2 gap-3">

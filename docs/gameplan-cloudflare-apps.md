@@ -210,7 +210,7 @@ admin / script ──write──► D1 (items, watch_specs, item_events, meta)
   all key on them. So the importer gets two backward-compatible optional columns
   (9th `Id`, 10th `Slug`); when present it uses them, otherwise today's behaviour.
   The legacy 8-column CSV keeps working.
-- **The importer drops pieces** with no real photo, a price outside $50–$50,000,
+- **The importer drops pieces** with no real photo, a price under $50,
   an excluded brand, or no model. D1 stores everything; the admin must show a
   "not on site: no photo / price out of range" badge so a saved piece that is
   missing from the site is explained, not a mystery.

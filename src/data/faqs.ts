@@ -78,15 +78,15 @@ export const FAQS: Faq[] = [
     questionEs: '¿Hacen envíos?',
     questionEn: 'Do you ship?',
     answerEs:
-      'Enviamos a Panamá, Estados Unidos, Canadá y México sin costo de envío. La preparación toma de 1 a 3 días y el tránsito de 2 a 10 días según el destino.',
+      'Enviamos dentro de Panamá sin costo de envío. La preparación toma de 1 a 3 días y el tránsito de 2 a 10 días según el destino.',
     answerEn:
-      'We ship to Panama, the United States, Canada and Mexico at no shipping cost. Handling takes 1 to 3 days and transit 2 to 10 days depending on the destination.',
+      'We ship within Panama at no shipping cost. Handling takes 1 to 3 days and transit 2 to 10 days depending on the destination.',
   },
   {
     questionEs: '¿Qué formas de pago aceptan?',
     questionEn: 'What payment methods do you accept?',
-    answerEs: 'Tarjeta de crédito y de débito, en dólares estadounidenses.',
-    answerEn: 'Credit and debit cards, in US dollars.',
+    answerEs: 'Tarjeta de crédito, tarjeta de débito y Yappy, en dólares estadounidenses.',
+    answerEn: 'Credit cards, debit cards and Yappy, in US dollars.',
   },
   {
     questionEs: '¿Las piezas incluyen caja y papeles?',

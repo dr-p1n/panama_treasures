@@ -1,12 +1,6 @@
-import type { Metadata } from 'next';
-import PuntosClient from './PuntosClient';
+import { redirect } from 'next/navigation';
 
-// Private like /cuenta: never indexed, not in the sitemap, disallowed in robots.
-export const metadata: Metadata = {
-  title: { absolute: 'Sus puntos — Panama Treasures' },
-  robots: { index: false, follow: false, nocache: true },
-};
-
+// Points add up quietly until phase 2 (owner's decision): the screen is kept in PuntosClient.tsx, and this address leads to the Bóveda.
 export default function PuntosPage() {
-  return <PuntosClient />;
+  redirect('/cuenta/billetera');
 }

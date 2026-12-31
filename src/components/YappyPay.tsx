@@ -10,14 +10,14 @@ import { getJson, postJson } from '@/app/cuenta/ClubShell';
 const WAIT_MS = 7 * 60 * 1000; // a Yappy order lives 5 minutes
 const EVERY_MS = 3000;
 const MSG = {
-  phone: 'Escriba su número de Yappy: 8 dígitos que empiezan con 6.',
+  phone: 'Escribe tu número de Yappy: 8 dígitos que empiezan con 6.',
   notRegistered: 'Ese número no está registrado en Yappy.',
-  offline: 'Yappy no está disponible en este momento. Intente más tarde.',
-  failed: 'El pago no se completó. Puede intentarlo de nuevo.',
-  late: 'Todavía no recibimos la confirmación. Si ya pagó, no vuelva a pagar: revise su Bóveda en unos minutos o escríbanos.',
-  other: 'No pudimos iniciar el pago. Intente de nuevo en un minuto.',
-  session: 'Su sesión venció. Vuelva a entrar.',
-  waiting: 'Confirme el pago en su app de Yappy. Esta pantalla se actualiza sola.',
+  offline: 'Yappy no está disponible en este momento. Intenta más tarde.',
+  failed: 'El pago no se completó. Puedes intentarlo de nuevo.',
+  late: 'Todavía no recibimos la confirmación. Si ya pagaste, no vuelvas a pagar: revisa tu Bóveda en unos minutos o escríbenos.',
+  other: 'No pudimos iniciar el pago. Intenta de nuevo en un minuto.',
+  session: 'Tu sesión venció. Vuelve a entrar.',
+  waiting: 'Confirme el pago en tu app de Yappy. Esta pantalla se actualiza sola.',
 };
 
 type Button = HTMLElement & { eventPayment?: (p: Record<string, unknown>) => void; isButtonLoading?: boolean };
@@ -115,7 +115,7 @@ export default function YappyPay(props: Props) {
 
   return (
     <div className="w-full space-y-3">
-      <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Su número de Yappy</span>
+      <label className="block"><span className="text-xs uppercase tracking-widest text-offwhite/60">Tu número de Yappy</span>
         <input value={phone} onChange={(e) => { setPhone(e.target.value); setError(''); }} type="tel" inputMode="tel" autoComplete="tel" maxLength={16} placeholder="6000-0000" className="form-input" />
       </label>
       {waiting ? <p role="status" className="text-sm text-offwhite/80">{MSG.waiting}</p> : null}

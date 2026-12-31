@@ -8,6 +8,7 @@ import { memoryDb, seedWatches } from './helpers.mjs';
 const T0 = 1_700_000_000_000;
 const pad = (head, n = 64) => { const b = new Uint8Array(n); b.set(head); return b; };
 const JPEG = pad([0xff, 0xd8, 0xff, 0xe0]);
+const PNG = pad([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const fakeBucket = () => { const objects = new Map(); return { objects, put: async (key, body, opts) => { objects.set(key, { body, opts }); } }; };
 
 function fixture() {
@@ -206,6 +207,41 @@ test('a draft photo is stored under watches/<slug>/ and becomes the piece\'s pho
   assert.equal((await call('ow@x.com', `/admin/api/drafts/${draft.id}/photo`, { method: 'PUT', body: JPEG })).status, 409);
 });
 
+test('a draft takes a front and a back photo; both become the piece\'s photos on approval', async () => {
+  const { env, post, call, db } = fixture();
+  const { draft } = await (await post('ed@x.com', '/admin/api/inventory', MANUAL)).json();
+  const front = (await (await call('ed@x.com', `/admin/api/drafts/${draft.id}/photo`, { method: 'PUT', body: JPEG })).json()).draft;
+  const backUp = await call('ed@x.com', `/admin/api/drafts/${draft.id}/photo?side=back`, { method: 'PUT', body: PNG });
+  assert.equal(backUp.status, 200);
+  const shown = (await backUp.json()).draft;
+  assert.match(shown.photoBack.key, /^watches\/rolex-submariner-124060\/back-[0-9a-f]{12}\.png$/);
+  assert.equal(shown.photo.key, front.photo.key, 'the front is untouched by the back');
+  assert.equal(env.PHOTOS.objects.size, 2);
+  assert.equal((await call('ed2@x.com', `/admin/api/drafts/${draft.id}/photo?side=back`, { method: 'PUT', body: PNG })).status, 403, 'not the submitter');
+  assert.equal((await call('ed@x.com', `/admin/api/drafts/${draft.id}/photo?side=nope`, { method: 'PUT', body: PNG })).status, 400);
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) n FROM item_photos_back`).get().n, 0, 'not on any piece yet');
+
+  const out = await (await post('ow@x.com', '/admin/api/drafts/approve', { ids: [draft.id] })).json();
+  const id = out.approved[0].itemId;
+  const row = db.raw.prepare(`SELECT key, ext, uploaded_by FROM item_photos_back WHERE item_id = ?`).get(id);
+  assert.deepEqual({ ...row }, { key: shown.photoBack.key, ext: 'png', uploaded_by: 'ed@x.com' });
+  const item = (await (await call('ow@x.com', `/admin/api/inventory/${id}`)).json()).item;
+  assert.equal(item.photo.key, front.photo.key);
+  assert.equal(item.photoBack.key, shown.photoBack.key);
+  assert.deepEqual(db.raw.prepare(`SELECT field FROM item_events WHERE item_id = ? AND field LIKE 'photo%' ORDER BY id`).all(id).map((e) => e.field), ['photo', 'photo_back']);
+  assert.equal((await call('ow@x.com', `/admin/api/drafts/${draft.id}/photo?side=back`, { method: 'PUT', body: PNG })).status, 409, 'a decided draft takes no more photos');
+});
+
+test('a draft with only a back photo is approved with only a back photo', async () => {
+  const { post, call, db } = fixture();
+  const { draft } = await (await post('ed@x.com', '/admin/api/inventory', MANUAL)).json();
+  await call('ed@x.com', `/admin/api/drafts/${draft.id}/photo?side=back`, { method: 'PUT', body: JPEG });
+  const out = await (await post('ow@x.com', '/admin/api/drafts/approve', { ids: [draft.id] })).json();
+  assert.equal(out.approved.length, 1);
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) n FROM item_photos`).get().n, 0);
+  assert.equal(db.raw.prepare(`SELECT COUNT(*) n FROM item_photos_back`).get().n, 1);
+});
+
 test('the Resumen counts what waits for approval, for owners and editors only', async () => {
   const { submit, call } = fixture();
   await submit('ed@x.com', [ROW(1), ROW(2)]);
@@ -219,4 +255,24 @@ test('a batch bigger than the JSON cap is a 413, and an import is capped at 300 
   assert.equal((await post('ow@x.com', '/admin/api/drafts', { source: 'import', rows: Array.from({ length: 301 }, (_, i) => ROW(i)) })).status, 413);
   const huge = 'x'.repeat(600 * 1024);
   assert.equal((await post('ow@x.com', '/admin/api/drafts', { source: 'import', rows: [ROW(1, { reference: huge })] })).status, 413);
+});
+
+test('a draft takes the optional side view and detail too; approval copies all four photos', async () => {
+  const { env, post, call, db } = fixture();
+  const { draft } = await (await post('ed@x.com', '/admin/api/inventory', MANUAL)).json();
+  const up = (side, body) => call('ed@x.com', `/admin/api/drafts/${draft.id}/photo${side === 'front' ? '' : `?side=${side}`}`, { method: 'PUT', body });
+  assert.equal((await up('front', JPEG)).status, 200);
+  assert.equal((await up('back', PNG)).status, 200);
+  assert.equal((await up('side', PNG)).status, 200);
+  const shown = (await (await up('detail', JPEG)).json()).draft;
+  assert.match(shown.photoSide.key, /\/side-[0-9a-f]{12}\.png$/);
+  assert.match(shown.photoDetail.key, /\/detail-[0-9a-f]{12}\.jpg$/);
+  assert.equal(env.PHOTOS.objects.size, 4);
+  const out = await (await post('ow@x.com', '/admin/api/drafts/approve', { ids: [draft.id] })).json();
+  const id = out.approved[0].itemId;
+  const item = (await (await call('ow@x.com', `/admin/api/inventory/${id}`)).json()).item;
+  assert.equal(item.photoSide.key, shown.photoSide.key);
+  assert.equal(item.photoDetail.key, shown.photoDetail.key);
+  assert.deepEqual(db.raw.prepare(`SELECT field FROM item_events WHERE item_id = ? AND field LIKE 'photo%' ORDER BY id`).all(id).map((e) => e.field), ['photo', 'photo_back', 'photo_side', 'photo_detail']);
+  assert.equal((await up('detail', JPEG)).status, 409, 'a decided draft takes no more photos');
 });

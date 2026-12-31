@@ -44,6 +44,15 @@ test('A: the grid follows the hours: Mon-Fri 10-17, Sat 10-15, Sunday closed, ho
   assert.equal(gridSlots(pan(2026, 11, 16, 14), pan(2026, 11, 17, 0)).length, 3);
 });
 
+test('A2: 25 December is closed even on a weekday, and the server rejects it', () => {
+  const now = pan(2026, 12, 22, 9);
+  assert.deepEqual(gridSlots(pan(2026, 12, 25, 0), pan(2026, 12, 26, 0)), []); // Friday
+  assert.equal(gridSlots(pan(2026, 12, 24, 0), pan(2026, 12, 25, 0)).length, 7);
+  assert.equal(isRequestableSlot(pan(2026, 12, 25, 11), now), false);
+  assert.ok(requestableSlots(now).every((s) => !hh(s).startsWith('2026-12-25')));
+  assert.equal(parseAppointment(body({ slot: pan(2026, 12, 25, 11) }), now).fields.slot, 'invalid');
+});
+
 test('B: a request must be on the grid, at least the lead time ahead and inside the horizon', () => {
   assert.equal(isRequestableSlot(pan(2026, 11, 16, 16), NOW), false); // 7 h ahead: inside the 12 h lead time
   const slots = requestableSlots(NOW);

@@ -33,19 +33,19 @@ test('Agregar cliente: name, WhatsApp and how the person agreed to be contacted 
   const post = (body) => send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', body);
   const bad = await post({ name: 'Ana', interests: ['watch'] });
   assert.equal(bad.status, 400);
-  assert.deepEqual((await bad.json()).fields, { whatsapp: 'required', consentNote: 'required' });
-  assert.deepEqual((await (await post({ name: 'A', whatsapp: '12', consentNote: 'x' })).json()).fields, { name: 'invalid', whatsapp: 'invalid', consentNote: 'required' });
-  const ok = await post({ name: 'Ana Pérez', whatsapp: '+507 6000-1111', interests: ['watch', 'gem'], consentNote: 'Lo pidió en el local', notes: 'Prefiere acero' });
+  assert.deepEqual((await bad.json()).fields, { whatsapp: 'required', consent: 'required' });
+  assert.deepEqual((await (await post({ name: 'A', whatsapp: '12', consent: false })).json()).fields, { name: 'invalid', whatsapp: 'invalid', consent: 'required' });
+  const ok = await post({ name: 'Ana Pérez', whatsapp: '+507 6000-1111', interests: ['watch', 'gem'], consent: true, notes: 'Prefiere acero' });
   assert.equal(ok.status, 201);
   const { client } = await ok.json();
-  assert.deepEqual([client.name, client.whatsapp, client.interests, client.consentNote], ['Ana Pérez', '50760001111', ['watch', 'gem'], 'Lo pidió en el local']);
+  assert.deepEqual([client.name, client.whatsapp, client.interests, client.consentNote], ['Ana Pérez', '50760001111', ['watch', 'gem'], 'La persona aceptó que Panama Treasures la contacte. (texto equipo-v1)']);
   // editing an existing client is still partial: no consent needed to fix a typo
   assert.equal((await send(db, 'ed@x.com', 'PATCH', `/admin/api/vip/clients/${client.id}`, { notes: 'otra' })).status, 200);
 });
 
 test('CSV of VIP clients: owner and editor, BOM, Spanish headers, formulas neutralised, a log line with who and how many but no name', async () => {
   const db = fixture();
-  await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: '=SUM(A1)', whatsapp: '50760001111', interests: ['watch', 'jewelry'], consentNote: 'Por WhatsApp' });
+  await send(db, 'ed@x.com', 'POST', '/admin/api/vip/clients', { name: '=SUM(A1)', whatsapp: '50760001111', interests: ['watch', 'jewelry'], consent: true });
   const logs = [];
   const orig = console.log; console.log = (m) => logs.push(m);
   let res; try { res = await call(db, 'ed@x.com', '/admin/api/vip/clients.csv'); } finally { console.log = orig; }
