@@ -1479,8 +1479,8 @@ export const watches: Watch[] = [
     priceUsd: 1800,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/oris-aquis-01-743-7734-4197.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/oris-aquis-01-743-7734-4197.jpg", "/images/watches/catalog/oris-aquis-01-743-7734-4197.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 2892]],
     status: 'Available',
   },
   {
