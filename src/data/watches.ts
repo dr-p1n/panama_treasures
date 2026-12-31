@@ -678,8 +678,8 @@ export const watches: Watch[] = [
     priceUsd: 2000,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/omega-constellation-1466-36-00.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/omega-constellation-1466-36-00.jpg", "/images/watches/catalog/omega-constellation-1466-36-00.back.jpg"],
+    imageSizes: [[1980, 2772], [1980, 2772]],
     status: 'Available',
   },
   {
