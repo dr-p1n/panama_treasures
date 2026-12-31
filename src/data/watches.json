@@ -1011,12 +1011,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/omega-constellation-1503-30-00.png"
+      "/images/watches/catalog/omega-constellation-1503-30-00.jpg",
+      "/images/watches/catalog/omega-constellation-1503-30-00.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        1980,
+        2772
+      ],
+      [
+        1980,
+        2772
       ]
     ],
     "status": "Available",
@@ -1034,17 +1039,21 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/omega-constellation-1212-10-00.png"
+      "/images/watches/catalog/omega-constellation-1212-10-00.jpg",
+      "/images/watches/catalog/omega-constellation-1212-10-00.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        1930,
+        2702
+      ],
+      [
+        1890,
+        2646
       ]
     ],
-    "status": "Sold",
-    "featured": false,
-    "soldAt": "2026-12-04"
+    "status": "Available",
+    "featured": false
   },
   {
     "id": "pt-045",
@@ -1106,12 +1115,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/omega-seamaster-bumper-2577.png"
+      "/images/watches/catalog/omega-seamaster-bumper-2577.jpg",
+      "/images/watches/catalog/omega-seamaster-bumper-2577.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        2066,
+        2892
+      ],
+      [
+        2066,
+        2892
       ]
     ],
     "status": "Available",
@@ -1129,12 +1143,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/omega-seasmaster-120m-2511-21.png"
+      "/images/watches/catalog/omega-seasmaster-120m-2511-21.jpg",
+      "/images/watches/catalog/omega-seasmaster-120m-2511-21.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        1980,
+        2772
+      ],
+      [
+        1980,
+        2772
       ]
     ],
     "status": "Available",
@@ -1152,12 +1171,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/omega-de-ville-jeux-d-argent-8332.png"
+      "/images/watches/catalog/omega-de-ville-jeux-d-argent-8332.jpg",
+      "/images/watches/catalog/omega-de-ville-jeux-d-argent-8332.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        2066,
+        2892
+      ],
+      [
+        2066,
+        2892
       ]
     ],
     "status": "Available",
@@ -2077,12 +2101,17 @@
     "hasBox": false,
     "hasPapers": false,
     "images": [
-      "/images/watches/catalog/omega-seamaster-ultradeep-21530462103001.png"
+      "/images/watches/catalog/omega-seamaster-ultradeep-21530462103001.jpg",
+      "/images/watches/catalog/omega-seamaster-ultradeep-21530462103001.back.jpg"
     ],
     "imageSizes": [
       [
-        800,
-        800
+        1980,
+        2772
+      ],
+      [
+        1980,
+        2772
       ]
     ],
     "status": "Available",
