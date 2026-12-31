@@ -67,7 +67,7 @@
         800
       ]
     ],
-    "status": "Available",
+    "status": "Reserved",
     "featured": false
   },
   {
@@ -3277,6 +3277,34 @@
     "images": [
       "/images/watches/catalog/edox-skydiver-date-80126-357rnm-nirb.jpg",
       "/images/watches/catalog/edox-skydiver-date-80126-357rnm-nirb.back.jpg"
+    ],
+    "imageSizes": [
+      [
+        2066,
+        2892
+      ],
+      [
+        2066,
+        2892
+      ]
+    ],
+    "status": "Available",
+    "featured": false
+  },
+  {
+    "id": "pt-135",
+    "slug": "breitling-superocean-heritage-a17320",
+    "brand": "Breitling",
+    "model": "Superocean Heritage",
+    "reference": "A17320",
+    "movement": "Automatic",
+    "caseSizeMm": 46,
+    "priceUsd": 2700,
+    "hasBox": true,
+    "hasPapers": true,
+    "images": [
+      "/images/watches/catalog/breitling-superocean-heritage-a17320.jpg",
+      "/images/watches/catalog/breitling-superocean-heritage-a17320.back.jpg"
     ],
     "imageSizes": [
       [
