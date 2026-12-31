@@ -1404,8 +1404,8 @@ export const watches: Watch[] = [
     priceUsd: 1000,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/omega-constellation-1561-71.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/omega-constellation-1561-71.jpg", "/images/watches/catalog/omega-constellation-1561-71.back.jpg"],
+    imageSizes: [[1896, 2655], [1850, 2590]],
     status: 'Available',
   },
   {
@@ -1435,8 +1435,8 @@ export const watches: Watch[] = [
     priceUsd: 4500,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/omega-constellation-123-20-27-60-02-001.png"],
-    imageSizes: [[800, 800]],
+    images: ["/images/watches/catalog/omega-constellation-123-20-27-60-02-001.jpg", "/images/watches/catalog/omega-constellation-123-20-27-60-02-001.back.jpg"],
+    imageSizes: [[1980, 2772], [1899, 2659]],
     status: 'Available',
   },
   {
