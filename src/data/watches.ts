@@ -1050,8 +1050,8 @@ export const watches: Watch[] = [
     priceUsd: 1300,
     hasBox: false,
     hasPapers: false,
-    images: ["/images/watches/catalog/tag-heuer-formula-1-caz101p.jpg"],
-    imageSizes: [[2066, 2892]],
+    images: ["/images/watches/catalog/tag-heuer-formula-1-caz101p.jpg", "/images/watches/catalog/tag-heuer-formula-1-caz101p.back.jpg"],
+    imageSizes: [[2066, 2892], [2066, 3672]],
     status: 'Available',
   },
   {
